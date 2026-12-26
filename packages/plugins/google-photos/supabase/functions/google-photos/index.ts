@@ -592,11 +592,12 @@ Deno.serve(async (req: Request) => {
       expireTime?: string;
     };
     if (!res.ok || !json.id || !json.pickerUri) {
-      console.error("picker sessions.create failed", json);
+      // Google's error stays in the logs; clients only get our own error.
+      console.error("picker sessions.create failed", res.status, json);
       return new Response(
         JSON.stringify({
           error: "picker_session_create_failed",
-          details: json,
+          message: "Could not open Google Photos. Try again later.",
         }),
         {
           status: 502,
@@ -631,8 +632,13 @@ Deno.serve(async (req: Request) => {
     );
     const json = (await res.json()) as Record<string, unknown>;
     if (!res.ok) {
+      console.error("picker sessions.get failed", res.status, json);
       return new Response(
-        JSON.stringify({ error: "picker_session_failed", details: json }),
+        JSON.stringify({
+          error: "picker_session_failed",
+          message:
+            "Could not check your Google Photos selection. Try again later.",
+        }),
         {
           status: 502,
           headers: { ...cors(), "Content-Type": "application/json" },
