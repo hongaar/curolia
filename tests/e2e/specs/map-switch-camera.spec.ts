@@ -147,7 +147,7 @@ test.describe("map switch camera @smoke", () => {
     await map.resetPerfAfterSettle(perfReset);
 
     const start = Date.now();
-    await map.switchToMap(PRIMARY_MAP_NAME, seed.mapSlug, "blog");
+    await map.switchToMap(PRIMARY_MAP_NAME, seed.mapSlug, "map");
     await expectUrlCameraNear(page, seed.mapCenter);
     const wallMs = Date.now() - start;
 
