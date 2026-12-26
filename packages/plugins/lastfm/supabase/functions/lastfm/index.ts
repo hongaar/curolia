@@ -310,6 +310,11 @@ Deno.serve(async (req: Request) => {
     }
 
     if (result.error) {
+      console.error(
+        "lastfm api error",
+        result.error.code,
+        result.error.message,
+      );
       return new Response(
         JSON.stringify({
           error: "lastfm_api_error",

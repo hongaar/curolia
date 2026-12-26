@@ -10,7 +10,8 @@
     }
   },
   "dependencies": {
-    "@curolia/plugin-contract": "file:../../plugin-contract"
+    "@curolia/plugin-contract": "file:../../plugin-contract",
+    "@curolia/plugin-oauth": "file:../oauth"
   },
   "peerDependencies": {
     "@curolia/ui": "*",
@@ -20,6 +21,10 @@
     "sonner": "2.0.8"
   },
   "scripts": {
+    "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "vitest": "3.2.7"
   }
 }
