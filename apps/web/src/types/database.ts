@@ -1,10 +1,7 @@
 import type { ProfileVisibility, Visibility } from "@/lib/visibility";
 export type MapMemberRole = "owner" | "editor" | "viewer";
 export type MapInvitationStatus =
-  | "pending"
-  | "accepted"
-  | "declined"
-  | "cancelled";
+  "pending" | "accepted" | "declined" | "cancelled";
 export type NotificationType =
   | "map_invitation"
   | "map_invitation_accepted"

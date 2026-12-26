@@ -39,8 +39,7 @@ export function useSearchParamsPreservingHash() {
   const setSearchParams = useCallback(
     (
       nextInit?:
-        | URLSearchParamsInit
-        | ((prev: URLSearchParams) => URLSearchParamsInit),
+        URLSearchParamsInit | ((prev: URLSearchParams) => URLSearchParamsInit),
       navigateOpts?: NavigateOptions,
     ) => {
       const next = createSearchParams(

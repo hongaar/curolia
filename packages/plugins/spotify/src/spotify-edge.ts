@@ -2,8 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SpotifyPinItem } from "./spotify-pin-data";
 
 export type SpotifyResolveResponse =
-  | { item: Omit<SpotifyPinItem, "addedAt"> }
-  | { error: string };
+  { item: Omit<SpotifyPinItem, "addedAt"> } | { error: string };
 
 export type SpotifyLibrarySearchHit = Omit<SpotifyPinItem, "addedAt"> & {
   libraryScope: "playlist" | "saved";
@@ -12,8 +11,7 @@ export type SpotifyLibrarySearchHit = Omit<SpotifyPinItem, "addedAt"> & {
 export type SpotifyCatalogSearchHit = Omit<SpotifyPinItem, "addedAt">;
 
 export type SpotifySearchHit =
-  | SpotifyLibrarySearchHit
-  | SpotifyCatalogSearchHit;
+  SpotifyLibrarySearchHit | SpotifyCatalogSearchHit;
 
 export type SpotifySearchResponse =
   | {

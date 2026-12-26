@@ -4,10 +4,7 @@ import { cn } from "../../lib/utils";
 import styles from "./task-progress.module.css";
 
 export type TaskProgressStatus =
-  | "unstarted"
-  | "running"
-  | "completed"
-  | "failed";
+  "unstarted" | "running" | "completed" | "failed";
 
 export type TaskProgressStep = {
   id: string;

@@ -2,8 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { FlickrNearbyCandidate } from "./flickr-pin-data";
 
 export type FlickrListNearbyResponse =
-  | { candidates: FlickrNearbyCandidate[] }
-  | { error: string };
+  { candidates: FlickrNearbyCandidate[] } | { error: string };
 
 export type FlickrAttachResponse =
   | {
