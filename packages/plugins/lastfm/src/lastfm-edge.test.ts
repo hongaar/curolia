@@ -11,7 +11,7 @@ function clientReturning(result: { data: unknown; error: unknown }) {
 }
 
 describe("lastfmSyncPinListening", () => {
-  it("throws Last.fm's own message when the Edge Function fails", async () => {
+  it("throws a generic error without upstream details when the Edge Function fails", async () => {
     const error = Object.assign(
       new Error("Edge Function returned a non-2xx status code"),
       {
@@ -28,7 +28,7 @@ describe("lastfmSyncPinListening", () => {
     const { supabase } = clientReturning({ data: null, error });
 
     await expect(lastfmSyncPinListening(supabase, "pin-1")).rejects.toThrow(
-      "Invalid API key",
+      /^lastfm_sync_failed$/,
     );
   });
 

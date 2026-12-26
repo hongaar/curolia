@@ -1,4 +1,3 @@
-import { edgeInvokeError } from "@curolia/plugin-oauth";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { LastfmPinPayload } from "./lastfm-pin-data";
 
@@ -12,7 +11,7 @@ export type LastfmSyncResponse =
       payload: LastfmPinPayload;
     };
 
-/** Throws on failure so the pin card shows the reason instead of "no scrobbles". */
+/** Throws on failure so the pin card shows an error instead of "no scrobbles". */
 export async function lastfmSyncPinListening(
   supabase: SupabaseClient,
   pinId: string,
@@ -21,7 +20,7 @@ export async function lastfmSyncPinListening(
     "lastfm",
     { body: { action: "sync_top_tracks", pinId } },
   );
-  if (error) throw await edgeInvokeError(error);
+  if (error) throw new Error("lastfm_sync_failed");
   if (!data || typeof data !== "object") {
     throw new Error("lastfm_sync_invalid_response");
   }

@@ -159,8 +159,6 @@ export function LastfmPinDetailSection({
   const payload = parseLastfmPinPayload(rawData);
   const busy = syncQuery.isFetching || rowQuery.isFetching;
   const syncFailed = syncQuery.isError;
-  const errMsg =
-    syncQuery.error instanceof Error ? syncQuery.error.message : null;
 
   return (
     <PluginPinCard>
@@ -171,7 +169,7 @@ export function LastfmPinDetailSection({
       <PluginPinContent>
         {syncFailed ? (
           <PluginPinError>
-            {errMsg ?? "Could not sync Last.fm data."}
+            Could not load your Last.fm scrobbles. Try again later.
           </PluginPinError>
         ) : null}
         {!payload?.tracks?.length && !busy && !syncFailed ? (

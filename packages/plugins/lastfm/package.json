@@ -10,8 +10,7 @@
     }
   },
   "dependencies": {
-    "@curolia/plugin-contract": "file:../../plugin-contract",
-    "@curolia/plugin-oauth": "file:../oauth"
+    "@curolia/plugin-contract": "file:../../plugin-contract"
   },
   "peerDependencies": {
     "@curolia/ui": "*",
