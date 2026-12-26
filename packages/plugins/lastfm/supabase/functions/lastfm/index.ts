@@ -310,17 +310,16 @@ Deno.serve(async (req: Request) => {
     }
 
     if (result.error) {
-      return new Response(
-        JSON.stringify({
-          error: "lastfm_api_error",
-          message: result.error.message,
-          code: result.error.code,
-        }),
-        {
-          status: 502,
-          headers: { ...cors(), "Content-Type": "application/json" },
-        },
+      // Upstream details stay in the logs; clients only get our own error code.
+      console.error(
+        "lastfm api error",
+        result.error.code,
+        result.error.message,
       );
+      return new Response(JSON.stringify({ error: "lastfm_api_error" }), {
+        status: 502,
+        headers: { ...cors(), "Content-Type": "application/json" },
+      });
     }
 
     scannedPages += 1;

@@ -9,12 +9,9 @@ export type LastfmSyncResponse =
   | {
       synced: true;
       payload: LastfmPinPayload;
-    }
-  | {
-      error: string;
-      reason?: string;
     };
 
+/** Throws on failure so the pin card shows an error instead of "no scrobbles". */
 export async function lastfmSyncPinListening(
   supabase: SupabaseClient,
   pinId: string,
@@ -23,11 +20,9 @@ export async function lastfmSyncPinListening(
     "lastfm",
     { body: { action: "sync_top_tracks", pinId } },
   );
-  if (error) {
-    return { error: error.message || "lastfm_sync_failed" };
-  }
+  if (error) throw new Error("lastfm_sync_failed");
   if (!data || typeof data !== "object") {
-    return { error: "lastfm_sync_invalid_response" };
+    throw new Error("lastfm_sync_invalid_response");
   }
   return data;
 }

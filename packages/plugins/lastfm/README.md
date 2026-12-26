@@ -4,7 +4,7 @@ Resolves **top scrobbled tracks** (by play count) within each pin’s **date ran
 
 ## Prerequisites
 
-- **`LASTFM_API_KEY`** in **`packages/supabase/supabase/functions/.env`** (local) or Supabase secrets (production). Create an API account at [Last.fm API](https://www.last.fm/api/account/create).
+- **`LASTFM_API_KEY`** in **`packages/supabase/supabase/functions/.env`** (local) or Supabase secrets (production). Create an API account at [Last.fm API](https://www.last.fm/api/account/create). Since 1 December 2026 the account that owns the key needs **Last.fm Pro** for read methods such as **`user.getRecentTracks`**; people who only enter their username do not.
 
 ## Account linking
 
