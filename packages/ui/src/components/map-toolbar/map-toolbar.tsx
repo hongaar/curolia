@@ -1,4 +1,4 @@
-import type * as React from "react";
+import * as React from "react";
 
 import { cn } from "../../lib/utils";
 import { DropdownMenuTrigger } from "../dropdown-menu";
@@ -38,6 +38,91 @@ export function MapToolbarButton({
       <span className={styles.iconCell}>{icon}</span>
       <span className={styles.labelCell}>{label}</span>
     </button>
+  );
+}
+
+declare module "react" {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace JSX {
+    interface IntrinsicElements {
+      "os-location-button": React.DetailedHTMLProps<
+        React.HTMLAttributes<HTMLElement>,
+        HTMLElement
+      > & {
+        "text-type"?: string;
+        "maximum-age"?: number;
+        timeout?: number;
+      };
+    }
+  }
+}
+
+/**
+ * Android's own location button, drawn by the system on top of the page where
+ * this element sits. Tapping it grants precise location for the session.
+ *
+ * The host app must load `@capacitor/geolocation`, which defines the element.
+ * Android ignores taps while anything covers the button, so keep it clear of
+ * other controls.
+ */
+export function MapSystemLocationButton({
+  maximumAgeMs,
+  timeoutMs,
+  onDenied,
+  onPosition,
+  onError,
+}: {
+  maximumAgeMs?: number;
+  timeoutMs?: number;
+  onDenied?: () => void;
+  onPosition?: (position: unknown) => void;
+  onError?: (code: string | undefined) => void;
+}) {
+  const ref = React.useRef<HTMLElement>(null);
+  const handlersRef = React.useRef({ onDenied, onPosition, onError });
+
+  React.useEffect(() => {
+    handlersRef.current = { onDenied, onPosition, onError };
+  }, [onDenied, onPosition, onError]);
+
+  React.useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    element.addEventListener(
+      "location-grant",
+      (event) => {
+        const { granted } = (event as CustomEvent<{ granted: boolean }>).detail;
+        if (!granted) handlersRef.current.onDenied?.();
+      },
+      { signal },
+    );
+    element.addEventListener(
+      "location-position",
+      (event) =>
+        handlersRef.current.onPosition?.((event as CustomEvent).detail),
+      { signal },
+    );
+    element.addEventListener(
+      "location-error",
+      (event) =>
+        handlersRef.current.onError?.(
+          (event as CustomEvent<{ code?: string }>).detail.code,
+        ),
+      { signal },
+    );
+    return () => controller.abort();
+  }, []);
+
+  return (
+    <os-location-button
+      ref={ref}
+      className={styles.systemLocationButton}
+      text-type="none"
+      maximum-age={maximumAgeMs}
+      timeout={timeoutMs}
+    />
   );
 }
 

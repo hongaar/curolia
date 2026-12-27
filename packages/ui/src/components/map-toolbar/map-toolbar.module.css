@@ -158,3 +158,26 @@
   color: var(--orange-foreground);
   box-shadow: 0 0 0 2px var(--panel-bg);
 }
+
+/*
+ * Android draws this button itself and only reads opaque hex or rgb colors, so
+ * these repeat --panel-bg and --foreground without transparency. It keeps 4px
+ * inside the 48px box for the touch target; the negative margin lines the
+ * visible 40px button up with the other controls.
+ */
+.systemLocationButton {
+  pointer-events: auto;
+  width: 48px;
+  height: 48px;
+  margin: -4px;
+  border: 1px solid #dadad3;
+  border-radius: var(--radius-md);
+  background-color: #fffdf0;
+  color: #06152f;
+}
+
+:global(.dark) .systemLocationButton {
+  border-color: #303948;
+  background-color: #0e1a2f;
+  color: #f0ebd9;
+}
