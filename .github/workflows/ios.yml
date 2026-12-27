@@ -1,0 +1,53 @@
+name: iOS
+
+# Separate from Test on purpose: GitHub often has no Mac free and cancels the job
+# after 15 minutes. Deploy waits for the whole Test workflow, so iOS lives here
+# where it still reports build failures but does not hold up web deploys.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ios:
+    name: iOS
+    # Capacitor 9 requires Xcode 27+, which only this image has.
+    runs-on: xcode-27
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/turbo-cache
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prepare native project
+        run: npx turbo run sync --filter=@curolia/mobile
+
+      - name: Sync app version to iOS project
+        run: npx tsx scripts/sync-native-version.ts
+
+      - name: Install CocoaPods
+        working-directory: apps/mobile/ios/App
+        run: pod install
+
+      - name: Build iOS app for simulator (no signing)
+        working-directory: apps/mobile/ios/App
+        run: |
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
