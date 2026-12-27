@@ -20,10 +20,7 @@ import { isPinDetailPagePathname } from "@/lib/pin-detail-back";
 import type { NavigateFunction } from "react-router-dom";
 
 export type GlobalSearchMapViewContext =
-  | "map"
-  | "blog"
-  | "gallery"
-  | "pin-detail";
+  "map" | "blog" | "gallery" | "pin-detail";
 
 export type GlobalSearchCommandSection = "actions" | "pages";
 

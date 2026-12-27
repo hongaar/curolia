@@ -116,9 +116,7 @@ export type ExploreClusterResultEntry = ExploreResultEntryBase & {
 };
 
 export type ExploreResultEntry =
-  | ExplorePlaceResultEntry
-  | ExploreRouteResultEntry
-  | ExploreClusterResultEntry;
+  ExplorePlaceResultEntry | ExploreRouteResultEntry | ExploreClusterResultEntry;
 
 export type ExploreHostServices = {
   fetchStaticPlaces: (

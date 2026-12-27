@@ -2,8 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CommonsNearbyCandidate } from "./commons-pin-data";
 
 export type CommonsListNearbyResponse =
-  | { candidates: CommonsNearbyCandidate[] }
-  | { error: string };
+  { candidates: CommonsNearbyCandidate[] } | { error: string };
 
 export type CommonsAttachResponse =
   | {

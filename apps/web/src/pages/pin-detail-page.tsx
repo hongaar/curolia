@@ -7,6 +7,7 @@ import { useMapMemberRole } from "@/hooks/use-map-access";
 import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
 import { useMaxSm } from "@/hooks/use-max-sm";
 import { useMinMd } from "@/hooks/use-min-md";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { usePinDetailBack } from "@/hooks/use-pin-detail-back";
 import { usePublicMapCrawlerBlockMeta } from "@/hooks/use-public-map-crawler-block-meta";
 import { mapHrefWithSearch, mapViewHref, pinDetailHref } from "@/lib/app-paths";
@@ -21,6 +22,7 @@ import {
   normalizeCameraForUrl,
   PIN_FOCUS_ZOOM,
 } from "@/lib/map-view-params";
+import { formatPageTitle, pinPageTitle } from "@/lib/page-title";
 import type { PinWithTags } from "@/lib/pin-with-tags";
 import { resolvePinByMapSlug } from "@/lib/resolve-pin-slug";
 import { supabase } from "@/lib/supabase";
@@ -166,6 +168,14 @@ export function PinDetailPage() {
     mapsLoading;
   const waitingForPin =
     Boolean(mapForRoute) && (pinQuery.isPending || pinQuery.isFetching);
+
+  const pageTitle =
+    pin && mapForRoute && !wrongMap
+      ? formatPageTitle(pinPageTitle(pin.title), mapForRoute.name)
+      : waitingForMap || waitingForPin
+        ? null
+        : formatPageTitle("Pin not found");
+  usePageTitle(pageTitle);
 
   if (waitingForMap || waitingForPin) {
     return <CuroliaLoadingSplash fill statusLabel="Loading" />;

@@ -37,8 +37,7 @@ type MapPickerForeignMenuContentProps = {
 };
 
 export type MapPickerMenuContentProps =
-  | MapPickerMemberMenuContentProps
-  | MapPickerForeignMenuContentProps;
+  MapPickerMemberMenuContentProps | MapPickerForeignMenuContentProps;
 
 export function MapPickerMenuContent(props: MapPickerMenuContentProps) {
   const navigate = useNavigate();

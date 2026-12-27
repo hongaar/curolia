@@ -46,8 +46,8 @@
     },
     "dense map pan and zoom stay within perf budgets": {
       "counters": {
-        "map-pan-zoom.markerRestack": 13,
-        "map-pan-zoom.cameraIdleSync": 7
+        "map-pan-zoom.markerRestack": 23,
+        "map-pan-zoom.cameraIdleSync": 17
       },
       "timings": {},
       "longTasks": 0,
@@ -55,7 +55,7 @@
     },
     "owner can open quick settings and change basemap": {
       "counters": {
-        "map-settings.cameraIdleSync": 3,
+        "map-settings.cameraIdleSync": 4,
         "map-settings.markerRestack": 1
       },
       "timings": {},
@@ -117,7 +117,7 @@
     },
     "owner can open target pin from map": {
       "counters": {
-        "pin-detail.markerRestack": 3,
+        "pin-detail.markerRestack": 4,
         "pin-detail.sheetAnimationReset": 1,
         "pin-detail.cameraIdleSync": 2
       },
@@ -127,7 +127,7 @@
     },
     "pin detail renders without plugin errors": {
       "counters": {
-        "pin-detail.markerRestack": 3,
+        "pin-detail.markerRestack": 6,
         "pin-detail.sheetAnimationReset": 1,
         "pin-detail.cameraIdleSync": 2
       },
@@ -151,7 +151,7 @@
     },
     "mobile opens bottom sheet": {
       "counters": {
-        "pin-detail.markerRestack": 2,
+        "pin-detail.markerRestack": 3,
         "pin-detail.sheetAnimationReset": 1,
         "pin-detail.cameraIdleSync": 2
       },

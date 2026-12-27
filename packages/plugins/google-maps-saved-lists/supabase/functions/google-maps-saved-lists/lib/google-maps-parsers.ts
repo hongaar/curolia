@@ -24,8 +24,7 @@ type GeoJsonFeature = {
   properties?: Record<string, unknown>;
   google_maps_url?: string;
   location?:
-    | { name?: string; address?: string }
-    | { name?: string; address?: string }[];
+    { name?: string; address?: string } | { name?: string; address?: string }[];
 };
 
 export function parseStarredGeoJson(text: string): ParsedPlace[] {

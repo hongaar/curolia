@@ -128,10 +128,7 @@ type GoogleTokenResult =
   | {
       ok: false;
       reason:
-        | "not_linked"
-        | "decrypt_failed"
-        | "refresh_failed"
-        | "reauth_required";
+        "not_linked" | "decrypt_failed" | "refresh_failed" | "reauth_required";
     };
 
 async function getGoogleAccessToken(
@@ -276,11 +273,7 @@ type ListDiscoveryJob = {
 };
 
 type ImportJobStatus =
-  | "pending"
-  | "exporting"
-  | "importing"
-  | "completed"
-  | "failed";
+  "pending" | "exporting" | "importing" | "completed" | "failed";
 
 type ImportJob = {
   id: string;
