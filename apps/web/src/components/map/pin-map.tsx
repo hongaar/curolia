@@ -582,8 +582,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
   const mapRef = useRef<maplibregl.Map | null>(null);
   const leaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [pinHover, setPinHover] = useState<PinHoverPreview | null>(null);
-  const scrollHoverPinIdRef = useRef(scrollHoverPinId);
-  scrollHoverPinIdRef.current = scrollHoverPinId;
   const hoveredCollisionCountRef = useRef(1);
   const hoveredCollisionSeparableRef = useRef(true);
   const [hoveredCollisionEpoch, setHoveredCollisionEpoch] = useState(0);
@@ -948,13 +946,13 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
     leaveTimerRef.current = setTimeout(() => {
       leaveTimerRef.current = null;
-      const hoverId = scrollHoverPinIdRef.current;
+      // The hover effect below restacks once React has the new state. Doing it
+      // here too lets a sync in between put the old hover back for a moment.
       setPinHover(null);
-      applyMarkerHoverStack(hoverId);
       hoveredCollisionCountRef.current = 1;
       hoveredCollisionSeparableRef.current = true;
     }, HOVER_LEAVE_MS);
-  }, [applyMarkerHoverStack]);
+  }, []);
 
   const shouldMountPinMarker = useCallback(
     (

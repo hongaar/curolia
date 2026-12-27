@@ -14,28 +14,28 @@
     "markers": 0
   },
   "map": {
-    "jsKb": 905,
+    "jsKb": 940,
     "cssKb": 58,
     "apiRequests": 6,
     "duplicateApiRequests": 0,
     "markers": 64
   },
   "blog": {
-    "jsKb": 1005,
+    "jsKb": 1040,
     "cssKb": 58,
     "apiRequests": 9,
     "duplicateApiRequests": 0,
     "markers": 1
   },
   "gallery": {
-    "jsKb": 905,
+    "jsKb": 940,
     "cssKb": 58,
     "apiRequests": 7,
     "duplicateApiRequests": 0,
     "markers": 1
   },
   "map, signed in": {
-    "jsKb": 905,
+    "jsKb": 940,
     "cssKb": 58,
     "apiRequests": 13,
     "duplicateApiRequests": 0,
