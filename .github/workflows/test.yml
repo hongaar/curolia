@@ -113,9 +113,10 @@ jobs:
       - name: Prepare native project
         run: npx turbo run sync --filter=@curolia/mobile
 
-      - name: Build Android debug APK
+      # The unsigned release bundle is built too, so release-only failures show up before a deploy.
+      - name: Build Android debug APK and release bundle
         working-directory: apps/mobile/android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleDebug bundleRelease
 
       - name: Upload Android artifact
         uses: actions/upload-artifact@v7

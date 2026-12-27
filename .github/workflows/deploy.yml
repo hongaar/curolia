@@ -11,10 +11,11 @@ on:
         description: Branch, tag, or commit SHA to deploy
         required: true
         default: main
-      enable_play_store_deploy:
-        description: Publish to Google Play for this run (ignores ENABLE_PLAY_STORE_DEPLOY repo variable)
-        type: boolean
-        default: false
+      play_store:
+        description: Google Play for this run (default follows the ENABLE_PLAY_STORE_DEPLOY variable; build-only leaves the signed bundle as a download)
+        type: choice
+        options: [default, build-only, publish, skip]
+        default: default
 
 env:
   DEPLOY_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event.workflow_run.head_sha }}
@@ -38,7 +39,7 @@ jobs:
     steps:
       - run: |
           echo "Manual deploy for ref: ${{ inputs.ref }}"
-          echo "Play Store deploy: ${{ inputs.enable_play_store_deploy }}"
+          echo "Google Play: ${{ inputs.play_store }}"
 
   status-pending:
     name: Report deploy pending
@@ -172,13 +173,15 @@ jobs:
       always() &&
       needs.supabase.result == 'success' &&
       needs.resolve-version.result == 'success' &&
+      inputs.play_store != 'skip' &&
       (vars.ENABLE_PLAY_STORE_DEPLOY == 'true' ||
-      (github.event_name == 'workflow_dispatch' && inputs.enable_play_store_deploy))
+      inputs.play_store == 'build-only' ||
+      inputs.play_store == 'publish')
     needs: [supabase, resolve-version]
     runs-on: ubuntu-latest
     environment: production
     concurrency:
-      group: play-store-beta
+      group: production-play-store
       cancel-in-progress: false
     env:
       APP_VERSION: ${{ needs.resolve-version.outputs.app_version }}
@@ -186,11 +189,39 @@ jobs:
       VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
       VITE_UMAMI_WEBSITE_ID: ${{ secrets.VITE_UMAMI_WEBSITE_ID }}
       VITE_BUGSINK_DSN: ${{ secrets.VITE_BUGSINK_DSN }}
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       PLAY_STORE_TRACK: ${{ vars.PLAY_STORE_TRACK || 'internal' }}
+      PLAY_STORE_RELEASE_STATUS: ${{ vars.PLAY_STORE_RELEASE_STATUS || 'completed' }}
+      PUBLISH: ${{ inputs.play_store != 'build-only' }}
     steps:
+      - name: Check Google Play settings
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          required=(
+            VITE_SUPABASE_URL
+            VITE_SUPABASE_PUBLISHABLE_KEY
+            ANDROID_KEYSTORE_BASE64
+            ANDROID_KEYSTORE_PASSWORD
+            ANDROID_KEY_ALIAS
+            ANDROID_KEY_PASSWORD
+          )
+          if [ "$PUBLISH" = "true" ]; then
+            required+=(GOOGLE_PLAY_SERVICE_ACCOUNT_JSON)
+          fi
+          missing=()
+          for name in "${required[@]}"; do
+            if [ -z "${!name:-}" ]; then missing+=("$name"); fi
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing secrets in the production environment: ${missing[*]}. See Google Play in README.md."
+            exit 1
+          fi
+
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.DEPLOY_REF }}
@@ -214,7 +245,7 @@ jobs:
         run: |
           set -euo pipefail
           keystore_path="${{ runner.temp }}/curolia-release.keystore"
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$keystore_path"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$keystore_path"
           echo "ANDROID_KEYSTORE_FILE=$keystore_path" >> "$GITHUB_ENV"
 
       - name: Decode google-services.json (optional)
@@ -223,6 +254,8 @@ jobs:
         run: |
           if [ -n "${GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
             echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > apps/mobile/android/app/google-services.json
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON_BASE64 is not set. The app will crash for users who turn on push notifications."
           fi
 
       - name: Prepare native project
@@ -239,23 +272,32 @@ jobs:
             -PversionCode="${{ needs.resolve-version.outputs.app_version }}" \
             -PversionName="${{ needs.resolve-version.outputs.app_version }}"
 
-      - name: Write Play Store changelog
+      - name: Upload signed bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: curolia-${{ needs.resolve-version.outputs.app_version }}-aab
+          path: apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+
+      # The publish action only reads files named whatsnew-<locale>; Play allows 500 characters.
+      - name: Write release notes
+        if: env.PUBLISH == 'true'
         run: |
           set -euo pipefail
-          changelog_dir="apps/mobile/android/fastlane/metadata/android/en-US/changelogs"
-          mkdir -p "$changelog_dir"
-          printf 'Automated build from main (%s)\n' \
-            "${{ env.DEPLOY_REF }}" > "$changelog_dir/${{ needs.resolve-version.outputs.app_version }}.txt"
+          mkdir -p "$RUNNER_TEMP/whatsnew"
+          subject=$(git log -1 --format=%s | cut -c1-400)
+          printf 'Build %s: %s\n' "$APP_VERSION" "$subject" > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
 
       - name: Publish to Google Play
+        if: env.PUBLISH == 'true'
         uses: r0adkll/upload-google-play@v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.curolia.app
           releaseFiles: apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
-          track: ${{ env.PLAY_STORE_TRACK }}
-          status: completed
-          whatsNewDirectory: apps/mobile/android/fastlane/metadata/android/en-US/changelogs
+          tracks: ${{ env.PLAY_STORE_TRACK }}
+          status: ${{ env.PLAY_STORE_RELEASE_STATUS }}
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew
 
   status-result:
     name: Report deploy result

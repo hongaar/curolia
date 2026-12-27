@@ -91,50 +91,58 @@ Both jobs depend on the main `ci` job, then run `**npx turbo run sync --filter=@
 
 **GitHub Actions APK/IPA:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are injected per job (see workflow `ci`, `android`, `ios`). They must point at your **hosted** Supabase project (not `127.0.0.1`). Those jobs use `**environment: production`** so **GitHub environment secrets** work; a workflow-wide `env` block **cannot\*\* read environment-only secrets. If the `production` environment limits which branches may deploy, pull-request runs might not see those secrets — use repository secrets for PR CI, relax the rule, or add a separate environment for builds.
 
-### Google Play (automated beta / internal testing)
+### Google Play (automated publishing)
 
-After `[.github/workflows/test.yml](.github/workflows/test.yml)` passes on a push to `main`, `[.github/workflows/deploy.yml](.github/workflows/deploy.yml)` can build a signed **Android App Bundle** and publish it to Google Play when repository variable `**ENABLE_PLAY_STORE_DEPLOY`** is `**true**`(unset or any other value skips the job). By default the track is`**internal**` (Play Console → **Testing → Internal testing**). Set `**PLAY_STORE_TRACK`** to `alpha`, `beta`, or `production` to change the target.
+After [`test.yml`](.github/workflows/test.yml) passes on a push to `main`, [`deploy.yml`](.github/workflows/deploy.yml) can build a signed Android App Bundle and publish it to Google Play. This is off until the repository variable `ENABLE_PLAY_STORE_DEPLOY` is `true`. The default track is `internal` (up to 100 testers).
 
-The job runs after Supabase deploy (alongside Vercel). See [Release versioning](#release-versioning) below for how web, Android, and iOS share the same version number per deploy.
+The job runs after the Supabase deploy, alongside Vercel. Every bundle is also kept as a download on the workflow run. See [Release versioning](#release-versioning) for the shared version number.
 
-#### One-time Play Console setup
+#### One-time setup
 
-1. Create the app in [Google Play Console](https://play.google.com/console) with package name `**com.curolia.app**` and complete the initial store listing / content rating / data safety requirements so the app can accept uploads.
-2. In [Google Cloud Console](https://console.cloud.google.com/), enable **Google Play Android Developer API** for the project linked to Play Console.
-3. Create a **service account**, download its JSON key, and in Play Console → **Users and permissions** → **Invite new users**, grant the service account **Release to testing tracks** (and **Release apps to production** only if you later point CI at production).
-4. Generate an upload keystore (keep it safe — you cannot replace it after the first Play upload):
+1. **Create the app** in [Play Console](https://play.google.com/console) (name Curolia, app, free). The package name `com.curolia.app` is fixed by the first upload.
+2. **Create an upload key** and store the file and password somewhere safe. With Play App Signing, Google holds the key that signs what users install, and a lost upload key can be [reset](https://support.google.com/googleplay/android-developer/answer/9842756).
 
-```bash
- keytool -genkeypair -v \
-   -keystore curolia-release.keystore \
-   -alias curolia \
-   -keyalg RSA -keysize 2048 -validity 10000
- base64 -i curolia-release.keystore | pbcopy   # paste into GitHub secret
-```
+   ```bash
+   keytool -genkeypair -v \
+     -keystore curolia-upload.keystore \
+     -alias curolia \
+     -keyalg RSA -keysize 2048 -validity 10000
+   base64 -i curolia-upload.keystore | pbcopy   # paste into ANDROID_KEYSTORE_BASE64
+   ```
 
-5. Optional: for FCM push in release builds, base64-encode your Firebase `**google-services.json**` (`base64 -i google-services.json | pbcopy`).
+3. **Add the four `ANDROID_*` secrets** below to the GitHub `production` environment.
+4. **Build the first bundle:** Actions → Deploy → Run workflow on `main`, with Google Play set to `build-only`. This also redeploys Supabase and Vercel from `main`. Download the bundle from the finished run and unzip it.
+5. **Upload it by hand** in Play Console → Testing → Internal testing, add testers, and roll it out. Google's API cannot publish to an app that has no bundle yet.
+6. **Give CI access:** in [Google Cloud Console](https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com), enable the Google Play Android Developer API, create a service account without any roles, and download a JSON key. In Play Console → Users and permissions, invite the service account's email with **Release apps to testing tracks** for Curolia. Save the JSON as `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
+7. **Test it:** run Deploy again with Google Play set to `publish`. If Play answers "Only releases with status draft may be created on draft app", set `PLAY_STORE_RELEASE_STATUS` to `draft` until the app setup in Play Console is complete.
+8. **Turn it on:** set `ENABLE_PLAY_STORE_DEPLOY` to `true`.
 
 #### GitHub `production` environment secrets
 
-Add these alongside the existing deploy secrets:
+| Secret                             | Purpose                                                                            |
+| ---------------------------------- | ---------------------------------------------------------------------------------- |
+| `ANDROID_KEYSTORE_BASE64`          | Base64-encoded upload keystore                                                     |
+| `ANDROID_KEYSTORE_PASSWORD`        | Keystore password                                                                  |
+| `ANDROID_KEY_ALIAS`                | Key alias (`curolia` with the command above)                                       |
+| `ANDROID_KEY_PASSWORD`             | Key password (same as the keystore password with the command above)                |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Full JSON key of the service account; not needed for `build-only`                  |
+| `GOOGLE_SERVICES_JSON_BASE64`      | Firebase `google-services.json`; without it the app crashes when push is turned on |
 
-| Secret                             | Purpose                                               |
-| ---------------------------------- | ----------------------------------------------------- |
-| `ANDROID_KEYSTORE_BASE64`          | Base64-encoded upload keystore (`.jks` / `.keystore`) |
-| `ANDROID_KEYSTORE_PASSWORD`        | Keystore password                                     |
-| `ANDROID_KEY_ALIAS`                | Key alias (e.g. `curolia`)                            |
-| `ANDROID_KEY_PASSWORD`             | Key password (often same as keystore password)        |
-| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Full JSON key for the Play Console service account    |
-| `GOOGLE_SERVICES_JSON_BASE64`      | _(optional)_ Firebase config for push notifications   |
+#### Repository variables
 
-Optional repository **variables**:
+| Variable                    | Default     | Purpose                                                            |
+| --------------------------- | ----------- | ------------------------------------------------------------------ |
+| `ENABLE_PLAY_STORE_DEPLOY`  | _(off)_     | `true` publishes on every production deploy                        |
+| `PLAY_STORE_TRACK`          | `internal`  | `internal`, `alpha` (closed), `beta` (open), or `production`       |
+| `PLAY_STORE_RELEASE_STATUS` | `completed` | `draft` uploads without rolling out; needed while the app is draft |
 
-| Variable                   | Default    | Purpose                                                              |
-| -------------------------- | ---------- | -------------------------------------------------------------------- |
-| `ENABLE_PLAY_STORE_DEPLOY` | _(off)_    | Set to `true` to run the Play Store job on deploy; otherwise skipped |
-| `PLAY_STORE_TRACK`         | `internal` | Play track: `internal`, `alpha`, `beta`, or `production`             |
+#### Before a public release
 
-Promote a tested build to production from Play Console, or set `PLAY_STORE_TRACK=production` when you are ready for CI to ship production releases.
+- Finish the store listing, content rating, data safety form, and privacy policy link (`/privacy`).
+- Google requires apps with sign-up to offer [account deletion](https://support.google.com/googleplay/android-developer/answer/13327111) in the app and on a web page. Curolia has neither yet.
+- Personal developer accounts created after 13 November 2023 need a [closed test](https://support.google.com/googleplay/android-developer/answer/14151465) with at least 12 testers for 14 days in a row before they can apply for production.
+
+Promote a tested build to production from Play Console, or grant the service account **Release to production** and set `PLAY_STORE_TRACK` to `production`.
 
 ## Supabase (local, recommended for now)
 
@@ -305,7 +313,7 @@ Create a GitHub Actions environment named `production` and add these secrets bef
   - `ANDROID_KEY_ALIAS`
   - `ANDROID_KEY_PASSWORD`
   - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`
-  - `GOOGLE_SERVICES_JSON_BASE64` _(optional, for FCM push in release builds)_
+  - `GOOGLE_SERVICES_JSON_BASE64` _(needed for push notifications)_
 
 Optional hardening:
 
