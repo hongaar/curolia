@@ -5,8 +5,10 @@ import type { RefObject } from "react";
 
 export function MapControlsToolbar({
   mapRef,
+  onFitPins,
 }: {
   mapRef: RefObject<PinMapHandle | null>;
+  onFitPins: () => void;
 }) {
   return (
     <MapToolbar>
@@ -14,7 +16,7 @@ export function MapControlsToolbar({
         icon={<Scan aria-hidden />}
         label="Fit pins"
         title="Fit map to visible pins"
-        onClick={() => mapRef.current?.fitVisiblePins()}
+        onClick={onFitPins}
       />
       <MapToolbarButton
         icon={<Plus aria-hidden />}

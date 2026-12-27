@@ -284,6 +284,7 @@ export function MapPage() {
     setDraft: setQuickSettingsBasemapDraft,
   } = useQuickSettingsBasemapDraft(activeMap, activeMapId);
   const quickSettingsPanelRef = useRef<HTMLDivElement>(null);
+  const exploreSidePanelRef = useRef<HTMLDivElement>(null);
   const prevMapIdRef = useRef<string | null>(null);
   const mapFitGenerationRef = useRef(0);
   const [mapFitGeneration, setMapFitGeneration] = useState(0);
@@ -863,6 +864,19 @@ export function MapPage() {
       quickSettingsStyleActive,
       draft: quickSettingsBasemapDraft,
     });
+
+  const onFitPins = useCallback(() => {
+    // Panels overlay the map's right side, and the blog/gallery panel is wider
+    // than the sheets that can open on top of it.
+    const panel =
+      contentSidePanelRef.current ??
+      sidePanelRef.current ??
+      exploreSidePanelRef.current ??
+      quickSettingsPanelRef.current;
+    mapRef.current?.fitVisiblePins({
+      panelInset: panel ? measureMapPanelInset("side", panel) : undefined,
+    });
+  }, [sidePanelRef]);
 
   const closeQuickSettings = useCallback(() => {
     setQuickSettingsOpen(false);
@@ -1559,6 +1573,7 @@ export function MapPage() {
         </MapHost>
         <MapPageControls
           mapRef={mapRef}
+          onFitPins={onFitPins}
           showOwnerCard={showOwnerCard}
           ownerCardHidden={showContentSidePanel}
           ownerProfile={ownerProfile}
@@ -1658,7 +1673,7 @@ export function MapPage() {
           </MapSidePanel>
         ) : null}
         {exploreSelectedEntry && isWideEnough ? (
-          <MapSidePanel animateIn>
+          <MapSidePanel ref={exploreSidePanelRef} animateIn>
             <ExploreDetailSideSheet
               entry={exploreSelectedEntry}
               mapId={activeMapId!}
