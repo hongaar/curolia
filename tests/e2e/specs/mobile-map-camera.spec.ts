@@ -37,7 +37,9 @@ test.describe("mobile map camera", () => {
     );
   });
 
-  test("pin sheet opens low and keeps the pin in view", async ({ page }) => {
+  test("pin sheet opens halfway and keeps the pin in view", async ({
+    page,
+  }) => {
     const map = new MapPage(page);
     await map.gotoTargetPinView();
     await map.clickPinByTitle("E2E Target Pin");
@@ -58,23 +60,17 @@ test.describe("mobile map camera", () => {
       expect(pin.bottom).toBeLessThan((await rect(sheet)).y);
     };
 
-    await expectSheetShare(1 / 3);
-    await expectPinBetweenMenuAndSheet();
-
-    await dragSheet(page, sheet, -80);
-    await expectSheetShare(2 / 3);
+    await expectSheetShare(1 / 2);
     await expectPinBetweenMenuAndSheet();
 
     await dragSheet(page, sheet, -80);
     await expectSheetShare(1);
 
     await dragSheet(page, sheet, 80);
-    await expectSheetShare(2 / 3);
-    await dragSheet(page, sheet, 80);
-    await expectSheetShare(1 / 3);
+    await expectSheetShare(1 / 2);
     await expectPinBetweenMenuAndSheet();
 
-    await dragSheet(page, sheet, 200);
+    await dragSheet(page, sheet, 260);
     await expect(sheet).toHaveCount(0);
   });
 

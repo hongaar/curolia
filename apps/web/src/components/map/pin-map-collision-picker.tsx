@@ -43,8 +43,6 @@ type PinMapCollisionPickerProps = {
   popupRef?: RefObject<HTMLDivElement | null>;
   /** Mobile bottom sheet dismiss slide-down start. */
   onDismissStart?: () => void;
-  /** Mobile sheet was dragged to another height. */
-  onSnapChange?: (heightPx: number) => void;
 };
 
 function pinDisplayTitle(pin: PinWithTags): string {
@@ -101,7 +99,6 @@ export function PinMapCollisionPicker({
   onClose,
   popupRef,
   onDismissStart,
-  onSnapChange,
 }: PinMapCollisionPickerProps) {
   const isMobile = useMaxSm();
   const floatingRef = useRef<HTMLDivElement>(null);
@@ -238,7 +235,6 @@ export function PinMapCollisionPicker({
         containBody
         syncHistoryBack={false}
         snapPoints={MAP_SHEET_SNAP_POINTS}
-        onSnapChange={onSnapChange}
         popupRef={popupRef}
         onDismissStart={onDismissStart}
         onOpenChange={(open) => {

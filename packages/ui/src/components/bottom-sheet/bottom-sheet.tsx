@@ -36,8 +36,6 @@ export type BottomSheetProps = {
   syncHistoryBack?: boolean;
   /** Heights the sheet rests at, lowest first. It opens at the first one. */
   snapPoints?: readonly BottomSheetSnapPoint[];
-  /** Fires with the target height when a drag moves the sheet to another snap point. */
-  onSnapChange?: (heightPx: number) => void;
   className?: string;
   bodyClassName?: string;
   modal?: boolean;
@@ -65,7 +63,6 @@ export function BottomSheet({
   overlay = "default",
   syncHistoryBack = true,
   snapPoints = DEFAULT_SNAP_POINTS,
-  onSnapChange,
   className,
   bodyClassName,
   modal = false,
@@ -271,9 +268,8 @@ export function BottomSheet({
     );
 
   const finishDrag = (deltaY: number) => {
-    const heights = snapHeightsPx();
     const target = resolveBottomSheetRelease({
-      snapHeightsPx: heights,
+      snapHeightsPx: snapHeightsPx(),
       startIndex: snapIndex,
       deltaY,
     });
@@ -282,9 +278,7 @@ export function BottomSheet({
       return;
     }
     resetDrag();
-    if (target === snapIndex) return;
     setSnapIndex(target);
-    onSnapChange?.(heights[target]!);
   };
 
   const onHandlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
