@@ -54,12 +54,25 @@ jobs:
           E2E_ENFORCE_BASELINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
           FORCE_COLOR: "1"
 
+      - name: Page cost benchmark
+        if: ${{ !cancelled() }}
+        run: >-
+          npx turbo run bench
+          --filter=@curolia/e2e
+          --log-order=stream
+          --ui=stream
+        env:
+          E2E_ENFORCE_BASELINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+          FORCE_COLOR: "1"
+
       - name: Upload E2E metrics
         if: ${{ always() && !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: e2e-metrics
-          path: tests/.metrics/metrics.json
+          path: |
+            tests/.metrics/metrics.json
+            tests/.metrics/page-cost.json
           if-no-files-found: ignore
 
       - name: Upload Playwright report

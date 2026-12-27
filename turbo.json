@@ -52,6 +52,21 @@
         "VITE_SUPABASE_PUBLISHABLE_KEY"
       ]
     },
+    "@curolia/e2e#bench": {
+      "dependsOn": ["@curolia/web#codegen"],
+      "cache": false,
+      "outputLogs": "full",
+      "env": [
+        "CI",
+        "E2E_BENCH_URL",
+        "E2E_ENFORCE_BASELINE",
+        "GITHUB_STEP_SUMMARY",
+        "SUPABASE_URL",
+        "SUPABASE_SECRET_KEY",
+        "VITE_SUPABASE_URL",
+        "VITE_SUPABASE_PUBLISHABLE_KEY"
+      ]
+    },
     "@curolia/supabase#stack": {
       "dependsOn": ["@curolia/supabase#functions:sync"],
       "cache": false
