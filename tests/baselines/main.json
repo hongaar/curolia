@@ -19,7 +19,7 @@
       "counters": {
         "collision.sheetAnimationReset": 2,
         "collision.cameraIdleSync": 1,
-        "collision.markerRestack": 1
+        "collision.markerRestack": 2
       },
       "timings": {},
       "longTasks": 0,
@@ -136,7 +136,10 @@
       "layoutShifts": 0
     },
     "cmd+k pin search navigates to map with pin": {
-      "counters": {},
+      "counters": {
+        "search.markerRestack": 1,
+        "search.cameraIdleSync": 1
+      },
       "timings": {
         "search.search-pick": 1139
       },
