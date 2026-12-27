@@ -11,14 +11,10 @@ export function portabilityArchiveStateUrl(archiveJobId: string): string {
 }
 
 export type DataPortabilityResource =
-  | "maps.starred_places"
-  | "saved.collections"
-  | "mymaps.maps";
+  "maps.starred_places" | "saved.collections" | "mymaps.maps";
 
 export type ExportAccessType =
-  | "ACCESS_TYPE_ONE_TIME"
-  | "ACCESS_TYPE_TIME_BASED"
-  | "ACCESS_TYPE_UNSPECIFIED";
+  "ACCESS_TYPE_ONE_TIME" | "ACCESS_TYPE_TIME_BASED" | "ACCESS_TYPE_UNSPECIFIED";
 
 export type ExportBundle = {
   resource: DataPortabilityResource;

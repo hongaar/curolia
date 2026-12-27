@@ -63,8 +63,7 @@ type MapToolbarIconButtonAsMenuTrigger = MapToolbarIconButtonBaseProps & {
   >;
 
 export type MapToolbarIconButtonProps =
-  | MapToolbarIconButtonAsButton
-  | MapToolbarIconButtonAsMenuTrigger;
+  MapToolbarIconButtonAsButton | MapToolbarIconButtonAsMenuTrigger;
 
 function MapToolbarIconButtonContent({
   icon,

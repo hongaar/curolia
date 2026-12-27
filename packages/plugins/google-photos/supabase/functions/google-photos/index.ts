@@ -173,10 +173,7 @@ type GoogleTokenResult =
   | {
       ok: false;
       reason:
-        | "not_linked"
-        | "decrypt_failed"
-        | "refresh_failed"
-        | "reauth_required";
+        "not_linked" | "decrypt_failed" | "refresh_failed" | "reauth_required";
     };
 
 async function getGoogleAccessToken(

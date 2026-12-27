@@ -140,8 +140,7 @@ function upsertPlaceHighlightLayers(
 ): void {
   const data = highlightGeoJson(highlight);
   const existing = map.getSource(PLACE_HIGHLIGHT_SOURCE_ID) as
-    | GeoJSONSource
-    | undefined;
+    GeoJSONSource | undefined;
   if (existing) {
     existing.setData(data);
   } else {

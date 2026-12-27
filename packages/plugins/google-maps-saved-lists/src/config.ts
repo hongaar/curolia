@@ -17,11 +17,7 @@ export type GoogleMapsSavedListsSyncSummary = {
 };
 
 export type GoogleMapsImportJobStatus =
-  | "pending"
-  | "exporting"
-  | "importing"
-  | "completed"
-  | "failed";
+  "pending" | "exporting" | "importing" | "completed" | "failed";
 
 export type GoogleMapsImportJob = {
   id: string;

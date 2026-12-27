@@ -33,11 +33,7 @@ function json(status: number, body: Record<string, unknown>) {
 }
 
 type PolarstepsImportJobStatus =
-  | "pending"
-  | "fetching"
-  | "importing"
-  | "completed"
-  | "failed";
+  "pending" | "fetching" | "importing" | "completed" | "failed";
 
 type ImportJob = {
   id: string;

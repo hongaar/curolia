@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
@@ -76,5 +76,37 @@ describe("useSearchParamsPreservingHash", () => {
     fireEvent.click(screen.getByRole("button", { name: "sync camera" }));
     expect(screen.getByTestId("hash")).toHaveTextContent("#e2e-target-pin");
     expect(screen.getByTestId("search")).toHaveTextContent("lat=1");
+  });
+
+  it("applies a late update from an older render to the current params", () => {
+    type Setter = ReturnType<typeof useSearchParamsPreservingHash>[1];
+    const setters: Setter[] = [];
+    function Probe() {
+      const [, setSearchParams] = useSearchParamsPreservingHash();
+      setters.push(setSearchParams);
+      return <span data-testid="search">{useLocation().search}</span>;
+    }
+    const setParam = (setter: Setter, key: string, value: string) =>
+      setter((prev) => {
+        prev.set(key, value);
+        return prev;
+      });
+
+    render(
+      <MemoryRouter initialEntries={["/joram/trip/blog"]}>
+        <Probe />
+      </MemoryRouter>,
+    );
+    const staleSetter = setters[0]!;
+
+    act(() => setParam(setters.at(-1)!, "pin", "target"));
+    act(() => setParam(staleSetter, "lat", "1"));
+    expect(screen.getByTestId("search")).toHaveTextContent("?pin=target&lat=1");
+
+    act(() => {
+      setParam(setters.at(-1)!, "pin", "other");
+      setParam(setters.at(-1)!, "lat", "2");
+    });
+    expect(screen.getByTestId("search")).toHaveTextContent("?pin=other&lat=2");
   });
 });

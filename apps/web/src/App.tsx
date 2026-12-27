@@ -7,6 +7,7 @@ import { ResetPasswordPage } from "@/pages/reset-password-page";
 import { RootPage } from "@/pages/root-page";
 import { appShellRouteElements } from "@/routes/app-shell-routes";
 import { DocumentRouteClasses } from "@/routes/document-route-classes";
+import { DocumentTitle } from "@/routes/document-title";
 import { ProtectedLayout } from "@/routes/protected-layout";
 import { ScrollToTop } from "@/routes/scroll-to-top";
 import { StackLayout } from "@/routes/stack-layout";
@@ -32,6 +33,7 @@ export default function App() {
   return (
     <>
       <DocumentRouteClasses />
+      <DocumentTitle />
       <ScrollToTop />
       <UmamiNavigation />
       <Routes>

@@ -26,8 +26,7 @@ type PlacesGetResponse =
   | { error: string };
 
 type RouteGenerateResponse =
-  | { entries: ExploreResultEntry[] }
-  | { error: string };
+  { entries: ExploreResultEntry[] } | { error: string };
 
 async function parseFunctionInvokeError(
   error: unknown,
