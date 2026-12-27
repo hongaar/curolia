@@ -28,6 +28,13 @@ const SPA_TITLES: Record<string, string> = {
   "/signup": "Sign up",
   "/forgot-password": "Reset password",
   "/reset-password": "Choose a new password",
+  "/profile": "Profile",
+  "/settings": "Settings",
+  "/plugins": "Plugins",
+  "/notifications": "Notifications",
+  "/invitations": "Map invitation",
+  "/whats-new": "What's new",
+  "/developers/keys": "API keys",
 };
 
 export type SpaPageMeta = {

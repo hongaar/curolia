@@ -18,6 +18,10 @@ interface ImportMeta {
 
 declare global {
   interface Window {
+    curoliaUmamiBeforeSend?: (
+      type: string,
+      payload: Record<string, unknown>,
+    ) => Record<string, unknown>;
     umami?: {
       track: (
         event?:
