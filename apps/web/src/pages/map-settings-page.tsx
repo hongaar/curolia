@@ -1,3 +1,5 @@
+import { usePageTitle } from "@/hooks/use-page-title";
+import { formatPageTitle } from "@/lib/page-title";
 import { PageBackButton } from "@/components/layout/page-back-button";
 import { MapPluginsSection } from "@/components/map-collection/map-plugins-section";
 import { MapSharingSection } from "@/components/map-collection/map-sharing-section";
@@ -145,6 +147,7 @@ export function MapSettingsPage() {
   });
 
   const map = mapFromList ?? redirectMapQuery.data ?? null;
+  usePageTitle(map ? formatPageTitle("Map settings", map.name) : null);
   const mapId = map?.id ?? null;
   const isMember = Boolean(
     mapId && memberMaps.some((memberMap) => memberMap.id === mapId),

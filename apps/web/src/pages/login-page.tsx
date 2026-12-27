@@ -1,3 +1,5 @@
+import { usePageTitle } from "@/hooks/use-page-title";
+import { formatPageTitle } from "@/lib/page-title";
 import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@curolia/ui/button";
 import { Input } from "@curolia/ui/input";
@@ -26,6 +28,7 @@ export function LoginPage() {
   const [params] = useSearchParams();
   const nextPath = safeInternalPath(params.get("next"));
   const defaultTab = params.get("tab") === "signup" ? "signup" : "signin";
+  usePageTitle(defaultTab === "signup" ? formatPageTitle("Sign up") : null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
