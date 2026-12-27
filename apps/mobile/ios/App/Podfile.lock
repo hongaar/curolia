@@ -1,22 +1,19 @@
 PODS:
-  - Capacitor (8.3.4):
-    - CapacitorCordova
-  - CapacitorApp (8.1.0):
+  - Capacitor (9.2.1)
+  - CapacitorApp (9.0.3):
     - Capacitor
-  - CapacitorCordova (8.3.4)
-  - CapacitorDevice (8.0.2):
+  - CapacitorDevice (9.0.3):
     - Capacitor
-  - CapacitorGeolocation (8.2.0):
+  - CapacitorGeolocation (9.0.1):
     - Capacitor
-    - IONGeolocationLib (= 2.1.0)
-  - CapacitorPushNotifications (8.1.1):
+    - IONGeolocationLib (= 3.0.0)
+  - CapacitorPushNotifications (9.0.3):
     - Capacitor
-  - IONGeolocationLib (2.1.0)
+  - IONGeolocationLib (3.0.0)
 
 DEPENDENCIES:
-  - "Capacitor (from `../../node_modules/@capacitor/ios`)"
+  - "Capacitor (from `../../../../node_modules/@capacitor/ios`)"
   - "CapacitorApp (from `../../../../node_modules/@capacitor/app`)"
-  - "CapacitorCordova (from `../../node_modules/@capacitor/ios`)"
   - "CapacitorDevice (from `../../../../node_modules/@capacitor/device`)"
   - "CapacitorGeolocation (from `../../../../node_modules/@capacitor/geolocation`)"
   - "CapacitorPushNotifications (from `../../../../node_modules/@capacitor/push-notifications`)"
@@ -27,11 +24,9 @@ SPEC REPOS:
 
 EXTERNAL SOURCES:
   Capacitor:
-    :path: "../../node_modules/@capacitor/ios"
+    :path: "../../../../node_modules/@capacitor/ios"
   CapacitorApp:
     :path: "../../../../node_modules/@capacitor/app"
-  CapacitorCordova:
-    :path: "../../node_modules/@capacitor/ios"
   CapacitorDevice:
     :path: "../../../../node_modules/@capacitor/device"
   CapacitorGeolocation:
@@ -40,14 +35,12 @@ EXTERNAL SOURCES:
     :path: "../../../../node_modules/@capacitor/push-notifications"
 
 SPEC CHECKSUMS:
-  Capacitor: d13cad5fa09155679672808cc4ca9fbc2997e1b4
-  CapacitorApp: 449ffe26375e96f8aaaee625ac6e01e5c57c8650
-  CapacitorCordova: c07921bdcfec6f691bae22274446b4d606ebf6a4
-  CapacitorDevice: 14cba6f88d1c3074cbf825fea977c8c526453ff8
-  CapacitorGeolocation: b36f6287bfc9f2eefa04dc900496f2c8ae666136
-  CapacitorPushNotifications: ec08d589c226a2c0db7c032ec1bf5b044ec85f8e
-  IONGeolocationLib: 6a7b6f76063fb1b01cfb14fae7d0f526e3c9b271
+  Capacitor: 4e48439a071489acf339a4d2302fef9c1b54baf6
+  CapacitorApp: 058b1d956f845f843f61d03aaa02ea615dff8c34
+  CapacitorDevice: f1d4780bc8401bceeaf3c8476cfd28f1dcb6a516
+  CapacitorGeolocation: ffc4556526be5c661799a2131b62f94f9e8203ac
+  CapacitorPushNotifications: be00dfa374f6c58b7ce4daa64086d55bb5c9cc2c
 
-PODFILE CHECKSUM: 936f455be0dc91f6e959d595d45e4f3a6b4fa987
+PODFILE CHECKSUM: 3dbd3868e37c6a0883620828aba4d66bc884374f
 
 COCOAPODS: 1.16.2

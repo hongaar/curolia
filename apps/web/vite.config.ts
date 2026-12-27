@@ -79,6 +79,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Only the native apps load it.
+        globIgnores: ["**/location-button-*.js"],
         cleanupOutdatedCaches: true,
         sourcemap: true,
         navigateFallbackDenylist: SSR_NAVIGATE_FALLBACK_DENYLIST,

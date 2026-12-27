@@ -10,19 +10,19 @@
     "copy": "cap copy",
     "open:ios": "cap open ios",
     "open:android": "cap open android",
-    "dev:android": "cap run android -l --forwardPorts 5173:5173 --port 5173 --host localhost",
-    "dev:ios": "cap run ios -l --port 5173 --host localhost"
+    "dev:android": "cap run android --url http://localhost:5173 --forwardPorts 5173:5173",
+    "dev:ios": "cap run ios --url http://localhost:5173"
   },
   "dependencies": {
-    "@capacitor/app": "8.1.2",
-    "@capacitor/core": "8.5.2",
-    "@capacitor/device": "8.0.3",
-    "@capacitor/geolocation": "8.2.2",
-    "@capacitor/push-notifications": "8.1.3"
+    "@capacitor/app": "9.0.3",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/device": "9.0.3",
+    "@capacitor/geolocation": "9.0.1",
+    "@capacitor/push-notifications": "9.0.3"
   },
   "devDependencies": {
-    "@capacitor/android": "8.3.4",
-    "@capacitor/cli": "8.3.4",
-    "@capacitor/ios": "8.4.3"
+    "@capacitor/android": "9.2.1",
+    "@capacitor/cli": "9.2.1",
+    "@capacitor/ios": "9.2.1"
   }
 }
