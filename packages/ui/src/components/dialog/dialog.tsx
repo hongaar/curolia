@@ -31,8 +31,7 @@ type DialogContentEmbeddedProps = DialogContentBaseProps &
   };
 
 export type DialogContentProps =
-  | DialogContentModalProps
-  | DialogContentEmbeddedProps;
+  DialogContentModalProps | DialogContentEmbeddedProps;
 
 /** Above app chrome (`main-toolbar` z-index 96); below lightbox (200). */
 function dialogLayerZIndex(depth: number, layer: "overlay" | "content") {

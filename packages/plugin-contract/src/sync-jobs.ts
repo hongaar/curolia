@@ -3,14 +3,10 @@ export const PLUGIN_SYNC_EVENT_PIN_COORDINATES_CHANGED =
   "pin_coordinates_changed" as const;
 
 export type PluginSyncEvent =
-  | typeof PLUGIN_SYNC_EVENT_PIN_COORDINATES_CHANGED
-  | (string & {});
+  typeof PLUGIN_SYNC_EVENT_PIN_COORDINATES_CHANGED | (string & {});
 
 export type PluginSyncJobStatus =
-  | "pending"
-  | "processing"
-  | "completed"
-  | "failed";
+  "pending" | "processing" | "completed" | "failed";
 
 /** Row shape for `public.plugin_sync_jobs` (client read via RLS). */
 export type PluginSyncJobRow = {

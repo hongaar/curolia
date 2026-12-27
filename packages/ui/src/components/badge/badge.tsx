@@ -5,12 +5,7 @@ import { cn } from "../../lib/utils";
 import styles from "./badge.module.css";
 
 type BadgeVariant =
-  | "default"
-  | "secondary"
-  | "destructive"
-  | "outline"
-  | "ghost"
-  | "link";
+  "default" | "secondary" | "destructive" | "outline" | "ghost" | "link";
 
 const variantClass: Record<BadgeVariant, string> = {
   default: styles.variantDefault,

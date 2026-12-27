@@ -10,8 +10,7 @@ export type ErrorBoundaryFallbackRenderProps = {
 export type ErrorBoundaryProps = {
   children: ReactNode;
   fallback?:
-    | ReactNode
-    | ((props: ErrorBoundaryFallbackRenderProps) => ReactNode);
+    ReactNode | ((props: ErrorBoundaryFallbackRenderProps) => ReactNode);
   onError?: (error: Error, errorInfo: ErrorInfo) => void;
   /** When any value changes, the boundary clears and children re-render. */
   resetKeys?: readonly unknown[];
