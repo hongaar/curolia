@@ -16,4 +16,21 @@ describe("PinCard", () => {
       "/me/trip/pin/cafe",
     );
   });
+
+  it("keeps the full labels in the accessible name next to compact ones", () => {
+    render(
+      <MemoryRouter>
+        <PinCard
+          to="/me/trip/pin/cafe"
+          title="Café stop"
+          dateLabel="1 June 2026"
+          dateLabelCompact="1 Jun 2026"
+          photoCountLabel="8 photos"
+          photoCountLabelCompact={8}
+        />
+      </MemoryRouter>,
+    );
+    const link = screen.getByRole("link", { name: /1 June 2026.*8 photos/ });
+    expect(link).not.toHaveAccessibleName(/1 Jun 2026/);
+  });
 });

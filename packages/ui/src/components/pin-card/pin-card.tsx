@@ -25,7 +25,11 @@ export type PinCardProps = {
    */
   coverSize?: { width: number; height: number } | null;
   dateLabel?: React.ReactNode;
+  /** Shorter date shown when the card is narrow (e.g. two columns on a phone). */
+  dateLabelCompact?: React.ReactNode;
   photoCountLabel?: React.ReactNode;
+  /** Shorter photo count shown next to the photo icon when the card is narrow. */
+  photoCountLabelCompact?: React.ReactNode;
   tags?: React.ReactNode;
   pinEntryRef?: React.Ref<HTMLElement>;
   lineAnchorRef?: React.Ref<HTMLHeadingElement>;
@@ -97,6 +101,25 @@ function PinCardShell({
   );
 }
 
+/** Swaps to `compact` in narrow cards; assistive tech always reads the full label. */
+function PinCardMetaLabel({
+  children,
+  compact,
+}: {
+  children: React.ReactNode;
+  compact?: React.ReactNode;
+}) {
+  if (compact == null) return <span>{children}</span>;
+  return (
+    <>
+      <span className={styles.metaLabelFull}>{children}</span>
+      <span className={styles.metaLabelCompact} aria-hidden>
+        {compact}
+      </span>
+    </>
+  );
+}
+
 export function PinCardTagRow({ children }: { children: React.ReactNode }) {
   return <div className={styles.tagRow}>{children}</div>;
 }
@@ -109,7 +132,9 @@ export function PinCard({
   coverUrl,
   coverSize,
   dateLabel,
+  dateLabelCompact,
   photoCountLabel,
+  photoCountLabelCompact,
   tags,
   pinEntryRef,
   lineAnchorRef,
@@ -199,15 +224,25 @@ export function PinCard({
             <p className={styles.description}>{description}</p>
           ) : null}
           {hasMeta ? (
-            <CardMeta>
+            <CardMeta className={styles.meta}>
               {dateLabel ? (
-                <CardMetaItem icon={<Calendar aria-hidden />}>
-                  {dateLabel}
+                <CardMetaItem
+                  className={styles.dateItem}
+                  icon={<Calendar aria-hidden />}
+                >
+                  <PinCardMetaLabel compact={dateLabelCompact}>
+                    {dateLabel}
+                  </PinCardMetaLabel>
                 </CardMetaItem>
               ) : null}
               {photoCountLabel ? (
-                <CardMetaItem icon={<Images aria-hidden />}>
-                  {photoCountLabel}
+                <CardMetaItem
+                  className={styles.photoItem}
+                  icon={<Images aria-hidden />}
+                >
+                  <PinCardMetaLabel compact={photoCountLabelCompact}>
+                    {photoCountLabel}
+                  </PinCardMetaLabel>
                 </CardMetaItem>
               ) : null}
             </CardMeta>

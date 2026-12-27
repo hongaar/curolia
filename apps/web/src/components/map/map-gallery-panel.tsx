@@ -265,6 +265,9 @@ const GalleryPinCard = memo(function GalleryPinCard({
   const dateLabel = pin.date
     ? formatPinDateRange(pin.date, pin.end_date)
     : undefined;
+  const dateLabelCompact = pin.date
+    ? formatPinDateRange(pin.date, pin.end_date, undefined, "short")
+    : undefined;
   const photoLabel = photoCountLabel(photos.length);
   const pinSlug = pin.slug?.trim();
   const detailHref =
@@ -291,7 +294,9 @@ const GalleryPinCard = memo(function GalleryPinCard({
     coverUrl: coverUrl ?? undefined,
     coverSize,
     dateLabel,
+    dateLabelCompact,
     photoCountLabel: photoLabel,
+    photoCountLabelCompact: photos.length,
     tags: tagRow,
     pinId: pin.id,
     pinEntryRef,

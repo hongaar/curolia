@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { Calendar, Images, MapPin } from "lucide-react";
 
-import { componentStoryMeta } from "../../storybook/docs";
+import { componentStoryMeta, storyDocs } from "../../storybook/docs";
 import { CardMeta, CardMetaEmojiIcon, CardMetaItem } from "./card-meta";
 
 const meta = {
@@ -32,6 +32,22 @@ export const MapCardStyle: Story = {
       <CardMetaItem icon={<MapPin aria-hidden />}>42 pins</CardMetaItem>
       <CardMetaItem>Updated 3d ago</CardMetaItem>
     </CardMeta>
+  ),
+};
+
+export const Wrapped: Story = {
+  render: () => (
+    <div style={{ width: "10rem" }}>
+      <CardMeta>
+        <CardMetaItem icon={<Calendar aria-hidden />}>
+          28 December 2026 – 3 January 2027
+        </CardMetaItem>
+        <CardMetaItem icon={<Images aria-hidden />}>8 photos</CardMetaItem>
+      </CardMeta>
+    </div>
+  ),
+  parameters: storyDocs(
+    "In narrow containers items wrap. A divider never starts a line.",
   ),
 };
 

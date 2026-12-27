@@ -29,6 +29,15 @@ describe("formatPinDateRange", () => {
     );
   });
 
+  it("abbreviates months in the short style", () => {
+    expect(formatPinDateRange("2023-12-21", "2023-12-25", enGb, "short")).toBe(
+      "21 – 25 Dec 2023",
+    );
+    expect(formatPinDateRange("2023-12-28", "2024-01-02", enGb, "short")).toBe(
+      "28 Dec 2023 – 2 Jan 2024",
+    );
+  });
+
   it("omits weekday names in range output", () => {
     const range = formatPinDateRange("2023-07-02", "2023-07-05", enGb);
     expect(range).not.toMatch(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/);
