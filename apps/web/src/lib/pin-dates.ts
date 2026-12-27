@@ -3,6 +3,8 @@ export function formatLocalCalendarDay(ymd: string): string {
   return formatDayMonthYear(ymd);
 }
 
+type MonthStyle = "long" | "short";
+
 type YmdParts = { y: number; m: number; d: number };
 
 function parseYmd(ymd: string): YmdParts | null {
@@ -24,54 +26,65 @@ function formatDay(ymd: string, locale?: Intl.LocalesArgument): string {
   return dt.toLocaleDateString(locale, { day: "numeric" });
 }
 
-function formatDayMonth(ymd: string, locale?: Intl.LocalesArgument): string {
+function formatDayMonth(
+  ymd: string,
+  locale?: Intl.LocalesArgument,
+  month: MonthStyle = "long",
+): string {
   const dt = localDateFromYmd(ymd);
   if (!dt) return ymd;
-  return dt.toLocaleDateString(locale, { day: "numeric", month: "long" });
+  return dt.toLocaleDateString(locale, { day: "numeric", month });
 }
 
 function formatDayMonthYear(
   ymd: string,
   locale?: Intl.LocalesArgument,
+  month: MonthStyle = "long",
 ): string {
   const dt = localDateFromYmd(ymd);
   if (!dt) return ymd;
   return dt.toLocaleDateString(locale, {
     day: "numeric",
-    month: "long",
+    month,
     year: "numeric",
   });
 }
 
-function formatMonthYear(ymd: string, locale?: Intl.LocalesArgument): string {
+function formatMonthYear(
+  ymd: string,
+  locale?: Intl.LocalesArgument,
+  month: MonthStyle = "long",
+): string {
   const dt = localDateFromYmd(ymd);
   if (!dt) return ymd;
-  return dt.toLocaleDateString(locale, { month: "long", year: "numeric" });
+  return dt.toLocaleDateString(locale, { month, year: "numeric" });
 }
 
 export function formatPinDateRange(
   date: string | null | undefined,
   endDate: string | null | undefined,
   locale?: Intl.LocalesArgument,
+  month: MonthStyle = "long",
 ): string {
   if (!date) return "";
-  if (!endDate || endDate === date) return formatDayMonthYear(date, locale);
+  if (!endDate || endDate === date)
+    return formatDayMonthYear(date, locale, month);
 
   const start = parseYmd(date);
   const end = parseYmd(endDate);
   if (!start || !end) {
-    return `${formatDayMonthYear(date, locale)} – ${formatDayMonthYear(endDate, locale)}`;
+    return `${formatDayMonthYear(date, locale, month)} – ${formatDayMonthYear(endDate, locale, month)}`;
   }
 
   if (start.y === end.y && start.m === end.m) {
-    return `${formatDay(date, locale)} – ${formatDay(endDate, locale)} ${formatMonthYear(date, locale)}`;
+    return `${formatDay(date, locale)} – ${formatDay(endDate, locale)} ${formatMonthYear(date, locale, month)}`;
   }
 
   if (start.y === end.y) {
-    return `${formatDayMonth(date, locale)} – ${formatDayMonthYear(endDate, locale)}`;
+    return `${formatDayMonth(date, locale, month)} – ${formatDayMonthYear(endDate, locale, month)}`;
   }
 
-  return `${formatDayMonthYear(date, locale)} – ${formatDayMonthYear(endDate, locale)}`;
+  return `${formatDayMonthYear(date, locale, month)} – ${formatDayMonthYear(endDate, locale, month)}`;
 }
 
 /** Pin detail subtitle: location (left) and date range, middle dot between parts. */

@@ -4,6 +4,7 @@
   --_accent-text: var(--_accent);
   --_accent-text: oklch(from var(--_accent) clamp(0.42, l, 0.6) c h);
   --card-focus-color: var(--_accent-text);
+  container-type: inline-size;
   position: relative;
   z-index: 1;
   break-inside: avoid;
@@ -89,6 +90,61 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+.metaLabelCompact {
+  display: none;
+}
+
+/* Narrow cards (two columns on a phone): one quiet footer line with the short
+   date on the left and the photo count on the right. */
+@container (max-width: 15rem) {
+  .card .body {
+    padding: var(--space-3) 0.875rem 0.875rem;
+  }
+
+  .card[data-has-cover="false"] .body {
+    padding-top: var(--space-4);
+  }
+
+  .card .meta {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-size: var(--font-size-xs);
+  }
+
+  .card .meta .dateItem {
+    min-width: 0;
+    text-wrap: balance;
+  }
+
+  /* The date reads as a date without its icon; the space goes to the text. */
+  .card .meta .dateItem > :has(> svg) {
+    display: none;
+  }
+
+  .card .meta .photoItem {
+    flex-shrink: 0;
+  }
+
+  .card .meta .photoItem::before {
+    display: none;
+  }
+
+  .metaLabelFull {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .metaLabelCompact {
+    display: inline;
+  }
 }
 
 .empty {

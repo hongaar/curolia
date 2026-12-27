@@ -88,6 +88,22 @@ export const Focused: Story = {
   },
 };
 
+export const Narrow: Story = {
+  args: {
+    dateLabel: "21 – 25 December 2026",
+    dateLabelCompact: "21 – 25 Dec 2026",
+    photoCountLabelCompact: "8",
+  },
+  render: (args) => (
+    <div style={{ width: "11.75rem" }}>
+      <PinCard {...args} />
+    </div>
+  ),
+  parameters: storyDocs(
+    "Below 15rem (two columns on a phone) the footer becomes one line using `dateLabelCompact` and `photoCountLabelCompact`.",
+  ),
+};
+
 export const MasonryGrid: Story = {
   render: () => (
     <MapCardMasonryGrid columns={4}>
