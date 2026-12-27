@@ -6,6 +6,9 @@
     "androidScheme": "https"
   },
   "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable"
+    },
     "Geolocation": {
       "locationWhenInUseDescription": "Curolia uses your location to center the map on where you are."
     }

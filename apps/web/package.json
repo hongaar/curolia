@@ -21,11 +21,11 @@
     "vercel:deploy:production": "vercel deploy --prebuilt --prod ${VERCEL_TOKEN:+--token=$VERCEL_TOKEN}"
   },
   "dependencies": {
-    "@capacitor/app": "8.1.2",
-    "@capacitor/core": "8.5.2",
-    "@capacitor/device": "8.0.3",
-    "@capacitor/geolocation": "8.2.2",
-    "@capacitor/push-notifications": "8.1.3",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/device": "9.0.3",
+    "@capacitor/geolocation": "9.0.1",
+    "@capacitor/push-notifications": "9.0.3",
     "@curolia/plugin-comments": "file:../../packages/plugins/comments",
     "@curolia/plugin-commons": "file:../../packages/plugins/commons",
     "@curolia/plugin-contract": "file:../../packages/plugin-contract",

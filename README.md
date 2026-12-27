@@ -41,7 +41,7 @@ The production **Vercel** job runs `**npx turbo run codegen`** after install, th
   - `npm run open:android -w @curolia/mobile`
 - Signed-in app routes use `StackLayout`: the geographic **map** view and **blog** for the active collection stay mounted as the base layer; settings, pin detail, and other screens stack on top (back restores the base instantly). Mobile / native add slide transitions and hide the floating nav on stack screens; desktop keeps the nav and swaps stack layers without animation. Android hardware back pops the stack or exits on the base map/blog routes.
 
-For iOS development, install **Xcode 26+** (required by Capacitor 8) and CocoaPods. For Android, install Android Studio SDK tools.
+For iOS development, install **Xcode 27+** (required by Capacitor 9) and CocoaPods. For Android, install **Android Studio 2026.1.4+** with SDK 37. The apps support iOS 16+ and Android 8+ (API 26).
 
 ### Native emulator / simulator (local Supabase + live reload)
 
@@ -85,7 +85,7 @@ Android uses the same local defaults in `apps/mobile/android/app/build.gradle`; 
 Native builds are integrated into `.github/workflows/test.yml`:
 
 - `android` job (Linux): `gradlew` under `apps/mobile/android`
-- `ios` job (`macos-26`, Xcode 26 preinstalled): simulator `xcodebuild` under `apps/mobile/ios/App` (no signing)
+- `ios` job (`xcode-27` runner): simulator `xcodebuild` under `apps/mobile/ios/App` (no signing)
 
 Both jobs depend on the main `ci` job, then run `**npx turbo run sync --filter=@curolia/mobile**` so Turbo prepares native assets and builds the web output before Capacitor sync.
 
