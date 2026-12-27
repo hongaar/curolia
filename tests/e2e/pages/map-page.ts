@@ -8,6 +8,7 @@ import {
   seed,
   targetPinCamera,
 } from "../fixtures/seed.ts";
+import { waitForQuiet } from "../lib/wait-for-quiet.ts";
 
 export class MapPage {
   constructor(private readonly page: Page) {}
@@ -227,18 +228,16 @@ export class MapPage {
     await this.page.mouse.down();
     await this.page.mouse.move(startX + deltaX, startY + deltaY, { steps });
     await this.page.mouse.up();
+    await waitForQuiet(this.page);
   }
 
   async zoomMap(deltaY: number): Promise<void> {
     const map = this.page.locator("[data-curolia-pin-map]");
     const box = await map.boundingBox();
     if (!box) throw new Error("Map container not found");
-    await this.page.mouse.wheel(
-      box.x + box.width / 2,
-      box.y + box.height / 2,
-      0,
-      deltaY,
-    );
+    await this.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await this.page.mouse.wheel(0, deltaY);
+    await waitForQuiet(this.page);
   }
 }
 
