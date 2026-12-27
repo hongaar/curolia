@@ -39,8 +39,8 @@
   align-items: center;
   gap: var(--space-3);
   width: min(100%, 22rem);
-  padding: calc(1.5rem + env(safe-area-inset-top, 0px)) 1.5rem
-    calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  padding: calc(1.5rem + var(--safe-top)) 1.5rem
+    calc(1.5rem + var(--safe-bottom));
   text-align: center;
   color: oklch(0.98 0.01 260);
 }

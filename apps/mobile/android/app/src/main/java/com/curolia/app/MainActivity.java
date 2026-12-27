@@ -4,16 +4,19 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.WebView;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
 
     private String pendingShareText = null;
+    private Insets safeAreaInsets = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -100,8 +103,17 @@ public class MainActivity extends BridgeActivity {
             Insets safe = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
             );
+            safeAreaInsets = safe;
             injectSafeAreaCss(safe);
             return insets;
+        });
+
+        // A page load drops the injected values, and insets are only dispatched on change.
+        getBridge().addWebViewListener(new WebViewListener() {
+            @Override
+            public void onPageCommitVisible(WebView view, String url) {
+                if (safeAreaInsets != null) injectSafeAreaCss(safeAreaInsets);
+            }
         });
 
         root.requestApplyInsets();

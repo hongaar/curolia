@@ -114,6 +114,7 @@
       "import": "./src/components/wizard-steps/index.ts",
       "default": "./src/components/wizard-steps/index.ts"
     },
+    "./lib/history-overlays": "./src/lib/history-overlays.ts",
     "./lib/utils": "./src/lib/utils.ts"
   },
   "scripts": {

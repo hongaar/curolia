@@ -416,7 +416,7 @@ export function BottomSheet({
             )}
             style={
               {
-                height,
+                "--sheet-height": height,
                 "--sheet-y": sheetY,
               } as React.CSSProperties
             }

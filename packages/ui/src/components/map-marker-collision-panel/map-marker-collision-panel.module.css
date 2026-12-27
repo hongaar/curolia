@@ -38,6 +38,10 @@
   padding-top: 0;
 }
 
+.sheet .list {
+  padding-bottom: calc(var(--space-2) + var(--safe-bottom));
+}
+
 .title {
   min-width: 0;
   flex: 1;

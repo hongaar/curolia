@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 
+import { addHistoryOverlay } from "../../lib/history-overlays";
 import {
   BOTTOM_SHEET_HISTORY_STATE,
   isBottomSheetHistoryState,
@@ -31,14 +32,12 @@ export function useBottomSheetHistory(
     }
     let pushed = true;
 
-    const onPopState = () => {
+    const removeOverlay = addHistoryOverlay(() => {
       pushed = false;
       dismissRef.current();
-    };
-
-    window.addEventListener("popstate", onPopState);
+    });
     return () => {
-      window.removeEventListener("popstate", onPopState);
+      removeOverlay();
       if (pushed && isBottomSheetHistoryState(window.history.state)) {
         window.history.replaceState(stateBeforePush ?? {}, "");
       }

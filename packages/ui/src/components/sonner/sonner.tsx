@@ -24,6 +24,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
         left: "calc(1rem + var(--safe-left))",
         bottom: "calc(1.5rem + var(--safe-bottom))",
       }}
+      mobileOffset={{
+        left: "calc(1rem + var(--safe-left))",
+        right: "calc(1rem + var(--safe-right))",
+        bottom: "calc(1rem + var(--safe-bottom))",
+      }}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className={styles.icon} />,

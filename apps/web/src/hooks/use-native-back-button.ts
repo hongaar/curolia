@@ -1,4 +1,5 @@
 import { useFrozenBaseLocation } from "@/hooks/use-frozen-base-location";
+import { dismissTopOverlay } from "@/lib/dismiss-top-overlay";
 import {
   isPinDetailPagePathname,
   pinDetailBackTarget,
@@ -6,11 +7,11 @@ import {
 import { isStackRoute } from "@/lib/stack-routes";
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
-import { isBottomSheetHistoryState } from "@curolia/ui/bottom-sheet";
+import { hasHistoryOverlay } from "@curolia/ui/lib/history-overlays";
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-/** Android hardware back: pop stack screens or exit on base routes. */
+/** Android hardware back: close what is on top, pop stack screens or exit on base routes. */
 export function useNativeBackButton() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -22,7 +23,8 @@ export function useNativeBackButton() {
     let remove: (() => void) | undefined;
 
     void App.addListener("backButton", () => {
-      if (isBottomSheetHistoryState(window.history.state)) {
+      if (dismissTopOverlay()) return;
+      if (hasHistoryOverlay()) {
         window.history.back();
         return;
       }
