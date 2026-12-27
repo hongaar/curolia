@@ -126,11 +126,15 @@ export function groupPinIdsByScreenCollision(
     parent.set(point.pinId, point.pinId);
   }
 
-  for (let i = 0; i < points.length; i += 1) {
-    const a = points[i]!;
-    for (let j = i + 1; j < points.length; j += 1) {
-      const b = points[j]!;
-      const dx = a.x - b.x;
+  // Sweep left to right, so each pin is compared only with close neighbours.
+  // This runs on every frame of a pan or zoom.
+  const byX = [...points].sort((a, b) => a.x - b.x);
+  for (let i = 0; i < byX.length; i += 1) {
+    const a = byX[i]!;
+    for (let j = i + 1; j < byX.length; j += 1) {
+      const b = byX[j]!;
+      const dx = b.x - a.x;
+      if (dx > radiusPx) break;
       const dy = a.y - b.y;
       if (dx * dx + dy * dy <= radiusSq) {
         unionRoots(parent, a.pinId, b.pinId);

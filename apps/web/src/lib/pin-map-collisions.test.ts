@@ -54,6 +54,26 @@ describe("groupPinIdsByScreenCollision", () => {
     expect(groups.get("c")).toEqual(["a", "b", "c"]);
   });
 
+  it("groups the same pins whatever order they arrive in", () => {
+    // Scattered pins, dense enough for chains and near misses.
+    const points: PinScreenPoint[] = Array.from({ length: 300 }, (_, i) => ({
+      pinId: `pin-${String(i).padStart(3, "0")}`,
+      x: (i * 197) % 601,
+      y: (i * 131) % 397,
+    }));
+    const r = PIN_MARKER_COLLISION_RADIUS_PX;
+    const groups = groupPinIdsByScreenCollision(points);
+    const reversed = groupPinIdsByScreenCollision([...points].reverse());
+
+    for (const a of points) {
+      expect(reversed.get(a.pinId)).toEqual(groups.get(a.pinId));
+      for (const b of points) {
+        if ((a.x - b.x) ** 2 + (a.y - b.y) ** 2 > r * r) continue;
+        expect(groups.get(a.pinId)).toBe(groups.get(b.pinId));
+      }
+    }
+  });
+
   it("does not group pins just outside the collision radius", () => {
     const r = PIN_MARKER_COLLISION_RADIUS_PX;
     const points: PinScreenPoint[] = [

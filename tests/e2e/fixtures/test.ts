@@ -1,5 +1,6 @@
 import { test as base, expect } from "@playwright/test";
 
+import { waitForQuiet } from "../lib/wait-for-quiet.ts";
 import type { CuroliaPerfSnapshot } from "./perf-types.ts";
 
 export type ConsoleError = {
@@ -50,6 +51,7 @@ export const test = base.extend<TestFixtures>({
 
   perfReset: async ({ page }, use) => {
     await use(async () => {
+      await waitForQuiet(page);
       await page.evaluate(() => {
         window.__curoliaPerf?.reset();
       });
@@ -57,8 +59,9 @@ export const test = base.extend<TestFixtures>({
   },
 
   perfSnapshot: async ({ page }, use) => {
-    await use(async () =>
-      page.evaluate(() => {
+    await use(async () => {
+      await waitForQuiet(page);
+      return page.evaluate(() => {
         const probe = window.__curoliaPerf;
         if (!probe) {
           return {
@@ -70,8 +73,8 @@ export const test = base.extend<TestFixtures>({
           };
         }
         return probe.snapshot();
-      }),
-    );
+      });
+    });
   },
 
   recordFlowMetric: async ({}, use, testInfo) => {

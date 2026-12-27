@@ -18,7 +18,7 @@
     "cluster click opens pin UI": {
       "counters": {
         "collision.sheetAnimationReset": 2,
-        "collision.cameraIdleSync": 2,
+        "collision.cameraIdleSync": 1,
         "collision.markerRestack": 2
       },
       "timings": {},
@@ -46,8 +46,8 @@
     },
     "dense map pan and zoom stay within perf budgets": {
       "counters": {
-        "map-pan-zoom.markerRestack": 23,
-        "map-pan-zoom.cameraIdleSync": 17
+        "map-pan-zoom.markerRestack": 13,
+        "map-pan-zoom.cameraIdleSync": 10
       },
       "timings": {},
       "longTasks": 0,
@@ -55,7 +55,7 @@
     },
     "owner can open quick settings and change basemap": {
       "counters": {
-        "map-settings.cameraIdleSync": 4,
+        "map-settings.cameraIdleSync": 2,
         "map-settings.markerRestack": 1
       },
       "timings": {},
@@ -106,8 +106,8 @@
     },
     "desktop opens side panel and sets pin URL": {
       "counters": {
-        "pin-detail.markerRestack": 4,
-        "pin-detail.cameraIdleSync": 2
+        "pin-detail.markerRestack": 3,
+        "pin-detail.cameraIdleSync": 1
       },
       "timings": {
         "pin-detail.pin-open": 1404
@@ -117,9 +117,9 @@
     },
     "owner can open target pin from map": {
       "counters": {
-        "pin-detail.markerRestack": 4,
+        "pin-detail.markerRestack": 3,
         "pin-detail.sheetAnimationReset": 1,
-        "pin-detail.cameraIdleSync": 2
+        "pin-detail.cameraIdleSync": 1
       },
       "timings": {},
       "longTasks": 0,
@@ -127,16 +127,19 @@
     },
     "pin detail renders without plugin errors": {
       "counters": {
-        "pin-detail.markerRestack": 6,
+        "pin-detail.markerRestack": 3,
         "pin-detail.sheetAnimationReset": 1,
-        "pin-detail.cameraIdleSync": 2
+        "pin-detail.cameraIdleSync": 1
       },
       "timings": {},
       "longTasks": 0,
       "layoutShifts": 0
     },
     "cmd+k pin search navigates to map with pin": {
-      "counters": {},
+      "counters": {
+        "search.markerRestack": 1,
+        "search.cameraIdleSync": 1
+      },
       "timings": {
         "search.search-pick": 1139
       },
@@ -151,9 +154,9 @@
     },
     "mobile opens bottom sheet": {
       "counters": {
-        "pin-detail.markerRestack": 3,
+        "pin-detail.markerRestack": 2,
         "pin-detail.sheetAnimationReset": 1,
-        "pin-detail.cameraIdleSync": 2
+        "pin-detail.cameraIdleSync": 1
       },
       "timings": {
         "pin-detail.pin-open": 1075
