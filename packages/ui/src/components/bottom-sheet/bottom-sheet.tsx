@@ -7,14 +7,21 @@ import { perfProbeCount } from "../../lib/perf-probe-hook";
 import { cn } from "../../lib/utils";
 import { Sheet, SheetOverlay, SheetPortal, SheetTitle } from "../sheet";
 import { BottomSheetDismissContext } from "./bottom-sheet-dismiss-context";
-import { bottomSheetDragThresholds } from "./bottom-sheet-drag";
+import {
+  bottomSheetSnapCssHeight,
+  bottomSheetSnapHeightPx,
+  resolveBottomSheetRelease,
+  type BottomSheetSnapPoint,
+} from "./bottom-sheet-drag";
 import styles from "./bottom-sheet.module.css";
 import { useBottomSheetHistory } from "./use-bottom-sheet-history";
 
-const EXPAND_DRAG_PX = 56;
+const DEFAULT_SNAP_POINTS: readonly BottomSheetSnapPoint[] = [
+  { fraction: 0.85, maxPx: 576 },
+  { fraction: 1 },
+];
 const DISMISS_ANIMATION_MS = 320;
 
-type BottomSheetSnap = "partial" | "full";
 type EnterPhase = "offscreen" | "animating" | "onscreen";
 
 export type BottomSheetProps = {
@@ -27,8 +34,10 @@ export type BottomSheetProps = {
   overlay?: "default" | "none";
   /** Push history while open so back closes the sheet. */
   syncHistoryBack?: boolean;
-  /** Partial snap height. */
-  partialHeight?: string;
+  /** Heights the sheet rests at, lowest first. It opens at the first one. */
+  snapPoints?: readonly BottomSheetSnapPoint[];
+  /** Fires with the target height when a drag moves the sheet to another snap point. */
+  onSnapChange?: (heightPx: number) => void;
   className?: string;
   bodyClassName?: string;
   modal?: boolean;
@@ -55,7 +64,8 @@ export function BottomSheet({
   children,
   overlay = "default",
   syncHistoryBack = true,
-  partialHeight = "min(85dvh, 36rem)",
+  snapPoints = DEFAULT_SNAP_POINTS,
+  onSnapChange,
   className,
   bodyClassName,
   modal = false,
@@ -87,7 +97,7 @@ export function BottomSheet({
   const prevEnterPhaseRef = React.useRef<EnterPhase>("onscreen");
   const [rendered, setRendered] = React.useState(open);
   const [sheetOpen, setSheetOpen] = React.useState(open);
-  const [snap, setSnap] = React.useState<BottomSheetSnap>("partial");
+  const [snapIndex, setSnapIndex] = React.useState(0);
   const [dragY, setDragY] = React.useState(0);
   const dragYRef = React.useRef(0);
   const [dragHeightPx, setDragHeightPx] = React.useState<number | null>(null);
@@ -98,8 +108,6 @@ export function BottomSheet({
   const dragRef = React.useRef({
     pointerId: -1,
     startY: 0,
-    startSnap: "partial" as BottomSheetSnap,
-    startHeightPx: 0,
   });
   const outsidePointerRef = React.useRef({
     pointerId: -1,
@@ -131,7 +139,7 @@ export function BottomSheet({
 
   const finishClose = React.useCallback(() => {
     resetDrag();
-    setSnap("partial");
+    setSnapIndex(0);
     setEnterPhase("onscreen");
     setSheetOpen(false);
     setRendered(false);
@@ -239,8 +247,12 @@ export function BottomSheet({
       programmaticDismissRef.current = false;
       setRendered(true);
       setSheetOpen(true);
-      setSnap("partial");
-      resetDrag();
+      // This effect also re-runs when the parent renders new callbacks; only a
+      // fresh open may move the sheet back to its first snap point.
+      if (!prevOpen) {
+        setSnapIndex(0);
+        resetDrag();
+      }
       return;
     }
 
@@ -253,54 +265,34 @@ export function BottomSheet({
 
   React.useEffect(() => () => clearCloseTimer(), [clearCloseTimer]);
 
-  const finishDrag = React.useCallback(
-    (offset: number, totalDeltaY: number, startSnap: BottomSheetSnap) => {
-      const sheetHeight =
-        popupRef.current?.getBoundingClientRect().height ??
-        window.innerHeight * 0.85;
-      const { collapse, close } = bottomSheetDragThresholds(sheetHeight);
+  const snapHeightsPx = () =>
+    snapPoints.map((point) =>
+      bottomSheetSnapHeightPx(point, window.innerHeight),
+    );
 
-      if (startSnap === "full") {
-        if (offset >= close) {
-          dismiss(offset);
-          return;
-        }
-        if (offset >= collapse) {
-          setSnap("partial");
-          resetDrag();
-          return;
-        }
-        resetDrag();
-        return;
-      }
-
-      if (offset >= close) {
-        dismiss(offset);
-        return;
-      }
-
-      if (totalDeltaY <= -EXPAND_DRAG_PX) {
-        setSnap("full");
-        resetDrag();
-        return;
-      }
-
-      resetDrag();
-    },
-    [dismiss, resetDrag],
-  );
+  const finishDrag = (deltaY: number) => {
+    const heights = snapHeightsPx();
+    const target = resolveBottomSheetRelease({
+      snapHeightsPx: heights,
+      startIndex: snapIndex,
+      deltaY,
+    });
+    if (target === "dismiss") {
+      dismiss(dragYRef.current);
+      return;
+    }
+    resetDrag();
+    if (target === snapIndex) return;
+    setSnapIndex(target);
+    onSnapChange?.(heights[target]!);
+  };
 
   const onHandlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!sheetOpen || closingRef.current || enterPhase !== "onscreen") return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    const startHeightPx =
-      popupRef.current?.getBoundingClientRect().height ??
-      window.innerHeight * 0.5;
     dragRef.current = {
       pointerId: event.pointerId,
       startY: event.clientY,
-      startSnap: snap,
-      startHeightPx,
     };
     draggingRef.current = true;
     setDragging(true);
@@ -312,20 +304,17 @@ export function BottomSheet({
     }
 
     const deltaY = event.clientY - dragRef.current.startY;
-    const { startSnap, startHeightPx } = dragRef.current;
-
-    if (startSnap === "partial" && deltaY < 0) {
-      const nextHeight = Math.min(startHeightPx - deltaY, window.innerHeight);
-      dragHeightPxRef.current = nextHeight;
-      setDragHeightPx(nextHeight);
-      dragYRef.current = 0;
-      setDragY(0);
-      return;
-    }
-
-    dragHeightPxRef.current = null;
-    setDragHeightPx(null);
-    const offset = Math.max(0, deltaY);
+    const heights = snapHeightsPx();
+    const wantedHeight = heights[snapIndex]! - deltaY;
+    // The sheet resizes between its snap points; below the lowest one it
+    // slides down at that height, on its way to being dismissed.
+    const nextHeight = Math.max(
+      heights[0]!,
+      Math.min(wantedHeight, heights[heights.length - 1]!),
+    );
+    dragHeightPxRef.current = nextHeight;
+    setDragHeightPx(nextHeight);
+    const offset = Math.max(0, heights[0]! - wantedHeight);
     dragYRef.current = offset;
     setDragY(offset);
   };
@@ -338,8 +327,7 @@ export function BottomSheet({
     draggingRef.current = false;
     setDragging(false);
 
-    const totalDeltaY = event.clientY - dragRef.current.startY;
-    finishDrag(dragYRef.current, totalDeltaY, dragRef.current.startSnap);
+    finishDrag(event.clientY - dragRef.current.startY);
   };
 
   const onHandlePointerCancel = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -386,12 +374,12 @@ export function BottomSheet({
 
   if (!rendered) return null;
 
+  const snapPoint = snapPoints[snapIndex]!;
+  const isFull = snapPoint.fraction === 1 && snapPoint.maxPx === undefined;
   const height =
     dragHeightPx != null
       ? `${dragHeightPx}px`
-      : snap === "full"
-        ? "100dvh"
-        : partialHeight;
+      : bottomSheetSnapCssHeight(snapPoint);
   const sheetY = enterPhase === "onscreen" ? `${Math.max(0, dragY)}px` : "100%";
   const isEntering = enterPhase === "offscreen";
 
@@ -424,10 +412,10 @@ export function BottomSheet({
             ref={setPopupRef}
             data-slot="bottom-sheet"
             data-side="bottom"
-            data-snap={snap}
+            data-snap={snapIndex}
             className={cn(
               styles.sheet,
-              snap === "full" && styles.sheetFull,
+              isFull && styles.sheetFull,
               dragging && styles.sheetDragging,
               isEntering && styles.sheetEntering,
               className,

@@ -3,7 +3,10 @@ import {
   boundsFromMapLibre,
   type MapCameraWithBounds,
 } from "@/lib/explore-viewport";
-import { mapFloatingViewportPadding } from "@/lib/map-anchor-floating-ui";
+import {
+  mapChromeInset,
+  mapFloatingViewportPadding,
+} from "@/lib/map-anchor-floating-ui";
 import {
   DEFAULT_MAP_STYLE_OPTIONS,
   isDarkBasemap,
@@ -273,6 +276,8 @@ const PANEL_CAMERA_DURATION_MS = 320;
 /** Fit-bounds inset per side as a fraction of map container width. */
 const CAMERA_FIT_PADDING_WIDTH_FRACTION = 0.1;
 const CAMERA_FIT_PADDING_MIN_PX = 48;
+/** Margin on each side of a tapped group on phones, as a share of the free map. */
+const PHONE_GROUP_MARGIN_FRACTION = 0.25;
 const CAMERA_MAX_ZOOM = 16;
 const SINGLE_PIN_ZOOM = 10;
 const MARKER_ADD_BATCH_SIZE = 48;
@@ -347,6 +352,33 @@ function mapPanelPadding(map: maplibregl.Map) {
     right: padding.right ?? 0,
     bottom: padding.bottom ?? 0,
     left: padding.left ?? 0,
+  };
+}
+
+/** Padding a tapped group must stay inside: clear of panels and menus. */
+function collisionZoomPadding(map: maplibregl.Map) {
+  const panelPadding = mapPanelPadding(map);
+  const contentPaddingPx = cameraFitPaddingPx(map);
+  const chrome = mapChromeInset();
+  if (chrome.top === 0) return { panelPadding, contentPaddingPx };
+
+  // On phones, leave map around the group instead of filling the screen.
+  const top = Math.max(panelPadding.top, chrome.top);
+  const bottom = Math.max(panelPadding.bottom, chrome.bottom);
+  const { left, right } = panelPadding;
+  const { clientWidth, clientHeight } = map.getContainer();
+  const margin = (length: number) =>
+    Math.max(contentPaddingPx, length * PHONE_GROUP_MARGIN_FRACTION);
+  const marginX = margin(clientWidth - left - right);
+  const marginY = margin(clientHeight - top - bottom);
+  return {
+    panelPadding: {
+      top: top + marginY,
+      right: right + marginX,
+      bottom: bottom + marginY,
+      left: left + marginX,
+    },
+    contentPaddingPx: 0,
   };
 }
 
@@ -796,8 +828,7 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
         pins,
         width,
         height,
-        panelPadding: mapPanelPadding(map),
-        contentPaddingPx: cameraFitPaddingPx(map),
+        ...collisionZoomPadding(map),
         currentCenterLng: center.lng,
         currentCenterLat: center.lat,
         currentZoom: map.getZoom(),
@@ -1424,46 +1455,24 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
       },
       fitCollisionPins(pinIds: string[]) {
         const map = mapRef.current;
-        if (!map || pinIds.length <= 1) return false;
-
-        const pins = pinIds
-          .map((id) => filteredByIdRef.current.get(id))
-          .filter(
-            (pin): pin is PinWithTags =>
-              Boolean(pin) &&
-              typeof pin!.lat === "number" &&
-              typeof pin!.lng === "number",
-          )
-          .map((pin) => ({ pinId: pin.id, lng: pin.lng, lat: pin.lat }));
-        if (pins.length <= 1) return false;
-
-        const container = map.getContainer();
-        const width = container.clientWidth;
-        const height = container.clientHeight;
-        if (width <= 0 || height <= 0) return false;
-
-        const center = map.getCenter();
-        const panelPadding = mapPanelPadding(map);
-        const cameraOptions = {
-          pins,
-          width,
-          height,
-          panelPadding,
-          contentPaddingPx: cameraFitPaddingPx(map),
-          currentCenterLng: center.lng,
-          currentCenterLat: center.lat,
-          currentZoom: map.getZoom(),
-          maxZoom: map.getMaxZoom(),
-          tuning: COLLISION_GROUP_ZOOM_TUNING,
-        };
+        const cameraOptions = collisionZoomOptionsForGroup(pinIds);
+        if (!map || !cameraOptions) return false;
         const target = resolveCollisionGroupZoomTarget(cameraOptions);
         if (target === null) return false;
 
         perfCount("collisionZoomSearch");
+        const padding = mapPanelPadding(map);
+        const area = cameraOptions.panelPadding ?? padding;
         map.flyTo({
           center: [target.centerLng, target.centerLat],
           zoom: target.zoom,
-          padding: panelPadding,
+          padding,
+          // Center in the area clear of the menus without making the menus
+          // part of the map's own padding.
+          offset: [
+            0,
+            (area.top - area.bottom - (padding.top - padding.bottom)) / 2,
+          ],
           duration: CAMERA_DURATION_MS,
           essential: true,
         });
@@ -1645,7 +1654,7 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
         });
       },
     }),
-    [],
+    [collisionZoomOptionsForGroup],
   );
 
   useEffect(() => {

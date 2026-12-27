@@ -4,6 +4,7 @@ import {
   MAP_COLLISION_PANEL_GAP_PX,
   mapAnchorPanelMiddleware,
 } from "@/lib/map-anchor-floating-ui";
+import { MAP_SHEET_SNAP_POINTS } from "@/lib/map-panel-inset";
 import { formatPinDateRange } from "@/lib/pin-dates";
 import { pinMarkerVisual } from "@/lib/pin-marker-visual";
 import type { PinWithTags } from "@/lib/pin-with-tags";
@@ -42,6 +43,8 @@ type PinMapCollisionPickerProps = {
   popupRef?: RefObject<HTMLDivElement | null>;
   /** Mobile bottom sheet dismiss slide-down start. */
   onDismissStart?: () => void;
+  /** Mobile sheet was dragged to another height. */
+  onSnapChange?: (heightPx: number) => void;
 };
 
 function pinDisplayTitle(pin: PinWithTags): string {
@@ -98,6 +101,7 @@ export function PinMapCollisionPicker({
   onClose,
   popupRef,
   onDismissStart,
+  onSnapChange,
 }: PinMapCollisionPickerProps) {
   const isMobile = useMaxSm();
   const floatingRef = useRef<HTMLDivElement>(null);
@@ -233,6 +237,8 @@ export function PinMapCollisionPicker({
         modal={false}
         containBody
         syncHistoryBack={false}
+        snapPoints={MAP_SHEET_SNAP_POINTS}
+        onSnapChange={onSnapChange}
         popupRef={popupRef}
         onDismissStart={onDismissStart}
         onOpenChange={(open) => {
