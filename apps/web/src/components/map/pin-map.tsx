@@ -308,12 +308,25 @@ function pinInMapBounds(
   lat: number,
   bounds: maplibregl.LngLatBounds,
 ): boolean {
-  return bounds.contains([lng, lat]);
+  if (lat < bounds.getSouth() || lat > bounds.getNorth()) return false;
+  // Panning across the antimeridian gives bounds beyond ±180.
+  const west = bounds.getWest();
+  const east = bounds.getEast();
+  return [lng, lng - 360, lng + 360].some((x) => x >= west && x <= east);
 }
 
 function hasMapContainerSize(map: maplibregl.Map): boolean {
   const container = map.getContainer();
   return container.clientWidth > 0 && container.clientHeight > 0;
+}
+
+function mapCanvasMatchesContainer(map: maplibregl.Map): boolean {
+  const container = map.getContainer();
+  const canvas = map.getCanvas();
+  return (
+    canvas.clientWidth === container.clientWidth &&
+    canvas.clientHeight === container.clientHeight
+  );
 }
 
 function cameraFitPaddingPx(map: maplibregl.Map): number {
@@ -609,9 +622,8 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
   const pendingMarkerAddsRef = useRef<PinWithTags[]>([]);
   const markerAddRafRef = useRef<number | null>(null);
   const markerSyncRafRef = useRef<number | null>(null);
-  const markerSyncGenerationRef = useRef(0);
-  /** Viewport culling is unreliable until MapLibre has idled with a real container size. */
-  const mapHasIdledRef = useRef(false);
+  /** The map's transform matches its laid-out container, so its bounds are usable. */
+  const mapSizeReadyRef = useRef(false);
   const mapCameraMovingRef = useRef(false);
   const previewMarkerRef = useRef<maplibregl.Marker | null>(null);
   const placementDraftMarkerRef = useRef<maplibregl.Marker | null>(null);
@@ -654,9 +666,7 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
   const routeSegmentsRef = useRef(buildPinRouteSegments([]));
   const darkBasemapRef = useRef(isDarkBasemap(mapStylePreset, resolvedTheme));
   const syncMapOverlaysRef = useRef<() => void>(() => {});
-  const syncVisibleMarkersRef = useRef<() => void>(() => {});
-  const invalidateMarkerViewportCullingRef = useRef<() => void>(() => {});
-  const repaintMountedMarkersRef = useRef<() => void>(() => {});
+  const syncMapLayersRef = useRef<() => void>(() => {});
 
   const filtered = useMemo(
     () => filterPinsByTags(pins, selectedTagIds),
@@ -852,13 +862,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     [collisionPinsZoomableHint],
   );
 
-  const applyRepresentativeMarkerPositions = useCallback(() => {
-    for (const [pinId, marker] of markerByPinIdRef.current) {
-      const [lng, lat] = markerLngLatForPin(pinId);
-      marker.setLngLat([lng, lat]);
-    }
-  }, [markerLngLatForPin]);
-
   const removeMarkerForPin = useCallback((pinId: string) => {
     markerByPinIdRef.current.get(pinId)?.remove();
     markerByPinIdRef.current.delete(pinId);
@@ -984,6 +987,8 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
         collisionFocus,
       );
       const hasFocus = mapHasMarkerFocus(selectedId, collisionFocus);
+      const badge = group.length > 1 ? group.length : null;
+      const zIndex = focused ? "3" : "1";
       const mount = createMapMarkerMount({
         emoji,
         fill,
@@ -992,6 +997,8 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
         hovered: false,
         dimmed: hasFocus && !focused,
         interactive: true,
+        badge,
+        zIndex,
         ariaLabel: collisionMarkerAriaLabel(t, group, focused),
         onPointerDown: () => {
           markerPointerDownGenerationRef.current =
@@ -1052,8 +1059,8 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
         selected: focused,
         hovered: false,
         dimmed: hasFocus && !focused,
-        zIndex: focused ? "3" : "1",
-        badge: null,
+        zIndex,
+        badge,
       });
       const [lng, lat] = markerLngLatForPin(t.id);
       const marker = new maplibregl.Marker({ element: mount.element })
@@ -1070,90 +1077,16 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     ],
   );
 
-  const drainPendingMarkerAdds = useCallback(
-    (viaRaf: boolean) => {
-      const runBatch = () => {
-        const batch = pendingMarkerAddsRef.current.splice(
-          0,
-          MARKER_ADD_BATCH_SIZE,
-        );
-        for (const pin of batch) {
-          if (!filteredByIdRef.current.has(pin.id)) continue;
-          createMarkerForPin(pin);
-        }
-      };
-
-      if (!viaRaf) {
-        if (markerAddRafRef.current !== null) {
-          cancelAnimationFrame(markerAddRafRef.current);
-          markerAddRafRef.current = null;
-        }
-        while (pendingMarkerAddsRef.current.length > 0) runBatch();
-        const map = mapRef.current;
-        if (map) {
-          updateCollisionLayout(
-            map,
-            layoutSelectedPinId(
-              selectedPinIdRef.current,
-              collisionFocusRef.current,
-            ),
-            latestPinHoverIdRef.current,
-          );
-        }
-        applyRepresentativeMarkerPositions();
-        applyMarkerHoverStack(latestPinHoverIdRef.current);
-        syncHoveredCollisionTooltip();
-        return;
-      }
-
-      markerAddRafRef.current = null;
-      runBatch();
-      if (pendingMarkerAddsRef.current.length > 0) {
-        markerAddRafRef.current = requestAnimationFrame(() =>
-          drainPendingMarkerAdds(true),
-        );
-      } else {
-        const map = mapRef.current;
-        if (map) {
-          updateCollisionLayout(
-            map,
-            layoutSelectedPinId(
-              selectedPinIdRef.current,
-              collisionFocusRef.current,
-            ),
-            latestPinHoverIdRef.current,
-          );
-        }
-        applyRepresentativeMarkerPositions();
-        applyMarkerHoverStack(latestPinHoverIdRef.current);
-        syncHoveredCollisionTooltip();
-      }
-    },
-    [
-      applyMarkerHoverStack,
-      applyRepresentativeMarkerPositions,
-      createMarkerForPin,
-      syncHoveredCollisionTooltip,
-      updateCollisionLayout,
-    ],
-  );
-
-  const scheduleMarkerAdds = useCallback(
-    (pins: PinWithTags[]) => {
-      if (pins.length === 0) return;
-      pendingMarkerAddsRef.current.push(...pins);
-      const viaRaf = mapCameraMovingRef.current;
-      if (viaRaf) {
-        if (markerAddRafRef.current !== null) return;
-        markerAddRafRef.current = requestAnimationFrame(() =>
-          drainPendingMarkerAdds(true),
-        );
-        return;
-      }
-      drainPendingMarkerAdds(false);
-    },
-    [drainPendingMarkerAdds],
-  );
+  const drainPendingMarkerAdds = useCallback(() => {
+    markerAddRafRef.current = null;
+    const batch = pendingMarkerAddsRef.current.splice(0, MARKER_ADD_BATCH_SIZE);
+    for (const pin of batch) {
+      if (filteredByIdRef.current.has(pin.id)) createMarkerForPin(pin);
+    }
+    if (pendingMarkerAddsRef.current.length > 0) {
+      markerAddRafRef.current = requestAnimationFrame(drainPendingMarkerAdds);
+    }
+  }, [createMarkerForPin]);
 
   const cancelMarkerAdds = useCallback(() => {
     pendingMarkerAddsRef.current = [];
@@ -1163,17 +1096,28 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     }
   }, []);
 
+  /** Mount exactly `pins`: at once when still, in per-frame batches while moving. */
+  const scheduleMarkerAdds = useCallback(
+    (pins: PinWithTags[]) => {
+      if (!mapCameraMovingRef.current) {
+        cancelMarkerAdds();
+        for (const pin of pins) createMarkerForPin(pin);
+        return;
+      }
+      pendingMarkerAddsRef.current = pins;
+      if (pins.length > 0 && markerAddRafRef.current === null) {
+        markerAddRafRef.current = requestAnimationFrame(drainPendingMarkerAdds);
+      }
+    },
+    [cancelMarkerAdds, createMarkerForPin, drainPendingMarkerAdds],
+  );
+
   const syncVisibleMarkers = useCallback(() => {
     const map = mapRef.current;
-    if (!map || !isMapStyleReady(map)) return;
+    if (!map) return;
 
-    const gen = ++markerSyncGenerationRef.current;
     let bounds: maplibregl.LngLatBounds | null = null;
-    const trustBounds =
-      mapHasIdledRef.current &&
-      hasMapContainerSize(map) &&
-      !mapCameraMovingRef.current;
-    if (trustBounds) {
+    if (mapSizeReadyRef.current) {
       try {
         bounds = paddedMapBounds(map);
       } catch {
@@ -1219,15 +1163,17 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
       }
     }
 
+    // Mid-gesture, keep markers that left the view: they may come straight back,
+    // and the sync on `moveend` removes them.
+    const keepOffscreen = mapCameraMovingRef.current;
     for (const pinId of [...markerMountByPinIdRef.current.keys()]) {
-      if (!mountRepresentatives.has(pinId)) {
-        removeMarkerForPin(pinId);
+      if (mountRepresentatives.has(pinId)) continue;
+      if (keepOffscreen && layout.centroidByRepresentativeId.has(pinId)) {
+        mountRepresentatives.add(pinId);
+        continue;
       }
+      removeMarkerForPin(pinId);
     }
-
-    pendingMarkerAddsRef.current = pendingMarkerAddsRef.current.filter((p) =>
-      mountRepresentatives.has(p.id),
-    );
 
     const toAdd: PinWithTags[] = [];
     for (const representativeId of mountRepresentatives) {
@@ -1258,7 +1204,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
       markerByPinIdRef.current.get(representativeId)?.setLngLat([lng, lat]);
     }
 
-    if (gen !== markerSyncGenerationRef.current) return;
     scheduleMarkerAdds(toAdd);
     applyMarkerHoverStack(hoveredId);
     syncHoveredCollisionTooltip();
@@ -1289,17 +1234,11 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     markerSyncRafRef.current = requestAnimationFrame(run);
   }, [syncVisibleMarkers]);
 
-  const repaintMountedMarkers = useCallback(() => {
-    applyRepresentativeMarkerPositions();
-  }, [applyRepresentativeMarkerPositions]);
-
-  const syncMapOverlays = useCallback(() => {
+  const syncMapLayers = useCallback(() => {
     const map = mapRef.current;
     if (!map) return;
     scheduleWhenMapStyleReady(map, () => {
       if (!isMapStyleReady(map)) return false;
-      // Markers first — route layer writes must not block DOM marker mounts.
-      syncVisibleMarkers();
       syncPinRouteLayers(map, {
         show: showPinRouteRef.current,
         segments: routeSegmentsRef.current,
@@ -1311,17 +1250,16 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
       syncExploreLayer(map, exploreLayerRef.current);
       return true;
     });
-  }, [syncVisibleMarkers]);
-
-  const invalidateMarkerViewportCulling = useCallback(() => {
-    mapHasIdledRef.current = false;
-    syncMapOverlaysRef.current();
   }, []);
 
-  syncVisibleMarkersRef.current = syncVisibleMarkers;
+  const syncMapOverlays = useCallback(() => {
+    // Markers are DOM elements: they need no loaded style or tiles.
+    syncVisibleMarkers();
+    syncMapLayers();
+  }, [syncMapLayers, syncVisibleMarkers]);
+
+  syncMapLayersRef.current = syncMapLayers;
   syncMapOverlaysRef.current = syncMapOverlays;
-  invalidateMarkerViewportCullingRef.current = invalidateMarkerViewportCulling;
-  repaintMountedMarkersRef.current = repaintMountedMarkers;
 
   useEffect(() => () => cancelHidePreview(), [cancelHidePreview]);
 
@@ -1384,14 +1322,17 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
 
   const showHoverTooltip = pinHover !== null;
 
+  // One sync for all marker inputs; photos arrive asynchronously after pins.
   useLayoutEffect(() => {
     scheduleSyncVisibleMarkers();
-  }, [selectedPinId, collisionFocus, scheduleSyncVisibleMarkers]);
-
-  // Photos load asynchronously after pins; re-sync marker faces when they arrive.
-  useLayoutEffect(() => {
-    scheduleSyncVisibleMarkers();
-  }, [photoUrlByPinId, scheduleSyncVisibleMarkers]);
+  }, [
+    selectedPinId,
+    collisionFocus,
+    relocatePinId,
+    pinHoverPinId,
+    photoUrlByPinId,
+    scheduleSyncVisibleMarkers,
+  ]);
 
   useLayoutEffect(() => {
     if (!pinHover) {
@@ -1471,7 +1412,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
         const list = filteredRef.current;
         if (!map || list.length === 0) return;
 
-        invalidateMarkerViewportCullingRef.current();
         fitMapToPinCoordinates(
           map,
           list.map((t) => ({ lng: t.lng, lat: t.lat })),
@@ -1520,7 +1460,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
         if (target === null) return false;
 
         perfCount("collisionZoomSearch");
-        invalidateMarkerViewportCullingRef.current();
         map.flyTo({
           center: [target.centerLng, target.centerLat],
           zoom: target.zoom,
@@ -1597,7 +1536,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
       ) {
         const map = mapRef.current;
         if (!map) return;
-        invalidateMarkerViewportCullingRef.current();
         map.easeTo({
           center: [lng, lat],
           padding: {
@@ -1609,11 +1547,7 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
           duration: instant ? 0 : PANEL_CAMERA_DURATION_MS,
           essential: true,
         });
-        map.once("moveend", () => {
-          map.resize();
-          syncMapOverlaysRef.current();
-          onSettled?.();
-        });
+        if (onSettled) map.once("moveend", () => onSettled());
       },
       invalidatePendingMarkerSelection() {
         pinSelectGenerationRef.current += 1;
@@ -1626,7 +1560,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
         const map = mapRef.current;
         if (!map) return;
         map.stop();
-        invalidateMarkerViewportCullingRef.current();
         const resolved =
           typeof options === "number" ? { zoom: options } : options;
         const zoom = resolved.zoom ?? SINGLE_PIN_ZOOM;
@@ -1681,22 +1614,16 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
           onSettled?.();
           return;
         }
-        invalidateMarkerViewportCullingRef.current();
         map.easeTo({
           center: [lng, lat],
           duration: CAMERA_DURATION_MS,
           essential: true,
         });
-        map.once("moveend", () => {
-          map.resize();
-          syncMapOverlaysRef.current();
-          onSettled?.();
-        });
+        if (onSettled) map.once("moveend", () => onSettled());
       },
       restoreCameraAfterPanel(camera: MapCamera) {
         const map = mapRef.current;
         if (!map) return;
-        invalidateMarkerViewportCullingRef.current();
         map.easeTo({
           center: [camera.lng, camera.lat],
           zoom: camera.zoom,
@@ -1704,15 +1631,10 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
           duration: PANEL_CAMERA_DURATION_MS,
           essential: true,
         });
-        map.once("moveend", () => {
-          map.resize();
-          repaintMountedMarkersRef.current();
-        });
       },
       clearPanelPadding() {
         const map = mapRef.current;
         if (!map) return;
-        invalidateMarkerViewportCullingRef.current();
         const c = map.getCenter();
         map.easeTo({
           center: [c.lng, c.lat],
@@ -1720,10 +1642,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
           padding: { right: 0, left: 0, top: 0, bottom: 0 },
           duration: PANEL_CAMERA_DURATION_MS,
           essential: true,
-        });
-        map.once("moveend", () => {
-          map.resize();
-          repaintMountedMarkersRef.current();
         });
       },
     }),
@@ -1755,6 +1673,8 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
       maplibreLogo: false,
       dragRotate: false,
       touchPitch: false,
+      // The ResizeObserver below resizes the map; MapLibre's own would repeat it.
+      trackResize: false,
     });
     map.touchZoomRotate.disableRotation();
 
@@ -1832,7 +1752,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
       if (import.meta.env.VITE_E2E === "1") {
         window.__curoliaMapStyleKey = key;
       }
-      mapHasIdledRef.current = false;
       const onStyleLoad = () => {
         syncMapStyleOverlays(
           map,
@@ -1902,7 +1821,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
 
       if (bbox && isValidMapBbox(bbox)) {
         lastAppliedSyncKeyRef.current = syncKey;
-        invalidateMarkerViewportCullingRef.current();
         const basePad = cameraFitPaddingPx(m);
         const highlightPad = Math.max(96, basePad + 40);
         const padding = placeHighlightRef.current
@@ -1941,7 +1859,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
       }
 
       lastAppliedSyncKeyRef.current = syncKey;
-      invalidateMarkerViewportCullingRef.current();
       m.flyTo({
         center: [cam.lng, cam.lat],
         zoom: cam.zoom,
@@ -2257,8 +2174,7 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     const onMove = () => scheduleSyncVisibleMarkers();
 
     const onIdle = () => {
-      mapHasIdledRef.current = true;
-      syncMapOverlaysRef.current();
+      syncMapLayersRef.current();
       if (import.meta.env.VITE_E2E === "1") {
         window.__curoliaMapIdle = (window.__curoliaMapIdle ?? 0) + 1;
       }
@@ -2274,9 +2190,12 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     const resizeObserver =
       container &&
       new ResizeObserver(() => {
-        mapHasIdledRef.current = false;
-        map.resize();
-        scheduleSyncVisibleMarkers();
+        // `resize` fires a whole camera move, so skip it when the size is the same.
+        if (!mapCanvasMatchesContainer(map)) {
+          map.resize();
+          map.redraw();
+        }
+        mapSizeReadyRef.current = hasMapContainerSize(map);
         syncMapOverlaysRef.current();
       });
     if (container && resizeObserver) {
@@ -2301,18 +2220,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     scheduleSyncVisibleMarkers,
     setMarkersCameraMoving,
     syncVisibleMarkers,
-  ]);
-
-  useEffect(() => {
-    if (selectedPinId) {
-      mapHasIdledRef.current = false;
-    }
-    scheduleSyncVisibleMarkers();
-  }, [
-    selectedPinId,
-    relocatePinId,
-    pinHover?.pin.id,
-    scheduleSyncVisibleMarkers,
   ]);
 
   useLayoutEffect(() => {
