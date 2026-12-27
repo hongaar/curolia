@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { cn } from "../../lib/utils";
 import { Button, buttonClassName } from "../button";
 import styles from "./pin-photo-lightbox.module.css";
+import { usePhotoLightboxHistory } from "./use-photo-lightbox-history";
 
 export type PinPhotoLightboxItem = {
   id: string;
@@ -30,6 +31,7 @@ export function PinPhotoLightbox({
   title,
   isLoading = false,
 }: PinPhotoLightboxProps) {
+  const close = usePhotoLightboxHistory(open, () => onOpenChange(false));
   const [index, setIndex] = useState(0);
   const itemsKey = useMemo(() => items.map((i) => i.id).join("|"), [items]);
 
@@ -61,7 +63,7 @@ export function PinPhotoLightbox({
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopImmediatePropagation();
-        onOpenChange(false);
+        close();
       } else if (e.key === "ArrowLeft" && hasNav) {
         e.preventDefault();
         e.stopImmediatePropagation();
@@ -75,7 +77,7 @@ export function PinPhotoLightbox({
     window.addEventListener("keydown", onKey, { capture: true });
     return () =>
       window.removeEventListener("keydown", onKey, { capture: true });
-  }, [open, hasNav, onOpenChange, goPrev, goNext]);
+  }, [open, hasNav, close, goPrev, goNext]);
 
   useEffect(() => {
     if (!open) return;
@@ -92,6 +94,7 @@ export function PinPhotoLightbox({
 
   return createPortal(
     <div
+      data-slot="photo-lightbox"
       className={styles.overlay}
       role="dialog"
       aria-modal="true"
@@ -101,7 +104,7 @@ export function PinPhotoLightbox({
         type="button"
         className={styles.backdrop}
         aria-label="Close gallery"
-        onClick={() => onOpenChange(false)}
+        onClick={close}
       />
       <div className={styles.layout}>
         <header className={styles.header}>
@@ -144,7 +147,7 @@ export function PinPhotoLightbox({
               size="icon-sm"
               className={styles.lightButton}
               aria-label="Close"
-              onClick={() => onOpenChange(false)}
+              onClick={close}
             >
               <X className={styles.iconMd} />
             </Button>

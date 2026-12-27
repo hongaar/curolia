@@ -74,6 +74,39 @@ test.describe("mobile map camera", () => {
     await expect(sheet).toHaveCount(0);
   });
 
+  test("full-screen sheet stays clear of the status bar", async ({ page }) => {
+    const statusBarHeight = 40;
+    const cdp = await page.context().newCDPSession(page);
+    const setStatusBar = (top: number) =>
+      cdp.send("Emulation.setSafeAreaInsetsOverride", {
+        insets: { top, topMax: top },
+      });
+    await setStatusBar(statusBarHeight);
+
+    const map = new MapPage(page);
+    await map.gotoTargetPinView();
+    await map.clickPinByTitle("E2E Target Pin");
+    const sheet = map.bottomSheet();
+    const close = page.getByRole("button", { name: "Close pin details" });
+    const closeOffset = async () =>
+      (await rect(close)).y - (await rect(sheet)).y;
+    const sheetTop = async () => (await rect(sheet)).y;
+
+    const viewportHeight = page.viewportSize()!.height;
+    await expect.poll(sheetTop).toBeCloseTo(viewportHeight / 2, 0);
+    const offsetWithoutStatusBar = await closeOffset();
+
+    await dragSheet(page, sheet, -80);
+    await expect.poll(sheetTop).toBeCloseTo(0, 0);
+    await expect
+      .poll(closeOffset)
+      .toBeCloseTo(offsetWithoutStatusBar + statusBarHeight, 0);
+
+    // Mobile browsers draw below the status bar, so nothing moves there.
+    await setStatusBar(0);
+    await expect.poll(closeOffset).toBeCloseTo(offsetWithoutStatusBar, 0);
+  });
+
   test("tapping a group keeps its pins clear of the edges", async ({
     page,
   }) => {
