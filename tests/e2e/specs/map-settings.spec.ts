@@ -42,6 +42,25 @@ test.describe("map settings", () => {
   });
   test.use({ storageState: authFile });
 
+  test("settings page stays open when the member list loads last", async ({
+    page,
+  }) => {
+    // The public copy of the map then arrives first, which must not make the
+    // owner look like a visitor (visitors are sent on to the map).
+    await page.route(
+      /\/rest\/v1\/map_members\?select=map_id/,
+      async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+        await route.continue();
+      },
+    );
+    const settingsPath = `/${seed.profileSlug}/${seed.secondaryMapSlug}/settings`;
+    await page.goto(settingsPath);
+
+    await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe(settingsPath);
+  });
+
   test("owner can open quick settings and change basemap", async ({
     page,
     consoleErrors,

@@ -1,4 +1,6 @@
-.root {
+/* No specificity: the class a parent passes in always wins, even though this
+ * file loads later, together with the Markdown renderer. */
+:where(.root) {
   font-size: var(--text-body);
   line-height: var(--line-height-relaxed);
   color: inherit;

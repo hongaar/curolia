@@ -150,12 +150,14 @@ export function useMapPinsPhotosSignedUrls(
     return m;
   }, [photos]);
 
+  const signedUrlByPhotoId = useMemo(
+    () => mergePhotoDisplayUrls(photos, signedUrlsQuery.data ?? {}),
+    [photos, signedUrlsQuery.data],
+  );
+
   return {
     photosByPinId,
-    signedUrlByPhotoId: mergePhotoDisplayUrls(
-      photos,
-      signedUrlsQuery.data ?? {},
-    ),
+    signedUrlByPhotoId,
     isLoading:
       photosQuery.isLoading || (photos.length > 0 && signedUrlsQuery.isLoading),
   };

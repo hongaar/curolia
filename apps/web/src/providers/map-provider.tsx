@@ -8,6 +8,7 @@ import {
 import {
   attachOwnerProfileSlugs,
   fetchOwnerProfileSlugs,
+  findMapByRoute,
   parseMapRoutePathname,
 } from "@/lib/map-route";
 import { resolveMapByOwnerSlug } from "@/lib/resolve-map-slug";
@@ -99,18 +100,10 @@ export function MapProvider({
     ? `${routePath.profileSlug}/${routePath.mapSlug}`
     : null;
 
-  const routeMapExactMatch = useMemo(() => {
-    if (!routePath) return null;
-    const profileNeedle = routePath.profileSlug.trim().toLowerCase();
-    const mapNeedle = routePath.mapSlug.trim().toLowerCase();
-    return (
-      memberMaps.find(
-        (m) =>
-          m.owner_profile_slug.trim().toLowerCase() === profileNeedle &&
-          m.slug.trim().toLowerCase() === mapNeedle,
-      ) ?? null
-    );
-  }, [memberMaps, routePath]);
+  const routeMapExactMatch = useMemo(
+    () => (routePath ? findMapByRoute(memberMaps, routePath) : null),
+    [memberMaps, routePath],
+  );
 
   const routeSlugResolveQuery = useQuery({
     queryKey: ["route_map_slug", routeKey],
@@ -147,23 +140,20 @@ export function MapProvider({
     enabled: needsPublicMap,
   });
 
+  // The public copy can arrive before the member list. Hold it back until then,
+  // or a member's own map looks like someone else's for a moment.
+  const publicMap =
+    publicView || !memberMapsQuery.isPending ? publicMapQuery.data : null;
+
   const maps = useMemo(() => {
-    const pub = publicMapQuery.data;
-    if (!pub) return memberMaps;
-    if (memberMaps.some((m) => m.id === pub.id)) return memberMaps;
-    return [...memberMaps, pub];
-  }, [memberMaps, publicMapQuery.data]);
+    if (!publicMap) return memberMaps;
+    if (memberMaps.some((m) => m.id === publicMap.id)) return memberMaps;
+    return [...memberMaps, publicMap];
+  }, [memberMaps, publicMap]);
 
   const resolvedRouteMap = useMemo(() => {
     if (!routePath) return null;
-    const profileNeedle = routePath.profileSlug.trim().toLowerCase();
-    const mapNeedle = routePath.mapSlug.trim().toLowerCase();
-    const exact =
-      maps.find(
-        (m) =>
-          m.owner_profile_slug.trim().toLowerCase() === profileNeedle &&
-          m.slug.trim().toLowerCase() === mapNeedle,
-      ) ?? null;
+    const exact = findMapByRoute(maps, routePath);
     if (exact) return exact;
     const resolved = routeSlugResolveQuery.data;
     if (!resolved) return null;

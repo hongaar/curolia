@@ -1,5 +1,9 @@
-.host {
+/* No specificity: MapLibre positions its markers with a class of its own. */
+:where(.host) {
   position: relative;
+}
+
+.host {
   display: flex;
   align-items: center;
   justify-content: center;

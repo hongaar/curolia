@@ -201,7 +201,6 @@ export function orderedBlogPinList(
   const { order, direction } = sort;
 
   if (order === "chronological") {
-    if (direction === "asc") return pins;
     return [...pins].sort((a, b) => comparePinDates(a, b, direction));
   }
 

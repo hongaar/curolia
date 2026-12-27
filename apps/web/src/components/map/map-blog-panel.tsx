@@ -2,6 +2,8 @@ import { FloatingPanel } from "@/components/layout/floating-panel";
 import { BlogPinListSortLead } from "@/components/map/blog-pin-list-sort-lead";
 import { PinBlogMetaSummaries } from "@/components/map/pin-blog-meta-summaries";
 import { PublicMapOwnerCard } from "@/components/map/public-map-owner-card";
+import { useStableCallback } from "@/hooks/use-stable-callback";
+import { useMapPins } from "@/hooks/use-map-pins";
 import { useScrollPositionRestore } from "@/hooks/use-scroll-position-restore";
 import { useBlogPinListSort } from "@/hooks/use-blog-pin-list-order";
 import { useMapOwnerCard } from "@/hooks/use-map-owner-card";
@@ -15,8 +17,10 @@ import { photosToLightboxItems } from "@/lib/pin-photo-lightbox-items";
 import { filterPinsByTags, type PinWithTags } from "@/lib/pin-with-tags";
 import { supabase } from "@/lib/supabase";
 import { useMapPinsPhotosSignedUrls } from "@/lib/use-pin-photos";
+import { usePinMetaSummaryPlugins } from "@/lib/use-pin-meta-summary-plugins";
 import { useMap } from "@/providers/map-context";
 import type { Photo } from "@/types/database";
+import type { PluginDefinition } from "@curolia/plugin-contract";
 import { contrastingForeground } from "@curolia/ui";
 import {
   BlogContent,
@@ -50,6 +54,8 @@ import { TagBadge } from "@curolia/ui/tag-badge";
 import { useQuery } from "@tanstack/react-query";
 import { PanelRight } from "lucide-react";
 import {
+  memo,
+  useCallback,
   useMemo,
   useRef,
   useState,
@@ -65,6 +71,8 @@ import { mapRouteForMap } from "@/lib/map-route";
 import { pinRouteColor } from "@/lib/pin-map-route-colors";
 import { pinSequenceTagColor } from "@/lib/pin-sequence";
 import { resolveFilterTagIdsFromSearchParams } from "@/lib/map-view-params";
+
+const NO_PHOTOS: Photo[] = [];
 
 type MapBlogPanelProps = {
   /** Non-embedded only: row at the top of the scroll (e.g. mobile map picker). */
@@ -103,30 +111,26 @@ export function MapBlogPanel({
     setDirection: setBlogListDirection,
   } = useBlogPinListSort(activeMapId);
 
-  const blogMapRoute = activeMap ? mapRouteForMap(activeMap) : null;
+  const blogMapRoute = useMemo(
+    () => (activeMap ? mapRouteForMap(activeMap) : null),
+    [activeMap],
+  );
+  const { metaSummaryPlugins } = usePinMetaSummaryPlugins(activeMapId ?? "");
+  const handleViewPin = useStableCallback(onViewPin);
+  const handlePinHover = useStableCallback(onPinHover);
+  const handlePinHoverEnd = useStableCallback(onPinHoverEnd);
   const { profile: ownerProfile, show: showOwnerCard } = useMapOwnerCard();
   const [photoLightbox, setPhotoLightbox] = useState<{
     pinId: string;
     photoId: string;
   } | null>(null);
 
-  const pinsQuery = useQuery({
-    queryKey: ["pins", activeMapId, "blog"],
-    queryFn: async () => {
-      if (!activeMapId) return [];
-      const { data, error } = await supabase
-        .from("pins")
-        .select(
-          `*,
-          pin_tags ( tag_id, tags ( id, name, color, icon_emoji ) )`,
-        )
-        .eq("map_id", activeMapId)
-        .order("date", { ascending: true, nullsFirst: false });
-      if (error) throw error;
-      return (data ?? []) as PinWithTags[];
-    },
-    enabled: Boolean(activeMapId) && !mapLoading,
-  });
+  const openPhoto = useCallback(
+    (pinId: string, photoId: string) => setPhotoLightbox({ pinId, photoId }),
+    [],
+  );
+
+  const pinsQuery = useMapPins(activeMapId, { enabled: !mapLoading });
 
   const tagsQuery = useQuery({
     queryKey: ["tags", activeMapId],
@@ -221,16 +225,15 @@ export function MapBlogPanel({
             key={t.id}
             pin={t}
             blogMapRoute={blogMapRoute}
-            photosByPinId={photosByPinId}
+            metaSummaryPlugins={metaSummaryPlugins}
+            photos={photosByPinId.get(t.id) ?? NO_PHOTOS}
             signedUrlByPhotoId={signedUrlByPhotoId}
             embedded={embedded}
-            onViewPin={onViewPin}
-            onPinHover={onPinHover}
-            onPinHoverEnd={onPinHoverEnd}
+            onViewPin={onViewPin ? handleViewPin : undefined}
+            onPinHover={onPinHover ? handlePinHover : undefined}
+            onPinHoverEnd={handlePinHoverEnd}
             active={t.id === activePinId}
-            onOpenPhoto={(photoId) =>
-              setPhotoLightbox({ pinId: t.id, photoId })
-            }
+            onOpenPhoto={openPhoto}
           />
         ))}
       </BlogPinList>
@@ -276,10 +279,12 @@ export function MapBlogPanel({
   );
 }
 
-function BlogPinEntry({
+/** Memoized: the map page re-renders on every hover and pan, and lists can be long. */
+const BlogPinEntry = memo(function BlogPinEntry({
   pin: t,
   blogMapRoute,
-  photosByPinId,
+  metaSummaryPlugins,
+  photos: pinPhotos,
   signedUrlByPhotoId,
   embedded,
   onViewPin,
@@ -290,15 +295,20 @@ function BlogPinEntry({
 }: {
   pin: PinWithTags;
   blogMapRoute: MapRoute | null;
-  photosByPinId: Map<string, Photo[]>;
+  metaSummaryPlugins: readonly PluginDefinition[];
+  photos: Photo[];
   signedUrlByPhotoId: Record<string, string>;
   embedded: boolean;
   onViewPin?: (pinId: string) => void;
   onPinHover?: (pinId: string, anchor: MapPanelPinConnectorAnchor) => void;
   onPinHoverEnd?: () => void;
-  onOpenPhoto: (photoId: string) => void;
+  onOpenPhoto: (pinId: string, photoId: string) => void;
   active: boolean;
 }) {
+  const openPhoto = useCallback(
+    (photoId: string) => onOpenPhoto(t.id, photoId),
+    [onOpenPhoto, t.id],
+  );
   const titleAnchorRef = useRef<HTMLSpanElement>(null);
   const accentColor = pinRouteColor(pinSequenceTagColor(t));
   const pinEntryRef = useRef<HTMLLIElement>(null);
@@ -308,7 +318,6 @@ function BlogPinEntry({
     color: string;
     icon_emoji: string | null;
   }[];
-  const pinPhotos = photosByPinId.get(t.id) ?? [];
   const galleryItems = photosToGalleryItems(pinPhotos, signedUrlByPhotoId);
   const photoPlaceholders = pinPhotoGalleryPlaceholderCount(
     pinPhotos,
@@ -370,7 +379,11 @@ function BlogPinEntry({
 
   const actionsBlock = (
     <>
-      <PinBlogMetaSummaries mapId={t.map_id} pinId={t.id} />
+      <PinBlogMetaSummaries
+        mapId={t.map_id}
+        pinId={t.id}
+        plugins={metaSummaryPlugins}
+      />
       <BlogPinActions>
         {embedded && onViewPin ? (
           <Button variant="secondary" onClick={() => onViewPin(t.id)}>
@@ -407,7 +420,7 @@ function BlogPinEntry({
             balanceArea
             rowPreset="blog-panel"
             rowAlign="pin-content"
-            onOpen={onOpenPhoto}
+            onOpen={openPhoto}
           />
         </MapBlogSidePanelGallery>
       ) : (
@@ -416,7 +429,7 @@ function BlogPinEntry({
             items={galleryItems}
             loadingPlaceholders={photoPlaceholders}
             balanceArea
-            onOpen={onOpenPhoto}
+            onOpen={openPhoto}
           />
         </BlogPinGallery>
       )
@@ -454,4 +467,4 @@ function BlogPinEntry({
       </article>
     </li>
   );
-}
+});

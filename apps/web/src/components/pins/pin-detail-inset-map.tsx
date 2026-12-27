@@ -1,3 +1,4 @@
+import "@/lib/maplibre-worker";
 import {
   DEFAULT_MAP_STYLE_OPTIONS,
   mapStyleCacheKey,

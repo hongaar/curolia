@@ -1,3 +1,4 @@
+import "@/lib/maplibre-worker";
 import {
   boundsFromMapLibre,
   type MapCameraWithBounds,

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/lib/database.types";
+import { shareInFlight } from "@/lib/share-in-flight";
 import { supabase } from "@/lib/supabase";
 
 export type ResolvedMapSlug = {
@@ -9,7 +10,10 @@ export type ResolvedMapSlug = {
   redirected: boolean;
 };
 
-/** Resolve a map within an owner profile by current slug or redirect slug. */
+/**
+ * Resolve a map within an owner profile by current slug or redirect slug.
+ * Opening a page asks from several places at once; those share one request.
+ */
 export async function resolveMapByOwnerSlug(
   ownerId: string,
   slug: string,
@@ -17,7 +21,16 @@ export async function resolveMapByOwnerSlug(
 ): Promise<ResolvedMapSlug | null> {
   const slugNorm = slug.trim().toLowerCase();
   if (!slugNorm) return null;
+  return shareInFlight(client, `map-slug:${ownerId}/${slugNorm}`, () =>
+    requestMapByOwnerSlug(ownerId, slugNorm, client),
+  );
+}
 
+async function requestMapByOwnerSlug(
+  ownerId: string,
+  slugNorm: string,
+  client: SupabaseClient<Database>,
+): Promise<ResolvedMapSlug | null> {
   const { data: map, error: mapErr } = await client
     .from("maps")
     .select("id, slug")

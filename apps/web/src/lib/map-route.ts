@@ -116,6 +116,21 @@ export function mapRouteFromParts(
   };
 }
 
+/** The map whose current (canonical) slugs are exactly those in `route`. */
+export function findMapByRoute<
+  T extends { slug: string; owner_profile_slug: string },
+>(maps: T[], route: MapRoute): T | null {
+  const profileNeedle = route.profileSlug.trim().toLowerCase();
+  const mapNeedle = route.mapSlug.trim().toLowerCase();
+  return (
+    maps.find(
+      (map) =>
+        map.owner_profile_slug.trim().toLowerCase() === profileNeedle &&
+        map.slug.trim().toLowerCase() === mapNeedle,
+    ) ?? null
+  );
+}
+
 export function mapRouteForMap(
   map: CuroliaMap & { owner_profile_slug?: string },
   ownerProfileSlug?: string,

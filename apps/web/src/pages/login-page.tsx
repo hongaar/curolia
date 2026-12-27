@@ -1,5 +1,6 @@
 import { usePageTitle } from "@/hooks/use-page-title";
 import { formatPageTitle } from "@/lib/page-title";
+import { preloadAppAreaWhenIdle } from "@/lib/preload-app-area";
 import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@curolia/ui/button";
 import { Input } from "@curolia/ui/input";
@@ -15,7 +16,7 @@ import {
   LoginTabPanel,
 } from "@curolia/ui/login-layout";
 import { Tabs, TabsList, TabsTrigger } from "@curolia/ui/tabs";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 
 function safeInternalPath(raw: string | null): string | null {
@@ -33,6 +34,8 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => preloadAppAreaWhenIdle(), []);
 
   if (!loading && user) {
     return <Navigate to={nextPath ?? "/"} replace />;

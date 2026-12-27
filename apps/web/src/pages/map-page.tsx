@@ -25,6 +25,7 @@ import {
 } from "@/components/map/pin-map-collision-picker";
 import { PinMapQuickAddDialog } from "@/components/pins/pin-map-quick-add-dialog";
 import { TagEntityLabelInput } from "@/components/pins/tag-entity-label-input";
+import { useMapPins } from "@/hooks/use-map-pins";
 import { useExplore } from "@/hooks/use-explore";
 import { useExploreMapResults } from "@/hooks/use-explore-results";
 import { useMapMemberRole } from "@/hooks/use-map-access";
@@ -99,7 +100,6 @@ import { EMPTY_EXPLORE_LAYER } from "@/lib/pin-map-explore-layer";
 import type { PlaceMapHighlight } from "@/lib/pin-map-place-highlight";
 import { pinRouteColor } from "@/lib/pin-map-route-colors";
 import { hasPinTravelSequence, pinSequenceTagColor } from "@/lib/pin-sequence";
-import type { PinWithTags } from "@/lib/pin-with-tags";
 import { filterPinsByTags } from "@/lib/pin-with-tags";
 import { randomPresetTagColor } from "@/lib/preset-pin-tag-colors";
 import { relocatePinAtLocation } from "@/lib/relocate-pin-at-location";
@@ -487,24 +487,7 @@ export function MapPage() {
     return () => window.removeEventListener("paste", onPaste);
   }, [createPinFromPastedLocation, createPinFromSharedLink]);
 
-  const pinsQuery = useQuery({
-    queryKey: ["pins", activeMapId],
-    queryFn: async () => {
-      if (!activeMapId) return [];
-      const { data, error } = await supabase
-        .from("pins")
-        .select(
-          `*,
-          pin_tags ( tag_id, tags ( id, name, color, icon_emoji ) ),
-          photos ( id, storage_path, sort_order )`,
-        )
-        .eq("map_id", activeMapId)
-        .order("date", { ascending: false, nullsFirst: false });
-      if (error) throw error;
-      return (data ?? []) as PinWithTags[];
-    },
-    enabled: Boolean(activeMapId) && !mapLoading,
-  });
+  const pinsQuery = useMapPins(activeMapId, { enabled: !mapLoading });
 
   const tagsQuery = useQuery({
     queryKey: ["tags", activeMapId],

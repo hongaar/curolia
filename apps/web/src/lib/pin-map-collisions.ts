@@ -98,18 +98,14 @@ export type CollisionLayout = {
   centroidByRepresentativeId: Map<string, { lng: number; lat: number }>;
 };
 
-function findRoot(parent: Map<string, string>, id: string): string {
-  let root = id;
-  while (parent.get(root) !== root) {
-    root = parent.get(root)!;
+/** Union-find over point indexes, shortening the path on the way up. */
+function findRoot(parent: Int32Array, index: number): number {
+  let root = index;
+  while (parent[root] !== root) {
+    parent[root] = parent[parent[root]!]!;
+    root = parent[root]!;
   }
   return root;
-}
-
-function unionRoots(parent: Map<string, string>, a: string, b: string) {
-  const ra = findRoot(parent, a);
-  const rb = findRoot(parent, b);
-  if (ra !== rb) parent.set(rb, ra);
 }
 
 /**
@@ -121,14 +117,11 @@ export function groupPinIdsByScreenCollision(
   radiusPx: number = PIN_MARKER_COLLISION_RADIUS_PX,
 ): Map<string, string[]> {
   const radiusSq = radiusPx * radiusPx;
-  const parent = new Map<string, string>();
-  for (const point of points) {
-    parent.set(point.pinId, point.pinId);
-  }
 
   // Sweep left to right, so each pin is compared only with close neighbours.
   // This runs on every frame of a pan or zoom.
   const byX = [...points].sort((a, b) => a.x - b.x);
+  const parent = Int32Array.from(byX, (_, index) => index);
   for (let i = 0; i < byX.length; i += 1) {
     const a = byX[i]!;
     for (let j = i + 1; j < byX.length; j += 1) {
@@ -137,17 +130,18 @@ export function groupPinIdsByScreenCollision(
       if (dx > radiusPx) break;
       const dy = a.y - b.y;
       if (dx * dx + dy * dy <= radiusSq) {
-        unionRoots(parent, a.pinId, b.pinId);
+        parent[findRoot(parent, j)] = findRoot(parent, i);
       }
     }
   }
 
-  const groupsByRoot = new Map<string, string[]>();
-  for (const point of points) {
-    const root = findRoot(parent, point.pinId);
+  const groupsByRoot = new Map<number, string[]>();
+  for (let i = 0; i < byX.length; i += 1) {
+    const { pinId } = byX[i]!;
+    const root = findRoot(parent, i);
     const group = groupsByRoot.get(root);
-    if (group) group.push(point.pinId);
-    else groupsByRoot.set(root, [point.pinId]);
+    if (group) group.push(pinId);
+    else groupsByRoot.set(root, [pinId]);
   }
 
   const result = new Map<string, string[]>();
