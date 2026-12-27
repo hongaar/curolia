@@ -4,14 +4,7 @@ import { cn } from "../../lib/utils";
 import styles from "./stack.module.css";
 
 export type StackGap =
-  | "none"
-  | "xs"
-  | "sm"
-  | "md"
-  | "lg"
-  | "xl"
-  | "2xl"
-  | "3xl";
+  "none" | "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
 export type StackAlign = "start" | "center" | "end" | "stretch";
 export type StackJustify = "start" | "center" | "end" | "between";
 export type StackPadding = "none" | "sm" | "md" | "lg";

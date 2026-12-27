@@ -111,9 +111,7 @@ Source: `packages/supabase/supabase/functions/places/`
   "source": "cache",
   "hasMore": true,
   "continuation": "<base64-json>",
-  "entries": [
-    /* ExploreResultEntry[] */
-  ]
+  "entries": [/* ExploreResultEntry[] */]
 }
 ```
 
@@ -143,9 +141,7 @@ Behavior:
   "source": "upstream",
   "hasMore": true,
   "continuation": "<next-token>",
-  "entries": [
-    /* only NEW place ids */
-  ]
+  "entries": [/* only NEW place ids */]
 }
 ```
 

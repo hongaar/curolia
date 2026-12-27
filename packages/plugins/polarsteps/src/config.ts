@@ -17,11 +17,7 @@ export type PolarstepsSyncSummary = {
 };
 
 export type PolarstepsImportJobStatus =
-  | "pending"
-  | "fetching"
-  | "importing"
-  | "completed"
-  | "failed";
+  "pending" | "fetching" | "importing" | "completed" | "failed";
 
 export type PolarstepsImportJob = {
   id: string;

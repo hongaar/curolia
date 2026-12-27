@@ -1,7 +1,22 @@
+import { matchSpaPageMeta } from "@/ssr/seo";
+
 const websiteId = import.meta.env.VITE_UMAMI_WEBSITE_ID?.trim();
 const scriptUrl =
   import.meta.env.VITE_UMAMI_SCRIPT_URL?.trim() ||
   "https://cloud.umami.is/script.js";
+
+/** Page titles carry map, pin and profile names; only send generic ones to analytics. */
+export function redactUmamiTitle(
+  _type: string,
+  payload: Record<string, unknown>,
+): Record<string, unknown> {
+  if (typeof payload.title !== "string") return payload;
+  const url = typeof payload.url === "string" ? payload.url : "";
+  const { pathname } = new URL(url, window.location.origin);
+  const generic = matchSpaPageMeta(pathname)?.title;
+  // No SPA meta means a public marketing page, whose title is safe to keep.
+  return generic ? { ...payload, title: generic } : payload;
+}
 
 let scriptLoad: Promise<void> | null = null;
 
@@ -41,6 +56,8 @@ function loadUmamiScript(): Promise<void> {
     script.src = scriptUrl;
     script.dataset.websiteId = websiteId;
     script.setAttribute("data-website-id", websiteId);
+    window.curoliaUmamiBeforeSend = redactUmamiTitle;
+    script.setAttribute("data-before-send", "curoliaUmamiBeforeSend");
     script.addEventListener(
       "load",
       () => {

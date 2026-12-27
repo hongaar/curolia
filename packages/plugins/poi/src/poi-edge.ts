@@ -6,9 +6,7 @@ export type PoiAutoLookupResponse =
   | { synced: false; reason: "nothing_nearby"; payload: PoiPinPayload }
   | {
       skippedReason:
-        | "plugin_disabled"
-        | "auto_lookup_disabled"
-        | "no_coordinates";
+        "plugin_disabled" | "auto_lookup_disabled" | "no_coordinates";
     }
   | { error: string };
 
@@ -19,20 +17,16 @@ export type PoiSyncResponse =
   | { error: string };
 
 export type PoiListCandidatesResponse =
-  | { candidates: PoiNearbyCandidate[] }
-  | { error: string };
+  { candidates: PoiNearbyCandidate[] } | { error: string };
 
 export type PoiSetPinPoiResponse =
-  | { payload: PoiPinPayload }
-  | { error: string };
+  { payload: PoiPinPayload } | { error: string };
 
 export type PoiClearPinPoiResponse =
-  | { cleared: true; payload?: PoiPinPayload }
-  | { error: string };
+  { cleared: true; payload?: PoiPinPayload } | { error: string };
 
 export type PoiSearchResponse =
-  | { results: PoiNearbyCandidate[] }
-  | { error: string };
+  { results: PoiNearbyCandidate[] } | { error: string };
 
 type PoiEdgeBody = Record<string, unknown>;
 

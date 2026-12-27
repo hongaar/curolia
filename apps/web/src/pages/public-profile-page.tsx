@@ -2,6 +2,8 @@ import { ProfileFollowButton } from "@/components/profile/profile-follow-button"
 import { ProfileFollowStatPopover } from "@/components/profile/profile-follow-stat-popover";
 import { ProfileVisibilityMenu } from "@/components/profile/profile-visibility-controls";
 import { UserAvatar } from "@/components/user-avatar";
+import { usePageTitle } from "@/hooks/use-page-title";
+import { formatPageTitle } from "@/lib/page-title";
 import { usePublicProfileCrawlerBlockMeta } from "@/hooks/use-public-profile-crawler-block-meta";
 import { publicMapLinkHref } from "@/lib/app-paths";
 import {
@@ -91,6 +93,12 @@ async function loadRestrictedCard(
     },
   };
 }
+
+const PROFILE_STATUS_TITLES: Partial<Record<string, string>> = {
+  missing: "Profile not found",
+  private: "Private profile",
+  restricted_signed_out: "Restricted profile",
+};
 
 const RESTRICTED = { visibility: "restricted" } as const;
 
@@ -216,6 +224,15 @@ export function PublicProfilePage() {
       result?.kind?.startsWith("restricted"),
     ),
   );
+
+  const pageName = profile
+    ? profile.display_name?.trim() || profile.slug || "Traveler"
+    : result?.kind === "restricted"
+      ? result.card.displayName
+      : result
+        ? PROFILE_STATUS_TITLES[result.kind]
+        : null;
+  usePageTitle(pageName ? formatPageTitle(pageName) : null);
 
   if (!profileSlug) {
     return <PageCenteredLoading>Missing profile.</PageCenteredLoading>;

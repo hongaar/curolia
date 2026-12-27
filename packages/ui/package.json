@@ -121,13 +121,13 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@base-ui/react": "1.8.0",
-    "@fontsource-variable/geist": "5.3.0",
+    "@base-ui/react": "1.10.0",
+    "@fontsource-variable/geist": "5.3.1",
     "@mdxeditor/editor": "3.55.0",
     "clsx": "2.1.1",
     "country-flag-emoji-polyfill": "0.1.10",
     "frimousse": "0.4.0",
-    "lucide-react": "1.50.0",
+    "lucide-react": "1.96.0",
     "react-markdown": "10.1.0",
     "rehype-raw": "7.0.0",
     "rehype-sanitize": "6.0.0",
@@ -137,28 +137,28 @@
   },
   "peerDependencies": {
     "next-themes": "0.4.6",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "react-router-dom": "7.18.4"
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.8"
   },
   "devDependencies": {
     "@storybook/addon-docs": "10.4.1",
     "@storybook/react": "10.3.6",
     "@storybook/react-vite": "10.4.1",
     "@testing-library/jest-dom": "6.9.1",
-    "@testing-library/react": "16.3.2",
-    "@types/react": "19.3.0",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.0.1",
+    "@vitejs/plugin-react": "6.4.0",
     "jsdom": "26.1.0",
     "next-themes": "0.4.6",
-    "react": "19.3.0",
+    "react": "19.3.1",
     "react-docgen-typescript": "2.4.0",
-    "react-dom": "19.3.0",
-    "react-router-dom": "7.18.4",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.8",
     "storybook": "10.6.3",
     "typescript": "6.0.3",
-    "vite": "8.4.1",
-    "vitest": "3.2.7"
+    "vite": "8.4.5",
+    "vitest": "5.1.2"
   }
 }
