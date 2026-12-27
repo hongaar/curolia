@@ -4,8 +4,8 @@ import { expect, test } from "../fixtures/test.ts";
 import { finishFlow } from "../lib/finish-flow.ts";
 import { MapPage } from "../pages/map-page.ts";
 
-/** Horizontal extent of the pin markers and the map strip left of the panel. */
-async function pinSpread(page: Page, panelItemSelector: string) {
+/** Horizontal extent of the pin markers and the map area left of the panel. */
+async function pinExtent(page: Page, panelItemSelector: string) {
   return page.evaluate((selector) => {
     const mapEl = document.querySelector("[data-curolia-pin-map]");
     let panel = document.querySelector(selector)?.parentElement ?? null;
@@ -54,24 +54,21 @@ test.describe("fit pins beside the content panel @smoke", () => {
       await map.resetPerfAfterSettle(perfReset);
 
       await page.getByRole("button", { name: "Fit pins" }).click();
-      // Regression: the button dropped the panel inset, so the pins were
-      // fitted to the full map and most of them ended up under the panel.
+      // The camera starts at zoom 17 and is written to the URL once it settles.
       await expect
-        .poll(
-          async () => {
-            const spread = await pinSpread(page, panelItem);
-            if (!spread) return false;
-            const stripWidth = spread.panelLeft - spread.mapLeft;
-            return (
-              spread.minX > spread.mapLeft &&
-              spread.maxX < spread.panelLeft &&
-              // The camera starts zoomed in on one pin; wait for the full fit.
-              spread.maxX - spread.minX > stripWidth / 4
-            );
-          },
-          { timeout: 15_000 },
-        )
-        .toBe(true);
+        .poll(() => Number(new URL(page.url()).searchParams.get("zoom")), {
+          timeout: 15_000,
+        })
+        .toBeLessThan(13);
+      await map.waitForMapStable();
+
+      // Regression: the button dropped the panel inset, so the pins were
+      // centred on the full map and ended up under the panel. The seeded pins
+      // can merge into a single marker here, so check positions, not spread.
+      const extent = await pinExtent(page, panelItem);
+      expect(extent).not.toBeNull();
+      expect(extent!.minX).toBeGreaterThan(extent!.mapLeft);
+      expect(extent!.maxX).toBeLessThan(extent!.panelLeft);
 
       const snapshot = await perfSnapshot();
       await finishFlow("map-fit-panel", {
