@@ -218,7 +218,11 @@ function applySegmentPaint(
     map.setPaintProperty(layerId, "line-color", undefined);
   }
   for (const [key, value] of Object.entries(paint)) {
-    map.setPaintProperty(layerId, key, value);
+    map.setPaintProperty(
+      layerId,
+      key as Parameters<MaplibreMap["setPaintProperty"]>[1],
+      value as Parameters<MaplibreMap["setPaintProperty"]>[2],
+    );
   }
 }
 

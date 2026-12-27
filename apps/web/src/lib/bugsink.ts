@@ -3,6 +3,8 @@ import type { ErrorInfo } from "react";
 
 const dsn = import.meta.env.VITE_BUGSINK_DSN?.trim();
 
+const PII_HEADER_PARTS = ["forwarded", "-ip", "remote-", "via", "-user"];
+
 let initialized = false;
 
 export function isBugsinkEnabled(): boolean {
@@ -20,6 +22,22 @@ export function initBugsink(): void {
     environment: import.meta.env.PROD ? "production" : "development",
     tracesSampleRate: 0,
     sendClientReports: false,
+    // Sentry 11 collects user info and request data by default; keep the v10
+    // behaviour.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: {
+        request: { deny: PII_HEADER_PARTS },
+        response: { deny: PII_HEADER_PARTS },
+      },
+      httpBodies: [],
+      urlQueryParams: { deny: PII_HEADER_PARTS },
+      genAI: { inputs: false, outputs: false },
+      databaseQueryData: false,
+      queues: false,
+      graphQL: { document: true, variables: false },
+    },
   });
 
   initialized = true;
