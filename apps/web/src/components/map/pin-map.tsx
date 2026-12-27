@@ -78,6 +78,7 @@ import {
 } from "@floating-ui/dom";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { CameraEchoes } from "@/lib/camera-echoes";
 import { useTheme } from "next-themes";
 import {
   forwardRef,
@@ -645,8 +646,8 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
   const onPinContextMenuRef = useRef(onPinContextMenu);
   /** Last `cameraSyncKey` we applied from props (URL / deep link), not user idle echo. */
   const lastAppliedSyncKeyRef = useRef<string>("");
-  /** `cameraToSyncKey(normalizeCameraForUrl(…))` last sent to parent via onCameraIdle — detects idle→URL→props echo. */
-  const lastEmittedCameraKeyRef = useRef<string | null>(null);
+  /** Cameras sent to the parent via onCameraIdle, to detect the idle→URL→props echo. */
+  const [cameraEchoes] = useState(() => new CameraEchoes());
   const cameraSyncKeyRef = useRef(cameraSyncKey);
   const initialBboxRef = useRef(initialBbox);
   const initialCameraRef = useRef(initialCamera);
@@ -1797,16 +1798,16 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
       const bbox = initialBboxRef.current;
       const cam = initialCameraRef.current;
 
-      // Point camera in URL matches what we already reported → parent echoed our idle update; do not fly.
+      // Point camera in URL is one we reported → parent echoed our idle update; do not fly.
       if (!bbox && cam) {
         const urlCamKey = cameraToSyncKey(normalizeCameraForUrl(cam));
-        if (lastEmittedCameraKeyRef.current === urlCamKey) {
+        if (cameraEchoes.consume(urlCamKey)) {
           lastAppliedSyncKeyRef.current = syncKey;
           return;
         }
       }
 
-      // Bbox URL: compare bbox key to last emitted point key would never match — no echo skip.
+      // Bbox URLs are never reported by the map, so they are never an echo.
 
       if (m.isMoving()) {
         m.once("idle", tryApplyFromUrl);
@@ -1866,7 +1867,7 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     };
 
     tryApplyFromUrl();
-  }, [cameraSyncKey, initialBbox, initialCamera]);
+  }, [cameraSyncKey, initialBbox, initialCamera, cameraEchoes]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -2126,7 +2127,7 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
         lat: c.lat,
         zoom: map.getZoom(),
       });
-      lastEmittedCameraKeyRef.current = cameraToSyncKey(normalized);
+      cameraEchoes.report(cameraToSyncKey(normalized));
       perfCount("cameraIdleSync");
       const fn = onCameraIdleRef.current;
       if (fn) fn(normalized);
@@ -2135,7 +2136,7 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     return () => {
       map.off("moveend", idle);
     };
-  }, []);
+  }, [cameraEchoes]);
 
   useEffect(() => {
     const map = mapRef.current;
