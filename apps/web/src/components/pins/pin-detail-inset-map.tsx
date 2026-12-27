@@ -19,7 +19,7 @@ import {
   PinDetailInsetMapCanvas,
   PinDetailInsetMapLink,
 } from "@curolia/ui/pin-detail";
-import maplibregl from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useTheme } from "next-themes";
 import { useEffect, useLayoutEffect, useRef } from "react";

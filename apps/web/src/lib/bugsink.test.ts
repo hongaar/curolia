@@ -31,13 +31,20 @@ describe("bugsink", () => {
 
     expect(isBugsinkEnabled()).toBe(true);
     initBugsink();
-    expect(sentryMocks.init).toHaveBeenCalledWith({
-      dsn: "https://key@bugsink.example.com/1",
-      release: "curolia@1.2.3",
-      environment: "development",
-      tracesSampleRate: 0,
-      sendClientReports: false,
-    });
+    expect(sentryMocks.init).toHaveBeenCalledWith(
+      expect.objectContaining({
+        dsn: "https://key@bugsink.example.com/1",
+        release: "curolia@1.2.3",
+        environment: "development",
+        tracesSampleRate: 0,
+        sendClientReports: false,
+        dataCollection: expect.objectContaining({
+          userInfo: false,
+          cookies: false,
+          httpBodies: [],
+        }),
+      }),
+    );
   });
 
   it("reports React errors when initialized", async () => {
