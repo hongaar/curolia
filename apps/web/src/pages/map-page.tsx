@@ -323,6 +323,10 @@ export function MapPage() {
   );
   /** Authoritative ?pin= token for URL sync — avoids resurrecting pin from stale search prev. */
   const sidebarPinTokenRef = useRef<string | null>(null);
+  const renderedPathnameRef = useRef(location.pathname);
+  useLayoutEffect(() => {
+    renderedPathnameRef.current = location.pathname;
+  }, [location.pathname]);
   /** Latest camera parsed from URL — used to avoid idle sync clobbering search deep links. */
   const cameraFromUrlRef = useRef<MapCamera | null>(null);
   const {
@@ -1083,6 +1087,8 @@ export function MapPage() {
         // Base MapPage stays mounted under stack routes; skip URL sync while a
         // stack screen is active so we do not navigate back to /map?pin=.
         if (isStackRoute(window.location.pathname)) return;
+        // A navigation is still rendering; syncing now would undo it.
+        if (window.location.pathname !== renderedPathnameRef.current) return;
         if (mapFitPendingRef.current) return;
         const routeProfile = profileSlug?.trim().toLowerCase();
         const routeMap = mapSlug?.trim().toLowerCase();
