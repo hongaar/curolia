@@ -2,11 +2,18 @@ import { lazy, Suspense } from "react";
 
 import type { MarkdownContentBodyProps } from "./markdown-content-body";
 
+const loadMarkdownContentBody = () => import("./markdown-content-body");
+
 const MarkdownContentBody = lazy(() =>
-  import("./markdown-content-body").then((m) => ({
+  loadMarkdownContentBody().then((m) => ({
     default: m.MarkdownContentBody,
   })),
 );
+
+/** Fetch the Markdown renderer ahead of the first `MarkdownContent`. */
+export function preloadMarkdownContent(): void {
+  void loadMarkdownContentBody().catch(() => undefined);
+}
 
 export type MarkdownContentProps = {
   markdown: string;

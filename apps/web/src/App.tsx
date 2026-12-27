@@ -1,16 +1,13 @@
-import { AppShell } from "@/components/layout/app-shell";
 import { DevelopersPage } from "@/pages/developers-page";
 import { ForgotPasswordPage } from "@/pages/forgot-password-page";
 import { LoginPage } from "@/pages/login-page";
 import { OpenSourceLicensesPage } from "@/pages/open-source-licenses-page";
 import { ResetPasswordPage } from "@/pages/reset-password-page";
 import { RootPage } from "@/pages/root-page";
-import { appShellRouteElements } from "@/routes/app-shell-routes";
 import { DocumentRouteClasses } from "@/routes/document-route-classes";
 import { DocumentTitle } from "@/routes/document-title";
-import { ProtectedLayout } from "@/routes/protected-layout";
+import { LazyAppArea } from "@/routes/lazy-app-area";
 import { ScrollToTop } from "@/routes/scroll-to-top";
-import { StackLayout } from "@/routes/stack-layout";
 import { UmamiNavigation } from "@/routes/umami-navigation";
 import {
   ContactPageContent,
@@ -63,13 +60,7 @@ export default function App() {
           path="/signup"
           element={<Navigate to="/login?tab=signup" replace />}
         />
-        <Route element={<ProtectedLayout />}>
-          <Route element={<AppShell />}>
-            <Route path="/*" element={<StackLayout />}>
-              {appShellRouteElements}
-            </Route>
-          </Route>
-        </Route>
+        <Route path="*" element={<LazyAppArea />} />
       </Routes>
     </>
   );

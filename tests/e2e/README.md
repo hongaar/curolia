@@ -90,12 +90,34 @@ Or from GitHub: **Actions → Update E2E baseline**. Use workflow from `main`, s
 **from_run_id** empty to re-run Playwright on the branch instead. On `main` the
 workflow opens a PR rather than pushing through branch protection.
 
+## Page cost benchmark
+
+The E2E suite runs on the dev server, so it cannot see what visitors download.
+The benchmark in `bench/` builds the app for production, opens the landing,
+login, map, blog and gallery pages on the seeded map, and measures for each:
+
+- compressed JavaScript and CSS
+- requests to Supabase, and how many repeat an identical earlier request
+- map markers in the document
+
+```bash
+npx turbo run bench --filter=@curolia/e2e
+```
+
+These numbers are the same on every run, so each has a hard limit in
+`tests/baselines/page-cost.json`. Going over a limit fails a pull request and is
+only reported on `main`. The size limits leave a few percent of room; the counts
+are exact. When you make a page lighter, lower its limit in the same change.
+First paint, script and layout times are listed too, but only for information:
+they depend on the machine. Downloads that the app saves for idle time (such as
+the map code while someone is on the login page) are not counted.
+
 ## CI
 
 The `e2e` job in `.github/workflows/test.yml` runs `functions:sync` before
 `supabase start` (so edge function sources exist before the CLI boots), seeds
-data, runs Playwright (Chromium desktop + mobile), and posts a delta table to
-the job summary. Pull requests fail on baseline regressions; pushes to `main`
+data, runs Playwright (Chromium desktop + mobile), runs the page cost benchmark,
+and posts both tables to the job summary. Pull requests fail on baseline regressions; pushes to `main`
 report them as warnings.
 
 Turbo runs with `--log-order=stream` so seed, Vite, and per-test `line` reporter

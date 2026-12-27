@@ -1,7 +1,7 @@
 import type * as React from "react";
 import { Link } from "react-router-dom";
 
-import { cn } from "@curolia/ui";
+import { cn } from "@curolia/ui/lib/utils";
 import { buttonClassName } from "@curolia/ui/button";
 import styles from "../styles/site.module.css";
 

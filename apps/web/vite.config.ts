@@ -1,10 +1,14 @@
 import react from "@vitejs/plugin-react";
 import fs from "node:fs";
 import path from "node:path";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 import { resolveAppVersion } from "../../scripts/resolve-app-version.ts";
+import {
+  appAreaAssetHrefs,
+  appAreaPreloadScript,
+} from "./src/ssr/app-area-preload";
 import { buildSsrNavigateFallbackDenylist } from "./src/ssr/ssr-route-paths";
 
 const SSR_NAVIGATE_FALLBACK_DENYLIST = buildSsrNavigateFallbackDenylist();
@@ -20,6 +24,25 @@ const appAssetsConfig = JSON.parse(
 
 const e2eMode = process.env.VITE_E2E === "1";
 
+function preloadAppArea(): Plugin {
+  return {
+    name: "curolia:preload-app-area",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      // Ahead of the stylesheets: an inline script waits for those above it.
+      handler: (html, { bundle }) => {
+        if (!bundle) return html;
+        const script = appAreaPreloadScript(appAreaAssetHrefs(bundle));
+        return html.replace(
+          "</title>",
+          () => `</title>\n    <script>${script}</script>`,
+        );
+      },
+    },
+  };
+}
+
 export default defineConfig({
   define: {
     "import.meta.env.VITE_APP_VERSION": JSON.stringify(appVersion),
@@ -27,6 +50,7 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    preloadAppArea(),
     VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["favicon.png", "icon.png"],
@@ -55,8 +79,6 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Main chunk exceeds the 2 MiB default after map + editor lazy splits.
-        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         cleanupOutdatedCaches: true,
         sourcemap: true,
         navigateFallbackDenylist: SSR_NAVIGATE_FALLBACK_DENYLIST,
@@ -84,6 +106,19 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            // Changes far less often than the app, so returning visitors keep
+            // it cached across deploys.
+            { name: "maplibre", test: /node_modules[\\/]maplibre-gl[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   // Bundle all dependencies into dist-ssr so Vercel Functions do not rely on
   // hoisted node_modules paths (e.g. react-router-dom/dist/index.js).
   ssr: {

@@ -3,7 +3,7 @@ import {
   mapViewSegmentFromPathname,
   pinDetailHref,
 } from "@/lib/app-paths";
-import { parsePinRoutePathname } from "@/lib/map-route";
+import { findMapByRoute, parsePinRoutePathname } from "@/lib/map-route";
 import { resolveMapByOwnerSlug } from "@/lib/resolve-map-slug";
 import { resolveProfileBySlug } from "@/lib/resolve-profile-slug";
 import { useMap } from "@/providers/map-context";
@@ -28,6 +28,8 @@ export function useMapSlugRouteSync(
 
   useLayoutEffect(() => {
     if (!profileSlug?.trim() || !mapSlug?.trim()) return;
+    // A loaded map with these exact slugs means the URL is already canonical.
+    if (findMapByRoute(maps, { profileSlug, mapSlug })) return;
 
     let cancelled = false;
     void (async () => {

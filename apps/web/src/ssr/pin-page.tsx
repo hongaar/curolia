@@ -3,7 +3,7 @@ import {
   pinLocationLabel,
   type PinLocationLabelSource,
 } from "@curolia/services/geocoding";
-import { MarkdownContentBody } from "@curolia/ui/markdown-content";
+import { MarkdownContentBody } from "@curolia/ui/markdown-content-body";
 import { PagePanel } from "@curolia/ui/page";
 import {
   PinDetailContent,

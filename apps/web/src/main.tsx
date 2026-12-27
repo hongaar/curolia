@@ -4,7 +4,6 @@ import {
   reportAppError,
 } from "@/lib/bugsink";
 import { syncMapRouteDocumentClass } from "@/lib/map-chrome";
-import "@/lib/maplibre-worker";
 import { installNativeShareReceiver } from "@/lib/native-share";
 import { initPerfProbe } from "@/lib/perf-probe";
 import { syncStackChromeDocumentClass } from "@/lib/stack-chrome";

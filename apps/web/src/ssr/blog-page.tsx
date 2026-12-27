@@ -18,7 +18,7 @@ import {
   BlogTitle,
   blogStyles,
 } from "@curolia/ui/blog";
-import { MarkdownContentBody } from "@curolia/ui/markdown-content";
+import { MarkdownContentBody } from "@curolia/ui/markdown-content-body";
 import { PageMuted } from "@curolia/ui/page";
 import { renderToString } from "react-dom/server";
 import { StaticRouter } from "react-router";

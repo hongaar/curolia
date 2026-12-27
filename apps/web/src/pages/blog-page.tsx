@@ -4,6 +4,7 @@ import { MapBlogPanel } from "@/components/map/map-blog-panel";
 import { MapPageControls } from "@/components/map/map-page-controls";
 import { MapSlugAccessBlocked } from "@/components/map/map-slug-access-blocked";
 import { TagEntityLabelInput } from "@/components/pins/tag-entity-label-input";
+import { useMapPins } from "@/hooks/use-map-pins";
 import { useExplore } from "@/hooks/use-explore";
 import { useMapMemberRole } from "@/hooks/use-map-access";
 import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
@@ -84,21 +85,7 @@ export function BlogPage() {
     enabled: Boolean(activeMapId) && !mapLoading,
   });
 
-  const pinsQuery = useQuery({
-    // Distinct from MapBlogPanel's full pins query — same key would cache only `id`.
-    queryKey: ["pins", activeMapId, "blog", "probe"],
-    queryFn: async () => {
-      if (!activeMapId) return [];
-      const { data, error } = await supabase
-        .from("pins")
-        .select("id")
-        .eq("map_id", activeMapId)
-        .limit(1);
-      if (error) throw error;
-      return data ?? [];
-    },
-    enabled: Boolean(activeMapId) && !mapLoading,
-  });
+  const pinsQuery = useMapPins(activeMapId, { enabled: !mapLoading });
 
   const tags = useMemo(() => tagsQuery.data ?? [], [tagsQuery.data]);
   const filterTagIds = useMemo(
@@ -143,9 +130,7 @@ export function BlogPage() {
         setTagDialogOpen(false);
         setTagEditTarget(null);
         await qc.invalidateQueries({ queryKey: ["tags", activeMapId] });
-        await qc.invalidateQueries({
-          queryKey: ["pins", activeMapId, "blog"],
-        });
+        await qc.invalidateQueries({ queryKey: ["pins", activeMapId] });
       }
       return;
     }

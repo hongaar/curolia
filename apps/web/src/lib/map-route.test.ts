@@ -1,5 +1,6 @@
 import { resolvePublicMapShortcutRedirect } from "@/lib/app-paths";
 import {
+  findMapByRoute,
   isPublicMapViewPathname,
   parseMapRoutePathname,
   parsePinRoutePathname,
@@ -86,5 +87,30 @@ describe("parseMapRoutePathname", () => {
       mapSlug: "trip",
       pinSlug: "cafe",
     });
+  });
+});
+
+describe("findMapByRoute", () => {
+  const maps = [
+    { id: "a", slug: "trips", owner_profile_slug: "ann" },
+    { id: "b", slug: "trips", owner_profile_slug: "bob" },
+  ];
+
+  it("matches on both the profile and the map", () => {
+    expect(
+      findMapByRoute(maps, { profileSlug: "bob", mapSlug: "trips" })?.id,
+    ).toBe("b");
+  });
+
+  it("ignores case and surrounding spaces", () => {
+    expect(
+      findMapByRoute(maps, { profileSlug: " Ann ", mapSlug: "TRIPS" })?.id,
+    ).toBe("a");
+  });
+
+  it("returns null for a slug that is not a current one", () => {
+    expect(
+      findMapByRoute(maps, { profileSlug: "ann", mapSlug: "old-name" }),
+    ).toBeNull();
   });
 });

@@ -2,6 +2,8 @@ import { FloatingPanel } from "@/components/layout/floating-panel";
 import { BlogPinListSortLead } from "@/components/map/blog-pin-list-sort-lead";
 import type { MapPanelPinConnectorAnchor } from "@/components/map/map-panel-pin-connector";
 import { PublicMapOwnerCard } from "@/components/map/public-map-owner-card";
+import { useStableCallback } from "@/hooks/use-stable-callback";
+import { useMapPins } from "@/hooks/use-map-pins";
 import { useBlogPinListSort } from "@/hooks/use-blog-pin-list-order";
 import { useMapOwnerCard } from "@/hooks/use-map-owner-card";
 import { orderedBlogPinList } from "@/lib/blog-pin-list-order";
@@ -32,7 +34,7 @@ import { PinCard, PinCardTagRow } from "@curolia/ui/pin-card";
 import { TagBadge } from "@curolia/ui/tag-badge";
 import { useQuery } from "@tanstack/react-query";
 import { useScrollPositionRestore } from "@/hooks/use-scroll-position-restore";
-import { useMemo, useRef, type ReactNode, type RefObject } from "react";
+import { memo, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { pinDetailHref } from "@/lib/app-paths";
@@ -41,6 +43,8 @@ import { mapRouteForMap } from "@/lib/map-route";
 import { pinRouteColor } from "@/lib/pin-map-route-colors";
 import { pinSequenceTagColor } from "@/lib/pin-sequence";
 import { resolveFilterTagIdsFromSearchParams } from "@/lib/map-view-params";
+
+const NO_PHOTOS: Photo[] = [];
 
 type MapGalleryPanelProps = {
   /** Non-embedded only: row at the top of the scroll (e.g. mobile map picker). */
@@ -93,26 +97,16 @@ export function MapGalleryPanel({
     setOrder: setListOrder,
     setDirection: setListDirection,
   } = useBlogPinListSort(activeMapId);
-  const galleryMapRoute = activeMap ? mapRouteForMap(activeMap) : null;
+  const galleryMapRoute = useMemo(
+    () => (activeMap ? mapRouteForMap(activeMap) : null),
+    [activeMap],
+  );
+  const handleViewPin = useStableCallback(onViewPin);
+  const handlePinHover = useStableCallback(onPinHover);
+  const handlePinHoverEnd = useStableCallback(onPinHoverEnd);
   const { profile: ownerProfile, show: showOwnerCard } = useMapOwnerCard();
 
-  const pinsQuery = useQuery({
-    queryKey: ["pins", activeMapId, "gallery"],
-    queryFn: async () => {
-      if (!activeMapId) return [];
-      const { data, error } = await supabase
-        .from("pins")
-        .select(
-          `*,
-          pin_tags ( tag_id, tags ( id, name, color, icon_emoji ) )`,
-        )
-        .eq("map_id", activeMapId)
-        .order("date", { ascending: true, nullsFirst: false });
-      if (error) throw error;
-      return (data ?? []) as PinWithTags[];
-    },
-    enabled: Boolean(activeMapId) && !mapLoading,
-  });
+  const pinsQuery = useMapPins(activeMapId, { enabled: !mapLoading });
 
   const tagsQuery = useQuery({
     queryKey: ["tags", activeMapId],
@@ -198,12 +192,12 @@ export function MapGalleryPanel({
             key={pin.id}
             pin={pin}
             galleryMapRoute={galleryMapRoute}
-            photos={photosByPinId.get(pin.id) ?? []}
+            photos={photosByPinId.get(pin.id) ?? NO_PHOTOS}
             signedUrlByPhotoId={signedUrlByPhotoId}
             embedded={embedded}
-            onViewPin={onViewPin}
-            onPinHover={onPinHover}
-            onPinHoverEnd={onPinHoverEnd}
+            onViewPin={onViewPin ? handleViewPin : undefined}
+            onPinHover={onPinHover ? handlePinHover : undefined}
+            onPinHoverEnd={handlePinHoverEnd}
             active={pin.id === activePinId}
           />
         ))}
@@ -236,7 +230,8 @@ export function MapGalleryPanel({
   );
 }
 
-function GalleryPinCard({
+/** Memoized: the map page re-renders on every hover and pan, and lists can be long. */
+const GalleryPinCard = memo(function GalleryPinCard({
   pin,
   galleryMapRoute,
   photos,
@@ -311,7 +306,7 @@ function GalleryPinCard({
   }
 
   return <PinCard {...cardProps} to={detailHref} />;
-}
+});
 
 type PinTag = {
   id: string;
