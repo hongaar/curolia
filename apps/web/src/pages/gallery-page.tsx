@@ -8,6 +8,7 @@ import { useExplore } from "@/hooks/use-explore";
 import { useMapMemberRole } from "@/hooks/use-map-access";
 import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
 import { useMapViewAccess } from "@/hooks/use-map-view-access";
+import { useMapViewPageTitle } from "@/hooks/use-page-title";
 import { usePublicMapCrawlerBlockMeta } from "@/hooks/use-public-map-crawler-block-meta";
 import { DEFAULT_PIN_TAG_COLOR } from "@/lib/preset-pin-tag-colors";
 import { supabase } from "@/lib/supabase";
@@ -41,6 +42,7 @@ export function GalleryPage() {
   }>();
   useMapSlugRouteSync(profileSlug, mapSlug);
   useMapViewAccess();
+  useMapViewPageTitle();
   const [searchParams, setSearchParams] = useSearchParams();
   const {
     activeMapId,

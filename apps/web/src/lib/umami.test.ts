@@ -16,6 +16,17 @@ describe("umami", () => {
     expect(document.querySelector("script[data-website-id]")).toBeNull();
   });
 
+  it("strips map and pin names from analytics titles", async () => {
+    const { redactUmamiTitle } = await import("./umami");
+    const title = (url: string) =>
+      redactUmamiTitle("event", { url, title: "Secret — Curolia" }).title;
+
+    expect(title("/joram/secret/map?pin=x")).not.toContain("Secret");
+    expect(title("https://curolia.com/joram")).not.toContain("Secret");
+    expect(title("/settings")).toBe("Settings — Curolia");
+    expect(title("/privacy")).toBe("Secret — Curolia");
+  });
+
   it("tracks in-app navigation with a custom url", async () => {
     vi.stubEnv("VITE_UMAMI_WEBSITE_ID", "test-website-id");
 

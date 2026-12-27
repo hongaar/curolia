@@ -1,8 +1,10 @@
 import { PageBackButton } from "@/components/layout/page-back-button";
 import { useMapMemberRole } from "@/hooks/use-map-access";
 import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
+import { usePageTitle } from "@/hooks/use-page-title";
 import { pinEditHref } from "@/lib/app-paths";
 import { mapRouteForMap } from "@/lib/map-route";
+import { formatPageTitle, pinPageTitle } from "@/lib/page-title";
 import { resolvePinByMapSlug } from "@/lib/resolve-pin-slug";
 import { supabase } from "@/lib/supabase";
 import { useMap } from "@/providers/map-context";
@@ -89,11 +91,20 @@ export function PinEditPage() {
   const waitingForPin =
     Boolean(mapForRoute) && (pinQuery.isPending || pinQuery.isFetching);
 
-  if (waitingForMap || waitingForPin || roleLoading) {
+  const wrongMap = pin && mapForRoute && pin.map_id !== mapForRoute.id;
+  const loading = waitingForMap || waitingForPin || roleLoading;
+
+  const pageTitle =
+    pin && mapForRoute && !wrongMap && canEdit
+      ? formatPageTitle(`Edit ${pinPageTitle(pin.title)}`, mapForRoute.name)
+      : loading
+        ? null
+        : formatPageTitle("Pin not found");
+  usePageTitle(pageTitle);
+
+  if (loading) {
     return <CuroliaLoadingSplash fill statusLabel="Loading" />;
   }
-
-  const wrongMap = pin && mapForRoute && pin.map_id !== mapForRoute.id;
 
   if (!pin || wrongMap || !canEdit) {
     return (

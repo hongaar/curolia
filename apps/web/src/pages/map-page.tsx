@@ -38,6 +38,8 @@ import { useMapViewAccess } from "@/hooks/use-map-view-access";
 import { useMaxSm } from "@/hooks/use-max-sm";
 import { useMinMd } from "@/hooks/use-min-md";
 import { useNativeShareLink } from "@/hooks/use-native-share-link";
+import { useMapViewPageTitle } from "@/hooks/use-page-title";
+import { pinPageTitle } from "@/lib/page-title";
 import { usePublicMapCrawlerBlockMeta } from "@/hooks/use-public-map-crawler-block-meta";
 import {
   resolvePinMapBasemap,
@@ -726,6 +728,11 @@ export function MapPage() {
       : undefined,
     persistentPanelOpen: contentPanelLayoutActive,
   });
+
+  const openPin = panelPinId
+    ? pins.find((pin) => pin.id === panelPinId)
+    : undefined;
+  useMapViewPageTitle(openPin ? pinPageTitle(openPin.title) : null);
 
   const { hoverPinId, onPinHover, onPinHoverEnd } = useMapPanelPinHoverSync({
     enabled: showContentSidePanel && !showSidePanel,
