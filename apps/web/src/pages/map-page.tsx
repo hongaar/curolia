@@ -60,7 +60,10 @@ import {
   readStoredMapCamera,
   writeStoredMapCamera,
 } from "@/lib/map-camera-storage";
-import { measureMapPanelInset } from "@/lib/map-panel-inset";
+import {
+  MAP_SHEET_SNAP_POINTS,
+  measureMapPanelInset,
+} from "@/lib/map-panel-inset";
 import {
   mapPanelPinHash,
   parseMapPanelPinHash,
@@ -697,6 +700,7 @@ export function MapPage() {
     onCollisionClose,
     onPinSelectFromMap,
     onCollisionPinPick,
+    onPanelSnapChange,
     syncCollisionPanelCamera,
     setSidePanelAnimateIn,
   } = useMapPinPanel({
@@ -1705,7 +1709,7 @@ export function MapPage() {
           }}
           title="Map settings"
           containBody
-          partialHeight="min(85dvh, 40rem)"
+          snapPoints={[{ fraction: 0.85, maxPx: 640 }, { fraction: 1 }]}
           overlay="none"
           modal={false}
         >
@@ -1726,7 +1730,7 @@ export function MapPage() {
           title={exploreSelectedEntry.title}
           overlay="none"
           modal={false}
-          partialHeight="min(85dvh, 40rem)"
+          snapPoints={MAP_SHEET_SNAP_POINTS}
           onOpenChange={(open) => {
             if (!open) setExploreSelectedEntry(null);
           }}
@@ -1749,7 +1753,8 @@ export function MapPage() {
           title={bottomSheetTitle}
           overlay="none"
           modal={false}
-          partialHeight="min(85dvh, 40rem)"
+          snapPoints={MAP_SHEET_SNAP_POINTS}
+          onSnapChange={onPanelSnapChange}
           syncHistoryBack={!stackCoversMap}
           onDismissStart={() => {
             if (!stackCoversMap) beginPanelDismiss();
@@ -1785,6 +1790,7 @@ export function MapPage() {
           onSelectPin={onPickCollisionPin}
           onClose={onClosePinCollisionPicker}
           popupRef={collisionPopupRef}
+          onSnapChange={onPanelSnapChange}
           onDismissStart={onCollisionDismissStart}
         />
       ) : null}

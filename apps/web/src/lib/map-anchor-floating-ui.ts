@@ -100,6 +100,25 @@ function normalizePadding(padding: Padding): {
   };
 }
 
+/** Bottom view switcher on phones: its offset, height and some air above it. */
+const PHONE_BOTTOM_NAV_REM = 1.5 + 2.75 + 0.5;
+
+/**
+ * How much of the map the app's floating menus cover, in pixels. Only phones
+ * draw the map underneath them; elsewhere the map starts below the toolbar.
+ */
+export function mapChromeInset(): { top: number; bottom: number } {
+  const none = { top: 0, bottom: 0 };
+  if (typeof document === "undefined") return none;
+  const layer = document.querySelector("[data-curolia-map-layer]");
+  if (!layer || layer.getBoundingClientRect().top > 0) return none;
+  const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  return {
+    top: readRootCssLength("--toolbar-offset"),
+    bottom: readRootCssLength("--safe-bottom") + PHONE_BOTTOM_NAV_REM * remPx,
+  };
+}
+
 /** Map fly/fit padding that keeps a point clear of a screen-rect (e.g. floating dialog). */
 export function mapPaddingAvoidRect(rect: DOMRect | null): {
   top: number;

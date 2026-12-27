@@ -1,0 +1,126 @@
+import type { Locator, Page } from "@playwright/test";
+
+import { mapUrlWithCameraAt, seed } from "../fixtures/seed.ts";
+import { expect, test } from "../fixtures/test.ts";
+import { MapPage } from "../pages/map-page.ts";
+
+const PAIRED_PIN_ID = "a0000000-0000-4000-8000-000000000201";
+/** Far enough apart that filling the screen with the pair is tempting. */
+const PAIR_LAT_OFFSET = 0.01;
+
+async function rect(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("Element has no box");
+  return { ...box, bottom: box.y + box.height, middle: box.y + box.height / 2 };
+}
+
+/** Bottom edge of the floating menu at the top of the map. */
+async function topMenuBottom(page: Page) {
+  return (await rect(page.getByRole("banner"))).bottom;
+}
+
+async function dragSheet(page: Page, sheet: Locator, deltaY: number) {
+  const { x, y, width } = await rect(sheet);
+  const startX = x + width / 2;
+  const startY = y + 14;
+  await page.mouse.move(startX, startY);
+  await page.mouse.down();
+  await page.mouse.move(startX, startY + deltaY, { steps: 6 });
+  await page.mouse.up();
+}
+
+test.describe("mobile map camera", () => {
+  test.beforeEach(({ page: _page }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "mobile-chromium",
+      "mobile layout only",
+    );
+  });
+
+  test("pin sheet opens low and keeps the pin in view", async ({ page }) => {
+    const map = new MapPage(page);
+    await map.gotoTargetPinView();
+    await map.clickPinByTitle("E2E Target Pin");
+    const sheet = map.bottomSheet();
+    const marker = map.pinMarker(seed.targetPinId);
+    const viewportHeight = page.viewportSize()!.height;
+
+    const expectSheetShare = (share: number) =>
+      expect
+        .poll(async () => (await rect(sheet)).y / viewportHeight, {
+          timeout: 10_000,
+        })
+        .toBeCloseTo(1 - share, 2);
+    const expectPinBetweenMenuAndSheet = async () => {
+      await map.waitForMapStable();
+      const pin = await rect(marker);
+      expect(pin.y).toBeGreaterThan(await topMenuBottom(page));
+      expect(pin.bottom).toBeLessThan((await rect(sheet)).y);
+    };
+
+    await expectSheetShare(1 / 3);
+    await expectPinBetweenMenuAndSheet();
+
+    await dragSheet(page, sheet, -80);
+    await expectSheetShare(2 / 3);
+    await expectPinBetweenMenuAndSheet();
+
+    await dragSheet(page, sheet, -80);
+    await expectSheetShare(1);
+
+    await dragSheet(page, sheet, 80);
+    await expectSheetShare(2 / 3);
+    await dragSheet(page, sheet, 80);
+    await expectSheetShare(1 / 3);
+    await expectPinBetweenMenuAndSheet();
+
+    await dragSheet(page, sheet, 200);
+    await expect(sheet).toHaveCount(0);
+  });
+
+  test("tapping a group keeps its pins clear of the edges", async ({
+    page,
+  }) => {
+    // Replace the dense seeded map with two pins that share one marker.
+    await page.route("**/rest/v1/**", async (route) => {
+      if (route.request().method() === "OPTIONS") return route.fallback();
+      const response = await route.fetch();
+      const body: unknown = await response.json().catch(() => null);
+      const target = Array.isArray(body)
+        ? body.find((row) => row?.id === seed.targetPinId)
+        : undefined;
+      const paired = Array.isArray(body)
+        ? body.find((row) => row?.id === PAIRED_PIN_ID)
+        : undefined;
+      if (!target || !paired) return route.fulfill({ response });
+      const lat = target.lat + PAIR_LAT_OFFSET;
+      return route.fulfill({
+        response,
+        json: [target, { ...paired, lat, lng: target.lng }],
+      });
+    });
+
+    const map = new MapPage(page);
+    await page.goto(
+      mapUrlWithCameraAt(seed, {
+        lat: seed.mapCenter.lat + 0.01,
+        lng: seed.mapCenter.lng + 0.01,
+        zoom: 9,
+      }),
+    );
+    await map.waitForMapReady();
+    await page.getByRole("button", { name: /^2 overlapping pins/ }).click();
+    await expect(
+      page.getByRole("button", { name: "E2E Target Pin" }),
+    ).toBeVisible();
+    await map.waitForMapStable();
+
+    const upper = await rect(map.pinMarker(PAIRED_PIN_ID));
+    const lower = await rect(map.pinMarker(seed.targetPinId));
+    const viewportHeight = page.viewportSize()!.height;
+    // Both pins sit in the middle part of the map, clearly separated.
+    expect(upper.middle).toBeGreaterThan((await topMenuBottom(page)) + 80);
+    expect(lower.middle).toBeLessThan(viewportHeight - 160);
+    expect(lower.middle - upper.middle).toBeGreaterThan(150);
+  });
+});

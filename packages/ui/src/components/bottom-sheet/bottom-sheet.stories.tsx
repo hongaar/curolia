@@ -6,12 +6,13 @@ import { componentStoryMeta, storyDocs } from "../../storybook/docs";
 import { Button } from "../button";
 import { CardAction, CardContent, CardHeader, CardTitle } from "../card";
 import { BottomSheet } from "./bottom-sheet";
+import type { BottomSheetSnapPoint } from "./bottom-sheet-drag";
 
 const meta = {
   title: "Bottom sheet",
   ...componentStoryMeta(
-    "Draggable mobile bottom sheet with partial and full-height snaps.",
-    "Drag the handle up to expand, down to collapse or dismiss. Browser back closes the sheet when `syncHistoryBack` is enabled.",
+    "Draggable mobile bottom sheet that rests at a list of snap points.",
+    "Drag the handle up to expand, down to collapse or dismiss. `snapPoints` sets the heights it rests at. Browser back closes the sheet when `syncHistoryBack` is enabled.",
   ),
   component: BottomSheet,
 } satisfies Meta<typeof BottomSheet>;
@@ -19,7 +20,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function DemoSheet() {
+const twoSnapPoints: BottomSheetSnapPoint[] = [
+  { fraction: 0.7, maxPx: 448 },
+  { fraction: 1 },
+];
+
+const threeSnapPoints: BottomSheetSnapPoint[] = [
+  { fraction: 1 / 3 },
+  { fraction: 2 / 3 },
+  { fraction: 1 },
+];
+
+function DemoSheet({ snapPoints }: { snapPoints: BottomSheetSnapPoint[] }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -31,7 +43,7 @@ function DemoSheet() {
         open={open}
         onOpenChange={setOpen}
         title="Example sheet"
-        partialHeight="min(70dvh, 28rem)"
+        snapPoints={snapPoints}
       >
         <div style={{ padding: "0 1rem 1.5rem" }}>
           <p style={{ marginTop: 0 }}>
@@ -48,7 +60,14 @@ function DemoSheet() {
 
 export const Default: Story = {
   parameters: storyDocs("Interactive sheet with history-backed dismissal."),
-  render: () => <DemoSheet />,
+  render: () => <DemoSheet snapPoints={twoSnapPoints} />,
+};
+
+export const ThreeSnapPoints: Story = {
+  parameters: storyDocs(
+    "Opens at a third of the screen, then drags to two thirds and full height.",
+  ),
+  render: () => <DemoSheet snapPoints={threeSnapPoints} />,
 };
 
 function CardHeaderCloseDemo() {
@@ -65,7 +84,7 @@ function CardHeaderCloseDemo() {
         title="Pin details"
         overlay="none"
         containBody
-        partialHeight="min(70dvh, 28rem)"
+        snapPoints={twoSnapPoints}
       >
         <CardHeader>
           <CardTitle>Sirtaki</CardTitle>

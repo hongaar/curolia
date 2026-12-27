@@ -309,7 +309,7 @@ export function ProfileFollowStatPopover({
           onOpenChange={setOpen}
           title={title}
           containBody
-          partialHeight="min(70dvh, 28rem)"
+          snapPoints={[{ fraction: 0.7, maxPx: 448 }, { fraction: 1 }]}
         >
           <ProfileOverviewFollowSheetBody>
             {panel}
