@@ -5,6 +5,7 @@ import { componentStoryMeta, storyDocs } from "../../storybook/docs";
 import { storyFrameStyles } from "../../storybook/story-frame";
 import { DropdownMenu, DropdownMenuContent } from "../dropdown-menu";
 import {
+  MapSystemLocationButton,
   MapToolbar,
   MapToolbarButton,
   MapToolbarIconButton,
@@ -84,4 +85,29 @@ export const IconButtons: Story = {
       </div>
     );
   },
+};
+
+export const SystemLocationButton: Story = {
+  parameters: storyDocs(
+    "Placeholder for Android's own location button. Only the Android app draws the icon.",
+  ),
+  render: () => (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "flex-end",
+        gap: "0.625rem",
+      }}
+    >
+      <MapToolbar>
+        <MapToolbarButton
+          icon={<MapPin className={storyFrameStyles.iconSm} aria-hidden />}
+          label="Fit bounds"
+          onClick={() => undefined}
+        />
+      </MapToolbar>
+      <MapSystemLocationButton />
+    </div>
+  ),
 };

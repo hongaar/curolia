@@ -24,7 +24,11 @@ import {
   normalizeCameraForUrl,
   type MapCamera,
 } from "@/lib/map-view-params";
-import { ensureNativeLocationPermission } from "@/lib/native-geolocation";
+import {
+  ensureNativeLocationPermission,
+  LOCATE_MAX_AGE_MS,
+  LOCATE_TIMEOUT_MS,
+} from "@/lib/native-geolocation";
 import { perfCount } from "@/lib/perf-probe";
 import {
   buildCollisionLayout,
@@ -131,6 +135,8 @@ export type PinMapHandle = {
   zoomOut: () => void;
   /** Request browser geolocation and fly the map toward the user's position. */
   triggerGeolocate: () => void;
+  /** Show a position the device already gave us, as `triggerGeolocate` would. */
+  showUserPosition: (position: GeolocationPosition) => void;
   /** Return the current map center + zoom (normalized for URL/storage). */
   getCurrentCamera: () => MapCamera | null;
   /** Current viewport for explore queries (center, zoom, bounds). */
@@ -1507,6 +1513,15 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
           }
         })();
       },
+      showUserPosition(position) {
+        const geolocate = geolocateControlRef.current;
+        if (!geolocate?._setup) {
+          toast.error("Map is still loading. Try again in a moment.");
+          return;
+        }
+        // What the control runs when the browser returns a position.
+        geolocate._onSuccess(position);
+      },
       getCurrentCamera() {
         const map = mapRef.current;
         if (!map) return null;
@@ -1690,8 +1705,8 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     const geolocate = new maplibregl.GeolocateControl({
       positionOptions: {
         enableHighAccuracy: true,
-        maximumAge: 30_000,
-        timeout: 12_000,
+        maximumAge: LOCATE_MAX_AGE_MS,
+        timeout: LOCATE_TIMEOUT_MS,
       },
       fitBoundsOptions: {
         maxZoom: CAMERA_MAX_ZOOM,
