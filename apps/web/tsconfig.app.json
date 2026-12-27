@@ -9,7 +9,7 @@
       "@/*": ["./src/*"]
     },
     "module": "esnext",
-    "types": ["vite/client", "vite-plugin-pwa/client"],
+    "types": ["vite/client", "vite-plugin-pwa/client", "node", "geojson"],
     "skipLibCheck": true,
 
     /* Bundler mode */

@@ -75,7 +75,7 @@ import {
   offset,
   shift,
 } from "@floating-ui/dom";
-import maplibregl from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useTheme } from "next-themes";
 import {
@@ -1692,9 +1692,7 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
       showAccuracyCircle: true,
     });
     geolocate.on("error", (e) => {
-      const err =
-        e && typeof e === "object" && "data" in e ? e.data : undefined;
-      toast.error(geolocationToastMessage(err));
+      toast.error(geolocationToastMessage(e));
     });
     map.addControl(geolocate);
     geolocateControlRef.current = geolocate;
