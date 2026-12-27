@@ -1,21 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  bottomSheetMapInset,
   measureMapPanelInset,
   SIDE_PANEL_FALLBACK_WIDTH_PX,
 } from "./map-panel-inset";
-
-describe("bottomSheetMapInset", () => {
-  it("insets the map by the sheet height", () => {
-    expect(bottomSheetMapInset(300, 900)).toEqual({ top: 0, bottom: 300 });
-    expect(bottomSheetMapInset(600, 900)).toEqual({ top: 0, bottom: 600 });
-  });
-
-  it("has no inset for a fully open sheet, which hides the map", () => {
-    expect(bottomSheetMapInset(900, 900)).toBeNull();
-  });
-});
 
 describe("measureMapPanelInset", () => {
   beforeEach(() => vi.stubGlobal("window", { innerHeight: 900 }));
@@ -40,7 +28,7 @@ describe("measureMapPanelInset", () => {
   });
 
   it("assumes the opening height when the sheet is missing or full", () => {
-    const opening = { top: 0, bottom: 300 };
+    const opening = { top: 0, bottom: 450 };
     expect(measureMapPanelInset("bottom", null)).toEqual(opening);
     expect(measureMapPanelInset("bottom", sheet(900))).toEqual(opening);
   });

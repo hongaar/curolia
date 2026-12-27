@@ -1,7 +1,6 @@
 import type { PinMapHandle } from "@/components/map/pin-map";
 import type { PinMapCollisionPickerState } from "@/components/map/pin-map-collision-picker";
 import {
-  bottomSheetMapInset,
   measureMapPanelInset,
   type MapPanelLayout,
 } from "@/lib/map-panel-inset";
@@ -97,7 +96,6 @@ export function useMapPinPanel({
   const prevPanelPinIdRef = useRef<string | null>(null);
   const prevCameraBeforePanelRef = useRef<MapCamera | null>(null);
   const postPanCameraBeforePanelRef = useRef<MapCamera | null>(null);
-  const panelPanTargetRef = useRef<{ lng: number; lat: number } | null>(null);
   const panelCameraRestoredRef = useRef(false);
   const prevCollisionPickerRef = useRef<PinMapCollisionPickerState | null>(
     null,
@@ -163,7 +161,6 @@ export function useMapPinPanel({
           mapRef.current?.getCurrentCamera() ?? null;
         postPanCameraBeforePanelRef.current = null;
       }
-      panelPanTargetRef.current = { lng, lat };
       const inset = measureMapPanelInset(layout, measureRef.current);
       mapRef.current?.panForPanel(lng, lat, inset, () => {
         postPanCameraBeforePanelRef.current =
@@ -171,30 +168,6 @@ export function useMapPinPanel({
       });
     },
     [layout, mapRef],
-  );
-
-  /** Keep the marker in view when the sheet is dragged to another height. */
-  const onPanelSnapChange = useCallback(
-    (sheetHeightPx: number) => {
-      const target = panelPanTargetRef.current;
-      const inset = bottomSheetMapInset(sheetHeightPx);
-      if (!target || !inset) return;
-      const postPanCamera = postPanCameraBeforePanelRef.current;
-      const currentCamera = mapRef.current?.getCurrentCamera() ?? null;
-      if (
-        postPanCamera &&
-        currentCamera &&
-        !camerasCloseEnough(currentCamera, postPanCamera)
-      ) {
-        // The user moved the map themselves; leave it where they put it.
-        return;
-      }
-      mapRef.current?.panForPanel(target.lng, target.lat, inset, () => {
-        postPanCameraBeforePanelRef.current =
-          mapRef.current?.getCurrentCamera() ?? null;
-      });
-    },
-    [mapRef],
   );
 
   const panWhenBottomSheetReady = useCallback(
@@ -533,7 +506,6 @@ export function useMapPinPanel({
     onCollisionClose,
     onPinSelectFromMap,
     onCollisionPinPick,
-    onPanelSnapChange,
     syncCollisionPanelCamera,
   };
 }

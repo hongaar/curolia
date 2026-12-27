@@ -104,7 +104,7 @@ export const MobileSheet: Story = {
       title={args.title ?? "Pins"}
       overlay="none"
       containBody
-      snapPoints={[{ fraction: 1 / 3 }, { fraction: 2 / 3 }, { fraction: 1 }]}
+      snapPoints={[{ fraction: 1 / 2 }, { fraction: 1 }]}
     >
       <MapMarkerCollisionPanel {...args} sheet />
     </BottomSheet>

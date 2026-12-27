@@ -700,7 +700,6 @@ export function MapPage() {
     onCollisionClose,
     onPinSelectFromMap,
     onCollisionPinPick,
-    onPanelSnapChange,
     syncCollisionPanelCamera,
     setSidePanelAnimateIn,
   } = useMapPinPanel({
@@ -1754,7 +1753,6 @@ export function MapPage() {
           overlay="none"
           modal={false}
           snapPoints={MAP_SHEET_SNAP_POINTS}
-          onSnapChange={onPanelSnapChange}
           syncHistoryBack={!stackCoversMap}
           onDismissStart={() => {
             if (!stackCoversMap) beginPanelDismiss();
@@ -1790,7 +1788,6 @@ export function MapPage() {
           onSelectPin={onPickCollisionPin}
           onClose={onClosePinCollisionPicker}
           popupRef={collisionPopupRef}
-          onSnapChange={onPanelSnapChange}
           onDismissStart={onCollisionDismissStart}
         />
       ) : null}
