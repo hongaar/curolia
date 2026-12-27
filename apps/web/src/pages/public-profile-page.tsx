@@ -458,12 +458,6 @@ export function PublicProfilePage() {
               ))}
             </MapCardMasonryGrid>
           )}
-          {isOwner && profile.visibility === "restricted" ? (
-            <PageMuted>
-              Your profile is restricted: these maps are only listed for
-              followers you approve.
-            </PageMuted>
-          ) : null}
         </ProfileOverviewMain>
       </ProfileOverviewLayout>
     </AppPageLayout>
