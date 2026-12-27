@@ -67,11 +67,6 @@ function NotificationPreferences({
     await qc.invalidateQueries({ queryKey: ["profile", user.id] });
   }
 
-  const notifDirty =
-    profile != null &&
-    (emailNotif !== (profile.notification_email_enabled ?? true) ||
-      pushNotif !== (profile.notification_push_enabled ?? false));
-
   return (
     <FormSection>
       <Field>
@@ -107,7 +102,7 @@ function NotificationPreferences({
         <Button
           type="button"
           size="sm"
-          disabled={!notifDirty || savingNotif}
+          disabled={profile == null || savingNotif}
           onClick={() => void saveNotificationPrefs()}
         >
           Save notification preferences
@@ -172,7 +167,7 @@ export function AppSettingsPage() {
                     type="button"
                     variant={current === id ? "default" : "outline"}
                     size="sm"
-                    disabled={current === id}
+                    aria-pressed={current === id}
                     onClick={() => pick(id)}
                   >
                     {label}
