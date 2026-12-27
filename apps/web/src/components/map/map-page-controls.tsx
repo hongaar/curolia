@@ -20,6 +20,7 @@ import type { RefObject, SetStateAction } from "react";
 
 export function MapPageControls({
   mapRef,
+  onFitPins,
   showOwnerCard,
   ownerCardHidden = false,
   ownerProfile,
@@ -48,6 +49,8 @@ export function MapPageControls({
   variant = "map",
 }: {
   mapRef?: RefObject<PinMapHandle | null>;
+  /** Fits the visible pins into the map area not covered by a side panel. */
+  onFitPins?: () => void;
   showOwnerCard?: boolean;
   /** Slides the owner card out (e.g. while a blog/gallery panel shows its own author section). */
   ownerCardHidden?: boolean;
@@ -155,7 +158,9 @@ export function MapPageControls({
           onEditTag={onEditTag}
           canEdit={canEdit}
         />
-        {isMapVariant && mapRef ? <MapControlsToolbar mapRef={mapRef} /> : null}
+        {isMapVariant && mapRef && onFitPins ? (
+          <MapControlsToolbar mapRef={mapRef} onFitPins={onFitPins} />
+        ) : null}
       </MapControlsBottomStack>
     </MapControlsLayer>
   );
