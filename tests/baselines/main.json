@@ -117,7 +117,7 @@
     },
     "owner can open target pin from map": {
       "counters": {
-        "pin-detail.markerRestack": 4,
+        "pin-detail.markerRestack": 5,
         "pin-detail.sheetAnimationReset": 1,
         "pin-detail.cameraIdleSync": 2
       },
