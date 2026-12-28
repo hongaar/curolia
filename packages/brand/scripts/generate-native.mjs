@@ -15,6 +15,8 @@ const configPath = path.join(brandPkgRoot, "app-assets.config.json");
 const config = JSON.parse(await fs.readFile(configPath, "utf8"));
 
 const logoSourcePath = path.join(brandPkgRoot, "icon.png");
+/** Lighter greens for dark launcher and splash backgrounds. */
+const darkLogoSourcePath = path.join(brandPkgRoot, "icon-dark.png");
 
 const assetInputDirRel = ".asset-input";
 const assetInputDir = path.join(mobileRoot, assetInputDirRel);
@@ -59,7 +61,11 @@ async function prepareAdaptiveIconSource(sourcePath, destPath, scale) {
 const iconScale = config.native.iconForegroundScale ?? 0.72;
 const preparedIconPath = path.join(assetInputDir, "icon.png");
 await prepareAdaptiveIconSource(logoSourcePath, preparedIconPath, iconScale);
-await fs.copyFile(preparedIconPath, path.join(assetInputDir, "icon-dark.png"));
+await prepareAdaptiveIconSource(
+  darkLogoSourcePath,
+  path.join(assetInputDir, "icon-dark.png"),
+  iconScale,
+);
 
 const capacitorAssetsBin = path.join(
   repoRoot,

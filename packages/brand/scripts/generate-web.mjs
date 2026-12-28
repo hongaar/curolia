@@ -12,6 +12,8 @@ const configPath = path.join(brandPkgRoot, "app-assets.config.json");
 const config = JSON.parse(await fs.readFile(configPath, "utf8"));
 
 const logoSourcePath = path.join(brandPkgRoot, "icon.png");
+/** Simplified two-stroke mark for small sizes (browser tab, toolbar, splash). */
+const smallLogoSourcePath = path.join(brandPkgRoot, "icon-small.png");
 
 const webPublicDir = path.join(repoRoot, "apps", "web", "public");
 await fs.mkdir(webPublicDir, { recursive: true });
@@ -19,7 +21,7 @@ await fs.mkdir(webPublicDir, { recursive: true });
 const faviconOutputPath = path.join(webPublicDir, "favicon.png");
 const iconsOutputPath = path.join(webPublicDir, "icon.png");
 
-await fs.copyFile(logoSourcePath, faviconOutputPath);
+await fs.copyFile(smallLogoSourcePath, faviconOutputPath);
 await fs.copyFile(logoSourcePath, iconsOutputPath);
 
 for (const legacyAsset of ["favicon.svg", "icons.svg"]) {
