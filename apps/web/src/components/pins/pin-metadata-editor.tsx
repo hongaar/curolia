@@ -109,7 +109,7 @@ export function PinMetadataEditor({ pinId, mapId }: PinMetadataEditorProps) {
           map_id: mapId,
           field_key: fieldKey,
           source_plugin_id: PIN_METADATA_MANUAL_SOURCE_ID,
-          value: value as Json,
+          value: value as NonNullable<Json>,
         },
         { onConflict: "pin_id,field_key,source_plugin_id" },
       );

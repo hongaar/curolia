@@ -43,7 +43,7 @@ export function parseEnabledMapViews(value: unknown): EnabledMapViews {
 
 export function enabledMapViewsForSave(
   enabled: EnabledMapViews,
-): CuroliaMap["enabled_map_views"] {
+): EnabledMapViews {
   return {
     map: enabled.map,
     blog: enabled.blog,
