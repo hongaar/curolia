@@ -1,5 +1,12 @@
 # Agent notes (Curolia monorepo)
 
+## Keeping these instructions current
+
+- This repository is the **only source of truth for agent instructions**. Any other agent memory (a tool's project memory, chat history) is derived from it, and the repository wins where they differ.
+- When you learn a lasting rule, product decision or fact about the project, write it here or in the relevant README, in the same PR as the change or in a small one of its own. Update other memory only alongside that.
+- This repository is **public**. Leave out account details, personal information, quotes from people and work in progress.
+- Builds, tests, releases and deploys must run on GitHub Actions and the repository's own scripts. **No infrastructure may depend on an AI agent** or its scheduled tasks.
+
 ## Monorepo scripts (root `package.json`)
 
 - The **root** `package.json` should only expose **`turbo run …`** for build/lint/typecheck/test/dev (plus **`prettier`** **`format`** / **`format:check`**, since Prettier is a direct root devDependency). Do **not** add thin wrappers that chain **`npm run -w`** or other workspaces from root (e.g. avoid **`codegen && turbo build`**).
@@ -11,6 +18,15 @@
 
 - Merging to **`main`** does **not** deploy. **`release.yml`** keeps one release PR (**`next-release`** → **`releases`**) with everything tested on `main`; merging it, by hand or on the daily schedule, starts **`deploy.yml`**. Do not merge or push to **`releases`** unless asked to release. See **Releases** in **`README.md`**.
 - When users will notice a change, add a line **`What's new: …`** to the PR description: one plain sentence for users, without code terms (e.g. `What's new: You can now swipe between photos on touch screens.`). The release PR collects these for the app's What's new section; without one, it uses the title of **`feat`** PRs.
+
+## Pull requests and dependencies
+
+- Agents may merge a PR when all its checks are green and they are confident in the change. Otherwise leave it for the maintainer's review. Merging to **`main`** is not releasing.
+- **E2E is not a required check**, so GitHub lets a PR merge while it is red or still running. Wait for it: a red Test run on `main` keeps later commits out of the release PR.
+- **iOS** is not required either, because GitHub often has no Mac free. A job cancelled after 15 minutes with "not acquired by Runner" can be ignored; a real build failure cannot.
+- Commits merged with the workflow token (Dependabot auto-merge) start no Test run on `main`. They reach the release PR with the next merge made by a user account.
+- Dependabot branches often fail because their lockfile nests duplicate copies of `vitest`, `vite` or `react-router`. Combine the updates and re-resolve those lockfile entries.
+- Import **`@capacitor/geolocation`** lazily and only in the native apps; it loads about 70 KB on import.
 
 ## Database TypeScript types
 
@@ -44,6 +60,29 @@
 - **Page cost benchmark:** **`npx turbo run bench --filter=@curolia/e2e`** measures a **production build** (JS/CSS size, Supabase requests, repeated requests, markers) for landing, login, map, blog and gallery against hard limits in **`tests/baselines/page-cost.json`**. Same enforcement as above. Keep the entry bundle small: app routes live behind **`apps/web/src/routes/lazy-app-area.tsx`**, so do not import app code from **`App.tsx`**, **`main.tsx`** or the login page.
 - **CSS order across chunks is not guaranteed.** When a CSS module overrides another component's rule, make the override more specific (or lower the base with **`:where()`**) instead of relying on import order.
 - When adding map-critical flows or perf-sensitive paths, extend specs in **`tests/e2e/specs/`** and tighten budgets in **`tests/e2e/lib/budgets.ts`** after observing real numbers locally.
+
+### Running E2E in a sandboxed container
+
+- Start `dockerd`, run `npx turbo run functions:sync codegen`, then start Supabase. If its images can't be pulled, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io`.
+- If Playwright's own Chromium can't be downloaded, temporarily point `executablePath` at the installed browser and turn video off, in the Playwright config and global setup. Do not commit that.
+- Blocked hosts (jsDelivr, Gravatar) cause console errors, "emojis is not iterable" and a failing `@curolia/ui` test run. A missing user id means `seed.json` is stale. CI is the real check for these.
+- Android can't be built where `dl.google.com` is blocked; rely on the Android check in CI.
+
+## Performance
+
+- **Map speed is a top priority**: a slow map makes the whole app feel bad. Do not raise a performance limit or refresh a baseline without the maintainer's approval, and only as a temporary step while the speed is brought back.
+- A counter that varies between runs has more than once been a real bug, such as a late redraw. Trace it before calling it runner noise. The desktop and mobile Playwright projects write to the same metric name, so the mobile run overwrites desktop.
+- After splitting code, compare computed styles of the old and new builds; E2E does not catch a changed CSS order. After changing how data is requested, run the full E2E suite, because faster lookups can expose races.
+- The dev server mounts the map twice (React strict mode), so a map opened with a `bbox` link is framed wrong there. Check first-load camera behavior in a production build.
+
+## Product decisions
+
+- **Errors from third-party providers** (Last.fm, Google, Spotify, …) are never shown to users. Show Curolia's own message and keep the provider's error in the server logs.
+- **Phone bottom sheets** on the map open at half the screen, then full screen. Do not add more heights.
+- **Tapped pins and marker groups** stay clear of the top menu and the bottom controls.
+- **Phone search** opens from a button at the bottom left into a bar over the top; there is no always visible bar.
+- **Full-screen UI** must not overlap the phone's status bar and must still look right in mobile browsers. Android's back button closes an open photo or sheet before it leaves the app. Check with the DevTools protocol's `Emulation.setSafeAreaInsetsOverride`.
+- **Profile visibility:** only **Public** profiles may be indexed by search engines. **Unlisted** profiles are open to anyone with the link, but known search and AI crawlers are refused, and search and the discover list on What's new leave them out. They can be followed without approval, and their name still shows on their public maps and in follower lists.
 
 ## Plugin packages
 
