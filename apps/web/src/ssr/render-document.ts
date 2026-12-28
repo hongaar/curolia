@@ -37,7 +37,7 @@ export function assembleHtml(
 
   let html = template.replace(
     /<title>[\s\S]*?<\/title>/i,
-    `<title>${title}</title>`,
+    () => `<title>${title}</title>`,
   );
 
   const headTags = [
@@ -67,7 +67,7 @@ export function assembleHtml(
     .filter(Boolean)
     .join("\n    ");
 
-  html = html.replace("</head>", `    ${headTags}\n  </head>`);
+  html = html.replace("</head>", () => `    ${headTags}\n  </head>`);
 
   if (!html.includes('<div id="root"></div>')) {
     throw new Error('SSR template is missing <div id="root"></div>');
@@ -75,6 +75,6 @@ export function assembleHtml(
 
   return html.replace(
     '<div id="root"></div>',
-    `<div id="root">${bodyHtml}</div>`,
+    () => `<div id="root">${bodyHtml}</div>`,
   );
 }
