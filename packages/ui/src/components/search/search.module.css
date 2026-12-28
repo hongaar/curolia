@@ -130,7 +130,7 @@
 }
 
 .popoverContent {
-  width: min(calc(100vw - var(--space-8)), 30rem);
+  width: min(calc(100vw - 2 * var(--nav-shell-pad)), 30rem);
   gap: 0;
   border: 1px solid var(--panel-border);
   background: var(--panel-bg);
@@ -441,5 +441,38 @@
 @media (prefers-reduced-motion: reduce) {
   .spinner {
     animation: none;
+  }
+}
+
+.mobileTrigger {
+  display: none;
+}
+
+@media (max-width: 39.99rem) {
+  .toolbarRoot {
+    display: none;
+  }
+
+  .toolbarRoot.toolbarRootMobileOpen {
+    display: block;
+    position: fixed;
+    z-index: 1;
+    top: calc(var(--nav-shell-pad) + var(--safe-top));
+    right: calc(var(--nav-shell-pad) + var(--safe-right));
+    left: calc(var(--nav-shell-pad) + var(--safe-left));
+    width: auto;
+    border-radius: var(--control-radius);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .mobileTrigger {
+    display: block;
+    position: fixed;
+    bottom: calc(1.5rem + var(--safe-bottom));
+    left: calc(var(--nav-shell-pad) + var(--safe-left));
+  }
+
+  .shortcutKeys {
+    display: none;
   }
 }

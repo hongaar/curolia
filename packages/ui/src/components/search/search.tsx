@@ -3,6 +3,7 @@ import * as React from "react";
 import { cn } from "../../lib/utils";
 import { buttonClassName } from "../button";
 import { Input } from "../input";
+import { MapToolbar, MapToolbarIconButton } from "../map-toolbar";
 import { PopoverAnchor, PopoverContent, PopoverTitle } from "../popover";
 import styles from "./search.module.css";
 
@@ -26,21 +27,51 @@ export function SearchPopoverContent({
   );
 }
 
-/** Toolbar slot anchor for popover positioning (wraps the search field). */
+/**
+ * Toolbar slot anchor for popover positioning (wraps the search field).
+ * Phones have no room for the field: it is hidden there until `mobileOpen`,
+ * then covers the top bar. Open it with `SearchMobileTrigger`.
+ */
 export const SearchToolbarAnchor = React.forwardRef<
   HTMLDivElement,
-  React.ComponentProps<typeof PopoverAnchor>
->(function SearchToolbarAnchor({ className, children, ...props }, ref) {
+  React.ComponentProps<typeof PopoverAnchor> & { mobileOpen?: boolean }
+>(function SearchToolbarAnchor(
+  { className, children, mobileOpen = false, ...props },
+  ref,
+) {
   return (
     <PopoverAnchor
       ref={ref}
-      className={cn(styles.toolbarRoot, className)}
+      className={cn(
+        styles.toolbarRoot,
+        mobileOpen && styles.toolbarRootMobileOpen,
+        className,
+      )}
       {...props}
     >
       {children}
     </PopoverAnchor>
   );
 });
+
+/** Phone-only button at the bottom left that opens the search field. */
+export function SearchMobileTrigger({
+  icon,
+  label,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <div className={styles.mobileTrigger}>
+      <MapToolbar>
+        <MapToolbarIconButton icon={icon} label={label} onClick={onClick} />
+      </MapToolbar>
+    </div>
+  );
+}
 
 /** Toolbar search input row; use `focused` while the input is active. */
 export const SearchToolbarField = React.forwardRef<

@@ -15,6 +15,7 @@ import { Popover } from "../popover";
 import {
   SearchIcon,
   SearchInput,
+  SearchMobileTrigger,
   SearchToolbarAnchor,
   SearchToolbarField,
 } from "../search";
@@ -54,10 +55,17 @@ function DemoMapPicker() {
   );
 }
 
-function DemoSearch() {
+function DemoSearch({ mobileOpen = false }: { mobileOpen?: boolean }) {
   return (
     <Popover modal={false}>
-      <SearchToolbarAnchor>
+      {mobileOpen ? null : (
+        <SearchMobileTrigger
+          icon={<Search aria-hidden />}
+          label="Search"
+          onClick={() => undefined}
+        />
+      )}
+      <SearchToolbarAnchor mobileOpen={mobileOpen}>
         <SearchToolbarField>
           <SearchIcon>
             <Search aria-hidden />
@@ -143,7 +151,7 @@ export const WithInputSearch: Story = {
 export const MobileMapChrome: Story = {
   parameters: {
     ...storyDocs(
-      "Small viewport: map picker (with label) beside the brand and `mobileBottom` fixed at the bottom center (hidden from 40rem).",
+      "Small viewport: map picker (with label) beside the brand, the search button at the bottom left and `mobileBottom` at the bottom center (both hidden from 40rem).",
     ),
     viewport: { defaultViewport: "mobile1" },
   },
@@ -152,6 +160,7 @@ export const MobileMapChrome: Story = {
       <MainToolbar
         {...args}
         mapPicker={<DemoMapPicker />}
+        search={<DemoSearch />}
         notifications={<DemoNotifications />}
         accountMenu={<DemoAccountMenu />}
         mobileBottom={
@@ -159,6 +168,23 @@ export const MobileMapChrome: Story = {
             Map · Blog · Gallery
           </Button>
         }
+      />
+    </div>
+  ),
+};
+
+export const MobileSearchOpen: Story = {
+  parameters: {
+    ...storyDocs("Small viewport with search open: the field covers the bar."),
+    viewport: { defaultViewport: "mobile1" },
+  },
+  render: (args) => (
+    <div style={{ minHeight: "12rem" }}>
+      <MainToolbar
+        {...args}
+        mapPicker={<DemoMapPicker />}
+        search={<DemoSearch mobileOpen />}
+        accountMenu={<DemoAccountMenu />}
       />
     </div>
   ),

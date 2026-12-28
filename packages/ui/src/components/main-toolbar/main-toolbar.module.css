@@ -30,7 +30,7 @@
 }
 
 .search {
-  display: none;
+  display: flex;
   flex: 1 1 12rem;
   max-width: 18rem;
   min-width: 0;
@@ -120,15 +120,16 @@
   .left {
     gap: var(--space-4);
   }
-
-  .search {
-    display: flex;
-  }
 }
 
 @media (max-width: 39.99rem) {
   .promo {
     display: none;
+  }
+
+  .search,
+  .searchSlot {
+    display: contents;
   }
 
   .inner {

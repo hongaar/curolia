@@ -5,7 +5,7 @@ import styles from "./main-toolbar.module.css";
 export type MainToolbarProps = {
   /** Map selector control (e.g. dropdown trigger). */
   mapPicker?: React.ReactNode;
-  /** Search slot beside map picker (hidden on small viewports via CSS). */
+  /** Search slot beside map picker. Its content places itself below 40rem. */
   search?: React.ReactNode;
   /** Current-page nav label after the brand. Always visible. */
   navCurrent?: React.ReactNode;
