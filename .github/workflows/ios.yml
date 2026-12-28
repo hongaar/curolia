@@ -1,13 +1,10 @@
 name: iOS
 
-# Separate from Test on purpose: GitHub often has no Mac free and cancels the job
-# after 15 minutes. Deploy waits for the whole Test workflow, so iOS lives here
-# where it still reports build failures but does not hold up web deploys.
+# Manual only for now: Capacitor 9 needs Xcode 27, and GitHub has too few machines
+# with it. About half of the runs were cancelled after 15 minutes without starting.
+# To bring the automatic check back, restore the push and pull_request triggers.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
