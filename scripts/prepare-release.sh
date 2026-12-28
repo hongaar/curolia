@@ -21,7 +21,10 @@ if git merge-base --is-ancestor "$commit" "$released"; then
   exit 0
 fi
 
+pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=releases&head=${GITHUB_REPOSITORY%/*}:next-release" --jq '.[0].number // empty')
+
 # Tests can finish out of order, so never move the release PR back.
+proposed=
 if git fetch --quiet origin next-release 2>/dev/null; then
   proposed=$(git show FETCH_HEAD:COMMIT)
   if [ "$commit" != "$proposed" ] && git merge-base --is-ancestor "$commit" "$proposed"; then
@@ -29,6 +32,30 @@ if git fetch --quiet origin next-release 2>/dev/null; then
     exit 0
   fi
 fi
+
+# The What's new text can be edited in the PR, so keep it and only add lines for new commits.
+whats_new=
+since=$released
+if [ -n "$pr" ] && [ -n "$proposed" ]; then
+  body=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq '.body // ""' | tr -d '\r')
+  if grep -q "^### What's new" <<< "$body"; then
+    whats_new=$(sed -n "/^### What's new/,/^### /{/^### /!p}" <<< "$body" | sed '/./,$!d')
+    since=$proposed
+  fi
+fi
+while read -r subject; do
+  line=
+  if [[ $subject =~ \(#([0-9]+)\)$ ]]; then
+    line=$(gh api "repos/$GITHUB_REPOSITORY/pulls/${BASH_REMATCH[1]}" --jq '.body // ""' |
+      tr -d '\r' | sed -n "s/^What's new: *//p")
+  fi
+  # Without a What's new line in the PR, only features are worth announcing.
+  if [ -z "$line" ] && [[ $subject =~ ^feat(\([^\)]*\))?!?:\ (.*)$ ]]; then
+    line=${BASH_REMATCH[2]% (#*)}
+    line="${line^}."
+  fi
+  if [ -n "$line" ]; then whats_new+="${whats_new:+$'\n'}$line"; fi
+done < <(git log --first-parent --reverse --format=%s "$since..$commit")
 
 changes=$(git log --first-parent --format='- %s' "$released..$commit")
 count=$(git rev-list --first-parent --count "$released..$commit")
@@ -55,11 +82,18 @@ git -C "$tree" push --quiet --force origin next-release
 # The zero-width space keeps package names like @babel/core from mentioning people.
 body="Merging this deploys these changes to production. It merges by itself every morning; mark it as a draft to hold the release.
 
+The text under What's new is posted in Curolia once the release is live. Edit this description to change it, or clear the text to post nothing.
+
+### What's new
+
+$whats_new
+
+### All changes
+
 ${changes//@/@$'\xe2\x80\x8b'}
 
 [All code changes]($repo_url/compare/$released...$commit)"
 
-pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=releases&head=${GITHUB_REPOSITORY%/*}:next-release" --jq '.[0].number // empty')
 if [ -n "$pr" ]; then
   gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$pr" -f title="$title" -f body="$body" --jq .html_url
 else

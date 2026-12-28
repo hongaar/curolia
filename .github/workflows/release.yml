@@ -68,17 +68,30 @@ jobs:
           fi
           read -r number sha <<< "$pr"
           gh api -X PUT "repos/$GH_REPO/pulls/$number/merge" -f merge_method=squash -f sha="$sha"
-          echo "merged=true" >> "$GITHUB_OUTPUT"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
 
       # Merges made with the workflow token start no other workflows, so start Deploy here.
       - name: Start the deploy
-        if: github.event_name == 'workflow_dispatch' || steps.merge.outputs.merged == 'true'
+        if: github.event_name == 'workflow_dispatch' || steps.merge.outputs.number
+        env:
+          MERGED_PR: ${{ steps.merge.outputs.number }}
         run: |
           set -euo pipefail
           recorded() {
             gh api -H "Accept: application/vnd.github.raw+json" "repos/$GH_REPO/contents/$1?ref=releases"
           }
           commit=$(recorded COMMIT)
-          notes=$(recorded RELEASES.md | awk '/^## /{n++} n==1 && /^- /')
-          gh workflow run deploy.yml --ref main -f ref="$commit" -f release_notes="${notes:0:2000}"
+          changes=$(recorded RELEASES.md | awk '/^## /{n++} n==1 && /^- /')
+          if [ -z "$MERGED_PR" ]; then
+            tip=$(gh api "repos/$GH_REPO/commits/releases" --jq .sha)
+            MERGED_PR=$(gh api "repos/$GH_REPO/commits/$tip/pulls" --jq '.[0].number // empty')
+          fi
+          whats_new=
+          if [ -n "$MERGED_PR" ]; then
+            whats_new=$(gh api "repos/$GH_REPO/pulls/$MERGED_PR" --jq '.body // ""' | tr -d '\r' |
+              sed -n "/^### What's new/,/^### /{/^### /!p}" | sed '/./,$!d')
+          fi
+          notes=${whats_new:-$changes}
+          gh workflow run deploy.yml --ref main -f ref="$commit" \
+            -f release_notes="${notes:0:2000}" -f whats_new="$whats_new"
           echo "Deploying $commit" >> "$GITHUB_STEP_SUMMARY"
