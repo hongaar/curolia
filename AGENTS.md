@@ -24,7 +24,7 @@
 
 - Agents may merge a PR when all its checks are green and they are confident in the change. Otherwise leave it for the maintainer's review. Merging to **`main`** is not releasing.
 - **E2E is not a required check**, so GitHub lets a PR merge while it is red or still running. Wait for it: a red Test run on `main` keeps later commits out of the release PR.
-- **iOS** is not required either, because GitHub often has no Mac free. A job cancelled after 15 minutes with "not acquired by Runner" can be ignored; a real build failure cannot.
+- **iOS** has no automatic check, because GitHub has too few Xcode 27 machines. After a change to the native project or Capacitor packages, start **Actions → iOS** by hand. A run cancelled after 15 minutes with "not acquired by Runner" says nothing about the build; start it again.
 - Commits merged with the workflow token (Dependabot auto-merge) start no Test run on `main`. They reach the release PR with the next merge made by a user account.
 - Dependabot branches often fail because their lockfile nests duplicate copies of `vitest`, `vite` or `react-router`. Combine the updates and re-resolve those lockfile entries.
 - Stay on **TypeScript 6** until `typescript-eslint` supports 7, and keep **`@types/node`** on the Node.js major in `engines`. Dependabot skips both majors (`.github/dependabot.yml`).
