@@ -1,10 +1,7 @@
 name: Deploy
 
+# Started by release.yml when the release PR merges, or by hand from the Actions tab.
 on:
-  workflow_run:
-    workflows: [Test]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
     inputs:
       ref:
@@ -16,35 +13,16 @@ on:
         type: choice
         options: [default, build-only, publish, skip]
         default: default
+      release_notes:
+        description: What changed, for Google Play testers (default is the last commit's subject)
+        required: false
 
 env:
-  DEPLOY_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.event.workflow_run.head_sha }}
+  DEPLOY_REF: ${{ inputs.ref }}
 
 jobs:
-  eligible:
-    name: Check test workflow
-    if: >
-      github.event_name == 'workflow_run' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "Test passed on main; proceeding with deploy."
-
-  manual:
-    name: Manual deploy
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - run: |
-          echo "Manual deploy for ref: ${{ inputs.ref }}"
-          echo "Google Play: ${{ inputs.play_store }}"
-
   status-pending:
     name: Report deploy pending
-    needs: [eligible, manual]
-    if: always() && (needs.eligible.result == 'success' || needs.manual.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       statuses: write
@@ -62,8 +40,6 @@ jobs:
 
   resolve-version:
     name: Release version
-    needs: [eligible, manual]
-    if: always() && (needs.eligible.result == 'success' || needs.manual.result == 'success')
     runs-on: ubuntu-latest
     outputs:
       app_version: ${{ steps.version.outputs.app_version }}
@@ -77,8 +53,6 @@ jobs:
 
   supabase:
     name: Supabase
-    needs: [eligible, manual]
-    if: always() && (needs.eligible.result == 'success' || needs.manual.result == 'success')
     runs-on: ubuntu-latest
     concurrency:
       group: production-supabase
@@ -282,11 +256,13 @@ jobs:
       # The publish action only reads files named whatsnew-<locale>; Play allows 500 characters.
       - name: Write release notes
         if: env.PUBLISH == 'true'
+        env:
+          RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/whatsnew"
-          subject=$(git log -1 --format=%s | cut -c1-400)
-          printf 'Build %s: %s\n' "$APP_VERSION" "$subject" > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+          notes=${RELEASE_NOTES:-$(git log -1 --format=%s)}
+          printf 'Build %s:\n%s\n' "$APP_VERSION" "${notes:0:450}" > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
 
       - name: Publish to Google Play
         if: env.PUBLISH == 'true'

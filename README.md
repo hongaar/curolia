@@ -93,7 +93,7 @@ Both jobs depend on the main `ci` job, then run `**npx turbo run sync --filter=@
 
 ### Google Play (automated publishing)
 
-After [`test.yml`](.github/workflows/test.yml) passes on a push to `main`, [`deploy.yml`](.github/workflows/deploy.yml) can build a signed Android App Bundle and publish it to Google Play. This is off until the repository variable `ENABLE_PLAY_STORE_DEPLOY` is `true`. The default track is `internal` (up to 100 testers).
+On every [release](#releases), [`deploy.yml`](.github/workflows/deploy.yml) can build a signed Android App Bundle and publish it to Google Play. This is off until the repository variable `ENABLE_PLAY_STORE_DEPLOY` is `true`. The default track is `internal` (up to 100 testers).
 
 The job runs after the Supabase deploy, alongside Vercel. Every bundle is also kept as a download on the workflow run. See [Release versioning](#release-versioning) for the shared version number.
 
@@ -281,12 +281,26 @@ Set the same Supabase env vars for Production (and Preview): `VITE_SUPABASE_URL`
 
 Link the CLI from `apps/web` (creates `apps/web/.vercel/`) if you deploy locally: `cd apps/web && npx vercel link`.
 
+### Releases
+
+Merging to `main` does not deploy. [`release.yml`](.github/workflows/release.yml) collects merged changes in one release PR (`next-release` → `releases`) and production deploys when that PR merges:
+
+- **Every day at 9:13 Amsterdam time** the release PR merges by itself. With nothing new, nothing happens.
+- **To release sooner**, merge the release PR.
+- **To hold a release**, mark the release PR as a draft. It then waits until you merge it or mark it as ready.
+
+The PR only includes commits whose whole Test run passed on `main`, so a failing `main` keeps the last good commit ready to release. Everything up to that commit goes out together, database migrations included.
+
+The `releases` branch has no app code: `COMMIT` is the commit last sent to production and `RELEASES.md` lists what each release contained. It has its own small workflow that starts the deploy when someone merges the PR, because GitHub runs that event from the branch merged into. Never merge `main` into it: the workflow token may not push workflow changes, which would block the daily release.
+
+If a deploy fails, re-run the failed jobs in its Deploy run. Actions → Release → Run workflow deploys the commit in `COMMIT` again. Actions → Deploy → Run workflow deploys any branch or commit without touching the release PR.
+
 ### Production: Supabase (GitHub Actions) + web (Vercel Git)
 
 Production web deploy is orchestrated by GitHub Actions (`.github/workflows/deploy.yml`) from `**apps/web**` using the `vercel` npm scripts (`vercel pull` / `vercel build` / `vercel deploy --prebuilt`).
 Vercel Git auto-deploy is disabled (`apps/web/vercel.json` → `git.deploymentEnabled: false`) so deployments happen only through the deploy workflow.
 
-The `[.github/workflows/deploy.yml](.github/workflows/deploy.yml)` workflow runs after `[.github/workflows/test.yml](.github/workflows/test.yml)` succeeds on a push to `main`. It runs `**npx turbo run functions:sync**` (copies plugin packages’ function sources into `packages/supabase/supabase/functions/`), then `**supabase db push**` and `**supabase functions deploy --use-api**` from `packages/supabase`. This keeps deployed Edge code aligned with `packages/plugins/*`, not only last-run sync output. Plugin sync dispatch credentials (`**PLUGIN_SYNC_DISPATCH_SECRET**` / `**private.worker_config**`) are configured manually — see **Plugin sync jobs** above.
+The `[.github/workflows/deploy.yml](.github/workflows/deploy.yml)` workflow runs on every [release](#releases). It runs `**npx turbo run functions:sync**` (copies plugin packages’ function sources into `packages/supabase/supabase/functions/`), then `**supabase db push**` and `**supabase functions deploy --use-api**` from `packages/supabase`. This keeps deployed Edge code aligned with `packages/plugins/*`, not only last-run sync output. Plugin sync dispatch credentials (`**PLUGIN_SYNC_DISPATCH_SECRET**` / `**private.worker_config**`) are configured manually — see **Plugin sync jobs** above.
 
 `supabase` deploy runs before the `vercel` and `**play-store**` jobs so database/functions are updated before the production web deployment and Google Play upload (see **Google Play** under Hybrid Mobile; Play Store is gated by `**ENABLE_PLAY_STORE_DEPLOY`\*\*).
 
