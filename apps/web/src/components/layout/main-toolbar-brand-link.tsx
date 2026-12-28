@@ -19,7 +19,12 @@ function normalizePathname(pathname: string): string {
   return pathname;
 }
 
-export function MainToolbarBrandLink() {
+export function MainToolbarBrandLink({
+  onOpenToolbar,
+}: {
+  /** Set while the toolbar is collapsed to the logo: a click opens it instead of navigating. */
+  onOpenToolbar?: () => void;
+}) {
   const { pathname } = useLocation();
   const { user } = useAuth();
   const { activeMap, memberMaps } = useMap();
@@ -49,7 +54,13 @@ export function MainToolbarBrandLink() {
         <Link
           to={brandTo}
           className={className}
+          aria-label={onOpenToolbar ? "Show toolbar" : "Curolia"}
           onClick={(event) => {
+            if (onOpenToolbar) {
+              event.preventDefault();
+              onOpenToolbar();
+              return;
+            }
             if (isCurrentHome) {
               event.preventDefault();
             }

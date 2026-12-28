@@ -1,3 +1,4 @@
+import { usePublishToolbarScroll } from "@/lib/toolbar-scroll-state";
 import { FloatingPanel } from "@/components/layout/floating-panel";
 import { BlogPinListSortLead } from "@/components/map/blog-pin-list-sort-lead";
 import type { MapPanelPinConnectorAnchor } from "@/components/map/map-panel-pin-connector";
@@ -19,7 +20,6 @@ import {
   BlogFullWidthContent,
   BlogHeader,
   BlogScroll,
-  BlogScrollToolbarRow,
   BlogLead,
   BlogTitle,
 } from "@curolia/ui/blog";
@@ -47,8 +47,6 @@ import { resolveFilterTagIdsFromSearchParams } from "@/lib/map-view-params";
 const NO_PHOTOS: Photo[] = [];
 
 type MapGalleryPanelProps = {
-  /** Non-embedded only: row at the top of the scroll (e.g. mobile map picker). */
-  scrollToolbar?: ReactNode;
   mapSlug: string | undefined;
   /** Embedded in the map page side panel — cards open the map pin sheet. */
   embedded?: boolean;
@@ -85,10 +83,10 @@ export function MapGalleryPanel({
   onPinHoverEnd,
   activePinId,
   gridColumns = 3,
-  scrollToolbar,
 }: MapGalleryPanelProps) {
   const pageScrollRef = useRef<HTMLDivElement>(null);
   useScrollPositionRestore(pageScrollRef, "data-gallery-pin-id", !embedded);
+  usePublishToolbarScroll(pageScrollRef, !embedded);
   const [searchParams] = useSearchParams();
   const { activeMapId, activeMap, loading: mapLoading } = useMap();
   const {
@@ -218,9 +216,6 @@ export function MapGalleryPanel({
 
   return (
     <BlogScroll ref={pageScrollRef}>
-      {scrollToolbar ? (
-        <BlogScrollToolbarRow>{scrollToolbar}</BlogScrollToolbarRow>
-      ) : null}
       <BlogFullWidthContent>
         {galleryHeader}
         {emptyPanel}

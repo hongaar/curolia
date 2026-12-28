@@ -24,6 +24,11 @@ export type MainToolbarProps = {
   brandLabel?: string;
   /** Brand block (e.g. client router `Link` wrapping `MainToolbarBrand`). */
   brand?: React.ReactNode;
+  /**
+   * Below 40rem, over scrolled content: `collapsed` leaves only the brand on a
+   * quarter circle in the corner, `open` shows everything again on a full bar.
+   */
+  scrollState?: "top" | "collapsed" | "open";
 };
 
 export function MainToolbarBrand({
@@ -98,9 +103,13 @@ export function MainToolbar({
   logoSrc,
   brandLabel,
   brand,
+  scrollState = "top",
 }: MainToolbarProps) {
+  const collapsed = scrollState === "collapsed";
+
   return (
-    <header className={styles.root}>
+    <header className={styles.root} data-scroll-state={scrollState}>
+      <div className={styles.backdrop} aria-hidden />
       <div className={styles.inner}>
         <div className={styles.left}>
           {brand ?? (
@@ -111,7 +120,9 @@ export function MainToolbar({
           {navCurrent}
           {leftPromo ? <div className={styles.promo}>{leftPromo}</div> : null}
           {mapPicker ? (
-            <div className={styles.mapPicker}>{mapPicker}</div>
+            <div className={styles.mapPicker} inert={collapsed}>
+              {mapPicker}
+            </div>
           ) : null}
           {search ? (
             <div className={styles.search}>
@@ -119,7 +130,7 @@ export function MainToolbar({
             </div>
           ) : null}
         </div>
-        <div className={styles.right}>
+        <div className={styles.right} inert={collapsed}>
           {rightPromo ? <div className={styles.promo}>{rightPromo}</div> : null}
           {notifications}
           {accountMenu}
