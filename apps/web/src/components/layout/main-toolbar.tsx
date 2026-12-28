@@ -9,6 +9,10 @@ import {
   isMapFullscreenPathname,
   mapViewSegmentFromPathname,
 } from "@/lib/app-paths";
+import {
+  openCollapsedToolbar,
+  useToolbarScrollState,
+} from "@/lib/toolbar-scroll-state";
 import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@curolia/ui/button";
 import { MainToolbar as MainToolbarLayout } from "@curolia/ui/main-toolbar";
@@ -46,17 +50,26 @@ export function MainToolbar() {
   const { pathname } = useLocation();
   const isMobile = useMaxSm();
   const mobileMapChrome = isMobile && isMapFullscreenPathname(pathname);
-  const onMapView =
-    mobileMapChrome && mapViewSegmentFromPathname(pathname) === "map";
+  const toolbarScrollState = useToolbarScrollState();
+  const scrollState =
+    mobileMapChrome && mapViewSegmentFromPathname(pathname) !== "map"
+      ? toolbarScrollState
+      : "top";
 
   return (
     <MainToolbarLayout
-      brand={<MainToolbarBrandLink />}
+      scrollState={scrollState}
+      brand={
+        <MainToolbarBrandLink
+          onOpenToolbar={
+            scrollState === "collapsed" ? openCollapsedToolbar : undefined
+          }
+        />
+      }
       rightPromo={user ? <WhatsNewToolbarButton /> : null}
       search={user ? <Search /> : null}
       accountMenu={<ToolbarAccountMenu />}
-      // Blog/gallery render the picker in their scroll so it scrolls away.
-      mapPicker={onMapView ? <MapToolbarPicker density="full" /> : null}
+      mapPicker={mobileMapChrome ? <MapToolbarPicker density="full" /> : null}
       mobileBottom={
         mobileMapChrome ? (
           <MapViewSwitcher size="default" labelMode="viewport" />

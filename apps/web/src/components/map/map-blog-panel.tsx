@@ -1,3 +1,4 @@
+import { usePublishToolbarScroll } from "@/lib/toolbar-scroll-state";
 import { FloatingPanel } from "@/components/layout/floating-panel";
 import { BlogPinListSortLead } from "@/components/map/blog-pin-list-sort-lead";
 import { PinBlogMetaSummaries } from "@/components/map/pin-blog-meta-summaries";
@@ -35,7 +36,6 @@ import {
   BlogPinTitleButton,
   BlogPinTitleLink,
   BlogScroll,
-  BlogScrollToolbarRow,
   BlogTagRow,
   BlogLead,
   BlogTitle,
@@ -59,7 +59,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
   type RefObject,
 } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -75,8 +74,6 @@ import { resolveFilterTagIdsFromSearchParams } from "@/lib/map-view-params";
 const NO_PHOTOS: Photo[] = [];
 
 type MapBlogPanelProps = {
-  /** Non-embedded only: row at the top of the scroll (e.g. mobile map picker). */
-  scrollToolbar?: ReactNode;
   mapSlug: string | undefined;
   /** Embedded in the map page side panel — pin links open the map pin sheet. */
   embedded?: boolean;
@@ -97,11 +94,11 @@ export function MapBlogPanel({
   onPinHover,
   onPinHoverEnd,
   activePinId,
-  scrollToolbar,
 }: MapBlogPanelProps) {
   const ownScrollRef = useRef<HTMLDivElement>(null);
   const blogScrollRef = scrollRootRef ?? ownScrollRef;
   useScrollPositionRestore(blogScrollRef, "data-blog-pin-id", !embedded);
+  usePublishToolbarScroll(blogScrollRef, !embedded);
   const [searchParams] = useSearchParams();
   const { activeMapId, activeMap, loading: mapLoading } = useMap();
   const {
@@ -258,12 +255,7 @@ export function MapBlogPanel({
           {pinList}
         </MapBlogSidePanelScroll>
       ) : (
-        <BlogScroll ref={blogScrollRef}>
-          {scrollToolbar ? (
-            <BlogScrollToolbarRow>{scrollToolbar}</BlogScrollToolbarRow>
-          ) : null}
-          {scrollBody}
-        </BlogScroll>
+        <BlogScroll ref={blogScrollRef}>{scrollBody}</BlogScroll>
       )}
 
       <PinPhotoLightbox

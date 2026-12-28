@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { Search } from "lucide-react";
+import { useStoryArgs } from "../../storybook/args";
 import { componentStoryMeta, storyDocs } from "../../storybook/docs";
 import { Button } from "../button";
 import { DropdownMenu } from "../dropdown-menu";
@@ -20,7 +21,11 @@ import {
   SearchToolbarField,
 } from "../search";
 import { UserAvatar } from "../user-avatar";
-import { MainToolbar } from "./main-toolbar";
+import {
+  MainToolbar,
+  MainToolbarBrand,
+  MainToolbarBrandAnchor,
+} from "./main-toolbar";
 
 const meta = {
   title: "Main Toolbar",
@@ -188,4 +193,57 @@ export const MobileSearchOpen: Story = {
       />
     </div>
   ),
+};
+
+export const MobileCollapsedOnScroll: Story = {
+  parameters: {
+    ...storyDocs(
+      "Small viewport over scrolled content: only the brand stays, on a quarter circle. Tap it to open the full bar (`scrollState` goes from `collapsed` to `open`).",
+    ),
+    viewport: { defaultViewport: "mobile1" },
+  },
+  args: { scrollState: "collapsed" },
+  argTypes: {
+    scrollState: {
+      control: "inline-radio",
+      options: ["top", "collapsed", "open"],
+    },
+  },
+  render: function Render(args) {
+    const [{ scrollState }, updateArgs] = useStoryArgs<{
+      scrollState: "top" | "collapsed" | "open";
+    }>();
+    return (
+      <div style={{ minHeight: "12rem" }}>
+        <MainToolbar
+          {...args}
+          scrollState={scrollState}
+          brand={
+            <MainToolbarBrandAnchor>
+              {(className) => (
+                <a
+                  href="#home"
+                  className={className}
+                  aria-label={
+                    scrollState === "collapsed" ? "Show toolbar" : "Curolia"
+                  }
+                  onClick={(event) => {
+                    event.preventDefault();
+                    if (scrollState === "collapsed") {
+                      updateArgs({ scrollState: "open" });
+                    }
+                  }}
+                >
+                  <MainToolbarBrand />
+                </a>
+              )}
+            </MainToolbarBrandAnchor>
+          }
+          mapPicker={<DemoMapPicker />}
+          notifications={<DemoNotifications />}
+          accountMenu={<DemoAccountMenu />}
+        />
+      </div>
+    );
+  },
 };

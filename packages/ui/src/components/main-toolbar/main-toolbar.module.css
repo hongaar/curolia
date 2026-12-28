@@ -7,6 +7,10 @@
   z-index: 96;
 }
 
+.backdrop {
+  display: none;
+}
+
 .inner {
   display: flex;
   align-items: center;
@@ -155,6 +159,98 @@
 
   .brandName {
     display: none;
+  }
+
+  .root {
+    --corner-size: 5rem;
+  }
+
+  /* Quarter circle in the corner that grows into a full bar. */
+  .backdrop {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    width: calc(var(--corner-size) + var(--safe-left));
+    height: calc(var(--corner-size) + var(--safe-top));
+    border: 0 solid var(--panel-border);
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-bottom-right-radius: 100%;
+    background: var(--panel-bg-solid);
+    box-shadow: var(--panel-shadow);
+    transform-origin: top left;
+    transition:
+      width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-radius 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 160ms ease,
+      visibility 260ms;
+  }
+
+  .root[data-scroll-state="top"] .backdrop {
+    visibility: hidden;
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  .root[data-scroll-state="open"] .backdrop {
+    pointer-events: auto;
+    width: 100%;
+    height: calc(
+      var(--safe-top) + var(--control-h-md) + 2 * var(--nav-shell-pad)
+    );
+    border-bottom-right-radius: 0;
+  }
+
+  .mapPicker,
+  .right {
+    transition:
+      opacity 160ms ease,
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 260ms;
+  }
+
+  .root[data-scroll-state="collapsed"] .mapPicker,
+  .root[data-scroll-state="collapsed"] .right {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-0.75rem);
+  }
+
+  /* The hidden controls keep their space, so let taps through to the page. */
+  .root[data-scroll-state="collapsed"] .left {
+    pointer-events: none;
+  }
+
+  .root[data-scroll-state="collapsed"] .brand {
+    pointer-events: auto;
+    position: relative;
+  }
+
+  /* The whole quarter circle is the tap target. */
+  .root[data-scroll-state="collapsed"] .brand::after {
+    content: "";
+    position: absolute;
+    top: calc(-1 * (var(--nav-shell-pad) + var(--safe-top)));
+    right: calc(
+      var(--nav-shell-pad) + var(--control-h-md) - var(--corner-size)
+    );
+    bottom: calc(
+      var(--nav-shell-pad) + var(--control-h-md) - var(--corner-size)
+    );
+    left: calc(-1 * (var(--nav-shell-pad) + var(--safe-left)));
+    border-bottom-right-radius: 100%;
+  }
+}
+
+@media (max-width: 39.99rem) and (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .mapPicker,
+  .right {
+    transition: opacity 160ms ease;
   }
 }
 
