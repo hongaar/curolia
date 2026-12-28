@@ -23,7 +23,7 @@
   },
   "devDependencies": {
     "husky": "9.1.7",
-    "lint-staged": "16.4.0",
+    "lint-staged": "17.7.1",
     "prettier": "3.10.3",
     "turbo": "2.11.17",
     "typescript": "6.0.3"
@@ -41,6 +41,7 @@
   },
   "allowScripts": {
     "esbuild@0.14.47": true,
+    "esbuild@0.27.0": true,
     "esbuild@0.27.7": true,
     "esbuild@0.28.2": true,
     "esbuild@0.23.1": true,
