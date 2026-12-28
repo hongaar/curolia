@@ -132,7 +132,6 @@ export function ApiKeysPage() {
               <FormActions>
                 <Button
                   type="button"
-                  size="sm"
                   variant="outline"
                   onClick={() => setNewKey(null)}
                 >
@@ -175,7 +174,6 @@ export function ApiKeysPage() {
             <FormActions>
               <Button
                 type="button"
-                size="sm"
                 disabled={!name.trim() || creating}
                 onClick={() => void onCreate()}
               >
