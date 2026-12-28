@@ -25,6 +25,7 @@ public class MainActivity extends BridgeActivity {
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
 
+        registerPlugin(TestDevicePlugin.class);
         super.onCreate(savedInstanceState);
         installSafeAreaInsetsBridge();
         handleShareIntent(getIntent());

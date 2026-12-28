@@ -97,6 +97,8 @@ On every [release](#releases), [`deploy.yml`](.github/workflows/deploy.yml) can 
 
 The job runs after the Supabase deploy, alongside Vercel. Every bundle is also kept as a download on the workflow run. See [Release versioning](#release-versioning) for the shared version number.
 
+Google Play tests each uploaded build with a robot that fills in forms. On its devices the app refuses sign-up and password reset (`apps/web/src/lib/test-device.ts`), because emails to made-up addresses bounce and Supabase restricts projects with many bounces.
+
 #### One-time setup
 
 1. **Create the app** in [Play Console](https://play.google.com/console) (name Curolia, app, free). The package name `com.curolia.app` is fixed by the first upload.

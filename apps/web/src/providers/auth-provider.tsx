@@ -2,6 +2,7 @@
 import { clearPinPhotoUrlCache } from "@curolia/plugin-contract";
 import { enableNativePushIfEligible } from "@/lib/native-push";
 import { supabase } from "@/lib/supabase";
+import { isTestDevice, testDeviceError } from "@/lib/test-device";
 import type { Session, User } from "@supabase/supabase-js";
 import {
   createContext,
@@ -100,11 +101,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signUp = useCallback(async (email: string, password: string) => {
+    if (await isTestDevice()) return { error: testDeviceError() };
     const { error } = await supabase.auth.signUp({ email, password });
     return { error: error as Error | null };
   }, []);
 
   const resetPassword = useCallback(async (email: string) => {
+    if (await isTestDevice()) return { error: testDeviceError() };
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: authRedirectUrl("/reset-password"),
     });
