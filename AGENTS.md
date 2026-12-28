@@ -16,7 +16,7 @@
 
 ## Releases
 
-- Merging to **`main`** does **not** deploy. **`release.yml`** keeps one release PR (**`next-release`** → **`releases`**) with everything tested on `main`; merging it, by hand or on the daily schedule, starts **`deploy.yml`**. Do not merge or push to **`releases`** unless asked to release. See **Releases** in **`README.md`**.
+- Merging to **`main`** does **not** deploy. **`release.yml`** keeps one release PR (**`next-release`** → **`releases`**) with everything tested on `main`; merging it, by hand or on the weekly schedule, starts **`deploy.yml`**. Do not merge or push to **`releases`** unless asked to release. See **Releases** in **`README.md`**.
 - When users will notice a change, add a line **`What's new: …`** to the PR description: one plain sentence for users, without code terms (e.g. `What's new: You can now swipe between photos on touch screens.`). The release PR collects these for the app's What's new section; without one, it uses the title of **`feat`** PRs.
 
 ## Pull requests and dependencies

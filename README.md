@@ -287,7 +287,7 @@ Link the CLI from `apps/web` (creates `apps/web/.vercel/`) if you deploy locally
 
 Merging to `main` does not deploy. [`release.yml`](.github/workflows/release.yml) collects merged changes in one release PR (`next-release` → `releases`) and production deploys when that PR merges:
 
-- **Every day at 9:13 Amsterdam time** the release PR merges by itself. With nothing new, nothing happens.
+- **Every Monday at 9:13 Amsterdam time** the release PR merges by itself. With nothing new, nothing happens.
 - **To release sooner**, merge the release PR.
 - **To hold a release**, mark the release PR as a draft. It then waits until you merge it or mark it as ready.
 
@@ -295,7 +295,7 @@ The release PR also proposes the text for the app's **What's new** section. It t
 
 The PR only includes commits whose whole Test run passed on `main`, so a failing `main` keeps the last good commit ready to release. Everything up to that commit goes out together, database migrations included.
 
-The `releases` branch has no app code: `COMMIT` is the commit last sent to production and `RELEASES.md` lists what each release contained. It has its own small workflow that starts the deploy when someone merges the PR, because GitHub runs that event from the branch merged into. Never merge `main` into it: the workflow token may not push workflow changes, which would block the daily release.
+The `releases` branch has no app code: `COMMIT` is the commit last sent to production and `RELEASES.md` lists what each release contained. It has its own small workflow that starts the deploy when someone merges the PR, because GitHub runs that event from the branch merged into. Never merge `main` into it: the workflow token may not push workflow changes, which would block the weekly release.
 
 If a deploy fails, re-run the failed jobs in its Deploy run. Actions → Release → Run workflow deploys the commit in `COMMIT` again. Actions → Deploy → Run workflow deploys any branch or commit without touching the release PR.
 
