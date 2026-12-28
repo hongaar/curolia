@@ -13,7 +13,7 @@ immutable
 as $$
   select case
     when nullif(lower(trim(p_email)), '') is null then null
-    else encode(digest(lower(trim(p_email)), 'sha256'), 'hex')
+    else encode(extensions.digest(lower(trim(p_email)), 'sha256'), 'hex')
   end;
 $$;
 

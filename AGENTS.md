@@ -42,6 +42,7 @@
 
   (`db:types` runs `supabase gen types typescript --local > apps/web/src/lib/database.types.ts` from the `@curolia/supabase` package and requires local Supabase to be running with migrations applied.)
 
+- In migrations, write extension functions and types with their schema (`extensions.digest`, `extensions.geometry`). Staging applies migrations with a login that does not have `extensions` on its search path, so they fail there without it.
 - Use `npm run db:reset -w @curolia/supabase` only when you intentionally want a full local reset, not as the default after routine schema changes.
 
 ## E2E tests (`@curolia/e2e`)
