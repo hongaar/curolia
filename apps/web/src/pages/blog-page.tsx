@@ -2,8 +2,10 @@ import { MapToolbarPicker } from "@/components/map/map-secondary-toolbar";
 import { MapViewInitialLoader } from "@/components/layout/map-view-initial-loader";
 import { MapBlogPanel } from "@/components/map/map-blog-panel";
 import { MapPageControls } from "@/components/map/map-page-controls";
+import { MapQuickSettingsBottomSheet } from "@/components/map/map-quick-settings-bottom-sheet";
 import { MapSlugAccessBlocked } from "@/components/map/map-slug-access-blocked";
 import { TagEntityLabelInput } from "@/components/pins/tag-entity-label-input";
+import { useContentPageQuickSettings } from "@/hooks/use-content-page-quick-settings";
 import { useMapPins } from "@/hooks/use-map-pins";
 import { useExplore } from "@/hooks/use-explore";
 import { useMapMemberRole } from "@/hooks/use-map-access";
@@ -12,6 +14,7 @@ import { useMapViewAccess } from "@/hooks/use-map-view-access";
 import { useMapViewPageTitle } from "@/hooks/use-page-title";
 import { usePublicMapCrawlerBlockMeta } from "@/hooks/use-public-map-crawler-block-meta";
 import { DEFAULT_PIN_TAG_COLOR } from "@/lib/preset-pin-tag-colors";
+import { mapRouteForMap } from "@/lib/map-route";
 import { supabase } from "@/lib/supabase";
 import { useMap } from "@/providers/map-context";
 import type { Tag } from "@/types/database";
@@ -54,6 +57,7 @@ export function BlogPage() {
   } = useMap();
   const { canEdit: memberCanEdit } = useMapMemberRole(activeMapId);
   const canEdit = !publicView && memberCanEdit;
+  const quickSettings = useContentPageQuickSettings();
   usePublicMapCrawlerBlockMeta(activeMap, publicView);
   const {
     expanded: exploreExpanded,
@@ -163,6 +167,8 @@ export function BlogPage() {
     return <MapViewInitialLoader />;
   }
 
+  const activeMapRoute = activeMap ? mapRouteForMap(activeMap) : null;
+
   return (
     <BlogPageRoot>
       <MapPageControls
@@ -172,6 +178,10 @@ export function BlogPage() {
         setFilterTagIds={setFilterTagIds}
         onEditTag={openEditTagDialog}
         canEdit={canEdit}
+        isOwner={quickSettings.available}
+        publicView={publicView}
+        quickSettingsOpen={quickSettings.open}
+        onQuickSettingsClick={() => quickSettings.setOpen(!quickSettings.open)}
         exploreExpanded={exploreExpanded}
         exploreActiveCategories={exploreActiveCategories}
         exploreFocusedCategoryId={exploreFocusedCategoryId}
@@ -184,6 +194,15 @@ export function BlogPage() {
         mapSlug={mapSlug}
         scrollToolbar={<MapToolbarPicker density="full" />}
       />
+
+      {quickSettings.available && activeMap && activeMapRoute ? (
+        <MapQuickSettingsBottomSheet
+          map={activeMap}
+          mapRoute={activeMapRoute}
+          open={quickSettings.open}
+          onOpenChange={quickSettings.setOpen}
+        />
+      ) : null}
 
       <Dialog
         open={tagDialogOpen}

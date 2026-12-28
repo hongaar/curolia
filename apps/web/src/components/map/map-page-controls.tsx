@@ -103,6 +103,9 @@ export function MapPageControls({
               exploreResultsFetching={exploreResultsFetching}
               onGenerateExploreRoutes={onGenerateExploreRoutes}
               onSelectExploreEntry={onSelectExploreEntry}
+              showQuickSettings={Boolean(isOwner) && !publicView}
+              quickSettingsOpen={quickSettingsOpen}
+              onQuickSettingsClick={onQuickSettingsClick}
             />
           </MapControlsBottomCenter>
         )
