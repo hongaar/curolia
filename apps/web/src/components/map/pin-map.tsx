@@ -1844,7 +1844,13 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
       if (bbox && isValidMapBbox(bbox)) {
         lastAppliedSyncKeyRef.current = syncKey;
         const basePad = cameraFitPaddingPx(m);
-        const highlightPad = Math.max(96, basePad + 40);
+        // Beside a blog/gallery panel only a narrow strip is visible; keep at
+        // least half of it for the place.
+        const { left, right } = mapPanelPadding(m);
+        const highlightPad = Math.min(
+          Math.max(96, basePad + 40),
+          (m.getContainer().clientWidth - left - right) / 4,
+        );
         const padding = placeHighlightRef.current
           ? {
               top: highlightPad,

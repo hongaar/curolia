@@ -3,6 +3,7 @@ import { VISIBILITY_LABELS } from "@/lib/visibility";
 import { useExploreCategories } from "@/hooks/use-explore-categories";
 import { useMapMemberRole } from "@/hooks/use-map-access";
 import { useMaxSm } from "@/hooks/use-max-sm";
+import { useMinMd } from "@/hooks/use-min-md";
 import type { MapWithOwnerSlug } from "@/lib/app-paths";
 import {
   mapHrefWithSearch,
@@ -19,6 +20,7 @@ import {
   GLOBAL_SEARCH_COMMANDS,
   globalSearchCommandsWithShortcuts,
   resolveGlobalSearchMapViewContext,
+  resolvePlaceSearchView,
   runGlobalSearchCommand,
   type GlobalSearchCommandDef,
 } from "@/lib/global-search-commands";
@@ -319,6 +321,7 @@ export function Search() {
   );
   const { openNewMapDialog, openAboutDialog } = useNavigationShell();
   const isMobile = useMaxSm();
+  const isWideEnough = useMinMd();
 
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -399,6 +402,16 @@ export function Search() {
     [location.pathname],
   );
 
+  const currentMapView =
+    mapViewContext === "pin-detail" ? null : mapViewContext;
+  /** View in which a picked place opens; null hides places from the results. */
+  const placeSearchView = resolvePlaceSearchView({
+    currentView: currentMapView,
+    mapBesidePanel: isWideEnough,
+    activeMap,
+  });
+  const canSearchPlaces = placeSearchView != null;
+
   const mapViewRoute = useMemo(() => {
     const fromPath = parseMapRoutePathname(location.pathname);
     if (fromPath) return fromPath;
@@ -451,7 +464,7 @@ export function Search() {
   }, []);
 
   const stripPlaceHighlightFromUrl = useCallback(() => {
-    if (!isMapRoute) return;
+    if (!currentMapView) return;
     const map = maps.find((j) => j.id === activeMapId) ?? maps[0] ?? null;
     if (!map?.owner_profile_slug || !map.slug?.trim()) return;
     const route = mapRouteForMap(map);
@@ -459,8 +472,23 @@ export function Search() {
       new URLSearchParams(location.search),
     );
     const q = params.toString();
-    navigate(mapHrefWithSearch(route, q ? `?${q}` : ""), { replace: true });
-  }, [activeMapId, isMapRoute, location.search, maps, navigate]);
+    navigate(
+      mapViewHrefWithSearch(
+        currentMapView,
+        route,
+        q ? `?${q}` : "",
+        location.hash,
+      ),
+      { replace: true },
+    );
+  }, [
+    activeMapId,
+    currentMapView,
+    location.hash,
+    location.search,
+    maps,
+    navigate,
+  ]);
 
   const clearSelectedPlaceHighlight = useCallback(() => {
     clearSelectedPlace();
@@ -487,7 +515,7 @@ export function Search() {
 
   // Camera idle sync uses replaceState — only browser back/forward fires popstate.
   useEffect(() => {
-    if (!isMapRoute) return;
+    if (!currentMapView) return;
 
     const onPopState = () => {
       const place = selectedPlaceRef.current;
@@ -499,7 +527,7 @@ export function Search() {
 
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [clearSelectedPlace, isMapRoute]);
+  }, [clearSelectedPlace, currentMapView]);
 
   const dismissSearchAfterPick = useCallback(() => {
     dismissPopover();
@@ -515,6 +543,13 @@ export function Search() {
       stripPlaceHighlightFromUrl();
     }
   }, [dismissSearchAfterPick, selectedPlace, stripPlaceHighlightFromUrl]);
+
+  // Close once the pin exists, so the results do not cover its dialog.
+  const addPinFromSelectedPlace = useCallback(async () => {
+    if (!(await requestAddPinFromSelectedPlace())) return;
+    dismissSearchAfterPick();
+    setQueryBeforePlacePick(null);
+  }, [dismissSearchAfterPick, requestAddPinFromSelectedPlace]);
 
   const dismissPlaceSearchFromMap = useCallback(() => {
     clearSelectedPlaceHighlight();
@@ -609,7 +644,7 @@ export function Search() {
     queryKey: ["global-search-places", debounced],
     queryFn: () => searchPlaces(debounced),
     enabled:
-      open && isMapRoute && debounced.length >= 2 && selectedPlace == null,
+      open && canSearchPlaces && debounced.length >= 2 && selectedPlace == null,
     staleTime: 60_000,
   });
 
@@ -708,7 +743,7 @@ export function Search() {
   const onPickPlace = useCallback(
     (p: PlaceSearchResult) => {
       const map = maps.find((j) => j.id === activeMapId) ?? maps[0] ?? null;
-      if (!map?.owner_profile_slug || !map.slug?.trim()) {
+      if (!placeSearchView || !map?.owner_profile_slug || !map.slug?.trim()) {
         dismissSearchAfterPick();
         return;
       }
@@ -732,7 +767,9 @@ export function Search() {
       setInput(p.primaryName);
       setDebounced(p.primaryName);
       setOpen(true);
-      navigate(mapHrefWithSearch(route, `?${params.toString()}`));
+      navigate(
+        mapViewHrefWithSearch(placeSearchView, route, `?${params.toString()}`),
+      );
     },
     [
       activeMapId,
@@ -740,6 +777,7 @@ export function Search() {
       location.search,
       maps,
       navigate,
+      placeSearchView,
       selectPlace,
     ],
   );
@@ -766,7 +804,7 @@ export function Search() {
   );
 
   const showPlaces =
-    isMapRoute && debounced.length >= 2 && selectedPlace == null;
+    canSearchPlaces && debounced.length >= 2 && selectedPlace == null;
   const showPins = debounced.length >= 2;
   const showMapSearch = debounced.length >= 1;
   const showUserSearch = debounced.length >= 1;
@@ -890,7 +928,7 @@ export function Search() {
       <SearchResults id={SEARCH_LISTBOX_ID}>
         {debounced.length === 0 ? (
           <SearchEmptyHint>
-            Search for maps{isMapRoute ? ", places" : ""}, pins and people
+            Search for maps{canSearchPlaces ? ", places" : ""}, pins and people
           </SearchEmptyHint>
         ) : null}
 
@@ -1000,7 +1038,7 @@ export function Search() {
         {showSearchStatus && !busy ? (
           <SearchEmptyHint>
             {debounced.length < 2
-              ? `No maps or people match. Add another letter to search pins${isMapRoute ? " and places" : ""}.`
+              ? `No maps or people match. Add another letter to search pins${canSearchPlaces ? " and places" : ""}.`
               : "No results match your search."}
           </SearchEmptyHint>
         ) : null}
@@ -1108,7 +1146,7 @@ export function Search() {
           </SearchActivePanelBody>
         );
       })()}
-      {canEditMap && isMapRoute ? (
+      {canEditMap && placeSearchView && placeSearchView === currentMapView ? (
         <SearchActivePanelActions>
           <Button
             type="button"
@@ -1117,7 +1155,7 @@ export function Search() {
             onMouseDown={(e) => e.preventDefault()}
             onClick={(e) => {
               e.stopPropagation();
-              requestAddPinFromSelectedPlace();
+              void addPinFromSelectedPlace();
             }}
           >
             Add pin

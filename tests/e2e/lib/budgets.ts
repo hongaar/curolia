@@ -44,6 +44,9 @@ export const FLOW_BUDGETS: Record<string, FlowBudgets> = {
   search: {
     maxTimingMs: { "search-pick": 6_000 },
   },
+  "search-place": {
+    maxTimingMs: { "search-place-pick": 6_000 },
+  },
   "map-panel-pin-focus": {
     maxTimingMs: { "panel-pin-focus": 6_000 },
   },
