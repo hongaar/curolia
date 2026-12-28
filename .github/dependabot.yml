@@ -9,7 +9,20 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 10
+    ignore:
+      # typescript-eslint does not support TypeScript 7 yet. Remove this once it does:
+      # https://github.com/typescript-eslint/typescript-eslint/issues/10940
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # Must match the Node.js major version we run (see "engines" in package.json).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
+      # Storybook packages require each other's exact major, so update them together.
+      storybook:
+        patterns:
+          - storybook
+          - "@storybook/*"
       npm-dev:
         dependency-type: development
         patterns:
