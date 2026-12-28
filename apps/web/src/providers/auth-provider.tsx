@@ -18,9 +18,20 @@ type AuthContextValue = {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
-  signUp: (email: string, password: string) => Promise<{ error: Error | null }>;
-  resetPassword: (email: string) => Promise<{ error: Error | null }>;
+  signIn: (
+    email: string,
+    password: string,
+    captchaToken: string | undefined,
+  ) => Promise<{ error: Error | null }>;
+  signUp: (
+    email: string,
+    password: string,
+    captchaToken: string | undefined,
+  ) => Promise<{ error: Error | null }>;
+  resetPassword: (
+    email: string,
+    captchaToken: string | undefined,
+  ) => Promise<{ error: Error | null }>;
   updatePassword: (password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 };
@@ -92,27 +103,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
-    return { error: error as Error | null };
-  }, []);
+  const signIn = useCallback(
+    async (
+      email: string,
+      password: string,
+      captchaToken: string | undefined,
+    ) => {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+        options: { captchaToken },
+      });
+      return { error: error as Error | null };
+    },
+    [],
+  );
 
-  const signUp = useCallback(async (email: string, password: string) => {
-    if (await isTestDevice()) return { error: testDeviceError() };
-    const { error } = await supabase.auth.signUp({ email, password });
-    return { error: error as Error | null };
-  }, []);
+  const signUp = useCallback(
+    async (
+      email: string,
+      password: string,
+      captchaToken: string | undefined,
+    ) => {
+      if (await isTestDevice()) return { error: testDeviceError() };
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { captchaToken },
+      });
+      return { error: error as Error | null };
+    },
+    [],
+  );
 
-  const resetPassword = useCallback(async (email: string) => {
-    if (await isTestDevice()) return { error: testDeviceError() };
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: authRedirectUrl("/reset-password"),
-    });
-    return { error: error as Error | null };
-  }, []);
+  const resetPassword = useCallback(
+    async (email: string, captchaToken: string | undefined) => {
+      if (await isTestDevice()) return { error: testDeviceError() };
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: authRedirectUrl("/reset-password"),
+        captchaToken,
+      });
+      return { error: error as Error | null };
+    },
+    [],
+  );
 
   const updatePassword = useCallback(async (password: string) => {
     const { error } = await supabase.auth.updateUser({ password });

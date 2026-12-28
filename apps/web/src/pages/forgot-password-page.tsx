@@ -1,3 +1,4 @@
+import { useCaptcha } from "@/components/auth/use-captcha";
 import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@curolia/ui/button";
 import { Input } from "@curolia/ui/input";
@@ -22,6 +23,7 @@ export function ForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { captcha, withCaptcha } = useCaptcha();
 
   if (!loading && user) {
     return <Navigate to="/" replace />;
@@ -30,7 +32,9 @@ export function ForgotPasswordPage() {
   async function onSubmit() {
     setBusy(true);
     setError(null);
-    const { error: err } = await resetPassword(email.trim());
+    const { error: err } = await withCaptcha((token) =>
+      resetPassword(email.trim(), token),
+    );
     setBusy(false);
     if (err) {
       setError(err.message);
@@ -65,6 +69,7 @@ export function ForgotPasswordPage() {
                 onChange={(e) => setEmail(e.target.value)}
               />
             </LoginField>
+            {captcha}
             {error ? <LoginError>{error}</LoginError> : null}
             <LoginActions>
               <Button type="submit" disabled={busy}>

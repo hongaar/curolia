@@ -263,6 +263,24 @@ export function PrivacyPolicyContent({
         </LegalParagraph>
       </LegalSection>
 
+      <LegalSection title="Protection against bots">
+        <LegalParagraph>
+          The sign-up, sign-in and password reset forms use Cloudflare Turnstile
+          to tell people from automated programs. It runs when you open one of
+          these forms and processes technical data such as your IP address and
+          browser details. We use it only to prevent abuse. See the{" "}
+          <a
+            className={styles.legalInlineLink}
+            href="https://www.cloudflare.com/turnstile-privacy-policy/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Turnstile Privacy Addendum
+          </a>
+          .
+        </LegalParagraph>
+      </LegalSection>
+
       <LegalSection title="Sharing and processors">
         <LegalParagraph>
           We use trusted infrastructure and service providers (for example
