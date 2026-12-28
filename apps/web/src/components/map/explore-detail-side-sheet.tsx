@@ -85,7 +85,7 @@ export function ExploreDetailSideSheet({
               durationSeconds: entry.detail?.durationSeconds,
               coordinates: [...entry.geometry.coordinates],
               savedAt: new Date().toISOString(),
-            } as Json,
+            } as NonNullable<Json>,
           });
         if (pluginErr) throw pluginErr;
         return pinRow.id;

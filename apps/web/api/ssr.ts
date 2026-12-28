@@ -11,6 +11,7 @@ import {
   resolvePublicMapShortcutRedirect,
   setSsrTemplate,
   spaPublicMapGuard,
+  spaPublicProfileGuard,
 } from "./_ssr/entry-server.js";
 
 type SsrRenderResult = {
@@ -74,16 +75,24 @@ export default async function handler(
       spaTemplate(),
       userAgent,
     );
-    if (publicMapGuard?.blocked) {
-      for (const [key, value] of Object.entries(
-        publicMapGuard.blocked.headers,
-      )) {
+    const blocked =
+      publicMapGuard?.blocked ??
+      (
+        await spaPublicProfileGuard(
+          url.pathname,
+          origin,
+          spaTemplate(),
+          userAgent,
+        )
+      )?.blocked;
+    if (blocked) {
+      for (const [key, value] of Object.entries(blocked.headers ?? {})) {
         res.setHeader(key, value);
       }
-      res.statusCode = publicMapGuard.blocked.status;
+      res.statusCode = blocked.status;
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       res.setHeader("Cache-Control", "private, no-store");
-      res.end(publicMapGuard.blocked.html);
+      res.end(blocked.html);
       return;
     }
 

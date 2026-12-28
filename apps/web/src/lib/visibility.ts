@@ -26,18 +26,22 @@ export const MAP_VISIBILITY_HINTS: Record<Visibility, string> = {
 
 export const PROFILE_VISIBILITY_OPTIONS: readonly ProfileVisibility[] = [
   "public",
+  "unlisted",
   "restricted",
   "private",
 ];
 
 export const PROFILE_VISIBILITY_LABELS: Record<ProfileVisibility, string> = {
   public: "Public",
+  unlisted: "Unlisted",
   restricted: "Restricted",
   private: "Private",
 };
 
 export const PROFILE_VISIBILITY_HINTS: Record<ProfileVisibility, string> = {
   public: "Visible to anyone, including search engines and AI agents.",
+  unlisted:
+    "Visible to anyone with the link. Search engines and AI agents are asked not to index your profile.",
   restricted:
     "Only followers you approve can see your profile. Search engines and AI agents are asked not to index your profile.",
   private: "Only you can see your profile.",

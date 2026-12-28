@@ -8,7 +8,7 @@ export type ApiProfile = {
   displayName: string | null;
   bio: string | null;
   avatarUrl: string | null;
-  visibility: "public" | "unlisted" | "private";
+  visibility: "public" | "unlisted" | "restricted" | "private";
   defaultMapId: string | null;
   createdAt: string;
   updatedAt: string;

@@ -4,6 +4,18 @@
   gap: 0.625rem;
 }
 
+/* Four or more cards in one row are too narrow for their labels on phones. */
+@media (max-width: 39.99rem) {
+  .root:has(> .card:nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .root:has(> .card:nth-child(4)) .preview {
+    aspect-ratio: 3 / 1;
+  }
+}
+
 .card {
   display: flex;
   flex: 1 1 0;

@@ -8,13 +8,20 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
-export function useProfileVisibility(profile: Profile) {
+export type ProfileVisibilityTarget = Pick<
+  Profile,
+  "id" | "slug" | "visibility"
+>;
+
+export function useProfileVisibility<P extends ProfileVisibilityTarget>(
+  profile: P,
+) {
   const qc = useQueryClient();
   const [visibilityBusy, setVisibilityBusy] = useState(false);
 
   async function setVisibility(
     visibility: ProfileVisibility,
-  ): Promise<Profile | null> {
+  ): Promise<P | null> {
     if (visibility === profile.visibility) return profile;
     setVisibilityBusy(true);
     const { error } = await supabase.rpc("set_profile_visibility", {

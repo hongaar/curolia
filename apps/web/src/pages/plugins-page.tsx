@@ -349,7 +349,7 @@ export function PluginsPage() {
     const up = userPluginsQuery.data?.find(
       (c) => c.plugin_type_id === pluginTypeId,
     );
-    const existingConfig = (up?.config ?? {}) as Json;
+    const existingConfig = (up?.config ?? {}) as NonNullable<Json>;
     const { error } = await supabase.from("user_plugins").upsert(
       {
         user_id: user.id,

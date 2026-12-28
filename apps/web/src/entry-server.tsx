@@ -7,6 +7,7 @@ export { resolvePublicMapShortcutRedirect } from "@/lib/app-paths";
 export { assembleHtml } from "@/ssr/render-document";
 export { matchSpaPageMeta, renderSitemapXml } from "@/ssr/seo";
 export { spaPublicMapGuard } from "@/ssr/spa-public-map-guard";
+export { spaPublicProfileGuard } from "@/ssr/spa-public-profile-guard";
 export { getSsrSmokeRoutes };
 
 import "@curolia/ui/styles";

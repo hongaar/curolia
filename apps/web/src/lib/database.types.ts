@@ -46,6 +46,7 @@ export type Database = {
           scopes: string[];
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -75,6 +76,7 @@ export type Database = {
           created_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           user_id: string;
@@ -94,6 +96,7 @@ export type Database = {
           published_on: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           description: string;
@@ -124,6 +127,7 @@ export type Database = {
           status: Database["public"]["Enums"]["map_invitation_status"];
           token: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           expires_at?: string;
@@ -163,6 +167,7 @@ export type Database = {
           role: Database["public"]["Enums"]["map_member_role"];
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           map_id: string;
@@ -187,7 +192,7 @@ export type Database = {
       };
       map_plugins: {
         Row: {
-          config: Json;
+          config: NonNullable<Json>;
           created_at: string;
           enabled: boolean;
           id: string;
@@ -196,8 +201,9 @@ export type Database = {
           status: Database["public"]["Enums"]["plugin_link_status"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
-          config?: Json;
+          config?: NonNullable<Json>;
           created_at?: string;
           enabled?: boolean;
           id?: string;
@@ -207,7 +213,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
-          config?: Json;
+          config?: NonNullable<Json>;
           created_at?: string;
           enabled?: boolean;
           id?: string;
@@ -233,6 +239,7 @@ export type Database = {
           owner_id: string;
           slug: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           map_id: string;
@@ -261,6 +268,7 @@ export type Database = {
           user_id: string;
           visited_at: string;
         };
+        ComputedFields: never;
         Insert: {
           map_id: string;
           user_id: string;
@@ -289,13 +297,13 @@ export type Database = {
           created_by_user_id: string;
           default_map_view: Database["public"]["Enums"]["map_view_segment"];
           description: string | null;
-          enabled_map_views: Json;
+          enabled_map_views: NonNullable<Json>;
           icon_emoji: string | null;
           id: string;
           name: string;
           show_on_profile: boolean;
           show_pin_route: boolean;
-          show_plugin_outputs: Json;
+          show_plugin_outputs: NonNullable<Json>;
           slug: string;
           style: Database["public"]["Enums"]["map_style"];
           style_hillshades: boolean;
@@ -303,6 +311,7 @@ export type Database = {
           updated_at: string;
           visibility: Database["public"]["Enums"]["visibility"];
         };
+        ComputedFields: never;
         Insert: {
           cover_photo_id?: string | null;
           cover_url?: string | null;
@@ -310,13 +319,13 @@ export type Database = {
           created_by_user_id: string;
           default_map_view?: Database["public"]["Enums"]["map_view_segment"];
           description?: string | null;
-          enabled_map_views?: Json;
+          enabled_map_views?: NonNullable<Json>;
           icon_emoji?: string | null;
           id?: string;
           name: string;
           show_on_profile?: boolean;
           show_pin_route?: boolean;
-          show_plugin_outputs?: Json;
+          show_plugin_outputs?: NonNullable<Json>;
           slug?: string;
           style?: Database["public"]["Enums"]["map_style"];
           style_hillshades?: boolean;
@@ -331,13 +340,13 @@ export type Database = {
           created_by_user_id?: string;
           default_map_view?: Database["public"]["Enums"]["map_view_segment"];
           description?: string | null;
-          enabled_map_views?: Json;
+          enabled_map_views?: NonNullable<Json>;
           icon_emoji?: string | null;
           id?: string;
           name?: string;
           show_on_profile?: boolean;
           show_pin_route?: boolean;
-          show_plugin_outputs?: Json;
+          show_plugin_outputs?: NonNullable<Json>;
           slug?: string;
           style?: Database["public"]["Enums"]["map_style"];
           style_hillshades?: boolean;
@@ -361,18 +370,19 @@ export type Database = {
           body: string | null;
           created_at: string;
           id: string;
-          payload: Json;
+          payload: NonNullable<Json>;
           read_at: string | null;
           title: string;
           type: Database["public"]["Enums"]["notification_type"];
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           action_path?: string | null;
           body?: string | null;
           created_at?: string;
           id?: string;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           read_at?: string | null;
           title: string;
           type: Database["public"]["Enums"]["notification_type"];
@@ -383,7 +393,7 @@ export type Database = {
           body?: string | null;
           created_at?: string;
           id?: string;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           read_at?: string | null;
           title?: string;
           type?: Database["public"]["Enums"]["notification_type"];
@@ -405,6 +415,7 @@ export type Database = {
           storage_path: string | null;
           width: number | null;
         };
+        ComputedFields: never;
         Insert: {
           captured_at?: string | null;
           created_at?: string;
@@ -460,6 +471,7 @@ export type Database = {
           pin_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           author_display_name: string;
           author_guest_id?: string | null;
@@ -513,6 +525,7 @@ export type Database = {
           updated_at: string;
           url: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           description?: string | null;
@@ -565,8 +578,9 @@ export type Database = {
           pin_id: string;
           source_plugin_id: string;
           updated_at: string;
-          value: Json;
+          value: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           field_key: string;
@@ -575,7 +589,7 @@ export type Database = {
           pin_id: string;
           source_plugin_id: string;
           updated_at?: string;
-          value?: Json;
+          value?: NonNullable<Json>;
         };
         Update: {
           created_at?: string;
@@ -585,7 +599,7 @@ export type Database = {
           pin_id?: string;
           source_plugin_id?: string;
           updated_at?: string;
-          value?: Json;
+          value?: NonNullable<Json>;
         };
         Relationships: [
           {
@@ -614,6 +628,7 @@ export type Database = {
           pin_id: string;
           user_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           emoji: string;
@@ -656,6 +671,7 @@ export type Database = {
           pin_id: string;
           slug: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           map_id: string;
@@ -690,6 +706,7 @@ export type Database = {
           pin_id: string;
           tag_id: string;
         };
+        ComputedFields: never;
         Insert: {
           pin_id: string;
           tag_id: string;
@@ -734,6 +751,7 @@ export type Database = {
           title: string | null;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           created_by_user_id?: string | null;
@@ -808,19 +826,20 @@ export type Database = {
           event: string;
           id: string;
           last_error: string | null;
-          payload: Json;
+          payload: NonNullable<Json>;
           place_id: string;
           plugin_type_id: string;
           status: Database["public"]["Enums"]["place_enrichment_job_status"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           attempts?: number;
           created_at?: string;
           event?: string;
           id?: string;
           last_error?: string | null;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           place_id: string;
           plugin_type_id: string;
           status?: Database["public"]["Enums"]["place_enrichment_job_status"];
@@ -832,7 +851,7 @@ export type Database = {
           event?: string;
           id?: string;
           last_error?: string | null;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           place_id?: string;
           plugin_type_id?: string;
           status?: Database["public"]["Enums"]["place_enrichment_job_status"];
@@ -856,6 +875,7 @@ export type Database = {
           tile_x: number;
           tile_y: number;
         };
+        ComputedFields: never;
         Insert: {
           category_id: string;
           fetched_at?: string;
@@ -880,8 +900,9 @@ export type Database = {
           place_id: string;
           source_plugin_id: string;
           updated_at: string;
-          value: Json;
+          value: NonNullable<Json>;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           field_key: string;
@@ -889,7 +910,7 @@ export type Database = {
           place_id: string;
           source_plugin_id: string;
           updated_at?: string;
-          value?: Json;
+          value?: NonNullable<Json>;
         };
         Update: {
           created_at?: string;
@@ -898,7 +919,7 @@ export type Database = {
           place_id?: string;
           source_plugin_id?: string;
           updated_at?: string;
-          value?: Json;
+          value?: NonNullable<Json>;
         };
         Relationships: [
           {
@@ -920,7 +941,7 @@ export type Database = {
           lat: number | null;
           lng: number | null;
           name: string | null;
-          osm_tags: Json;
+          osm_tags: NonNullable<Json>;
           pin_count: number;
           primary_category: string | null;
           prominence_score: number;
@@ -928,16 +949,17 @@ export type Database = {
           source_ref: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           categories?: string[];
           created_at?: string;
           geom: unknown;
           id?: string;
           last_enriched_at?: string | null;
-          lat?: number | null;
-          lng?: number | null;
+          lat?: never;
+          lng?: never;
           name?: string | null;
-          osm_tags?: Json;
+          osm_tags?: NonNullable<Json>;
           pin_count?: number;
           primary_category?: string | null;
           prominence_score?: number;
@@ -951,10 +973,10 @@ export type Database = {
           geom?: unknown;
           id?: string;
           last_enriched_at?: string | null;
-          lat?: number | null;
-          lng?: number | null;
+          lat?: never;
+          lng?: never;
           name?: string | null;
-          osm_tags?: Json;
+          osm_tags?: NonNullable<Json>;
           pin_count?: number;
           primary_category?: string | null;
           prominence_score?: number;
@@ -967,7 +989,7 @@ export type Database = {
       plugin_entity_data: {
         Row: {
           created_at: string;
-          data: Json;
+          data: NonNullable<Json>;
           entity_id: string;
           entity_type: string;
           id: string;
@@ -975,9 +997,10 @@ export type Database = {
           plugin_type_id: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
-          data?: Json;
+          data?: NonNullable<Json>;
           entity_id: string;
           entity_type: string;
           id?: string;
@@ -987,7 +1010,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
-          data?: Json;
+          data?: NonNullable<Json>;
           entity_id?: string;
           entity_type?: string;
           id?: string;
@@ -1015,6 +1038,7 @@ export type Database = {
           state: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           code_verifier: string;
           created_at?: string;
@@ -1045,11 +1069,12 @@ export type Database = {
           id: string;
           last_error: string | null;
           map_id: string;
-          payload: Json;
+          payload: NonNullable<Json>;
           plugin_type_id: string;
           status: Database["public"]["Enums"]["plugin_sync_job_status"];
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           attempts?: number;
           created_at?: string;
@@ -1059,7 +1084,7 @@ export type Database = {
           id?: string;
           last_error?: string | null;
           map_id: string;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           plugin_type_id: string;
           status?: Database["public"]["Enums"]["plugin_sync_job_status"];
           updated_at?: string;
@@ -1073,7 +1098,7 @@ export type Database = {
           id?: string;
           last_error?: string | null;
           map_id?: string;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           plugin_type_id?: string;
           status?: Database["public"]["Enums"]["plugin_sync_job_status"];
           updated_at?: string;
@@ -1102,6 +1127,7 @@ export type Database = {
           following_id: string;
           status: Database["public"]["Enums"]["follow_status"];
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           follower_id: string;
@@ -1130,6 +1156,7 @@ export type Database = {
           profile_id: string;
           slug: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           profile_id: string;
@@ -1166,6 +1193,7 @@ export type Database = {
           updated_at: string;
           visibility: Database["public"]["Enums"]["profile_visibility"];
         };
+        ComputedFields: never;
         Insert: {
           avatar_url?: string | null;
           bio?: string | null;
@@ -1214,7 +1242,7 @@ export type Database = {
           id: string;
           last_error: string | null;
           notification_id: string;
-          payload: Json;
+          payload: NonNullable<Json>;
           platform: string;
           provider: string;
           sent_at: string | null;
@@ -1224,6 +1252,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           attempts?: number;
           body?: string | null;
@@ -1231,7 +1260,7 @@ export type Database = {
           id?: string;
           last_error?: string | null;
           notification_id: string;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           platform: string;
           provider?: string;
           sent_at?: string | null;
@@ -1248,7 +1277,7 @@ export type Database = {
           id?: string;
           last_error?: string | null;
           notification_id?: string;
-          payload?: Json;
+          payload?: NonNullable<Json>;
           platform?: string;
           provider?: string;
           sent_at?: string | null;
@@ -1280,6 +1309,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           device_id?: string | null;
@@ -1315,6 +1345,7 @@ export type Database = {
           slug: string;
           updated_at: string;
         };
+        ComputedFields: never;
         Insert: {
           color?: string;
           created_at?: string;
@@ -1358,6 +1389,7 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
           access_token_ciphertext?: string | null;
           access_token_expires_at?: string | null;
@@ -1386,7 +1418,7 @@ export type Database = {
       };
       user_plugins: {
         Row: {
-          config: Json;
+          config: NonNullable<Json>;
           created_at: string;
           enabled: boolean;
           id: string;
@@ -1395,8 +1427,9 @@ export type Database = {
           updated_at: string;
           user_id: string;
         };
+        ComputedFields: never;
         Insert: {
-          config?: Json;
+          config?: NonNullable<Json>;
           created_at?: string;
           enabled?: boolean;
           id?: string;
@@ -1406,7 +1439,7 @@ export type Database = {
           user_id: string;
         };
         Update: {
-          config?: Json;
+          config?: NonNullable<Json>;
           created_at?: string;
           enabled?: boolean;
           id?: string;
@@ -1484,6 +1517,18 @@ export type Database = {
           slug: string;
         }[];
       };
+      get_unlisted_profile: {
+        Args: { p_slug: string };
+        Returns: {
+          avatar_url: string;
+          bio: string;
+          display_name: string;
+          gravatar_hash: string;
+          id: string;
+          slug: string;
+          visibility: Database["public"]["Enums"]["profile_visibility"];
+        }[];
+      };
       gravatar_hash_for_email: { Args: { p_email: string }; Returns: string };
       home_map_pin_count: { Args: { p_map_id: string }; Returns: number };
       invite_map_member: {
@@ -1494,7 +1539,7 @@ export type Database = {
         };
         Returns: string;
       };
-      is_app_admin: { Args: never; Returns: boolean };
+      is_app_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_approved_follower: {
         Args: { p_profile_id: string };
         Returns: boolean;
@@ -1559,7 +1604,7 @@ export type Database = {
         }[];
       };
       list_pending_follow_requests: {
-        Args: never;
+        Args: Record<PropertyKey, never>;
         Returns: {
           avatar_url: string;
           display_name: string;
@@ -1695,7 +1740,7 @@ export type Database = {
           lat: number | null;
           lng: number | null;
           name: string | null;
-          osm_tags: Json;
+          osm_tags: NonNullable<Json>;
           pin_count: number;
           primary_category: string | null;
           prominence_score: number;
@@ -1857,7 +1902,7 @@ export type Database = {
         "pending" | "processing" | "completed" | "failed";
       plugin_link_status: "disabled" | "pending" | "error" | "connected";
       plugin_sync_job_status: "pending" | "processing" | "completed" | "failed";
-      profile_visibility: "public" | "restricted" | "private";
+      profile_visibility: "public" | "unlisted" | "restricted" | "private";
       push_delivery_status: "pending" | "sent" | "failed";
       visibility: "public" | "unlisted" | "private";
     };
@@ -2013,7 +2058,7 @@ export const Constants = {
       ],
       plugin_link_status: ["disabled", "pending", "error", "connected"],
       plugin_sync_job_status: ["pending", "processing", "completed", "failed"],
-      profile_visibility: ["public", "restricted", "private"],
+      profile_visibility: ["public", "unlisted", "restricted", "private"],
       push_delivery_status: ["pending", "sent", "failed"],
       visibility: ["public", "unlisted", "private"],
     },
