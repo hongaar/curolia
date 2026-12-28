@@ -289,6 +289,8 @@ Merging to `main` does not deploy. [`release.yml`](.github/workflows/release.yml
 - **To release sooner**, merge the release PR.
 - **To hold a release**, mark the release PR as a draft. It then waits until you merge it or mark it as ready.
 
+The release PR also proposes the text for the app's **What's new** section. It takes the `What's new: …` line from each PR's description, or the title of a `feat` PR without one. Edit the text in the release PR's description, or clear it to post nothing; later merges only add lines. The entry appears once the web deploy succeeds, and app admins can still edit it or add an image in the app.
+
 The PR only includes commits whose whole Test run passed on `main`, so a failing `main` keeps the last good commit ready to release. Everything up to that commit goes out together, database migrations included.
 
 The `releases` branch has no app code: `COMMIT` is the commit last sent to production and `RELEASES.md` lists what each release contained. It has its own small workflow that starts the deploy when someone merges the PR, because GitHub runs that event from the branch merged into. Never merge `main` into it: the workflow token may not push workflow changes, which would block the daily release.

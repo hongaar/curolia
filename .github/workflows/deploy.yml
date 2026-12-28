@@ -16,6 +16,9 @@ on:
       release_notes:
         description: What changed, for Google Play testers (default is the last commit's subject)
         required: false
+      whats_new:
+        description: Entry to post on the What's new page after the web deploy (default is none)
+        required: false
 
 env:
   DEPLOY_REF: ${{ inputs.ref }}
@@ -140,6 +143,31 @@ jobs:
 
       - name: Deploy to Vercel production
         run: npx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+  whats-new:
+    name: What's new entry
+    needs: [vercel]
+    if: always() && needs.vercel.result == 'success' && inputs.whats_new != ''
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      # One entry per released commit, so deploying it again does not post twice.
+      - name: Post entry
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          WHATS_NEW: ${{ inputs.whats_new }}
+        run: |
+          set -euo pipefail
+          jq -n '
+            def literal: "\u0027" + gsub("\u0027"; "\u0027\u0027") + "\u0027";
+            {query: ("insert into public.changelog_entries (id, description) values (md5("
+              + (env.DEPLOY_REF | literal) + ")::uuid, " + (env.WHATS_NEW | literal)
+              + ") on conflict (id) do nothing")}
+          ' | curl --fail-with-body --silent --show-error \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data-binary @- "https://api.supabase.com/v1/projects/$PROJECT_REF/database/query"
 
   play-store:
     name: Google Play
