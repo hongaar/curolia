@@ -61,10 +61,3 @@ verify_jwt = false
 [functions.api]
 verify_jwt = false
 
-# Staging (https://next.curolia.com). staging.yml applies these with `supabase config push`.
-[remotes.staging]
-project_id = "wtezvgcnjfubjrsvjlmb"
-
-[remotes.staging.auth]
-site_url = "https://next.curolia.com"
-additional_redirect_urls = ["https://next.curolia.com/**"]
