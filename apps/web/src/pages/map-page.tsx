@@ -11,6 +11,7 @@ import {
   MapPointerContextMenu,
   type MapPointerContextMenuTarget,
 } from "@/components/map/map-pointer-context-menu";
+import { MapQuickSettingsBottomSheet } from "@/components/map/map-quick-settings-bottom-sheet";
 import { MapQuickSettingsSideSheet } from "@/components/map/map-quick-settings-side-sheet";
 import { MapSlugAccessBlocked } from "@/components/map/map-slug-access-blocked";
 import { PinDetailSideSheet } from "@/components/map/pin-detail-side-sheet";
@@ -146,7 +147,7 @@ import {
   useState,
   type SetStateAction,
 } from "react";
-import { setMapQuickSettingsSlot } from "@/lib/map-quick-settings-slot";
+import { usePublishMapQuickSettings } from "@/lib/map-quick-settings-slot";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -892,12 +893,7 @@ export function MapPage() {
   }, [onClosePinMapPopover, sidebarPinId]);
 
   const canQuickSettings = Boolean(isOwner) && !publicView;
-  useEffect(() => {
-    setMapQuickSettingsSlot(
-      canQuickSettings ? { open: openQuickSettings } : null,
-    );
-    return () => setMapQuickSettingsSlot(null);
-  }, [canQuickSettings, openQuickSettings]);
+  usePublishMapQuickSettings(canQuickSettings ? openQuickSettings : null);
 
   // Blog/gallery open on page load: inset instantly (an ease gets interrupted
   // by the panel's enter animation / initial camera work and lands off-pin).
@@ -1698,27 +1694,16 @@ export function MapPage() {
       activeMapRoute &&
       isOwner &&
       !publicView ? (
-        <BottomSheet
+        <MapQuickSettingsBottomSheet
+          map={activeMap}
+          mapRoute={activeMapRoute}
           open={quickSettingsOpen}
           onOpenChange={(open) => {
             if (open) openQuickSettings();
             else closeQuickSettings();
           }}
-          title="Map settings"
-          containBody
-          snapPoints={[{ fraction: 0.85, maxPx: 640 }, { fraction: 1 }]}
-          overlay="none"
-          modal={false}
-        >
-          <MapQuickSettingsSideSheet
-            key={activeMap.id}
-            map={activeMap}
-            mapRoute={activeMapRoute}
-            onClose={closeQuickSettings}
-            onBasemapDraftChange={setQuickSettingsBasemapDraft}
-            bottomSheet
-          />
-        </BottomSheet>
+          onBasemapDraftChange={setQuickSettingsBasemapDraft}
+        />
       ) : null}
 
       {!isWideEnough && exploreSelectedEntry ? (

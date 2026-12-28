@@ -61,6 +61,31 @@ test.describe("map settings", () => {
     expect(new URL(page.url()).pathname).toBe(settingsPath);
   });
 
+  for (const view of ["map", "blog", "gallery"] as const) {
+    test(`owner can open map settings from the map menu in ${view} view`, async ({
+      page,
+      consoleErrors,
+    }, testInfo) => {
+      test.skip(
+        testInfo.project.name !== "mobile-chromium",
+        "phones host map settings in the map menu",
+      );
+      await page.goto(`/${seed.profileSlug}/${seed.mapSlug}/${view}`);
+
+      await page.getByRole("button", { name: "Select map" }).click();
+      await page.getByTitle("Map settings").click();
+      const close = page.getByRole("button", { name: "Close map settings" });
+      await expect(close).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Map name" })).toHaveValue(
+        PRIMARY_MAP_NAME,
+      );
+      await close.click();
+      await expect(close).toBeHidden();
+
+      expect(consoleErrors).toEqual([]);
+    });
+  }
+
   test("owner can open quick settings and change basemap", async ({
     page,
     consoleErrors,
