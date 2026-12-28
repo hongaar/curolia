@@ -198,7 +198,7 @@ export const MobileSearchOpen: Story = {
 export const MobileCollapsedOnScroll: Story = {
   parameters: {
     ...storyDocs(
-      "Small viewport over scrolled content: only the brand stays, on a quarter circle. Tap it to open the full bar (`scrollState` goes from `collapsed` to `open`).",
+      "Small viewport over scrolled content: only the brand stays, on a rounded corner tab. Tap it to open the full bar (`scrollState` goes from `collapsed` to `open`).",
     ),
     viewport: { defaultViewport: "mobile1" },
   },

@@ -162,10 +162,10 @@
   }
 
   .root {
-    --corner-size: 5rem;
+    --corner-size: calc(var(--control-h-md) + 2 * var(--nav-shell-pad));
   }
 
-  /* Quarter circle in the corner that grows into a full bar. */
+  /* Corner tab with an even margin around the brand; grows into a full bar. */
   .backdrop {
     display: block;
     position: absolute;
@@ -177,13 +177,12 @@
     border: 0 solid var(--panel-border);
     border-right-width: 1px;
     border-bottom-width: 1px;
-    border-bottom-right-radius: 100%;
+    border-bottom-right-radius: calc(var(--corner-size) / 2);
     background: var(--panel-bg-solid);
     box-shadow: var(--panel-shadow);
     transform-origin: top left;
     transition:
       width 260ms cubic-bezier(0.22, 1, 0.36, 1),
-      height 260ms cubic-bezier(0.22, 1, 0.36, 1),
       border-radius 260ms cubic-bezier(0.22, 1, 0.36, 1),
       transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
       opacity 160ms ease,
@@ -199,9 +198,6 @@
   .root[data-scroll-state="open"] .backdrop {
     pointer-events: auto;
     width: 100%;
-    height: calc(
-      var(--safe-top) + var(--control-h-md) + 2 * var(--nav-shell-pad)
-    );
     border-bottom-right-radius: 0;
   }
 
@@ -230,19 +226,15 @@
     position: relative;
   }
 
-  /* The whole quarter circle is the tap target. */
+  /* The whole corner tab is the tap target. */
   .root[data-scroll-state="collapsed"] .brand::after {
     content: "";
     position: absolute;
     top: calc(-1 * (var(--nav-shell-pad) + var(--safe-top)));
-    right: calc(
-      var(--nav-shell-pad) + var(--control-h-md) - var(--corner-size)
-    );
-    bottom: calc(
-      var(--nav-shell-pad) + var(--control-h-md) - var(--corner-size)
-    );
+    right: calc(-1 * var(--nav-shell-pad));
+    bottom: calc(-1 * var(--nav-shell-pad));
     left: calc(-1 * (var(--nav-shell-pad) + var(--safe-left)));
-    border-bottom-right-radius: 100%;
+    border-bottom-right-radius: calc(var(--corner-size) / 2);
   }
 }
 

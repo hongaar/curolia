@@ -26,7 +26,7 @@ export type MainToolbarProps = {
   brand?: React.ReactNode;
   /**
    * Below 40rem, over scrolled content: `collapsed` leaves only the brand on a
-   * quarter circle in the corner, `open` shows everything again on a full bar.
+   * rounded tab in the corner, `open` shows everything again on a full bar.
    */
   scrollState?: "top" | "collapsed" | "open";
 };
