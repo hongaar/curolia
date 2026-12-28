@@ -80,7 +80,7 @@
     "license-checker": "25.0.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.77.0",
-    "vercel": "48.12.1",
+    "vercel": "69.10.0",
     "vite": "8.4.6",
     "vite-plugin-pwa": "2.0.0",
     "vitest": "5.1.2"
