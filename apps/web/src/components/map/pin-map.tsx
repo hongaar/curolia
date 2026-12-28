@@ -282,6 +282,8 @@ const PANEL_CAMERA_DURATION_MS = 320;
 /** Fit-bounds inset per side as a fraction of map container width. */
 const CAMERA_FIT_PADDING_WIDTH_FRACTION = 0.1;
 const CAMERA_FIT_PADDING_MIN_PX = 48;
+/** Share of the phone screen under the search bar and a found place's card. */
+const PHONE_PLACE_CARD_FRACTION = 0.45;
 /** Margin on each side of a tapped group on phones, as a share of the free map. */
 const PHONE_GROUP_MARGIN_FRACTION = 0.25;
 const CAMERA_MAX_ZOOM = 16;
@@ -1853,7 +1855,11 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
         );
         const padding = placeHighlightRef.current
           ? {
-              top: highlightPad,
+              // On phones the place's card covers the top of the map.
+              top:
+                mapChromeInset().top > 0
+                  ? m.getContainer().clientHeight * PHONE_PLACE_CARD_FRACTION
+                  : highlightPad,
               right: highlightPad,
               bottom: highlightPad + 48,
               left: highlightPad,

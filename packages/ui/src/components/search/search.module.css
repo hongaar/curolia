@@ -444,7 +444,34 @@
   }
 }
 
+.mobileTrigger {
+  display: none;
+}
+
 @media (max-width: 39.99rem) {
+  .toolbarRoot {
+    display: none;
+  }
+
+  .toolbarRoot.toolbarRootMobileOpen {
+    display: block;
+    position: fixed;
+    z-index: 1;
+    top: calc(var(--nav-shell-pad) + var(--safe-top));
+    right: calc(var(--nav-shell-pad) + var(--safe-right));
+    left: calc(var(--nav-shell-pad) + var(--safe-left));
+    width: auto;
+    border-radius: var(--control-radius);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .mobileTrigger {
+    display: block;
+    position: fixed;
+    bottom: calc(1.5rem + var(--safe-bottom));
+    left: calc(var(--nav-shell-pad) + var(--safe-left));
+  }
+
   .shortcutKeys {
     display: none;
   }

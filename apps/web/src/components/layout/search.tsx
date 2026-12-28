@@ -6,6 +6,7 @@ import { useMaxSm } from "@/hooks/use-max-sm";
 import { useMinMd } from "@/hooks/use-min-md";
 import type { MapWithOwnerSlug } from "@/lib/app-paths";
 import {
+  isMapFullscreenPathname,
   mapHrefWithSearch,
   mapSwitchHref,
   mapViewHrefWithSearch,
@@ -75,8 +76,6 @@ import {
   type PlaceSearchResult,
 } from "@curolia/services/geocoding";
 import { Button } from "@curolia/ui/button";
-import { MapToolbar, MapToolbarIconButton } from "@curolia/ui/map-toolbar";
-import { flushSync } from "react-dom";
 import { MapMarker } from "@curolia/ui/map-marker";
 import { PageBackButton } from "@curolia/ui/page-back-button";
 import { Popover } from "@curolia/ui/popover";
@@ -95,6 +94,7 @@ import {
   SearchEmptyHint,
   SearchIcon as SearchFieldIcon,
   SearchInput,
+  SearchMobileTrigger,
   SearchPopoverContent,
   SearchPopoverTitle,
   SearchResultBody,
@@ -152,6 +152,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { useLocation, useMatch, useNavigate } from "react-router-dom";
 
 const DEBOUNCE_MS = 320;
@@ -179,6 +180,14 @@ const PinFormDialog = lazy(() =>
     default: m.PinFormDialog,
   })),
 );
+
+function isPressOutside(event: Event, anchor: HTMLElement | null): boolean {
+  return (
+    /^(pointer|mouse|touch|click)/.test(event.type) &&
+    event.target instanceof Node &&
+    !anchor?.contains(event.target)
+  );
+}
 
 type PinDialogAction = "edit" | "move" | "delete";
 
@@ -334,6 +343,7 @@ export function Search() {
     pinId: string;
   } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const anchorRef = useRef<HTMLDivElement>(null);
   /** Debounced query to restore when dismissing the active place panel. */
   const [queryBeforePlacePick, setQueryBeforePlacePick] = useState<
     string | null
@@ -460,6 +470,13 @@ export function Search() {
     ],
   );
 
+  const openSearch = useCallback(() => {
+    // Phones hide the field until search is open, and only show the keyboard
+    // when it gets focus within the tap.
+    flushSync(() => setOpen(true));
+    inputRef.current?.focus();
+  }, []);
+
   const dismissPopover = useCallback(() => {
     setOpen(false);
     setFocused(false);
@@ -564,9 +581,10 @@ export function Search() {
   ]);
 
   useEffect(() => {
-    if (open) return;
+    // The phone keyboard would cover a picked place on the map.
+    if (open && !(isMobile && selectedPlace)) return;
     inputRef.current?.blur();
-  }, [open]);
+  }, [isMobile, open, selectedPlace]);
 
   const runCommand = useCallback(
     (command: GlobalSearchCommandDef) => {
@@ -590,8 +608,7 @@ export function Search() {
     const onKey = (e: KeyboardEvent) => {
       if (matchesShortcut(e, { key: "k" })) {
         e.preventDefault();
-        setOpen(true);
-        inputRef.current?.focus();
+        openSearch();
         return;
       }
 
@@ -609,7 +626,7 @@ export function Search() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [clearSearch, commandContext, searchCommands]);
+  }, [clearSearch, commandContext, openSearch, searchCommands]);
 
   const mapIds = useMemo(() => maps.map((j) => j.id), [maps]);
   const mapIdsKey = useMemo(() => [...mapIds].sort().join(","), [mapIds]);
@@ -821,7 +838,7 @@ export function Search() {
     (showUserSearch && profilesQuery.isFetching);
   const showToolbarShortcutHint =
     input.length === 0 && !busy && selectedPlace == null;
-  const showToolbarClearButton = selectedPlace != null;
+  const showToolbarClearButton = selectedPlace != null || (isMobile && open);
 
   const selectableItems = useMemo((): SearchListKeyboardItem[] => {
     const items: SearchListKeyboardItem[] = [];
@@ -1190,11 +1207,16 @@ export function Search() {
       <Popover
         open={open}
         modal={false}
-        onOpenChange={(next) => {
-          if (!next && document.activeElement === inputRef.current) {
+        onOpenChange={(next, details) => {
+          if (
+            !next &&
+            document.activeElement === inputRef.current &&
+            !(isMobile && isPressOutside(details.event, anchorRef.current))
+          ) {
             // Suppress spurious close: Base UI fires onOpenChange(false) when the
             // user clicks the anchor (outside the popup DOM). Since the input is
             // still focused this is not a genuine outside-click dismiss.
+            // On phones a tap on the map does not take the focus away.
             return;
           }
           if (!next) {
@@ -1208,26 +1230,16 @@ export function Search() {
           setOpen(true);
         }}
       >
-        {isMobile &&
-        (window as any).__proto === "a" &&
-        !open &&
-        !selectedPlace ? (
-          <div data-proto-trigger>
-            <MapToolbar>
-              <MapToolbarIconButton
-                icon={<SearchGlyph aria-hidden />}
-                label="Search"
-                title="Search"
-                onClick={() => {
-                  flushSync(() => setOpen(true));
-                  inputRef.current?.focus();
-                }}
-              />
-            </MapToolbar>
-          </div>
+        {!open && isMapFullscreenPathname(location.pathname) ? (
+          <SearchMobileTrigger
+            icon={<SearchGlyph aria-hidden />}
+            label="Search"
+            onClick={openSearch}
+          />
         ) : null}
         <SearchToolbarAnchor
-          data-proto-bar={open || selectedPlace ? "open" : "closed"}
+          ref={anchorRef}
+          mobileOpen={open}
           onPointerDown={(e) => {
             if (e.target === e.currentTarget) {
               inputRef.current?.focus();
@@ -1277,13 +1289,14 @@ export function Search() {
               <SearchSpinner>
                 <Loader2 aria-hidden />
               </SearchSpinner>
-            ) : showToolbarClearButton ? (
+            ) : null}
+            {showToolbarClearButton && (isMobile || !busy) ? (
               <SearchToolbarActions>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Clear search"
+                  aria-label={isMobile ? "Close search" : "Clear search"}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -1293,19 +1306,7 @@ export function Search() {
                   <X aria-hidden />
                 </Button>
               </SearchToolbarActions>
-            ) : isMobile && open ? (
-              <SearchToolbarActions>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Close search"
-                  onClick={() => clearSearch()}
-                >
-                  <X aria-hidden />
-                </Button>
-              </SearchToolbarActions>
-            ) : showToolbarShortcutHint && !isMobile ? (
+            ) : showToolbarShortcutHint ? (
               <SearchToolbarShortcutHint keys={SEARCH_SHORTCUT_KEYS} />
             ) : null}
           </SearchToolbarField>

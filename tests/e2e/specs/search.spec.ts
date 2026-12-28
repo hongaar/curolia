@@ -49,7 +49,7 @@ test.describe("search @smoke", () => {
   }, testInfo) => {
     test.skip(
       testInfo.project.name !== "desktop-chromium",
-      "toolbar search is hidden below 40rem viewport",
+      "phones open search from a button",
     );
 
     await stubGeocoder(page);
@@ -83,7 +83,7 @@ test.describe("search @smoke", () => {
     }, testInfo) => {
       test.skip(
         testInfo.project.name !== "desktop-chromium",
-        "toolbar search is hidden below 40rem viewport",
+        "phones open search from a button",
       );
 
       await stubGeocoder(page);
@@ -126,4 +126,60 @@ test.describe("search @smoke", () => {
       });
     });
   }
+
+  test("phone search button finds a place and adds a pin", async ({
+    page,
+    consoleErrors,
+    perfReset,
+    perfSnapshot,
+    recordFlowMetric,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobile-chromium", "phone layout only");
+
+    await stubGeocoder(page);
+    const map = new MapPage(page);
+    const search = new SearchPanel(page);
+    await map.gotoTargetPinView();
+    await map.resetPerfAfterSettle(perfReset);
+
+    const trigger = page.getByRole("button", { name: "Search", exact: true });
+    const field = page.getByRole("combobox", { name: /^Search maps/ });
+    await expect(field).toBeHidden();
+
+    const start = Date.now();
+    await trigger.click();
+    await expect(field).toBeFocused();
+    await expect(trigger).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Close search" }).click();
+    await expect(field).toBeHidden();
+
+    await trigger.click();
+    await page.touchscreen.tap(200, 650);
+    await expect(field).toBeHidden();
+
+    await trigger.click();
+    await search.searchAndPickPlace(PLACE.name);
+    const addPin = page.getByRole("button", { name: "Add pin" });
+    await expect(addPin).toBeVisible();
+    await expect(field).not.toBeFocused();
+    const wallMs = Date.now() - start;
+
+    await addPin.click();
+    const title = page.getByLabel("Title", { exact: true });
+    await expect(title).toHaveValue(PLACE.name, { timeout: 15_000 });
+    await expect(field).toBeHidden();
+
+    // Leave the seeded map as it was.
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(title).toHaveCount(0);
+
+    const snapshot = await perfSnapshot();
+    await finishFlow("search-place", {
+      consoleErrors,
+      snapshot,
+      timings: { "search-place-pick": wallMs },
+      recordFlowMetric,
+    });
+  });
 });
