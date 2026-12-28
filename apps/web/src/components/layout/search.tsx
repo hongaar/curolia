@@ -75,6 +75,8 @@ import {
   type PlaceSearchResult,
 } from "@curolia/services/geocoding";
 import { Button } from "@curolia/ui/button";
+import { MapToolbar, MapToolbarIconButton } from "@curolia/ui/map-toolbar";
+import { flushSync } from "react-dom";
 import { MapMarker } from "@curolia/ui/map-marker";
 import { PageBackButton } from "@curolia/ui/page-back-button";
 import { Popover } from "@curolia/ui/popover";
@@ -1206,7 +1208,26 @@ export function Search() {
           setOpen(true);
         }}
       >
+        {isMobile &&
+        (window as any).__proto === "a" &&
+        !open &&
+        !selectedPlace ? (
+          <div data-proto-trigger>
+            <MapToolbar>
+              <MapToolbarIconButton
+                icon={<SearchGlyph aria-hidden />}
+                label="Search"
+                title="Search"
+                onClick={() => {
+                  flushSync(() => setOpen(true));
+                  inputRef.current?.focus();
+                }}
+              />
+            </MapToolbar>
+          </div>
+        ) : null}
         <SearchToolbarAnchor
+          data-proto-bar={open || selectedPlace ? "open" : "closed"}
           onPointerDown={(e) => {
             if (e.target === e.currentTarget) {
               inputRef.current?.focus();
@@ -1272,7 +1293,19 @@ export function Search() {
                   <X aria-hidden />
                 </Button>
               </SearchToolbarActions>
-            ) : showToolbarShortcutHint ? (
+            ) : isMobile && open ? (
+              <SearchToolbarActions>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Close search"
+                  onClick={() => clearSearch()}
+                >
+                  <X aria-hidden />
+                </Button>
+              </SearchToolbarActions>
+            ) : showToolbarShortcutHint && !isMobile ? (
               <SearchToolbarShortcutHint keys={SEARCH_SHORTCUT_KEYS} />
             ) : null}
           </SearchToolbarField>

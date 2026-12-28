@@ -347,7 +347,7 @@
   margin-top: calc(
     var(--nav-shell-pad) + var(--safe-top) - var(--app-chrome-top) - 0.75rem
   );
-  margin-bottom: var(--space-3);
+  margin-bottom: calc(var(--space-3) + var(--proto-extra, 0px));
   margin-left: calc(
     var(--nav-shell-pad) + var(--control-h-md) + var(--space-3) - 0.75rem
   );

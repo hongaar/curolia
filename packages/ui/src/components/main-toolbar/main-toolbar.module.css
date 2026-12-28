@@ -177,3 +177,45 @@
     transform: translateX(-50%);
   }
 }
+
+@media (max-width: 39.99rem) {
+  .search {
+    display: block;
+    max-width: none;
+    position: fixed;
+    z-index: 2;
+    left: var(--nav-shell-pad);
+    right: var(--nav-shell-pad);
+    top: calc(var(--nav-shell-pad) + var(--safe-top));
+    pointer-events: none;
+  }
+  .search :global([data-proto-trigger]) {
+    pointer-events: auto;
+    position: fixed;
+    left: var(--nav-shell-pad);
+    bottom: calc(1.5rem + var(--safe-bottom));
+  }
+  .search :global([data-proto-bar]) {
+    pointer-events: auto;
+    border-radius: var(--control-radius);
+    box-shadow: var(--shadow-lg);
+  }
+  :global(html[data-proto="a"]) .search :global([data-proto-bar="closed"]) {
+    display: none;
+  }
+  :global(html[data-proto="b"]) .search {
+    top: calc(
+      var(--nav-shell-pad) + var(--safe-top) + var(--control-h-md) +
+        var(--space-3)
+    );
+  }
+  :global(html[data-proto="b"]) {
+    --proto-extra: calc(var(--control-h-md) + var(--space-3));
+    --toolbar-offset: calc(
+      var(--safe-top) + var(--toolbar-h) + var(--control-h-md) + var(--space-2)
+    ) !important;
+    --app-chrome-top: calc(
+      var(--safe-top) + var(--toolbar-h) + var(--control-h-md) + var(--space-3)
+    );
+  }
+}
