@@ -1,0 +1,78 @@
+name: Staging
+
+# Deploys the newest commit whose Test run passed on main to https://next.curolia.com.
+# See Staging in README.md. This workflow never touches production.
+on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  # Not secret: both end up in the web app that visitors download.
+  STAGING_SUPABASE_REF: wtezvgcnjfubjrsvjlmb
+  STAGING_SUPABASE_PUBLISHABLE_KEY: sb_publishable_NnujzpSLpVI3rcO8UgzhQg_QTBfza2s
+
+jobs:
+  staging:
+    name: Deploy to staging
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    # The access tokens live in this environment. It is not a production deployment.
+    environment:
+      name: production
+      deployment: false
+    concurrency:
+      group: staging
+      cancel-in-progress: false
+    steps:
+      # Test runs can finish out of order, so look up the newest one that passed.
+      - name: Find the newest tested commit
+        id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/test.yml/runs?branch=main&event=push&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha')
+          test -n "$commit"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "Deploying $commit" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.tested.outputs.commit }}
+
+      - uses: ./.github/actions/turbo-cache
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync plugin Edge Functions into packages/supabase/supabase/functions
+        run: npx turbo run functions:sync
+
+      - name: Update the staging database, settings and Edge Functions
+        working-directory: packages/supabase
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          target="--remote=$STAGING_SUPABASE_REF"
+          npx supabase db push "$target" --yes
+          npx supabase config push "$target" --yes
+          npx supabase secrets set PUBLIC_APP_ORIGIN=https://next.curolia.com "$target"
+          npx supabase functions deploy --use-api "$target" --yes

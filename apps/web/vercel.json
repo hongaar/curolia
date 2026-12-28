@@ -11,5 +11,12 @@
       "includeFiles": "api/_ssr/**"
     }
   },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "next.curolia.com" }],
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    }
+  ],
   "rewrites": [{ "source": "/(.*)", "destination": "/api/ssr" }]
 }
