@@ -360,6 +360,19 @@ When env vars are already configured in Vercel UI, copy these frontend vars manu
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_PUBLISHABLE_KEY`
 - `VITE_UMAMI_WEBSITE_ID` _(optional; omit to disable analytics)_
+- `VITE_TURNSTILE_SITE_KEY` _(optional; see [Sign-in emails and captcha](#sign-in-emails-and-captcha))_
+
+### Sign-in emails and captcha
+
+Both are settings of the production Supabase project, so no password or secret key is stored in this repository.
+
+**Captcha:** the sign-up, sign-in and password reset forms use [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/), which only shows itself when it wants a click. Keep this order, because Supabase refuses every sign-in without a captcha token once it is on:
+
+1. Create a **Managed** Turnstile widget with the hostnames `curolia.com` and `localhost`. The mobile apps run on `localhost`.
+2. Save its site key as `VITE_TURNSTILE_SITE_KEY` in the GitHub `production` environment, then [release](#releases).
+3. When the web app and the Android build are out, turn on captcha protection under Authentication → Attack Protection in Supabase, with Turnstile and the widget's secret key. Older app builds can't sign in from then on, but people who are signed in stay signed in.
+
+**Emails:** Supabase's own mail service allows only a few emails an hour, so production sends through [Maileroo](https://maileroo.com/). Verify the domain there, turn off open and click tracking so that confirmation links stay unchanged, and create an SMTP account. Enter it under Authentication → Emails → SMTP Settings in Supabase: host `smtp.maileroo.com`, port `587`.
 
 ### Plugin OAuth + Edge config (production)
 

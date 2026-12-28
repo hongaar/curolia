@@ -1,6 +1,7 @@
 import { usePageTitle } from "@/hooks/use-page-title";
 import { formatPageTitle } from "@/lib/page-title";
 import { preloadAppAreaWhenIdle } from "@/lib/preload-app-area";
+import { useCaptcha } from "@/components/auth/use-captcha";
 import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@curolia/ui/button";
 import { Input } from "@curolia/ui/input";
@@ -34,6 +35,7 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const { captcha, withCaptcha } = useCaptcha();
 
   useEffect(() => preloadAppAreaWhenIdle(), []);
 
@@ -44,7 +46,9 @@ export function LoginPage() {
   async function onSignIn() {
     setBusy(true);
     setError(null);
-    const { error: err } = await signIn(email, password);
+    const { error: err } = await withCaptcha((token) =>
+      signIn(email, password, token),
+    );
     setBusy(false);
     if (err) setError(err.message);
   }
@@ -52,7 +56,9 @@ export function LoginPage() {
   async function onSignUp() {
     setBusy(true);
     setError(null);
-    const { error: err } = await signUp(email, password);
+    const { error: err } = await withCaptcha((token) =>
+      signUp(email, password, token),
+    );
     setBusy(false);
     if (err) setError(err.message);
     else setError("Check your email to confirm your account.");
@@ -138,6 +144,7 @@ export function LoginPage() {
           </LoginActions>
         </LoginTabPanel>
       </Tabs>
+      {captcha}
       <LoginFooterLink />
     </LoginLayout>
   );
