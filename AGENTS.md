@@ -16,7 +16,8 @@
 
 ## Releases
 
-- Merging to **`main`** does **not** deploy. **`release.yml`** keeps one release PR (**`next-release`** → **`releases`**) with everything tested on `main`; merging it, by hand or on the daily schedule, starts **`deploy.yml`**. Do not merge or push to **`releases`** unless asked to release. See **Releases** in **`README.md`**.
+- Merging to **`main`** does **not** deploy. **`release.yml`** keeps one release PR (**`next-release`** → **`releases`**) with everything tested on `main`; merging it, by hand or on the weekly schedule, starts **`deploy.yml`**. Do not merge or push to **`releases`** unless asked to release. See **Releases** in **`README.md`**.
+- **`staging.yml`** deploys the newest tested `main` commit to **next.curolia.com**, with its own database. Check changes there before a release. It must never name a production project. See **Staging** in **`README.md`**.
 - When users will notice a change, add a line **`What's new: …`** to the PR description: one plain sentence for users, without code terms (e.g. `What's new: You can now swipe between photos on touch screens.`). The release PR collects these for the app's What's new section; without one, it uses the title of **`feat`** PRs.
 
 ## Pull requests and dependencies
@@ -41,6 +42,7 @@
 
   (`db:types` runs `supabase gen types typescript --local > apps/web/src/lib/database.types.ts` from the `@curolia/supabase` package and requires local Supabase to be running with migrations applied.)
 
+- In migrations, write extension functions and types with their schema (`extensions.digest`, `extensions.geometry`). Staging applies migrations with a login that does not have `extensions` on its search path, so they fail there without it.
 - Use `npm run db:reset -w @curolia/supabase` only when you intentionally want a full local reset, not as the default after routine schema changes.
 
 ## E2E tests (`@curolia/e2e`)

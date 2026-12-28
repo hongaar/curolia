@@ -80,7 +80,7 @@ git -C "$tree" \
 git -C "$tree" push --quiet --force origin next-release
 
 # The zero-width space keeps package names like @babel/core from mentioning people.
-body="Merging this deploys these changes to production. It merges by itself every morning; mark it as a draft to hold the release.
+body="Merging this deploys these changes to production. It merges by itself every Monday morning; mark it as a draft to hold the release.
 
 The text under What's new is posted in Curolia once the release is live. Edit this description to change it, or clear the text to post nothing.
 

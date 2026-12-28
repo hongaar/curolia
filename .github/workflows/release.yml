@@ -8,7 +8,7 @@ on:
     types: [completed]
     branches: [main]
   schedule:
-    - cron: "13 9 * * *"
+    - cron: "13 9 * * 1"
       timezone: Europe/Amsterdam
   # Deploys the commit recorded on the releases branch. The workflow on that branch
   # starts this after someone merges the release PR.

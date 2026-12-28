@@ -287,7 +287,7 @@ Link the CLI from `apps/web` (creates `apps/web/.vercel/`) if you deploy locally
 
 Merging to `main` does not deploy. [`release.yml`](.github/workflows/release.yml) collects merged changes in one release PR (`next-release` → `releases`) and production deploys when that PR merges:
 
-- **Every day at 9:13 Amsterdam time** the release PR merges by itself. With nothing new, nothing happens.
+- **Every Monday at 9:13 Amsterdam time** the release PR merges by itself. With nothing new, nothing happens.
 - **To release sooner**, merge the release PR.
 - **To hold a release**, mark the release PR as a draft. It then waits until you merge it or mark it as ready.
 
@@ -295,9 +295,22 @@ The release PR also proposes the text for the app's **What's new** section. It t
 
 The PR only includes commits whose whole Test run passed on `main`, so a failing `main` keeps the last good commit ready to release. Everything up to that commit goes out together, database migrations included.
 
-The `releases` branch has no app code: `COMMIT` is the commit last sent to production and `RELEASES.md` lists what each release contained. It has its own small workflow that starts the deploy when someone merges the PR, because GitHub runs that event from the branch merged into. Never merge `main` into it: the workflow token may not push workflow changes, which would block the daily release.
+The `releases` branch has no app code: `COMMIT` is the commit last sent to production and `RELEASES.md` lists what each release contained. It has its own small workflow that starts the deploy when someone merges the PR, because GitHub runs that event from the branch merged into. Never merge `main` into it: the workflow token may not push workflow changes, which would block the weekly release.
 
 If a deploy fails, re-run the failed jobs in its Deploy run. Actions → Release → Run workflow deploys the commit in `COMMIT` again. Actions → Deploy → Run workflow deploys any branch or commit without touching the release PR.
+
+### Staging
+
+[next.curolia.com](https://next.curolia.com) runs the newest commit whose whole Test run passed on `main`: the same code the open release PR holds. [`staging.yml`](.github/workflows/staging.yml) updates it after each of those runs, database migrations and Edge Functions included. Actions → Staging → Run workflow deploys it again.
+
+- Staging has its own Supabase and Vercel projects, both named `curolia-staging`. It shares no data with production, so sign up there separately.
+- Its auth settings are in `[remotes.staging]` in [`config.toml`](packages/supabase/supabase/config.toml). The workflow overwrites changes made to those settings in the dashboard.
+- Accounts don't need email confirmation. Staging has no mail server of its own, so password reset emails only reach members of the Supabase organization.
+- Plugins that need a key or background sync do nothing until their secrets are set in the staging Supabase project (see `packages/supabase/supabase/functions/.env.example`).
+- Search engines are told not to index it. Analytics, error reports, push and the mobile apps are production only.
+- Supabase pauses free projects after a week without activity. If the workflow says the project is paused, restore it in the Supabase dashboard and run the workflow again.
+
+The workflow uses the access tokens of the `production` GitHub environment, but only ever names the staging projects.
 
 ### Production: Supabase (GitHub Actions) + web (Vercel Git)
 
