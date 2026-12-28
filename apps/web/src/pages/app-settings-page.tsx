@@ -101,7 +101,6 @@ function NotificationPreferences({
       <FormActions>
         <Button
           type="button"
-          size="sm"
           disabled={profile == null || savingNotif}
           onClick={() => void saveNotificationPrefs()}
         >
