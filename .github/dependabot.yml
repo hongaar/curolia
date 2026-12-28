@@ -10,8 +10,8 @@ updates:
       day: monday
     open-pull-requests-limit: 10
     ignore:
-      # typescript-eslint does not support TypeScript 7 yet. Remove this once it does:
-      # https://github.com/typescript-eslint/typescript-eslint/issues/10940
+      # "typescript" is an alias of TypeScript 6, for tools that need its JavaScript API,
+      # such as typescript-eslint. The compiler is "@typescript/native".
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
       # Must match the Node.js major version we run (see "engines" in package.json).

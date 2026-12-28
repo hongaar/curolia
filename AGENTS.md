@@ -26,7 +26,7 @@
 - **iOS** has no automatic check, because GitHub has too few Xcode 27 machines. After a change to the native project or Capacitor packages, start **Actions → iOS** by hand. A run cancelled after 15 minutes with "not acquired by Runner" says nothing about the build; start it again.
 - Commits merged with the workflow token (Dependabot auto-merge) start no Test run on `main`. They reach the release PR with the next merge made by a user account.
 - Dependabot branches often fail because their lockfile nests duplicate copies of `vitest`, `vite` or `react-router`. Combine the updates and re-resolve those lockfile entries.
-- Stay on **TypeScript 6** until `typescript-eslint` supports 7, and keep **`@types/node`** on the Node.js major in `engines`. Dependabot skips both majors (`.github/dependabot.yml`).
+- **`tsc`** is **TypeScript 7** (`@typescript/native` in the root `package.json`). The package named **`typescript`** is an alias of TypeScript 6 (`@typescript/typescript6`), because `typescript-eslint`, Storybook and the Vercel CLI still use its JavaScript API. Drop the alias once they support 7. Keep **`@types/node`** on the Node.js major in `engines`. Dependabot skips the `typescript` and `@types/node` majors (`.github/dependabot.yml`).
 - Import **`@capacitor/geolocation`** lazily and only in the native apps; it loads about 70 KB on import.
 
 ## Database TypeScript types
