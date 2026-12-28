@@ -86,5 +86,5 @@ jobs:
           set -euo pipefail
           target="--remote=$STAGING_SUPABASE_REF"
           npx supabase db push "$target" --yes
-          npx supabase secrets set PUBLIC_APP_ORIGIN=https://next.curolia.com "$target"
+          npx supabase secrets set PUBLIC_APP_ORIGIN=https://next.curolia.com "$target" --yes
           npx supabase functions deploy --use-api "$target" --yes
