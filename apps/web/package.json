@@ -70,7 +70,7 @@
     "@types/node": "24.12.2",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vercel/node": "5.5.14",
+    "@vercel/node": "44.0.0",
     "@vitejs/plugin-react": "6.4.0",
     "eslint": "10.17.0",
     "eslint-plugin-react-hooks": "7.1.1",
