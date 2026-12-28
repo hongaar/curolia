@@ -2,6 +2,13 @@
   position: fixed;
   inset: 0;
   z-index: 200;
+  overflow: hidden;
+  /* Sideways drags change photo (use-photo-swipe) instead of going back. */
+  touch-action: pinch-zoom;
+}
+
+.overlayZoomed {
+  touch-action: auto;
 }
 
 .backdrop {
@@ -109,6 +116,42 @@
   max-width: 100%;
   align-items: center;
   justify-content: center;
+}
+
+.track,
+.slide {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+}
+
+.track {
+  position: relative;
+}
+
+/* Neighbours wait one screen width away. They are only needed, and only
+   downloaded, where a finger can drag them into view. */
+.slidePrev,
+.slideNext {
+  position: absolute;
+  inset-block: 0;
+  display: none;
+}
+
+@media (any-pointer: coarse) {
+  .slidePrev,
+  .slideNext {
+    display: flex;
+  }
+}
+
+.slidePrev {
+  left: -100vw;
+}
+
+.slideNext {
+  left: 100vw;
 }
 
 .navButton {

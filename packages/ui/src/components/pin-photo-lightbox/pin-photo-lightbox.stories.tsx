@@ -19,7 +19,7 @@ const sampleItems = [
 const meta = {
   title: "Pin Photo Lightbox",
   ...componentStoryMeta(
-    `Full-screen photo viewer with prev/next and external link.`,
+    `Full-screen photo viewer with prev/next, swipe on touch screens, and external link.`,
     `Control open state from parent; pass photo URLs and index handlers.`,
   ),
   component: PinPhotoLightbox,

@@ -1,11 +1,12 @@
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { cn } from "../../lib/utils";
 import { Button, buttonClassName } from "../button";
 import styles from "./pin-photo-lightbox.module.css";
 import { usePhotoLightboxHistory } from "./use-photo-lightbox-history";
+import { usePhotoSwipe } from "./use-photo-swipe";
 
 export type PinPhotoLightboxItem = {
   id: string;
@@ -32,7 +33,10 @@ export function PinPhotoLightbox({
   isLoading = false,
 }: PinPhotoLightboxProps) {
   const close = usePhotoLightboxHistory(open, () => onOpenChange(false));
-  const [index, setIndex] = useState(0);
+  // Counts on past either end, so each step has its own slide key even when
+  // photos repeat (the only other photo is both previous and next).
+  const [position, setPosition] = useState(0);
+  const trackRef = useRef<HTMLDivElement>(null);
   const itemsKey = useMemo(() => items.map((i) => i.id).join("|"), [items]);
 
   useEffect(() => {
@@ -41,21 +45,29 @@ export function PinPhotoLightbox({
     const idx = initialPhotoId
       ? items.findIndex((x) => x.id === initialPhotoId)
       : 0;
-    setIndex(idx >= 0 ? idx : 0);
+    setPosition(idx >= 0 ? idx : 0);
   }, [open, itemsKey, initialPhotoId, items]);
 
-  const safeIndex = items.length > 0 ? Math.min(index, items.length - 1) : 0;
-  const current = items[safeIndex];
   const n = items.length;
+  const indexAt = (p: number) => (n > 0 ? ((p % n) + n) % n : 0);
+  const index = indexAt(position);
+  const current = items[index];
   const hasNav = n > 1;
 
   const goPrev = useCallback(() => {
-    setIndex((i) => (n <= 0 ? 0 : (i - 1 + n) % n));
-  }, [n]);
+    setPosition((p) => p - 1);
+  }, []);
 
   const goNext = useCallback(() => {
-    setIndex((i) => (n <= 0 ? 0 : (i + 1) % n));
-  }, [n]);
+    setPosition((p) => p + 1);
+  }, []);
+
+  const { zoomed, touchHandlers } = usePhotoSwipe({
+    trackRef,
+    enabled: hasNav,
+    onPrev: goPrev,
+    onNext: goNext,
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -95,10 +107,11 @@ export function PinPhotoLightbox({
   return createPortal(
     <div
       data-slot="photo-lightbox"
-      className={styles.overlay}
+      className={cn(styles.overlay, zoomed && styles.overlayZoomed)}
       role="dialog"
       aria-modal="true"
       aria-label={title ? `Photos: ${title}` : "Photo gallery"}
+      {...touchHandlers}
     >
       <button
         type="button"
@@ -112,7 +125,7 @@ export function PinPhotoLightbox({
             {title ? <p className={styles.headerTitle}>{title}</p> : null}
             {n > 0 ? (
               <p className={styles.headerCount}>
-                {safeIndex + 1} / {n}
+                {index + 1} / {n}
               </p>
             ) : null}
           </div>
@@ -176,12 +189,27 @@ export function PinPhotoLightbox({
                   <ChevronLeft className={styles.navIcon} />
                 </Button>
               ) : null}
-              <img
-                src={current.url}
-                alt=""
-                className={styles.stageImage}
-                draggable={false}
-              />
+              <div ref={trackRef} className={styles.track}>
+                {(hasNav ? [-1, 0, 1] : [0]).map((offset) => (
+                  <div
+                    key={position + offset}
+                    className={cn(
+                      styles.slide,
+                      offset === -1 && styles.slidePrev,
+                      offset === 1 && styles.slideNext,
+                    )}
+                    aria-hidden={offset !== 0 || undefined}
+                  >
+                    <img
+                      src={items[indexAt(position + offset)]?.url}
+                      alt=""
+                      className={styles.stageImage}
+                      loading={offset === 0 ? "eager" : "lazy"}
+                      draggable={false}
+                    />
+                  </div>
+                ))}
+              </div>
               {hasNav ? (
                 <Button
                   type="button"
