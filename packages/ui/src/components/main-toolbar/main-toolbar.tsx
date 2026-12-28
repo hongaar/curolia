@@ -18,7 +18,7 @@ export type MainToolbarProps = {
   accountMenu: React.ReactNode;
   /** Fixed bottom-center control on small viewports only (e.g. view switcher). */
   mobileBottom?: React.ReactNode;
-  /** App icon URL (defaults to `/favicon.png`). */
+  /** App icon URL (defaults to `/logo.svg`). */
   logoSrc?: string;
   /** Brand wordmark beside the icon. */
   brandLabel?: string;
@@ -32,15 +32,12 @@ export type MainToolbarProps = {
 };
 
 export function MainToolbarBrand({
-  logoSrc = "/favicon.png",
-  mobileLogoSrc,
+  logoSrc = "/logo.svg",
   label = "Curolia",
   /** Mobile map overlay: fixed light/dark wordmark over the basemap (ignores app theme). */
   overlayNameTone,
 }: {
   logoSrc?: string;
-  /** Icon used below 40rem instead of `logoSrc`. */
-  mobileLogoSrc?: string;
   label?: string;
   overlayNameTone?: "light" | "dark";
 }) {
@@ -53,20 +50,15 @@ export function MainToolbarBrand({
 
   return (
     <>
-      <picture className={styles.brandPicture}>
-        {mobileLogoSrc ? (
-          <source media="(max-width: 39.99rem)" srcSet={mobileLogoSrc} />
-        ) : null}
-        <img
-          src={logoSrc}
-          alt=""
-          width={32}
-          height={32}
-          decoding="async"
-          className={styles.brandIcon}
-          aria-hidden
-        />
-      </picture>
+      <img
+        src={logoSrc}
+        alt=""
+        width={32}
+        height={32}
+        decoding="async"
+        className={styles.brandIcon}
+        aria-hidden
+      />
       <span className={brandNameClassName}>{label}</span>
     </>
   );

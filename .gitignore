@@ -33,7 +33,6 @@ apps/web/src/generated/
 apps/web/src/plugins/generated-manifests.ts
 
 # Generated web branding (from @curolia/brand, source: packages/brand/icon.png)
-apps/web/public/favicon.png
 apps/web/public/icon.png
 apps/web/public/logo.svg
 apps/web/public/logo-dark.svg

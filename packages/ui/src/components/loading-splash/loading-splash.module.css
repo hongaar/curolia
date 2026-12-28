@@ -26,6 +26,10 @@
   height: 6rem;
 }
 
+:global(.dark) .logo {
+  content: url("/logo-dark.svg");
+}
+
 @media (prefers-reduced-motion: reduce) {
   .logoMotion {
     opacity: 0.9;

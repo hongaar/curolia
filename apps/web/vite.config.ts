@@ -53,7 +53,7 @@ export default defineConfig({
     preloadAppArea(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.png", "icon.png", "logo.svg", "logo-dark.svg"],
+      includeAssets: ["icon.png", "logo.svg", "logo-dark.svg"],
       manifest: {
         name: appAssetsConfig.web.name,
         short_name: appAssetsConfig.web.shortName,
