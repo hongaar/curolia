@@ -38,8 +38,16 @@ describe("matchSsrRoute", () => {
     });
   });
 
+  it("matches profile routes", () => {
+    expect(matchSsrRoute("/joram")).toEqual({
+      kind: "profile",
+      profileSlug: "joram",
+    });
+  });
+
   it("does not match authenticated app routes or legacy paths", () => {
     expect(matchSsrRoute("/login")).toBeNull();
+    expect(matchSsrRoute("/reset-password")).toBeNull();
     expect(matchSsrRoute("/joram/europe/map")).toBeNull();
     expect(matchSsrRoute("/joram/europe/pin/paris/edit")).toBeNull();
     expect(matchSsrRoute("/settings")).toBeNull();

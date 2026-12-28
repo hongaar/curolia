@@ -12,6 +12,7 @@ import {
   publicMapCrawlerBlockMeta,
 } from "@/ssr/crawler-block";
 import { renderPinPageHtml } from "@/ssr/pin-page";
+import { renderProfileRoute } from "@/ssr/profile-page";
 import { assembleHtml, type PageMeta } from "@/ssr/render-document";
 import type { SsrRouteMatch } from "@/ssr/routes";
 import { DEFAULT_OG_IMAGE, SITE_NAME } from "@/ssr/seo";
@@ -67,6 +68,16 @@ export async function renderSsrRoute(
   }
 
   const client = createServerSupabase();
+
+  if (match.kind === "profile") {
+    return renderProfileRoute(
+      match.profileSlug,
+      origin,
+      template,
+      userAgent,
+      client,
+    );
+  }
 
   if (match.kind === "blog") {
     const { profileSlug, mapSlug } = match;

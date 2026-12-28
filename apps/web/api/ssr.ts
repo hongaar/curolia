@@ -11,7 +11,6 @@ import {
   resolvePublicMapShortcutRedirect,
   setSsrTemplate,
   spaPublicMapGuard,
-  spaPublicProfileGuard,
 } from "./_ssr/entry-server.js";
 
 type SsrRenderResult = {
@@ -75,18 +74,9 @@ export default async function handler(
       spaTemplate(),
       userAgent,
     );
-    const blocked =
-      publicMapGuard?.blocked ??
-      (
-        await spaPublicProfileGuard(
-          url.pathname,
-          origin,
-          spaTemplate(),
-          userAgent,
-        )
-      )?.blocked;
+    const blocked = publicMapGuard?.blocked;
     if (blocked) {
-      for (const [key, value] of Object.entries(blocked.headers ?? {})) {
+      for (const [key, value] of Object.entries(blocked.headers)) {
         res.setHeader(key, value);
       }
       res.statusCode = blocked.status;
@@ -123,7 +113,9 @@ export default async function handler(
 
   res.statusCode = result.status;
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  if (!result.headers?.Location) {
+  // Pages that block crawlers set their own `no-store`: a shared cache would
+  // serve them to crawlers.
+  if (!result.headers?.Location && !result.headers?.["Cache-Control"]) {
     res.setHeader(
       "Cache-Control",
       "public, s-maxage=60, stale-while-revalidate=300",

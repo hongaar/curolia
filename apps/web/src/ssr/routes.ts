@@ -1,5 +1,6 @@
 import { parseMapViewPathname, parsePinRoutePathname } from "@/lib/map-route";
 
+import { parsePublicProfilePathname } from "@/lib/profile-route";
 import { SSR_STATIC_PATHS, type StaticSsrRouteId } from "@/ssr/ssr-route-paths";
 
 export {
@@ -14,6 +15,7 @@ export type { StaticSsrRouteId };
 
 export type SsrRouteMatch =
   | { kind: "static"; id: StaticSsrRouteId; campaignId?: string }
+  | { kind: "profile"; profileSlug: string }
   | {
       kind: "blog";
       profileSlug: string;
@@ -70,6 +72,9 @@ export function matchSsrRoute(pathname: string): SsrRouteMatch | null {
       pinSlug: pinRoute.pinSlug,
     };
   }
+
+  const profileSlug = parsePublicProfilePathname(path);
+  if (profileSlug) return { kind: "profile", profileSlug };
 
   return null;
 }
