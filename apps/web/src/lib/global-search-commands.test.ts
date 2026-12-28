@@ -4,6 +4,7 @@ import {
   GLOBAL_SEARCH_COMMANDS,
   matchesGlobalSearchCommand,
   resolveGlobalSearchMapViewContext,
+  resolvePlaceSearchView,
 } from "./global-search-commands";
 
 const mapRoute = { profileSlug: "me", mapSlug: "trip" };
@@ -187,5 +188,51 @@ describe("resolveGlobalSearchMapViewContext", () => {
       "pin-detail",
     );
     expect(resolveGlobalSearchMapViewContext("/settings")).toBeNull();
+  });
+});
+
+describe("resolvePlaceSearchView", () => {
+  const mapDisabled = {
+    default_map_view: "blog" as const,
+    enabled_map_views: { map: false, blog: true, gallery: true },
+  };
+
+  it("keeps the current view when the map is visible", () => {
+    for (const currentView of ["map", "blog", "gallery"] as const) {
+      expect(
+        resolvePlaceSearchView({
+          currentView,
+          mapBesidePanel: true,
+          activeMap: null,
+        }),
+      ).toBe(currentView);
+    }
+  });
+
+  it("opens map view from a blog or gallery without a map", () => {
+    expect(
+      resolvePlaceSearchView({
+        currentView: "blog",
+        mapBesidePanel: false,
+        activeMap: null,
+      }),
+    ).toBe("map");
+  });
+
+  it("offers no places without a map to show them on", () => {
+    expect(
+      resolvePlaceSearchView({
+        currentView: "gallery",
+        mapBesidePanel: false,
+        activeMap: mapDisabled,
+      }),
+    ).toBeNull();
+    expect(
+      resolvePlaceSearchView({
+        currentView: null,
+        mapBesidePanel: true,
+        activeMap: null,
+      }),
+    ).toBeNull();
   });
 });

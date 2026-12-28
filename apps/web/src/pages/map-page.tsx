@@ -335,7 +335,6 @@ export function MapPage() {
   const cameraFromUrlRef = useRef<MapCamera | null>(null);
   const {
     selectedPlace: globalSearchPlace,
-    clearSelectedPlace,
     registerAddPinFromPlaceHandler,
     registerPanelPinFocusHandler,
   } = useGlobalSearchPlace();
@@ -726,7 +725,12 @@ export function MapPage() {
   useMapViewPageTitle(openPin ? pinPageTitle(openPin.title) : null);
 
   const { hoverPinId, onPinHover, onPinHoverEnd } = useMapPanelPinHoverSync({
-    enabled: showContentSidePanel && !showSidePanel,
+    // A searched place or a new pin holds the camera; hovering must not pan off.
+    enabled:
+      showContentSidePanel &&
+      !showSidePanel &&
+      !globalSearchPlace &&
+      !quickAddPin,
     sidePanelRef: contentSidePanelRef,
     mapRef,
     pins: visiblePinsForFit,
@@ -1389,28 +1393,22 @@ export function MapPage() {
   }, [focusContentPanelPin, registerPanelPinFocusHandler]);
 
   useEffect(() => {
-    registerAddPinFromPlaceHandler((place) => {
-      if (!canEdit) return;
-      void (async () => {
-        try {
-          await createPinAndOpenQuickAdd(place.lng, place.lat, {
-            searchPlace: place,
-          });
-          clearSelectedPlace();
-        } catch (e) {
-          toast.error(
-            e instanceof Error ? e.message : "Could not create this pin.",
-          );
-        }
-      })();
+    registerAddPinFromPlaceHandler(async (place) => {
+      if (!canEdit) return false;
+      try {
+        const pin = await createPinAndOpenQuickAdd(place.lng, place.lat, {
+          searchPlace: place,
+        });
+        return pin != null;
+      } catch (e) {
+        toast.error(
+          e instanceof Error ? e.message : "Could not create this pin.",
+        );
+        return false;
+      }
     });
     return () => registerAddPinFromPlaceHandler(null);
-  }, [
-    canEdit,
-    clearSelectedPlace,
-    createPinAndOpenQuickAdd,
-    registerAddPinFromPlaceHandler,
-  ]);
+  }, [canEdit, createPinAndOpenQuickAdd, registerAddPinFromPlaceHandler]);
 
   useEffect(() => {
     if (!sidebarPinToken) return;

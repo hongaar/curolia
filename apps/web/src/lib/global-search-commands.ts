@@ -1,4 +1,4 @@
-import type { MapWithOwnerSlug } from "@/lib/app-paths";
+import type { MapViewSegment, MapWithOwnerSlug } from "@/lib/app-paths";
 import { mapSettingsHref, mapViewSwitchHref } from "@/lib/app-paths";
 import type { ExploreCategoryId } from "@/lib/explore-categories";
 import {
@@ -51,6 +51,28 @@ export function resolveGlobalSearchMapViewContext(
   if (mapView?.view === "gallery") return "gallery";
   if (mapView?.view === "map" || pathname === "/") return "map";
   return null;
+}
+
+/**
+ * View in which a place picked from search opens. Blog and gallery keep the
+ * map beside their panel on wide screens; narrower ones have no map there, so
+ * the place opens in map view, if the map has that view enabled.
+ */
+export function resolvePlaceSearchView({
+  currentView,
+  mapBesidePanel,
+  activeMap,
+}: {
+  currentView: MapViewSegment | null;
+  mapBesidePanel: boolean;
+  activeMap: Parameters<typeof normalizeMapViewSettings>[0];
+}): MapViewSegment | null {
+  if (!currentView || currentView === "map" || mapBesidePanel) {
+    return currentView;
+  }
+  return isMapViewEnabled(normalizeMapViewSettings(activeMap), "map")
+    ? "map"
+    : null;
 }
 
 export function canShowViewMapAction(ctx: GlobalSearchCommandContext): boolean {

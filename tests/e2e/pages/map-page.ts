@@ -277,4 +277,12 @@ export class SearchPanel {
       .first()
       .click();
   }
+
+  async searchAndPickPlace(query: string): Promise<void> {
+    await this.searchInput().fill(query);
+    await this.page
+      .locator('[id^="curolia-search-listbox-option-place-"]')
+      .first()
+      .click();
+  }
 }

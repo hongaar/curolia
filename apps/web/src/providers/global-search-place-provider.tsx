@@ -10,14 +10,15 @@ import {
   type ReactNode,
 } from "react";
 
-type AddPinFromPlaceHandler = (place: PlaceSearchResult) => void;
+/** Resolves to whether the pin was created. */
+type AddPinFromPlaceHandler = (place: PlaceSearchResult) => Promise<boolean>;
 type PanelPinFocusHandler = (pinId: string) => void;
 
 export type GlobalSearchPlaceContextValue = {
   selectedPlace: PlaceSearchResult | null;
   selectPlace: (place: PlaceSearchResult) => void;
   clearSelectedPlace: () => void;
-  requestAddPinFromSelectedPlace: () => void;
+  requestAddPinFromSelectedPlace: () => Promise<boolean>;
   registerAddPinFromPlaceHandler: (
     handler: AddPinFromPlaceHandler | null,
   ) => void;
@@ -65,10 +66,10 @@ export function GlobalSearchPlaceProvider({
     panelPinFocusHandlerRef.current?.(pinId);
   }, []);
 
-  const requestAddPinFromSelectedPlace = useCallback(() => {
-    const place = selectedPlace;
-    if (!place) return;
-    addPinHandlerRef.current?.(place);
+  const requestAddPinFromSelectedPlace = useCallback(async () => {
+    const handler = addPinHandlerRef.current;
+    if (!selectedPlace || !handler) return false;
+    return handler(selectedPlace);
   }, [selectedPlace]);
 
   const value = useMemo(
