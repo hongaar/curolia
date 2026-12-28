@@ -46,7 +46,7 @@
     "@curolia/site": "file:../../packages/site",
     "@curolia/ui": "file:../../packages/ui",
     "@floating-ui/dom": "1.8.1",
-    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist": "6.0.0",
     "@sentry/react": "11.29.0",
     "@supabase/supabase-js": "2.121.0",
     "@tanstack/react-query": "5.108.9",
