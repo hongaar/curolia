@@ -7,6 +7,10 @@
 - Keep task orchestration in the root **`turbo.json`**. Avoid per-package **`turbo.json`** files unless a package has a genuinely local, package-specific graph that cannot be expressed clearly from the root.
 - Root **`devDependency`** **`typescript`** plus **`package.json`** **`overrides.@vercel.node.typescript5`** → **`$typescript`** prevents **`@vercel/node`**’s **`typescript5`** alias from winning **`node_modules/.bin/tsc`** (which broke **`ignoreDeprecations`: `"6.0"`** when it pointed at TS 5.9). **`apps/web`** can keep plain **`tsc`** in **`build`** / **`typecheck`**.
 
+## Releases
+
+- Merging to **`main`** does **not** deploy. **`release.yml`** keeps one release PR (**`next-release`** → **`releases`**) with everything tested on `main`; merging it, by hand or on the daily schedule, starts **`deploy.yml`**. Do not merge or push to **`releases`** unless asked to release. See **Releases** in **`README.md`**.
+
 ## Database TypeScript types
 
 - **Do not hand-edit** `apps/web/src/lib/database.types.ts`. It is generated from the Supabase schema. Do **not** paste or invent table definitions here to “fix” TypeScript when codegen has not run yet—doing so drifts from the real DB, duplicates partial edits (other tables/columns change too), and violates this repo’s single source of truth.

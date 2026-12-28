@@ -1,0 +1,84 @@
+name: Release
+
+# Keeps one release PR open with everything tested on main since the last release.
+# Merging it, by hand or on the schedule below, starts Deploy. See Releases in README.md.
+on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "13 9 * * *"
+      timezone: Europe/Amsterdam
+  # Deploys the commit recorded on the releases branch. The workflow on that branch
+  # starts this after someone merges the release PR.
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  prepare:
+    name: Update release PR
+    if: >
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: release-pr
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Open or refresh the release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: scripts/prepare-release.sh "$COMMIT"
+
+  release:
+    name: Release
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Merge the release PR
+        id: merge
+        if: github.event_name == 'schedule'
+        run: |
+          set -euo pipefail
+          pr=$(gh api "repos/$GH_REPO/pulls?state=open&base=releases&head=${GH_REPO%/*}:next-release" \
+            --jq '.[] | select(.draft | not) | "\(.number) \(.head.sha)"')
+          if [ -z "$pr" ]; then
+            echo "Nothing to release." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          read -r number sha <<< "$pr"
+          gh api -X PUT "repos/$GH_REPO/pulls/$number/merge" -f merge_method=squash -f sha="$sha"
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+
+      # Merges made with the workflow token start no other workflows, so start Deploy here.
+      - name: Start the deploy
+        if: github.event_name == 'workflow_dispatch' || steps.merge.outputs.merged == 'true'
+        run: |
+          set -euo pipefail
+          recorded() {
+            gh api -H "Accept: application/vnd.github.raw+json" "repos/$GH_REPO/contents/$1?ref=releases"
+          }
+          commit=$(recorded COMMIT)
+          notes=$(recorded RELEASES.md | awk '/^## /{n++} n==1 && /^- /')
+          gh workflow run deploy.yml --ref main -f ref="$commit" -f release_notes="${notes:0:2000}"
+          echo "Deploying $commit" >> "$GITHUB_STEP_SUMMARY"
