@@ -34,7 +34,7 @@ export function CuroliaLoadingSplash({
       <div className={styles.logoWrap}>
         {showLogo ? (
           <img
-            src="/favicon.png"
+            src="/logo.svg"
             alt=""
             width={96}
             height={96}

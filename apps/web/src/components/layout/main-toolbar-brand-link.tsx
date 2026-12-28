@@ -1,5 +1,6 @@
 import { mapViewHref, mapViewSegmentFromPathname } from "@/lib/app-paths";
 import { isMapChromeRoute } from "@/lib/map-chrome";
+import { useMaxSm } from "@/hooks/use-max-sm";
 import { mapRouteForMap } from "@/lib/map-route";
 import { normalizeMapStylePreset } from "@/lib/map-style";
 import { resolveMemberMapHomeHref } from "@/lib/member-map-home";
@@ -29,6 +30,7 @@ export function MainToolbarBrandLink({
   const { pathname } = useLocation();
   const { user } = useAuth();
   const { resolvedTheme } = useTheme();
+  const isMobile = useMaxSm();
   const { activeMap, memberMaps } = useMap();
   const overlayNameTone = isMapChromeRoute(pathname)
     ? (() => {
@@ -39,9 +41,9 @@ export function MainToolbarBrandLink({
       })()
     : undefined;
 
-  // On the map the logo sits straight on the basemap, elsewhere on the theme.
+  // On a phone map the logo sits straight on the basemap, elsewhere on the theme.
   const basemapTone =
-    mapViewSegmentFromPathname(pathname) === "map"
+    isMobile && mapViewSegmentFromPathname(pathname) === "map"
       ? overlayNameTone
       : undefined;
   const onDarkSurface = basemapTone
@@ -79,7 +81,7 @@ export function MainToolbarBrandLink({
         >
           <MainToolbarBrand
             overlayNameTone={overlayNameTone}
-            mobileLogoSrc={onDarkSurface ? "/logo-dark.svg" : "/logo.svg"}
+            logoSrc={onDarkSurface ? "/logo-dark.svg" : "/logo.svg"}
           />
         </Link>
       )}

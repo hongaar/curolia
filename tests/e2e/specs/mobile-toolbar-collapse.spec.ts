@@ -57,6 +57,20 @@ test.describe("phone toolbar on blog and gallery", () => {
       await scrollList(page, view, 400);
       await expectCollapsed();
 
+      const centerOf = async (selector: string) => {
+        const box = await page.locator(selector).boundingBox();
+        if (!box) throw new Error(`${selector} is not visible`);
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      };
+      await expect(async () => {
+        const circle = await centerOf(
+          "header[data-scroll-state] > div >> nth=0",
+        );
+        const logo = await centerOf("header[data-scroll-state] a img");
+        expect(Math.abs(circle.x - logo.x)).toBeLessThan(0.5);
+        expect(Math.abs(circle.y - logo.y)).toBeLessThan(0.5);
+      }).toPass({ timeout: 5_000 });
+
       // The edge of the round button counts as the logo too.
       await page.touchscreen.tap(55, 32);
       await expectOpen();

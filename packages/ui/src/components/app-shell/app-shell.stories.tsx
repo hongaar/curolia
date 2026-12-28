@@ -72,7 +72,7 @@ function ShellDemo() {
     <AppShellLayout
       header={
         <MainToolbar
-          logoSrc="/favicon.png"
+          logoSrc="/logo.svg"
           mapPicker={
             <DropdownMenu>
               <MapPickerTrigger

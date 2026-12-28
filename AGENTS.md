@@ -85,7 +85,7 @@
 - **Tapped pins and marker groups** stay clear of the top menu and the bottom controls.
 - **Phone search** opens from a button at the bottom left into a bar over the top; there is no always visible bar.
 - **Phone blog and gallery** keep only the logo in view once scrolled, on a round button that fits closely around it. A tap on it opens the rest of the header, a second tap goes to the map home, and scrolling on closes it again.
-- **Logo:** the phone header shows the full mark; the favicon, desktop header and loading screen use the simplified two-stroke mark.
+- **Logo:** use the full mark at every size, with the lighter `icon-dark` colors on dark surfaces. There is no simplified small version.
 - **Full-screen UI** must not overlap the phone's status bar and must still look right in mobile browsers. Android's back button closes an open photo or sheet before it leaves the app. Check with the DevTools protocol's `Emulation.setSafeAreaInsetsOverride`.
 - **Profile visibility:** only **Public** profiles may be indexed by search engines. **Unlisted** profiles are open to anyone with the link, but known search and AI crawlers are refused, and search and the discover list on What's new leave them out. They can be followed without approval, and their name still shows on their public maps and in follower lists.
 

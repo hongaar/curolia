@@ -35,7 +35,7 @@ const meta = {
   ),
   component: MainToolbar,
   args: {
-    logoSrc: "/favicon.png",
+    logoSrc: "/logo.svg",
     brandLabel: "Curolia",
   },
 } satisfies Meta;
@@ -198,7 +198,7 @@ export const MobileSearchOpen: Story = {
 export const MobileCollapsedOnScroll: Story = {
   parameters: {
     ...storyDocs(
-      "Small viewport over scrolled content: only the brand stays, on a round button, with the full mark from `mobileLogoSrc`. Tap it to open the full bar (`scrollState` goes from `collapsed` to `open`).",
+      "Small viewport over scrolled content: only the brand stays, on a round button. Tap it to open the full bar (`scrollState` goes from `collapsed` to `open`).",
     ),
     viewport: { defaultViewport: "mobile1" },
   },
@@ -234,7 +234,7 @@ export const MobileCollapsedOnScroll: Story = {
                     }
                   }}
                 >
-                  <MainToolbarBrand mobileLogoSrc="/logo.svg" />
+                  <MainToolbarBrand />
                 </a>
               )}
             </MainToolbarBrandAnchor>

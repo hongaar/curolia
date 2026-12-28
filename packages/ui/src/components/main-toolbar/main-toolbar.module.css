@@ -65,10 +65,6 @@
   box-shadow: 0 0 0 3px color-mix(in oklch, var(--orange) 28%, transparent);
 }
 
-.brandPicture {
-  display: contents;
-}
-
 .brandIcon {
   width: var(--control-h-md);
   height: var(--control-h-md);

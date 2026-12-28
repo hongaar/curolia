@@ -12,18 +12,14 @@ const configPath = path.join(brandPkgRoot, "app-assets.config.json");
 const config = JSON.parse(await fs.readFile(configPath, "utf8"));
 
 const logoSourcePath = path.join(brandPkgRoot, "icon.png");
-/** Simplified two-stroke mark for small sizes (browser tab, desktop toolbar, splash). */
-const smallLogoSourcePath = path.join(brandPkgRoot, "icon-small.png");
 
 const webPublicDir = path.join(repoRoot, "apps", "web", "public");
 await fs.mkdir(webPublicDir, { recursive: true });
 
-const faviconOutputPath = path.join(webPublicDir, "favicon.png");
 const iconsOutputPath = path.join(webPublicDir, "icon.png");
 
-await fs.copyFile(smallLogoSourcePath, faviconOutputPath);
 await fs.copyFile(logoSourcePath, iconsOutputPath);
-/** Full mark for the phone toolbar, on light and dark surfaces. */
+/** Toolbar, loading screen and browser tab, for light and dark surfaces. */
 await fs.copyFile(
   path.join(brandPkgRoot, "icon.svg"),
   path.join(webPublicDir, "logo.svg"),
@@ -33,7 +29,7 @@ await fs.copyFile(
   path.join(webPublicDir, "logo-dark.svg"),
 );
 
-for (const legacyAsset of ["favicon.svg", "icons.svg"]) {
+for (const legacyAsset of ["favicon.png", "favicon.svg", "icons.svg"]) {
   await fs.rm(path.join(webPublicDir, legacyAsset), { force: true });
 }
 
@@ -85,4 +81,4 @@ const nextIndexHtml = indexHtml.replace(
 
 await fs.writeFile(indexHtmlPath, nextIndexHtml);
 
-console.log("Generated web assets (favicon/icon/logo/manifest/theme-color).");
+console.log("Generated web assets (icon/logo/manifest/theme-color).");
