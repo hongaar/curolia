@@ -1127,8 +1127,8 @@ export function PinFormDialog({
                     userId={user?.id}
                     pinId={pin.id}
                     mapId={mapId}
-                    pinDate={pin.date}
-                    pinEndDate={pin.end_date}
+                    pinDate={dateYmd || null}
+                    pinEndDate={endDateYmd || null}
                   />
                 );
               })}
@@ -1196,8 +1196,8 @@ export function PinFormDialog({
                   userId={user?.id}
                   pinId={pin.id}
                   mapId={mapId}
-                  pinDate={pin.date}
-                  pinEndDate={pin.end_date}
+                  pinDate={dateYmd || null}
+                  pinEndDate={endDateYmd || null}
                   pinLat={latN}
                   pinLng={lngN}
                   hasPinTitle={Boolean(title.trim())}

@@ -12,6 +12,7 @@ export type PinPhotoImportSlotProps = {
   userId?: string | null;
   pinId: string;
   mapId: string;
+  /** Pin dates (`YYYY-MM-DD`). In the pin editor these are the current form values, saved or not. */
   pinDate?: string | null;
   pinEndDate?: string | null;
 };

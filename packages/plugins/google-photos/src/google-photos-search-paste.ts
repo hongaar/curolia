@@ -1,15 +1,16 @@
 /**
  * Builds a human-readable date line for Google Photos library search paste.
  * Dates are Postgres `YYYY-MM-DD` calendar days; interpreted in UTC midday to avoid TZ shifts.
+ * Unsaved form dates can be incomplete: a missing start uses the end day, and an end before the start is ignored.
  */
 export function googlePhotosLibrarySearchPasteLine(
   startDay: string | null | undefined,
   endDay: string | null | undefined,
 ): string {
-  const s = startDay?.trim()
-    ? startDay.trim()
-    : new Date().toISOString().slice(0, 10);
-  const e = endDay?.trim() ? endDay.trim() : s;
+  const start = startDay?.trim();
+  const end = endDay?.trim();
+  const s = start || end || new Date().toISOString().slice(0, 10);
+  const e = end && end >= s ? end : s;
 
   const fmt = new Intl.DateTimeFormat("en-US", {
     month: "long",
