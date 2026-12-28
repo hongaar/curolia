@@ -1,4 +1,4 @@
-import { mapViewHref } from "@/lib/app-paths";
+import { mapViewHref, mapViewSegmentFromPathname } from "@/lib/app-paths";
 import { isMapChromeRoute } from "@/lib/map-chrome";
 import { mapRouteForMap } from "@/lib/map-route";
 import { normalizeMapStylePreset } from "@/lib/map-style";
@@ -9,6 +9,7 @@ import {
   MainToolbarBrand,
   MainToolbarBrandAnchor,
 } from "@curolia/ui/main-toolbar";
+import { useTheme } from "next-themes";
 import { useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -27,6 +28,7 @@ export function MainToolbarBrandLink({
 }) {
   const { pathname } = useLocation();
   const { user } = useAuth();
+  const { resolvedTheme } = useTheme();
   const { activeMap, memberMaps } = useMap();
   const overlayNameTone = isMapChromeRoute(pathname)
     ? (() => {
@@ -36,6 +38,15 @@ export function MainToolbarBrandLink({
         return undefined;
       })()
     : undefined;
+
+  // On the map the logo sits straight on the basemap, elsewhere on the theme.
+  const basemapTone =
+    mapViewSegmentFromPathname(pathname) === "map"
+      ? overlayNameTone
+      : undefined;
+  const onDarkSurface = basemapTone
+    ? basemapTone === "light"
+    : resolvedTheme === "dark";
 
   const brandTo = useMemo(() => {
     if (!user) return "/";
@@ -66,7 +77,10 @@ export function MainToolbarBrandLink({
             }
           }}
         >
-          <MainToolbarBrand overlayNameTone={overlayNameTone} />
+          <MainToolbarBrand
+            overlayNameTone={overlayNameTone}
+            mobileLogoSrc={onDarkSurface ? "/logo-dark.svg" : "/logo.svg"}
+          />
         </Link>
       )}
     </MainToolbarBrandAnchor>
