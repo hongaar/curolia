@@ -82,6 +82,15 @@
   }
 }
 
+/* The name truncates first when the row is tight: the huge shrink factor takes
+   the space from here before the view switcher starts to clip its buttons. */
+@container map-controls-top-left (width > 26rem) {
+  .trigger[data-density="auto"] {
+    flex-shrink: 9999;
+    min-width: 5.5rem;
+  }
+}
+
 .chevron {
   display: inline-flex;
   flex-shrink: 0;
@@ -152,6 +161,14 @@
 
   .publicInfo[data-density="auto"] .publicText {
     display: none;
+  }
+}
+
+/* As for `.trigger`: truncate the name before the view switcher clips. */
+@container map-controls-top-left (width > 26rem) {
+  .publicInfo[data-density="auto"] {
+    flex-shrink: 9999;
+    min-width: 5.5rem;
   }
 }
 
