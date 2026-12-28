@@ -10,6 +10,10 @@ const visibility = {
   type: "string",
   enum: ["public", "unlisted", "private"],
 } as const;
+const profileVisibility = {
+  type: "string",
+  enum: ["public", "unlisted", "restricted", "private"],
+} as const;
 const dateTime = { type: "string", format: "date-time" } as const;
 const nullableDate = { type: ["string", "null"], format: "date" } as const;
 const uuidParam = (name: string, description: string) => ({
@@ -357,7 +361,7 @@ export const openApiDocument = {
           displayName: nullableStr,
           bio: nullableStr,
           avatarUrl: nullableStr,
-          visibility,
+          visibility: profileVisibility,
           defaultMapId: nullableStr,
           createdAt: dateTime,
           updatedAt: dateTime,

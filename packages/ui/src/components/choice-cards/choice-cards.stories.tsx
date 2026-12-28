@@ -119,6 +119,34 @@ export const Disabled: Story = {
   ),
 };
 
+export const FourOptions: Story = {
+  parameters: storyDocs(
+    "Four or more cards wrap to two columns on phones, so labels fit.",
+  ),
+  render: () => (
+    <StoryFrame width="lg">
+      <ChoiceCards
+        name="four-options"
+        value="unlisted"
+        onValueChange={() => {}}
+      >
+        <ChoiceCard value="public" label="Public" description="Anyone" />
+        <ChoiceCard
+          value="unlisted"
+          label="Unlisted"
+          description="Anyone with the link"
+        />
+        <ChoiceCard
+          value="restricted"
+          label="Restricted"
+          description="Followers you approve"
+        />
+        <ChoiceCard value="private" label="Private" description="Only you" />
+      </ChoiceCards>
+    </StoryFrame>
+  ),
+};
+
 export const RichDescription: Story = {
   parameters: storyDocs(
     "`description` accepts nodes, e.g. short help text plus an `InfoTip`.",

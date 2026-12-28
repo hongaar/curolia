@@ -22,12 +22,14 @@ describe("visibility", () => {
     expect(VISIBILITY_LABELS.unlisted).toBe("Unlisted");
   });
 
-  it("profiles use public / restricted / private", () => {
+  it("profiles use public / unlisted / restricted / private", () => {
     expect(PROFILE_VISIBILITY_OPTIONS).toEqual([
       "public",
+      "unlisted",
       "restricted",
       "private",
     ]);
+    expect(PROFILE_VISIBILITY_LABELS.unlisted).toBe("Unlisted");
     expect(PROFILE_VISIBILITY_LABELS.restricted).toBe("Restricted");
   });
 
@@ -43,6 +45,9 @@ describe("visibility", () => {
   it("uses the updated profile hint copy", () => {
     expect(PROFILE_VISIBILITY_HINTS.public).toBe(
       "Visible to anyone, including search engines and AI agents.",
+    );
+    expect(PROFILE_VISIBILITY_HINTS.unlisted).toBe(
+      "Visible to anyone with the link. Search engines and AI agents are asked not to index your profile.",
     );
     expect(PROFILE_VISIBILITY_HINTS.restricted).toBe(
       "Only followers you approve can see your profile. Search engines and AI agents are asked not to index your profile.",

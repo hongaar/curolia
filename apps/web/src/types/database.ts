@@ -23,7 +23,7 @@ export type Profile = {
   avatar_url: string | null;
   /** SHA-256 hex digest of account email for Gravatar (not reversible). */
   gravatar_hash: string | null;
-  /** Public: listed + indexable; restricted: approved followers only; private: owner only. */
+  /** Public: listed + indexable; unlisted: anyone with the link; restricted: approved followers only; private: owner only. */
   visibility: ProfileVisibility;
   default_map_id: string | null;
   notification_email_enabled: boolean;

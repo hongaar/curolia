@@ -25,5 +25,10 @@ export const MAP_VISIBILITY_SCHEME: VisibilityScheme<Visibility> = {
 export const PROFILE_VISIBILITY_SCHEME: VisibilityScheme<ProfileVisibility> = {
   options: PROFILE_VISIBILITY_OPTIONS,
   labels: PROFILE_VISIBILITY_LABELS,
-  icons: { public: Globe, restricted: UserCheck, private: Lock },
+  icons: {
+    public: Globe,
+    unlisted: Link,
+    restricted: UserCheck,
+    private: Lock,
+  },
 };

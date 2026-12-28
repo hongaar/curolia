@@ -94,6 +94,26 @@ async function loadRestrictedCard(
   };
 }
 
+type ProfileView = Pick<
+  Profile,
+  | "id"
+  | "slug"
+  | "display_name"
+  | "bio"
+  | "avatar_url"
+  | "gravatar_hash"
+  | "visibility"
+>;
+
+/** Unlisted rows are hidden by RLS so they can't be listed; read one by slug. */
+async function loadUnlistedProfile(slug: string): Promise<ProfileView | null> {
+  const { data, error } = await supabase.rpc("get_unlisted_profile", {
+    p_slug: slug,
+  });
+  if (error) throw error;
+  return data?.[0] ?? null;
+}
+
 const PROFILE_STATUS_TITLES: Partial<Record<string, string>> = {
   missing: "Profile not found",
   private: "Private profile",
@@ -111,7 +131,9 @@ export function PublicProfilePage() {
   const [searchParams] = useSearchParams();
   const openFollowRequests = searchParams.get("followers") === "requests";
   const { openNewMapDialog } = useNavigationShell();
-  const [profileOverride, setProfileOverride] = useState<Profile | null>(null);
+  const [profileOverride, setProfileOverride] = useState<ProfileView | null>(
+    null,
+  );
 
   const profileSlug = profileSlugParam?.trim() ?? "";
 
@@ -121,13 +143,18 @@ export function PublicProfilePage() {
       const resolved = await resolveProfileBySlug(profileSlug);
       if (!resolved) return { kind: "missing" as const };
 
-      const { data, error } = await supabase
+      const { data: row, error } = await supabase
         .from("profiles")
         .select("*")
         .eq("id", resolved.profileId)
         .maybeSingle();
       if (error) throw error;
-      if (!data) {
+      const profile: ProfileView | null =
+        (row as Profile | null) ??
+        (resolved.visibility === "unlisted"
+          ? await loadUnlistedProfile(resolved.canonicalSlug)
+          : null);
+      if (!profile) {
         // Row hidden by RLS: restricted (not an approved follower) or private.
         if (resolved.visibility === "restricted") {
           const restricted = await loadRestrictedCard(
@@ -136,7 +163,10 @@ export function PublicProfilePage() {
           );
           if (restricted) return restricted;
         }
-        if (resolved.visibility === "public")
+        if (
+          resolved.visibility === "public" ||
+          resolved.visibility === "unlisted"
+        )
           return { kind: "missing" as const };
         return {
           kind: "private" as const,
@@ -145,7 +175,6 @@ export function PublicProfilePage() {
         };
       }
 
-      const profile = data as Profile;
       const isOwner = user?.id === profile.id;
       const canView = profile.visibility !== "private" || isOwner;
 
@@ -369,6 +398,7 @@ export function PublicProfilePage() {
   const canSeeFollowStats =
     isOwner ||
     profile.visibility === "public" ||
+    profile.visibility === "unlisted" ||
     (profile.visibility === "restricted" &&
       followStats.followStatus === "approved");
 

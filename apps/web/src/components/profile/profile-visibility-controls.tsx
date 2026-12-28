@@ -3,7 +3,10 @@ import {
   VisibilityChoiceCards,
   VisibilityMenu,
 } from "@/components/visibility/visibility-controls";
-import { useProfileVisibility } from "@/lib/use-profile-visibility";
+import {
+  useProfileVisibility,
+  type ProfileVisibilityTarget,
+} from "@/lib/use-profile-visibility";
 import {
   PROFILE_RESTRICTED_DETAILS,
   PROFILE_VISIBILITY_HINTS,
@@ -13,12 +16,12 @@ import { PageSectionSubheading } from "@curolia/ui/page";
 import { useId } from "react";
 import { PrivateProfilePublicMapWarning } from "./private-profile-public-map-warning";
 
-export function ProfileVisibilityMenu({
+export function ProfileVisibilityMenu<P extends ProfileVisibilityTarget>({
   profile,
   onProfileChange,
 }: {
-  profile: Profile;
-  onProfileChange?: (next: Profile) => void;
+  profile: P;
+  onProfileChange?: (next: P) => void;
 }) {
   const { setVisibility, visibilityBusy } = useProfileVisibility(profile);
 

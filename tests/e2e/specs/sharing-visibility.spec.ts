@@ -43,7 +43,7 @@ type TempUser = {
 async function createTempUser(
   admin: SupabaseClient,
   label: string,
-  visibility: "public" | "restricted" | "private",
+  visibility: "public" | "unlisted" | "restricted" | "private",
 ): Promise<TempUser> {
   const suffix = randomUUID().slice(0, 8);
   const email = `e2e-${label}-${suffix}@example.test`;
@@ -448,6 +448,115 @@ test.describe("restricted profile page", () => {
       expect(data?.status).toBe("pending");
       expect(consoleErrors).toEqual([]);
     });
+  });
+});
+
+test.describe("unlisted profiles", () => {
+  const admin = adminClient();
+  const created: string[] = [];
+
+  test.afterAll(async () => {
+    for (const id of created) await deleteTempUser(admin, id);
+  });
+
+  test("can be opened and followed by link, but not listed", async ({}, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "desktop-chromium",
+      "database flow runs once",
+    );
+
+    const owner = await createTempUser(admin, "unl", "unlisted");
+    const viewer = await createTempUser(admin, "unlv", "public");
+    created.push(owner.id, viewer.id);
+    await admin.from("profiles").update({ bio: "my bio" }).eq("id", owner.id);
+    const publicMap = await createMap(admin, owner, "Public", "public");
+    const optInMap = await createMap(admin, owner, "OptIn", "unlisted", true);
+    await createMap(admin, owner, "Hidden", "unlisted");
+    await createMap(admin, owner, "Private", "private");
+    await owner.client.rpc("follow_profile", { p_following_id: viewer.id });
+
+    const anon = anonClient();
+    for (const client of [anon, viewer.client]) {
+      // Rows can't be listed; the profile is only readable by its slug.
+      const { data: rows } = await client
+        .from("profiles")
+        .select("id")
+        .eq("visibility", "unlisted");
+      expect(rows).toEqual([]);
+      const { data: profile, error } = await client.rpc(
+        "get_unlisted_profile",
+        { p_slug: owner.slug },
+      );
+      expect(error).toBeNull();
+      expect(profile).toHaveLength(1);
+      expect(profile[0]).toMatchObject({
+        id: owner.id,
+        display_name: owner.displayName,
+        bio: "my bio",
+      });
+      const { data: mapIds } = await client.rpc("list_profile_map_ids", {
+        p_profile_id: owner.id,
+      });
+      expect(mapIds).toEqual([publicMap]);
+    }
+
+    // The public map can be indexed, so it leaves the bio out.
+    const { data: ownerCard } = await anon.rpc("get_map_owner_card", {
+      p_map_id: publicMap,
+    });
+    expect(ownerCard[0]).toMatchObject({ slug: owner.slug, bio: null });
+
+    // Not on What's new for people who don't follow.
+    const { data: discover } = await viewer.client.rpc(
+      "list_discover_recent_public_maps",
+      { p_limit: 200 },
+    );
+    expect(
+      (discover as { map_id: string }[]).map((row) => row.map_id),
+    ).not.toContain(publicMap);
+
+    // Following needs no approval, and brings the maps into the feed.
+    const { data: status } = await viewer.client.rpc("follow_profile", {
+      p_following_id: owner.id,
+    });
+    expect(status).toBe("approved");
+    await expectFollowLists(viewer.client, owner.id, { visible: true });
+    const { data: feed } = await viewer.client.rpc(
+      "list_followed_recent_public_maps",
+      { p_limit: 50 },
+    );
+    expect(
+      (feed as { map_id: string }[]).map((row) => row.map_id).sort(),
+    ).toEqual([publicMap, optInMap].sort());
+
+    // Only unlisted profiles are readable this way.
+    for (const visibility of ["restricted", "private"]) {
+      await owner.client.rpc("set_profile_visibility", {
+        p_visibility: visibility,
+      });
+      const { data: hidden } = await anon.rpc("get_unlisted_profile", {
+        p_slug: owner.slug,
+      });
+      expect(hidden).toEqual([]);
+    }
+  });
+
+  test("signed-out visitors see the profile with noindex", async ({
+    page,
+    consoleErrors,
+  }) => {
+    const owner = await createTempUser(admin, "unlp", "unlisted");
+    created.push(owner.id);
+    await createMap(admin, owner, "Shown map", "public");
+
+    await page.goto(`/${owner.slug}`);
+    await expect(page.getByText(owner.displayName)).toBeVisible();
+    await expect(page.getByText("Shown map")).toBeVisible();
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex/,
+    );
+    expect(consoleErrors).toEqual([]);
   });
 });
 

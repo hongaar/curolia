@@ -36,21 +36,27 @@ export function maybeBlockCrawlerRequest(
 ): CrawlerBlockSsrResult | null {
   if (!blocksPublicCrawlers(map)) return null;
   if (!isLikelyCrawlerUserAgent(userAgent)) return null;
+  return crawlerBlockedPage("map", template, canonicalUrl);
+}
 
-  const title = `Map not available to crawlers — ${SITE_NAME}`;
+export function crawlerBlockedPage(
+  subject: "map" | "profile",
+  template: string,
+  canonicalUrl: string,
+): CrawlerBlockSsrResult {
+  const heading = `${subject === "map" ? "Map" : "Profile"} not available to crawlers`;
   return {
     status: 403,
     headers: crawlerBlockResponseHeaders(),
     html: assembleHtml(
       template,
       {
-        title,
-        description:
-          "The map owner asked Curolia not to serve this public map to automated crawlers.",
+        title: `${heading} — ${SITE_NAME}`,
+        description: `The owner asked ${SITE_NAME} not to serve this ${subject} to automated crawlers.`,
         robots: BLOCK_PUBLIC_CRAWLERS_ROBOTS,
         canonicalUrl,
       },
-      "<main><h1>Map not available to crawlers</h1><p>This public map is not available to automated crawlers.</p></main>",
+      `<main><h1>${heading}</h1><p>This ${subject} is not available to automated crawlers.</p></main>`,
     ),
   };
 }
