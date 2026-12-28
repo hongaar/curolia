@@ -57,8 +57,8 @@ test.describe("phone toolbar on blog and gallery", () => {
       await scrollList(page, view, 400);
       await expectCollapsed();
 
-      // The edge of the corner tab counts as the logo too.
-      await page.touchscreen.tap(60, 14);
+      // The edge of the round button counts as the logo too.
+      await page.touchscreen.tap(55, 32);
       await expectOpen();
       expect(new URL(page.url()).pathname).toMatch(new RegExp(`/${view}$`));
 

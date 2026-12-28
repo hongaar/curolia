@@ -198,7 +198,7 @@ export const MobileSearchOpen: Story = {
 export const MobileCollapsedOnScroll: Story = {
   parameters: {
     ...storyDocs(
-      "Small viewport over scrolled content: only the brand stays, on a rounded corner tab. Tap it to open the full bar (`scrollState` goes from `collapsed` to `open`).",
+      "Small viewport over scrolled content: only the brand stays, on a round button, with the full mark from `mobileLogoSrc`. Tap it to open the full bar (`scrollState` goes from `collapsed` to `open`).",
     ),
     viewport: { defaultViewport: "mobile1" },
   },
@@ -234,7 +234,7 @@ export const MobileCollapsedOnScroll: Story = {
                     }
                   }}
                 >
-                  <MainToolbarBrand />
+                  <MainToolbarBrand mobileLogoSrc="/logo.svg" />
                 </a>
               )}
             </MainToolbarBrandAnchor>

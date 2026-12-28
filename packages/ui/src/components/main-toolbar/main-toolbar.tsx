@@ -26,18 +26,21 @@ export type MainToolbarProps = {
   brand?: React.ReactNode;
   /**
    * Below 40rem, over scrolled content: `collapsed` leaves only the brand on a
-   * rounded tab in the corner, `open` shows everything again on a full bar.
+   * round button, `open` shows everything again on a full bar.
    */
   scrollState?: "top" | "collapsed" | "open";
 };
 
 export function MainToolbarBrand({
   logoSrc = "/favicon.png",
+  mobileLogoSrc,
   label = "Curolia",
   /** Mobile map overlay: fixed light/dark wordmark over the basemap (ignores app theme). */
   overlayNameTone,
 }: {
   logoSrc?: string;
+  /** Icon used below 40rem instead of `logoSrc`. */
+  mobileLogoSrc?: string;
   label?: string;
   overlayNameTone?: "light" | "dark";
 }) {
@@ -50,15 +53,20 @@ export function MainToolbarBrand({
 
   return (
     <>
-      <img
-        src={logoSrc}
-        alt=""
-        width={32}
-        height={32}
-        decoding="async"
-        className={styles.brandIcon}
-        aria-hidden
-      />
+      <picture className={styles.brandPicture}>
+        {mobileLogoSrc ? (
+          <source media="(max-width: 39.99rem)" srcSet={mobileLogoSrc} />
+        ) : null}
+        <img
+          src={logoSrc}
+          alt=""
+          width={32}
+          height={32}
+          decoding="async"
+          className={styles.brandIcon}
+          aria-hidden
+        />
+      </picture>
       <span className={brandNameClassName}>{label}</span>
     </>
   );
