@@ -140,6 +140,8 @@ The job runs after the Supabase deploy, alongside Vercel. Every bundle is also k
 
 - Finish the store listing, content rating, data safety form, and privacy policy link (`/privacy`).
 - Google requires apps with sign-up to offer [account deletion](https://support.google.com/googleplay/android-developer/answer/13327111) in the app and on a web page. Curolia has neither yet.
+- Curolia also has no way yet to report or block public content in the app, and sign-up does not ask people to accept the terms.
+- Submit the Advertising ID and Location permission declarations in Play Console, and make the target age match the privacy policy.
 - Personal developer accounts created after 13 November 2023 need a [closed test](https://support.google.com/googleplay/android-developer/answer/14151465) with at least 12 testers for 14 days in a row before they can apply for production.
 
 Promote a tested build to production from Play Console, or grant the service account **Release to production** and set `PLAY_STORE_TRACK` to `production`.
