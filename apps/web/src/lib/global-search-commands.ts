@@ -128,6 +128,7 @@ export const GLOBAL_SEARCH_COMMANDS: readonly GlobalSearchCommandDef[] = [
     section: "actions",
     title: "View map",
     keywords: ["map", "switch", "view"],
+    shortcut: { key: "1", alt: true },
     isAvailable: canShowViewMapAction,
   },
   {
@@ -135,6 +136,7 @@ export const GLOBAL_SEARCH_COMMANDS: readonly GlobalSearchCommandDef[] = [
     section: "actions",
     title: "View blog",
     keywords: ["blog", "list", "switch", "view"],
+    shortcut: { key: "2", alt: true },
     isAvailable: canShowViewBlogAction,
   },
   {
@@ -142,6 +144,7 @@ export const GLOBAL_SEARCH_COMMANDS: readonly GlobalSearchCommandDef[] = [
     section: "actions",
     title: "View gallery",
     keywords: ["gallery", "cards", "grid", "photos", "switch", "view"],
+    shortcut: { key: "3", alt: true },
     isAvailable: canShowViewGalleryAction,
   },
   {
