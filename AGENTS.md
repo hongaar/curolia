@@ -80,6 +80,7 @@
 ## Product decisions
 
 - **Errors from third-party providers** (Last.fm, Google, Spotify, …) are never shown to users. Show Curolia's own message and keep the provider's error in the server logs.
+- **Pin cover:** the photo with `photos.is_cover`, else the pin's first photo. Use `pinCoverPhoto()` wherever a pin shows a single photo.
 - **Phone bottom sheets** on the map open at half the screen, then full screen. Do not add more heights.
 - **Tapped pins and marker groups** stay clear of the top menu and the bottom controls.
 - **Phone search** opens from a button at the bottom left into a bar over the top; there is no always visible bar.

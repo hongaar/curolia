@@ -14,6 +14,7 @@ import {
   isPinFormTextEntryPasteTarget,
   urlFromClipboardData,
 } from "@/lib/pin-form-clipboard";
+import { persistPinCover, pinCoverPhoto, withPinCover } from "@/lib/pin-cover";
 import { fetchLinkMetadata, type LinkMetadata } from "@/lib/pin-links";
 import { photosToLightboxItems } from "@/lib/pin-photo-lightbox-items";
 import {
@@ -60,6 +61,10 @@ import {
   DialogTitle,
 } from "@curolia/ui/dialog";
 import {
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@curolia/ui/dropdown-menu";
+import {
   FileUploadInput,
   FileUploadLabel,
   FileUploadRow,
@@ -76,9 +81,9 @@ import {
 } from "@curolia/ui/page";
 import {
   PhotoGrid,
-  PhotoGridCoverButton,
+  PhotoGridBadge,
+  PhotoGridMenu,
   PhotoGridPlaceholder,
-  PhotoGridRemoveButton,
   PhotoGridThumb,
 } from "@curolia/ui/photo-grid";
 import {
@@ -112,7 +117,14 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { Plus, Trash2, Upload } from "lucide-react";
+import {
+  Map as MapIcon,
+  Plus,
+  RotateCcw,
+  Star,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
@@ -289,6 +301,34 @@ export function PinFormDialog({
       await qc.invalidateQueries({ queryKey: ["pin-side-sheet", pin.id] });
     },
   });
+
+  const setPinCoverMut = useMutation({
+    mutationFn: async (photoId: string | null) => {
+      if (!pin) throw new Error("missing_pin");
+      await persistPinCover(pin.id, photoId);
+    },
+    onMutate: async (photoId) => {
+      if (!pin) return;
+      await qc.cancelQueries({ queryKey: ["photos", pin.id] });
+      const previous = qc.getQueryData<Photo[]>(["photos", pin.id]);
+      qc.setQueryData<Photo[]>(["photos", pin.id], (current) =>
+        withPinCover(current ?? [], photoId),
+      );
+      return { previous };
+    },
+    onError: (e, _photoId, context) => {
+      if (pin && context?.previous) {
+        qc.setQueryData(["photos", pin.id], context.previous);
+      }
+      console.error(e);
+      toast.error("Could not set the pin cover.");
+    },
+    onSettled: async () => {
+      await qc.invalidateQueries({ queryKey: ["map-pin-photos", mapId] });
+    },
+  });
+
+  const pinCover = pinCoverPhoto(photos);
 
   const removePhotoMut = useMutation({
     mutationFn: async (photoId: string) => {
@@ -1042,14 +1082,8 @@ export function PinFormDialog({
             <FieldLabel>Photos</FieldLabel>
             {photos.length > 1 ? (
               <FieldDescription variant="body">
-                Drag photos to reorder.
-                {isMapOwner
-                  ? " Use the image button to set the map cover."
-                  : null}
-              </FieldDescription>
-            ) : isMapOwner && photos.length === 1 ? (
-              <FieldDescription variant="body">
-                Use the image button to set the map cover.
+                Drag the handle to reorder. The first photo is the cover, unless
+                you choose another one from its menu.
               </FieldDescription>
             ) : null}
             {photos.length > 0 ? (
@@ -1065,39 +1099,82 @@ export function PinFormDialog({
                   const removing =
                     removePhotoMut.isPending &&
                     removePhotoMut.variables === p.id;
-                  const settingCover =
-                    setMapCoverMut.isPending &&
-                    setMapCoverMut.variables?.id === p.id;
-                  const isCover = mapCoverPhotoId === p.id;
-                  return url ? (
+                  const isPinCover = pinCover?.id === p.id;
+                  const isMapCover = mapCoverPhotoId === p.id;
+                  const canResetPinCover =
+                    isPinCover && p.is_cover && photos[0]?.id !== p.id;
+                  const canSetMapCover =
+                    isMapOwner && Boolean(p.storage_path) && !isMapCover;
+                  return (
                     <PhotoGridThumb
                       dragHandle={dragHandle}
-                      isCover={isCover}
-                      coverButton={
-                        isMapOwner && p.storage_path ? (
-                          <PhotoGridCoverButton
-                            active={isCover}
-                            disabled={settingCover || isCover}
-                            onClick={() => setMapCoverMut.mutate(p)}
-                          />
-                        ) : undefined
+                      badges={
+                        <>
+                          {isPinCover ? (
+                            <PhotoGridBadge
+                              icon={<Star fill="currentColor" aria-hidden />}
+                            >
+                              Cover
+                            </PhotoGridBadge>
+                          ) : null}
+                          {isMapCover ? (
+                            <PhotoGridBadge icon={<MapIcon aria-hidden />}>
+                              Map cover
+                            </PhotoGridBadge>
+                          ) : null}
+                        </>
                       }
-                      removeButton={
-                        <PhotoGridRemoveButton
-                          onClick={() => removePhotoMut.mutate(p.id)}
-                          disabled={removing}
-                        />
+                      menu={
+                        <PhotoGridMenu disabled={removing}>
+                          {!isPinCover ? (
+                            <DropdownMenuItem
+                              disabled={setPinCoverMut.isPending}
+                              onClick={() => setPinCoverMut.mutate(p.id)}
+                            >
+                              <Star aria-hidden />
+                              Use as pin cover
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canResetPinCover ? (
+                            <DropdownMenuItem
+                              disabled={setPinCoverMut.isPending}
+                              onClick={() => setPinCoverMut.mutate(null)}
+                            >
+                              <RotateCcw aria-hidden />
+                              Use first photo as cover
+                            </DropdownMenuItem>
+                          ) : null}
+                          {canSetMapCover ? (
+                            <DropdownMenuItem
+                              disabled={setMapCoverMut.isPending}
+                              onClick={() => setMapCoverMut.mutate(p)}
+                            >
+                              <MapIcon aria-hidden />
+                              Use as map cover
+                            </DropdownMenuItem>
+                          ) : null}
+                          {!isPinCover || canResetPinCover || canSetMapCover ? (
+                            <DropdownMenuSeparator />
+                          ) : null}
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => removePhotoMut.mutate(p.id)}
+                          >
+                            <Trash2 aria-hidden />
+                            Remove photo
+                          </DropdownMenuItem>
+                        </PhotoGridMenu>
                       }
                     >
-                      <PinPhotoThumb
-                        url={url}
-                        size="square"
-                        onOpen={() => setPhotoLightbox({ photoId: p.id })}
-                      />
-                    </PhotoGridThumb>
-                  ) : (
-                    <PhotoGridThumb dragHandle={dragHandle}>
-                      <PhotoGridPlaceholder>…</PhotoGridPlaceholder>
+                      {url ? (
+                        <PinPhotoThumb
+                          url={url}
+                          size="square"
+                          onOpen={() => setPhotoLightbox({ photoId: p.id })}
+                        />
+                      ) : (
+                        <PhotoGridPlaceholder>…</PhotoGridPlaceholder>
+                      )}
                     </PhotoGridThumb>
                   );
                 }}

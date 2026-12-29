@@ -1,12 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { ImageIcon, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { componentStoryMeta, storyDocs } from "../../storybook/docs";
 import { StoryFrame } from "../../storybook/story-frame";
+import { DropdownMenuItem, DropdownMenuSeparator } from "../dropdown-menu";
 import {
   PhotoGrid,
-  PhotoGridCoverButton,
+  PhotoGridBadge,
+  PhotoGridMenu,
   PhotoGridPickerTile,
-  PhotoGridRemoveButton,
   PhotoGridThumb,
 } from "./photo-grid";
 
@@ -139,36 +141,58 @@ export const PickerTiles: Story = {
 
 export const WithControls: Story = {
   parameters: storyDocs(
-    "Hover controls: drag handle, map cover action, and remove.",
+    "Drag handle, overflow menu, and badges. They are always visible, so they also work by touch. One tile shows two badges.",
   ),
   render: function Render() {
-    const [coverId, setCoverId] = useState<string | null>("b");
+    const [coverId, setCoverId] = useState("b");
+    const [items, setItems] = useState([
+      { id: "a", label: "Sunset", color: "#f4a261" },
+      { id: "b", label: "Harbor", color: "#2a9d8f" },
+      { id: "c", label: "Street", color: "#264653" },
+      { id: "d", label: "Cafe", color: "#e9c46a" },
+      { id: "e", label: "Park", color: "#457b9d" },
+    ]);
 
     return (
       <StoryFrame width="md">
         <PhotoGrid
-          items={[
-            { id: "a", label: "Sunset", color: "#f4a261" },
-            { id: "b", label: "Harbor", color: "#2a9d8f" },
-            { id: "c", label: "Street", color: "#264653" },
-            { id: "d", label: "Cafe", color: "#e9c46a" },
-            { id: "e", label: "Park", color: "#457b9d" },
-          ]}
+          items={items}
           getItemId={(item) => item.id}
-          onReorder={() => {}}
+          onReorder={setItems}
           renderItem={(item, { dragHandle }) => (
             <PhotoGridThumb
               dragHandle={dragHandle}
-              isCover={coverId === item.id}
-              coverButton={
-                <PhotoGridCoverButton
-                  active={coverId === item.id}
-                  disabled={coverId === item.id}
-                  onClick={() => setCoverId(item.id)}
-                />
+              badges={
+                <>
+                  {coverId === item.id ? (
+                    <PhotoGridBadge icon={<Star fill="currentColor" />}>
+                      Cover
+                    </PhotoGridBadge>
+                  ) : null}
+                  {item.id === "b" ? (
+                    <PhotoGridBadge icon={<ImageIcon />}>
+                      Featured
+                    </PhotoGridBadge>
+                  ) : null}
+                </>
               }
-              removeButton={
-                <PhotoGridRemoveButton onClick={() => setCoverId(null)} />
+              menu={
+                <PhotoGridMenu>
+                  <DropdownMenuItem onClick={() => setCoverId(item.id)}>
+                    <Star aria-hidden />
+                    Use as cover
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() =>
+                      setItems((prev) => prev.filter((p) => p.id !== item.id))
+                    }
+                  >
+                    <Trash2 aria-hidden />
+                    Remove photo
+                  </DropdownMenuItem>
+                </PhotoGridMenu>
               }
             >
               <div

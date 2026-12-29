@@ -8,13 +8,6 @@ import {
   FileUploadRow,
 } from "../file-upload";
 import { OptionList, OptionListItem } from "../option-list";
-import {
-  PhotoGrid,
-  PhotoGridPlaceholder,
-  PhotoGridRemoveButton,
-  PhotoGridThumb,
-  type PhotoGridSortableRenderContext,
-} from "../photo-grid";
 import styles from "./pin-form.module.css";
 
 export {
@@ -71,24 +64,6 @@ export function PinFormPlaceText({
     </p>
   );
 }
-
-/** @deprecated Use `PhotoGrid` from `@curolia/ui/photo-grid`. */
-export const PinFormPhotoGrid = PhotoGrid;
-
-/** @deprecated Use `PhotoGrid` with `items` from `@curolia/ui/photo-grid`. */
-export const PinFormPhotoSortableGrid = PhotoGrid;
-
-/** @deprecated Use `PhotoGridSortableRenderContext` from `@curolia/ui/photo-grid`. */
-export type PinFormPhotoSortableRenderContext = PhotoGridSortableRenderContext;
-
-/** @deprecated Use `PhotoGridThumb` from `@curolia/ui/photo-grid`. */
-export const PinFormPhotoThumb = PhotoGridThumb;
-
-/** @deprecated Use `PhotoGridRemoveButton` from `@curolia/ui/photo-grid`. */
-export const PinFormPhotoRemoveButton = PhotoGridRemoveButton;
-
-/** @deprecated Use `PhotoGridPlaceholder` from `@curolia/ui/photo-grid`. */
-export const PinFormPhotoPlaceholder = PhotoGridPlaceholder;
 
 /** @deprecated Use `FileUploadRow` from `@curolia/ui/file-upload`. */
 export const PinFormUploadRow = FileUploadRow;
