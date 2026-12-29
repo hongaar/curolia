@@ -63,6 +63,8 @@
 }
 
 .facePhoto {
+  /* Solid: the photo is painted under the border and would show through. */
+  border-color: white;
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
