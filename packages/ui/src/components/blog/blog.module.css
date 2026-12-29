@@ -26,7 +26,7 @@
 .scroll {
   height: 100%;
   overflow-y: auto;
-  padding: calc(var(--app-chrome-top) + 0.75rem)
+  padding: calc(var(--app-chrome-top) + var(--space-6))
     calc(0.75rem + var(--safe-right)) calc(5rem + var(--safe-bottom))
     calc(0.75rem + var(--safe-left));
   color: var(--foreground);
@@ -34,8 +34,9 @@
 
 @media (min-width: 40rem) {
   .scroll {
-    padding: calc(var(--app-chrome-top) + 1rem) calc(1.5rem + var(--safe-right))
-      calc(6rem + var(--safe-bottom)) calc(1.5rem + var(--safe-left));
+    padding: calc(var(--app-chrome-top) + var(--space-8))
+      calc(1.5rem + var(--safe-right)) calc(6rem + var(--safe-bottom))
+      calc(1.5rem + var(--safe-left));
   }
 }
 
@@ -145,9 +146,13 @@
 }
 
 .header {
-  margin-bottom: 2.5rem;
-  border-bottom: 1px solid color-mix(in oklch, var(--border) 40%, transparent);
-  padding-bottom: 2rem;
+  margin-bottom: var(--space-8);
+}
+
+@media (min-width: 40rem) {
+  .header {
+    margin-bottom: var(--space-9);
+  }
 }
 
 .kicker {
