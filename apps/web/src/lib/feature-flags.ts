@@ -1,12 +1,92 @@
-function envFlag(name: string, defaultValue: boolean): boolean {
-  const raw = import.meta.env[name]?.trim().toLowerCase();
-  if (raw === "true" || raw === "1") return true;
-  if (raw === "false" || raw === "0") return false;
-  return defaultValue;
+type FeatureFlagDefinition = {
+  /** What the flag turns on, for whoever has to decide about it later. */
+  description: string;
+  /** Value for everyone who does not override the flag. */
+  defaultValue: boolean;
+};
+
+/**
+ * Product feature toggles. To add one, add an entry here and read
+ * `featureFlags.<name>`. Remove the entry and the losing code path once the
+ * choice is final.
+ *
+ * The first of these that is set wins:
+ * 1. This browser's own choice, set by opening the app with
+ *    `?feature=<name>:on`, `:off`, or `:reset` to clear it.
+ * 2. The build variable `VITE_FEATURE_<NAME>`, e.g.
+ *    `VITE_FEATURE_HOME_RECENTLY_VISITED=true`.
+ * 3. `defaultValue`.
+ *
+ * Flags are fixed while the app is open. They are visible to users, so never
+ * use one to protect data.
+ */
+const definitions = {
+  homeRecentlyVisited: {
+    description:
+      'Show the "Recently visited" stream on the home feed. Visits are always recorded.',
+    defaultValue: false,
+  },
+  sideSheetPhotoRows: {
+    description:
+      "Show a pin's photos in the map side sheet in rows, like the pin page. Off: one strip that scrolls sideways.",
+    defaultValue: true,
+  },
+} satisfies Record<string, FeatureFlagDefinition>;
+
+export type FeatureFlag = keyof typeof definitions;
+
+const flagNames = Object.keys(definitions) as FeatureFlag[];
+
+function storageKey(flag: FeatureFlag): string {
+  return `curolia:feature:${flag}`;
 }
 
-/** Product feature toggles for gradual rollout. */
-export const featureFlags = {
-  /** Show the "Recently visited" stream on the home feed. Visits are always recorded. */
-  homeRecentlyVisited: envFlag("VITE_FEATURE_HOME_RECENTLY_VISITED", false),
-} as const;
+function envName(flag: FeatureFlag): string {
+  return `VITE_FEATURE_${flag.replace(/[A-Z]/g, "_$&").toUpperCase()}`;
+}
+
+function envValue(flag: FeatureFlag): boolean | null {
+  const raw = import.meta.env[envName(flag)]?.trim().toLowerCase();
+  if (raw === "true" || raw === "1") return true;
+  if (raw === "false" || raw === "0") return false;
+  return null;
+}
+
+function storeChoicesFromUrl(): void {
+  for (const choice of new URLSearchParams(location.search).getAll("feature")) {
+    const [name, value] = choice.split(":");
+    const flag = flagNames.find((candidate) => candidate === name);
+    if (!flag) continue;
+    if (value === "on" || value === "off") {
+      localStorage.setItem(storageKey(flag), value);
+    } else if (value === "reset") {
+      localStorage.removeItem(storageKey(flag));
+    }
+  }
+}
+
+function browserValue(flag: FeatureFlag): boolean | null {
+  const stored = localStorage.getItem(storageKey(flag));
+  return stored === "on" ? true : stored === "off" ? false : null;
+}
+
+function resolveFlags(): Readonly<Record<FeatureFlag, boolean>> {
+  const flags = Object.fromEntries(
+    flagNames.map((flag) => [
+      flag,
+      envValue(flag) ?? definitions[flag].defaultValue,
+    ]),
+  ) as Record<FeatureFlag, boolean>;
+
+  if (typeof window === "undefined") return flags;
+  try {
+    storeChoicesFromUrl();
+    for (const flag of flagNames)
+      flags[flag] = browserValue(flag) ?? flags[flag];
+  } catch {
+    // Storage can be blocked; everyone then gets the shared value.
+  }
+  return flags;
+}
+
+export const featureFlags = resolveFlags();

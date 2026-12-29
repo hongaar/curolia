@@ -13,6 +13,7 @@ import { useMapMemberRole } from "@/hooks/use-map-access";
 import { useMaxSm } from "@/hooks/use-max-sm";
 import { useMinMd } from "@/hooks/use-min-md";
 import { pinDetailHref } from "@/lib/app-paths";
+import { featureFlags } from "@/lib/feature-flags";
 import type { MapRoute } from "@/lib/map-route";
 import { buildCompactPinSubtitleRows } from "@/lib/pin-detail-subtitle";
 import {
@@ -232,6 +233,8 @@ export function PinDetailBody({
     pinEnrichmentSubtitle,
   ].filter((row) => row != null && row !== "" && row !== false);
   const showTripSequence = Boolean(mapPins);
+  const showPhotoStrip =
+    sideSheet && (bottomSheet || !featureFlags.sideSheetPhotoRows);
 
   return (
     <>
@@ -321,10 +324,10 @@ export function PinDetailBody({
           <PinPhotoGallery
             items={galleryItems}
             loadingPlaceholders={photoPlaceholders}
-            layout={sideSheet ? "strip" : "rows"}
+            layout={showPhotoStrip ? "strip" : "rows"}
             balanceArea
-            stripBleed={sideSheet}
-            stripThumbHeight={sideSheet ? (bottomSheet ? 150 : 200) : undefined}
+            stripBleed={showPhotoStrip}
+            stripThumbHeight={bottomSheet ? 150 : 200}
             onOpen={(photoId) => setPhotoLightbox({ photoId })}
           />
         ) : null}

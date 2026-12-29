@@ -1,20 +1,65 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+async function loadFlags(search = "") {
+  vi.resetModules();
+  window.history.replaceState(null, "", `/${search}`);
+  return (await import("./feature-flags")).featureFlags;
+}
 
 describe("featureFlags", () => {
-  afterEach(() => {
-    vi.resetModules();
-    vi.unstubAllEnvs();
-  });
-
-  it("disables home recently visited by default", async () => {
+  beforeEach(() => {
+    localStorage.clear();
     vi.stubEnv("VITE_FEATURE_HOME_RECENTLY_VISITED", "");
-    const { featureFlags } = await import("./feature-flags");
-    expect(featureFlags.homeRecentlyVisited).toBe(false);
+    vi.stubEnv("VITE_FEATURE_SIDE_SHEET_PHOTO_ROWS", "");
   });
 
-  it("enables home recently visited when env is true", async () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    localStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("uses the defaults when nothing is set", async () => {
+    const flags = await loadFlags();
+    expect(flags.homeRecentlyVisited).toBe(false);
+    expect(flags.sideSheetPhotoRows).toBe(true);
+  });
+
+  it("lets build variables replace the defaults", async () => {
     vi.stubEnv("VITE_FEATURE_HOME_RECENTLY_VISITED", "true");
-    const { featureFlags } = await import("./feature-flags");
-    expect(featureFlags.homeRecentlyVisited).toBe(true);
+    vi.stubEnv("VITE_FEATURE_SIDE_SHEET_PHOTO_ROWS", "0");
+    const flags = await loadFlags();
+    expect(flags.homeRecentlyVisited).toBe(true);
+    expect(flags.sideSheetPhotoRows).toBe(false);
+  });
+
+  it("remembers a choice from the URL over the build variable until reset", async () => {
+    vi.stubEnv("VITE_FEATURE_SIDE_SHEET_PHOTO_ROWS", "true");
+    const off = await loadFlags("?feature=sideSheetPhotoRows:off");
+    expect(off.sideSheetPhotoRows).toBe(false);
+    expect((await loadFlags()).sideSheetPhotoRows).toBe(false);
+
+    const reset = await loadFlags("?feature=sideSheetPhotoRows:reset");
+    expect(reset.sideSheetPhotoRows).toBe(true);
+    expect((await loadFlags()).sideSheetPhotoRows).toBe(true);
+  });
+
+  it("takes several choices and ignores unknown names and values", async () => {
+    const flags = await loadFlags(
+      "?feature=homeRecentlyVisited:on&feature=sideSheetPhotoRows:maybe&feature=toString:on",
+    );
+    expect(flags).toEqual({
+      homeRecentlyVisited: true,
+      sideSheetPhotoRows: true,
+    });
+    expect(localStorage.length).toBe(1);
+  });
+
+  it("falls back to the shared values when storage is blocked", async () => {
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect((await loadFlags()).sideSheetPhotoRows).toBe(true);
   });
 });

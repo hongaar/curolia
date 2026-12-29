@@ -131,6 +131,12 @@
 - **Keep `@curolia/ui` generic; put product behavior in `apps/web`.** **`@curolia/ui`** exports reusable primitives and layout (buttons, search field chrome, result rows, map panels, …) with neutral names and no Curolia domain logic. **`apps/web`** composes those primitives into features (toolbar search, map page, pin flows, routing). Do not name ui components after app features (e.g. avoid **`GlobalSearch`** in ui—use **`search`** primitives; the app feature is **`Search`** in **`apps/web`**). Prefer **`SearchCombobox`** (or **`useSearchListKeyboard`**) for simple autocomplete pickers; use richer **`search`** primitives when the app needs custom sections, trailing toolbar actions, or non-standard dismiss/select behavior.
 - After changing plugin-owned UI, no `functions:sync` change is needed; run **`npx turbo run typecheck`** / **`build`** as usual.
 
+## Feature flags
+
+- Flags live in **`apps/web/src/lib/feature-flags.ts`**: add an entry with a description and a default, then read **`featureFlags.<name>`**. Changing the default in a PR switches a feature for everyone.
+- To try the other side in one browser, open the app with **`?feature=<name>:off`** (or **`:on`**, **`:reset`**); the browser remembers it. Locally, **`VITE_FEATURE_<NAME>`** works too. The deploy workflows do not pass those variables on.
+- A flag keeps two versions of a feature only until the choice is final. Then remove the flag and the unused version.
+
 ## Backwards compatibility
 
 The app is in production for only two users (owner + one test user). **Do not** add backwards-compatibility code: no runtime migration paths, deprecated URL redirects, dual parsers, deprecation shims, or “support both formats” logic. Prefer clean breaks—update routes, APIs, and types directly and remove old code in the same change.
