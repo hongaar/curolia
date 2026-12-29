@@ -26,9 +26,14 @@ const definitions = {
       'Show the "Recently visited" stream on the home feed. Visits are always recorded.',
     defaultValue: false,
   },
-  sideSheetPhotoRows: {
+  sideSheetPhotoGrid: {
     description:
-      "Show a pin's photos in the map side sheet in rows, like the pin page. Off: one strip that scrolls sideways.",
+      "Show all photos of a pin in a grid in the side sheet next to the map, like the pin page. Off: a strip that scrolls sideways.",
+    defaultValue: true,
+  },
+  bottomSheetPhotoGrid: {
+    description:
+      "Show all photos of a pin in a grid in the bottom sheet on phones, like the pin page. Off: a strip that scrolls sideways.",
     defaultValue: true,
   },
 } satisfies Record<string, FeatureFlagDefinition>;

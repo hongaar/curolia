@@ -233,8 +233,9 @@ export function PinDetailBody({
     pinEnrichmentSubtitle,
   ].filter((row) => row != null && row !== "" && row !== false);
   const showTripSequence = Boolean(mapPins);
-  const showPhotoStrip =
-    sideSheet && (bottomSheet || !featureFlags.sideSheetPhotoRows);
+  const showPhotoGrid = bottomSheet
+    ? featureFlags.bottomSheetPhotoGrid
+    : !sideSheet || featureFlags.sideSheetPhotoGrid;
 
   return (
     <>
@@ -324,9 +325,9 @@ export function PinDetailBody({
           <PinPhotoGallery
             items={galleryItems}
             loadingPlaceholders={photoPlaceholders}
-            layout={showPhotoStrip ? "strip" : "rows"}
+            layout={showPhotoGrid ? "rows" : "strip"}
             balanceArea
-            stripBleed={showPhotoStrip}
+            stripBleed={!showPhotoGrid}
             stripThumbHeight={bottomSheet ? 150 : 200}
             onOpen={(photoId) => setPhotoLightbox({ photoId })}
           />

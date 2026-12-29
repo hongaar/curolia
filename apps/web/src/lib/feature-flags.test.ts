@@ -10,7 +10,8 @@ describe("featureFlags", () => {
   beforeEach(() => {
     localStorage.clear();
     vi.stubEnv("VITE_FEATURE_HOME_RECENTLY_VISITED", "");
-    vi.stubEnv("VITE_FEATURE_SIDE_SHEET_PHOTO_ROWS", "");
+    vi.stubEnv("VITE_FEATURE_SIDE_SHEET_PHOTO_GRID", "");
+    vi.stubEnv("VITE_FEATURE_BOTTOM_SHEET_PHOTO_GRID", "");
   });
 
   afterEach(() => {
@@ -23,35 +24,36 @@ describe("featureFlags", () => {
   it("uses the defaults when nothing is set", async () => {
     const flags = await loadFlags();
     expect(flags.homeRecentlyVisited).toBe(false);
-    expect(flags.sideSheetPhotoRows).toBe(true);
+    expect(flags.sideSheetPhotoGrid).toBe(true);
   });
 
   it("lets build variables replace the defaults", async () => {
     vi.stubEnv("VITE_FEATURE_HOME_RECENTLY_VISITED", "true");
-    vi.stubEnv("VITE_FEATURE_SIDE_SHEET_PHOTO_ROWS", "0");
+    vi.stubEnv("VITE_FEATURE_SIDE_SHEET_PHOTO_GRID", "0");
     const flags = await loadFlags();
     expect(flags.homeRecentlyVisited).toBe(true);
-    expect(flags.sideSheetPhotoRows).toBe(false);
+    expect(flags.sideSheetPhotoGrid).toBe(false);
   });
 
   it("remembers a choice from the URL over the build variable until reset", async () => {
-    vi.stubEnv("VITE_FEATURE_SIDE_SHEET_PHOTO_ROWS", "true");
-    const off = await loadFlags("?feature=sideSheetPhotoRows:off");
-    expect(off.sideSheetPhotoRows).toBe(false);
-    expect((await loadFlags()).sideSheetPhotoRows).toBe(false);
+    vi.stubEnv("VITE_FEATURE_SIDE_SHEET_PHOTO_GRID", "true");
+    const off = await loadFlags("?feature=sideSheetPhotoGrid:off");
+    expect(off.sideSheetPhotoGrid).toBe(false);
+    expect((await loadFlags()).sideSheetPhotoGrid).toBe(false);
 
-    const reset = await loadFlags("?feature=sideSheetPhotoRows:reset");
-    expect(reset.sideSheetPhotoRows).toBe(true);
-    expect((await loadFlags()).sideSheetPhotoRows).toBe(true);
+    const reset = await loadFlags("?feature=sideSheetPhotoGrid:reset");
+    expect(reset.sideSheetPhotoGrid).toBe(true);
+    expect((await loadFlags()).sideSheetPhotoGrid).toBe(true);
   });
 
   it("takes several choices and ignores unknown names and values", async () => {
     const flags = await loadFlags(
-      "?feature=homeRecentlyVisited:on&feature=sideSheetPhotoRows:maybe&feature=toString:on",
+      "?feature=homeRecentlyVisited:on&feature=sideSheetPhotoGrid:maybe&feature=toString:on",
     );
     expect(flags).toEqual({
       homeRecentlyVisited: true,
-      sideSheetPhotoRows: true,
+      sideSheetPhotoGrid: true,
+      bottomSheetPhotoGrid: true,
     });
     expect(localStorage.length).toBe(1);
   });
@@ -60,6 +62,6 @@ describe("featureFlags", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("blocked");
     });
-    expect((await loadFlags()).sideSheetPhotoRows).toBe(true);
+    expect((await loadFlags()).sideSheetPhotoGrid).toBe(true);
   });
 });
