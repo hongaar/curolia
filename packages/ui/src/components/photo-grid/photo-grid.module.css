@@ -60,6 +60,20 @@
   pointer-events: auto;
 }
 
+/* Touch screens have no hover, so the controls stay visible there. */
+@media (hover: hover) {
+  .controls {
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+
+  .thumb:hover .controls,
+  .sortableItemDragging .controls,
+  .controls:has(:focus-visible, [data-popup-open]) {
+    opacity: 1;
+  }
+}
+
 .controlsEnd {
   margin-inline-start: auto;
 }

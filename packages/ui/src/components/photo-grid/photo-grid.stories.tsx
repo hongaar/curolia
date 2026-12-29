@@ -141,7 +141,7 @@ export const PickerTiles: Story = {
 
 export const WithControls: Story = {
   parameters: storyDocs(
-    "Drag handle, overflow menu, and badges. They are always visible, so they also work by touch. One tile shows two badges.",
+    "Drag handle, overflow menu, and badges. The controls show on hover, and always on touch screens. One tile shows two badges.",
   ),
   render: function Render() {
     const [coverId, setCoverId] = useState("b");
