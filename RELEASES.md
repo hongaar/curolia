@@ -1,5 +1,24 @@
 # Releases
 
+## [21fea6c](https://github.com/hongaar/curolia/commit/21fea6c4015df1ccff9ed26594c93074097adf7f)
+
+- build: type-check with TypeScript 7 (#237)
+- chore(deps): update Vercel CLI, note editor and Capacitor assets (#236)
+- ci: run the iOS check by hand only (#235)
+- chore(web): prepare an automatic captcha for the sign-in forms (#234)
+- fix(mobile): send no sign-up emails from Google's test devices (#233)
+- fix(web): center the logo and use the full mark everywhere (#232)
+- ci: confirm the staging secret without a prompt (#231)
+- feat(web): show the full logo on a round button in the phone header (#230)
+- ci: set staging sign-in settings without the email template (#229)
+- fix(supabase): name the extensions schema in two migrations (#228)
+- ci: deploy tested main commits to a staging environment (#227)
+- ci: release weekly instead of daily (#226)
+- chore(deps-dev): Bump @testing-library/user-event (#221)
+- feat(web): collapse the phone header on blog and gallery scroll (#220)
+- chore(deps): combine open major dependency updates (#219)
+- chore(deps): Bump the npm-production group with 2 updates (#209)
+
 ## [7037f03](https://github.com/hongaar/curolia/commit/7037f03c19262a24c6ae71ff07ff97537907987a)
 
 - feat(brand): replace hummingbird logo with contour-line mark (#208)
