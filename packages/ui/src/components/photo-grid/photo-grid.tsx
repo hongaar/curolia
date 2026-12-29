@@ -1,12 +1,7 @@
-import { Check, GripVertical, MoreHorizontal } from "lucide-react";
+import { Check, GripVertical, type LucideIcon } from "lucide-react";
 import type * as React from "react";
 
 import { cn } from "../../lib/utils";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "../dropdown-menu";
 import styles from "./photo-grid.module.css";
 import { usePhotoGridDrag } from "./use-photo-grid-drag";
 
@@ -160,29 +155,20 @@ export function PhotoGridThumb({
   );
 }
 
-/** Overflow menu for one photo; children are `DropdownMenuItem`s. */
-export function PhotoGridMenu({
-  children,
-  disabled,
-  ariaLabel = "Photo options",
-}: {
-  children: React.ReactNode;
-  disabled?: boolean;
-  ariaLabel?: string;
-}) {
+/** Round button for the controls of a `PhotoGridThumb`. */
+export function PhotoGridActionButton({
+  icon: Icon,
+  className,
+  ...props
+}: React.ComponentProps<"button"> & { icon: LucideIcon }) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        type="button"
-        className={styles.actionButton}
-        disabled={disabled}
-        aria-label={ariaLabel}
-        title={ariaLabel}
-      >
-        <MoreHorizontal className={styles.actionButtonIcon} aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">{children}</DropdownMenuContent>
-    </DropdownMenu>
+    <button
+      type="button"
+      className={cn(styles.actionButton, className)}
+      {...props}
+    >
+      <Icon className={styles.actionButtonIcon} aria-hidden />
+    </button>
   );
 }
 

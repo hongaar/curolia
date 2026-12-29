@@ -82,10 +82,10 @@ import {
 import {
   PhotoGrid,
   PhotoGridBadge,
-  PhotoGridMenu,
   PhotoGridPlaceholder,
   PhotoGridThumb,
 } from "@curolia/ui/photo-grid";
+import { PhotoGridMenu } from "@curolia/ui/photo-grid-menu";
 import {
   Field,
   FieldControl,
