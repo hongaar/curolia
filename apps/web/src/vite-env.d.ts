@@ -11,7 +11,8 @@ interface ImportMetaEnv {
   readonly VITE_BUGSINK_DSN?: string;
   /** Cloudflare Turnstile site key. Without it, the sign-in forms have no captcha. */
   readonly VITE_TURNSTILE_SITE_KEY?: string;
-  readonly VITE_FEATURE_HOME_RECENTLY_VISITED?: string;
+  /** Feature flags, see `lib/feature-flags.ts`. */
+  readonly [flag: `VITE_FEATURE_${string}`]: string | undefined;
 }
 
 interface ImportMeta {
