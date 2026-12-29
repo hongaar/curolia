@@ -35,6 +35,15 @@ export function formatShortcutLabel(
   return isApple ? keys.join("") : keys.join("+");
 }
 
+/** `KeyboardEvent.code` of a shortcut key on a US keyboard. */
+function shortcutKeyCode(key: string): string {
+  if (/^[a-z]$/i.test(key)) return `Key${key.toUpperCase()}`;
+  if (/^[0-9]$/.test(key)) return `Digit${key}`;
+  if (key === ",") return "Comma";
+  if (key === "/") return "Slash";
+  return key;
+}
+
 export function matchesShortcut(
   event: KeyboardEvent,
   shortcut: ShortcutBinding,
@@ -43,7 +52,14 @@ export function matchesShortcut(
   if (!mod) return false;
   if (Boolean(shortcut.shift) !== event.shiftKey) return false;
   if (Boolean(shortcut.alt) !== event.altKey) return false;
-  return event.key.toLowerCase() === shortcut.key.toLowerCase();
+  const key = event.key.toLowerCase();
+  if (key === shortcut.key.toLowerCase()) return true;
+  // Shift and Alt change the typed character (Shift+, is "<" on a US keyboard,
+  // Option+M is "µ" on a Mac), so compare the physical key instead. A typed
+  // letter is reliable on every layout and never needs this.
+  if (!shortcut.shift && !shortcut.alt) return false;
+  if (/^[a-z]$/.test(key)) return false;
+  return event.code === shortcutKeyCode(shortcut.key);
 }
 
 export function isEditableKeyboardTarget(target: EventTarget | null): boolean {

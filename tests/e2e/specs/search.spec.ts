@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { authAvailable, authFile } from "../fixtures/auth.ts";
 import { expect, test } from "../fixtures/test.ts";
+import { seed } from "../fixtures/seed.ts";
 import { finishFlow } from "../lib/finish-flow.ts";
 import { MapPage, SearchPanel } from "../pages/map-page.ts";
 
@@ -71,6 +72,47 @@ test.describe("search @smoke", () => {
       timings: { "search-pick": wallMs },
       recordFlowMetric,
     });
+  });
+
+  test("shortcuts switch the map view and open map settings", async ({
+    page,
+    consoleErrors,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name !== "desktop-chromium",
+      "keyboard shortcuts",
+    );
+
+    await stubGeocoder(page);
+    const map = new MapPage(page);
+    const search = new SearchPanel(page);
+    await map.gotoMap();
+    const mapPath = `/${seed.profileSlug}/${seed.mapSlug}`;
+    const expectPath = (path: string) =>
+      expect
+        .poll(() => new URL(page.url()).pathname, { timeout: 15_000 })
+        .toBe(path);
+
+    await page.keyboard.press("Control+Alt+Digit2");
+    await expectPath(`${mapPath}/blog`);
+    await page.keyboard.press("Control+Alt+Digit3");
+    await expectPath(`${mapPath}/gallery`);
+
+    // A place picked in search must not send the shortcut back to the old view.
+    await search.open();
+    await search.searchAndPickPlace(PLACE.name);
+    await expect(page.getByRole("button", { name: "Add pin" })).toBeVisible();
+    await expect(
+      page.getByRole("combobox", { name: /^Search maps/ }),
+    ).toBeVisible();
+    await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
+    await page.keyboard.press("Control+Alt+Digit1");
+    await expectPath(`${mapPath}/map`);
+
+    await page.keyboard.press("Control+Shift+Comma");
+    await expectPath(`${mapPath}/settings`);
+
+    expect(consoleErrors).toEqual([]);
   });
 
   for (const view of ["blog", "gallery"] as const) {

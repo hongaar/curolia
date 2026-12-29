@@ -618,15 +618,14 @@ export function Search() {
         if (!command.shortcut) continue;
         if (matchesShortcut(e, command.shortcut)) {
           e.preventDefault();
-          runGlobalSearchCommand(command.id, commandContext);
-          clearSearch();
+          runCommand(command);
           return;
         }
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [clearSearch, commandContext, openSearch, searchCommands]);
+  }, [commandContext, openSearch, runCommand, searchCommands]);
 
   const mapIds = useMemo(() => maps.map((j) => j.id), [maps]);
   const mapIdsKey = useMemo(() => [...mapIds].sort().join(","), [mapIds]);
