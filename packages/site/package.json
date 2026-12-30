@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "storybook dev -p 6007",
+    "generate:terrain": "node scripts/generate-terrain.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },

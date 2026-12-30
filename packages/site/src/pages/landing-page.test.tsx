@@ -1,16 +1,59 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
+import { landingContent } from "../content/landing-content";
 import { LandingPage } from "./landing-page";
 
+function renderLanding() {
+  return render(
+    <MemoryRouter>
+      <LandingPage />
+    </MemoryRouter>,
+  );
+}
+
 describe("LandingPage", () => {
-  it("renders without crashing", () => {
-    render(
-      <MemoryRouter>
-        <LandingPage />
-      </MemoryRouter>,
-    );
-    expect(document.body).toBeTruthy();
+  it("shows the hero and every section from the content file", () => {
+    renderLanding();
+    expect(
+      screen.getByRole("heading", {
+        level: 1,
+        name: landingContent.hero.title,
+      }),
+    ).toBeTruthy();
+    for (const section of landingContent.sections) {
+      expect(
+        screen.getByRole("heading", { level: 2, name: section.title }),
+      ).toBeTruthy();
+    }
+  });
+
+  it("alternates the side of the text from section to section", () => {
+    const { container } = renderLanding();
+    landingContent.sections.forEach((section, index) => {
+      // A story on a full-width photo keeps its text on the left.
+      if (section.kind === "story" && section.backdrop) return;
+      const element = container.querySelector(`#${section.id}`);
+      expect(/textLeft/.test(element?.className ?? "")).toBe(index % 2 === 1);
+    });
+  });
+
+  it("names only plugins that have a logo", () => {
+    renderLanding();
+    for (const name of ["Google Maps", "Polarsteps", "Spotify", "Comments"]) {
+      expect(screen.getByText(name)).toBeTruthy();
+    }
+    expect(screen.queryByText("Last.fm")).toBeNull();
+  });
+
+  it("links every audience to its page", () => {
+    renderLanding();
+    for (const item of landingContent.explorers.items) {
+      const links = screen.getAllByRole("link", { name: item.title });
+      expect(links.some((link) => link.getAttribute("href") === item.to)).toBe(
+        true,
+      );
+    }
   });
 });

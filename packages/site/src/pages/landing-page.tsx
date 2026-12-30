@@ -4,8 +4,15 @@ import {
   MarketingHeader,
   MarketingLayout,
 } from "../shell/marketing-shell";
+import landingStyles from "../styles/landing.module.css";
 import styles from "../styles/site.module.css";
-import { LandingPageMain } from "./landing-sections";
+import {
+  LandingClosing,
+  LandingExplorers,
+  LandingHeader,
+  LandingHero,
+  LandingSections,
+} from "./landing-sections";
 import { PrivacyPolicyPageContent, TermsPageContent } from "./legal-pages";
 
 export function LandingPage({
@@ -14,13 +21,15 @@ export function LandingPage({
   logoSrc?: string;
 } = {}) {
   return (
-    <MarketingLayout>
-      <MarketingHeader logoSrc={logoSrc} />
+    <div className={landingStyles.page}>
+      <LandingHeader logoSrc={logoSrc} />
       <main>
-        <LandingPageMain />
+        <LandingHero />
+        <LandingSections />
+        <LandingExplorers />
       </main>
-      <MarketingFooter />
-    </MarketingLayout>
+      <LandingClosing />
+    </div>
   );
 }
 

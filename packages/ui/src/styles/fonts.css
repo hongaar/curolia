@@ -1,5 +1,5 @@
 @import "@fontsource-variable/geist";
-@import url("https://fonts.googleapis.com/css2?family=Faculty+Glyphic:wght@400&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Faculty+Glyphic:wght@400&display=swap");
 
 /* Country flag emoji (Windows ships none; Twemoji subset, CC-BY 4.0, via country-flag-emoji-polyfill). unicode-range limits this face to
    regional indicators + tag sequences, so it only downloads when a flag renders. */
