@@ -10,7 +10,9 @@ import {
   withMediaUrls,
   withStories,
 } from "../content/site-content";
+import type { ContactPage, TextPage } from "../content/text-pages";
 import { LandingPage, LandingStoryPage } from "../pages/landing-page";
+import { ContactPageContent, TextPageContent } from "../pages/text-pages";
 import {
   currentDraft,
   subscribeToDraft,
@@ -47,6 +49,13 @@ function DraftPage({ draft }: { draft: PreviewDraft }) {
   }
   if (draft.collection === "stories") {
     return <LandingStoryPage story={data as StoryContent} />;
+  }
+  if (draft.collection === "texts") {
+    return draft.file === "contact" ? (
+      <ContactPageContent page={data as ContactPage} />
+    ) : (
+      <TextPageContent page={data as TextPage} />
+    );
   }
   if (draft.collection === "site" && draft.file === "site") {
     return <LandingPage site={data as SiteContent} />;

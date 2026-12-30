@@ -10,16 +10,16 @@ import {
   HeritageLandingPage,
   TravelLandingPage,
 } from "./campaign-pages";
-import {
-  ContactPageContent,
-  LandingPage,
-  PrivacyPolicyPageContent,
-  TermsPageContent,
-} from "./landing-page";
+import { LandingPage } from "./landing-page";
 import { OpenSourceLicensesPageContent } from "./licenses-page";
 import { NativeAppLandingPage } from "./native-app-landing-page";
-import { OpenSourceMindsetPageContent } from "./open-source-page";
 import { PluginsOverviewPageContent } from "./plugins-overview-page";
+import {
+  ContactPageContent,
+  OpenSourceMindsetPageContent,
+  PrivacyPolicyPageContent,
+  TermsPageContent,
+} from "./text-pages";
 
 const meta = {
   title: "Site",

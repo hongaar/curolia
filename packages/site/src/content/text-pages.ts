@@ -1,0 +1,35 @@
+/**
+ * The text pages in `content/texts/`: privacy, terms, open source and contact.
+ * Edit them at `/admin`, or by hand. Long texts are written in the small part
+ * of Markdown that `markdown-text.tsx` draws.
+ */
+import contactFile from "../../content/texts/contact.json";
+import openSourceFile from "../../content/texts/open-source.json";
+import privacyFile from "../../content/texts/privacy.json";
+import termsFile from "../../content/texts/terms.json";
+
+type PageInfo = {
+  /** Heading of the page. */
+  title: string;
+  /** Title in the browser tab and in search results, when it differs. */
+  browserTitle?: string;
+  /** Shown by search engines. */
+  description: string;
+};
+
+export type TextPage = PageInfo & {
+  /** Markdown. */
+  body: string;
+};
+
+export type ContactPage = PageInfo & {
+  lead: string;
+  email: string;
+  /** Markdown, in small print at the end. */
+  note?: string;
+};
+
+export const contactPage: ContactPage = contactFile;
+export const openSourcePage: TextPage = openSourceFile;
+export const privacyPage: TextPage = privacyFile;
+export const termsPage: TextPage = termsFile;

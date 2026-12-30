@@ -38,7 +38,6 @@ export type AboutDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   version: string;
-  contactEmail?: string;
   npmLicensesContent?: ReactNode;
 };
 
@@ -46,7 +45,6 @@ export function AboutDialog({
   open,
   onOpenChange,
   version,
-  contactEmail = "hello@curolia.com",
   npmLicensesContent = <NpmLicensesFullList />,
 }: AboutDialogProps) {
   const navigate = useNavigate();
@@ -58,7 +56,6 @@ export function AboutDialog({
   };
 
   const legalProps = {
-    contactEmail,
     embedded: true as const,
     onNavigate: (target: LegalNavTarget) => {
       if (target === "openSource") {
