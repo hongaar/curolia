@@ -1,11 +1,10 @@
 /*
- * Sections that only the pages for one kind of visitor use. A plain stylesheet
- * of its own, linked by those sections, so the map and the home page do not
+ * The route with stops, which only pages for one kind of visitor use. A plain
+ * stylesheet of its own, linked by that section, so the map and the home page do not
  * load it. Colours and fonts come from the page (landing.module.css).
  */
 
-.lx-steps,
-.lx-sources {
+.lx-steps {
   position: relative;
   max-width: 81rem;
   margin: 0 auto;
@@ -138,48 +137,4 @@
     grid-column: 1;
     justify-self: end;
   }
-}
-
-/* Where places and photos can come from */
-
-.lx-sources {
-  display: flex;
-  justify-content: center;
-  padding-block: clamp(2rem, 5vw, 4rem);
-}
-
-.lx-sources-card {
-  width: 100%;
-  max-width: 52rem;
-}
-
-.lx-source-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 1.5rem 2rem;
-  padding-top: 0.5rem;
-}
-
-.lx-source-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.9rem;
-}
-
-.lx-source-list svg {
-  flex: none;
-  margin-top: 0.2rem;
-}
-
-.lx-source-list p {
-  color: var(--muted);
-  font-size: 1rem;
-  line-height: 1.45;
-}
-
-.lx-source-list strong {
-  display: block;
-  color: var(--ink);
-  font-size: 1.125rem;
-  font-weight: 500;
 }

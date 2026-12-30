@@ -21,7 +21,8 @@ import type {
 } from "../content/landing-types";
 import { terrainShapes } from "../content/terrain-shapes.gen";
 import { cn } from "../lib/utils";
-import extrasHref from "../styles/landing-extras.css?url";
+import sourcesHref from "../styles/landing-sources.css?url";
+import stepsHref from "../styles/landing-steps.css?url";
 import styles from "../styles/landing.module.css";
 
 type Side = "left" | "right";
@@ -403,16 +404,16 @@ function StorySection({ story, side }: { story: LandingStory; side: Side }) {
   );
 }
 
-/** Loads the styles of the sections below; the page waits for them. */
-function ExtraStyles() {
-  return <link rel="stylesheet" href={extrasHref} precedence="default" />;
+/** Loads the styles of one of the sections below; the page waits for them. */
+function SectionStyles({ href }: { href: string }) {
+  return <link rel="stylesheet" href={href} precedence="default" />;
 }
 
 function StepsSection({ section }: { section: LandingSteps }) {
   const titleId = `landing-${section.id}-title`;
   return (
     <section id={section.id} className="lx-steps" aria-labelledby={titleId}>
-      <ExtraStyles />
+      <SectionStyles href={stepsHref} />
       <div className="lx-steps-intro">
         {section.label ? <p className={styles.label}>{section.label}</p> : null}
         <h2 id={titleId} className={styles.featureTitle}>
@@ -445,7 +446,7 @@ function SourcesSection({ section }: { section: LandingSources }) {
   const titleId = `landing-${section.id}-title`;
   return (
     <section id={section.id} className="lx-sources" aria-labelledby={titleId}>
-      <ExtraStyles />
+      <SectionStyles href={sourcesHref} />
       <div className={cn(styles.card, "lx-sources-card")}>
         <h2 id={titleId} className={styles.cardTitle}>
           {section.title}
