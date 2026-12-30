@@ -1,0 +1,23 @@
+{
+  "title": "The long table",
+  "when": "A Friday in May, Lucerne, Switzerland",
+  "paragraphs": [
+    "We only went in because it rained. One long table, no menu, and a cook who asks how hungry you are instead of what you want.",
+    "Three hours later we know everyone at the table and the names of all their dogs. The bill comes on the back of a postcard."
+  ],
+  "source": "example story",
+  "prints": [
+    {
+      "src": "/media/audiences/food-shared-plate.jpg",
+      "alt": "A shared plate of grilled bread, salad and a bowl of dip",
+      "caption": "To start, for the table",
+      "shape": "landscape"
+    },
+    {
+      "src": "/media/audiences/food-pizza.jpg",
+      "alt": "A sliced flatbread on a wooden board",
+      "caption": "Gone in four minutes",
+      "shape": "portrait"
+    }
+  ]
+}

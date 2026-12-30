@@ -1,6 +1,5 @@
 import {
   audiencePaths,
-  campaigns,
   contactPage,
   landingPageAt,
   openSourcePage,
@@ -83,19 +82,10 @@ export function staticPageMeta(
         imageAlt: page.hero.photo.alt,
       };
     }
-    const campaign = campaigns.find((entry) => entry.id === campaignId);
-    if (!campaign) {
-      return {
-        title: DEFAULT_TITLE,
-        description: DEFAULT_DESCRIPTION,
-        robots: "noindex",
-      };
-    }
     return {
-      title: `${campaign.title} — ${SITE_NAME}`,
-      description: campaign.lead,
-      imageUrl: campaign.heroImage.src.replace(/\?w=\d+/, "?w=1200&h=630"),
-      imageAlt: campaign.heroImage.alt,
+      title: DEFAULT_TITLE,
+      description: DEFAULT_DESCRIPTION,
+      robots: "noindex",
     };
   }
   return STATIC_META[id];

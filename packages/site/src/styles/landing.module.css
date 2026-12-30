@@ -27,8 +27,8 @@
   overflow-x: clip;
   color: var(--ink);
   color-scheme: light;
-  background: var(--paper) url("../assets/terrain/map-light.svg") center top /
-    90rem auto repeat;
+  background: var(--paper) var(--map, url("../assets/terrain/map-light.svg"))
+    center top / 90rem auto repeat;
   font-size: 1.125rem;
   line-height: 1.55;
 }
@@ -110,7 +110,7 @@
 }
 
 .button:hover {
-  background: #0b4a32;
+  background: var(--green-dark, #0b4a32);
 }
 
 .buttonPaper {
@@ -700,8 +700,9 @@
 /* Night: open source, the last call and the footer */
 
 .night {
-  background: var(--night) url("../assets/terrain/map-dark.svg") center top /
-    90rem auto repeat;
+  background: var(--night)
+    var(--night-map, url("../assets/terrain/map-dark.svg")) center top / 90rem
+    auto repeat;
   color: var(--cream);
 }
 
@@ -726,7 +727,7 @@
 }
 
 .closingPhoto .contourPhotoHalo {
-  background: #2a3558;
+  background: var(--night-ring, #2a3558);
 }
 
 .closingPhoto figcaption {

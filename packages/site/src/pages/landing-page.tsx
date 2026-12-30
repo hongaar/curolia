@@ -1,17 +1,41 @@
 import type {
+  LandingClosing,
   LandingPageContent,
   SiteContent,
   StoryContent,
 } from "../content/landing-types";
 import { homePage, siteContent } from "../content/site-content";
 import landingStyles from "../styles/landing.module.css";
+import tableThemeHref from "../styles/landing-theme-table.css?url";
 import {
-  LandingClosing,
+  LandingClosing as LandingClosingSection,
   LandingExplorers,
   LandingHeader,
   LandingHero,
   LandingSections,
 } from "./landing-sections";
+
+/**
+ * The end of a page: the shared one from `site.json`, with the parts this page
+ * fills in itself. The editor saves a part left empty as an empty object.
+ */
+export function pageClosing(
+  shared: LandingClosing,
+  own: Partial<LandingClosing> = {},
+): LandingClosing {
+  const ownPhoto = own.photo?.src ? own.photo : undefined;
+  return {
+    photo: ownPhoto ?? shared.photo,
+    photoCaption: ownPhoto ? own.photoCaption : shared.photoCaption,
+    openSource: own.openSource?.title?.length
+      ? own.openSource
+      : shared.openSource,
+    cta: own.cta?.title ? own.cta : shared.cta,
+  };
+}
+
+/** The stylesheet of each look other than the main map's. */
+const themeHrefs = { table: tableThemeHref };
 
 export function LandingPage({
   logoSrc = "/icon.png",
@@ -24,7 +48,14 @@ export function LandingPage({
   site?: SiteContent;
 } = {}) {
   return (
-    <div className={landingStyles.page}>
+    <div className={landingStyles.page} data-theme={page.theme}>
+      {page.theme && page.theme !== "map" ? (
+        <link
+          rel="stylesheet"
+          href={themeHrefs[page.theme]}
+          precedence="default"
+        />
+      ) : null}
       <LandingHeader logoSrc={logoSrc} header={site.header} />
       <main>
         <LandingHero hero={page.hero} />
@@ -33,7 +64,10 @@ export function LandingPage({
           <LandingExplorers explorers={page.explorers} />
         ) : null}
       </main>
-      <LandingClosing closing={page.closing} footer={site.footer} />
+      <LandingClosingSection
+        closing={pageClosing(site.closing, page.closing)}
+        footer={site.footer}
+      />
     </div>
   );
 }
