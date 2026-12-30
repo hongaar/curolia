@@ -127,6 +127,8 @@ export type Photo = {
   pin_id: string;
   storage_path: string | null;
   sort_order: number;
+  /** Chosen as its pin's cover; see `pinCoverPhoto` for the default. */
+  is_cover: boolean;
   created_at: string;
   source_plugin_id: string | null;
   external_ref: Record<string, unknown> | null;

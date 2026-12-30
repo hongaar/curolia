@@ -23,6 +23,7 @@ import {
   PIN_FOCUS_ZOOM,
 } from "@/lib/map-view-params";
 import { formatPageTitle, pinPageTitle } from "@/lib/page-title";
+import { pinCoverPhoto } from "@/lib/pin-cover";
 import type { PinWithTags } from "@/lib/pin-with-tags";
 import { resolvePinByMapSlug } from "@/lib/resolve-pin-slug";
 import { supabase } from "@/lib/supabase";
@@ -121,10 +122,8 @@ export function PinDetailPage() {
   const redirectSlug = pinQuery.data?.redirectSlug ?? null;
   const { photos, signedUrlByPhotoId } = usePinPhotosSignedUrls(pin?.id);
   const insetMarkerPhotoUrl = useMemo(() => {
-    const first = [...photos]
-      .sort((a, b) => a.sort_order - b.sort_order)
-      .find((p) => p.storage_path);
-    return first ? (signedUrlByPhotoId[first.id] ?? null) : null;
+    const cover = pinCoverPhoto(photos);
+    return cover ? (signedUrlByPhotoId[cover.id] ?? null) : null;
   }, [photos, signedUrlByPhotoId]);
 
   const mapPinsQuery = useQuery({

@@ -1,9 +1,9 @@
-import { BookImage, Check, GripVertical, X } from "lucide-react";
+import { Check, GripVertical, type LucideIcon } from "lucide-react";
 import type * as React from "react";
-import { useState } from "react";
 
 import { cn } from "../../lib/utils";
 import styles from "./photo-grid.module.css";
+import { usePhotoGridDrag } from "./use-photo-grid-drag";
 
 function reorderItems<T>(items: T[], fromIndex: number, toIndex: number): T[] {
   if (fromIndex === toIndex) return items;
@@ -54,109 +54,64 @@ function isSortableProps<T>(
   );
 }
 
+function SortablePhotoGrid<T>({
+  className,
+  items,
+  getItemId,
+  onReorder,
+  disabled = false,
+  sortable = items.length > 1,
+  renderItem,
+  ...rest
+}: PhotoGridSortableProps<T>) {
+  const { gridRef, dragIndex, overIndex, handleProps } = usePhotoGridDrag(
+    (from, to) => onReorder(reorderItems(items, from, to)),
+  );
+
+  return (
+    <div
+      ref={gridRef}
+      data-slot="photo-grid"
+      className={cn(styles.grid, styles.gridSortable, className)}
+      {...rest}
+    >
+      {items.map((item, index) => {
+        const isDragging = dragIndex === index;
+        const isDropTarget = overIndex === index;
+        const dragHandle = sortable ? (
+          <button
+            type="button"
+            className={styles.dragHandle}
+            disabled={disabled}
+            aria-label="Drag to reorder"
+            title="Drag to reorder"
+            {...handleProps(index)}
+          >
+            <GripVertical className={styles.actionButtonIcon} aria-hidden />
+          </button>
+        ) : null;
+
+        return (
+          <div
+            key={getItemId(item)}
+            className={cn(
+              styles.sortableItem,
+              isDragging && styles.sortableItemDragging,
+              isDropTarget && styles.sortableItemOver,
+            )}
+          >
+            {renderItem(item, { isDragging, isDropTarget, dragHandle })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function PhotoGrid<T>(
   props: PhotoGridStaticProps | PhotoGridSortableProps<T>,
 ) {
-  const [dragIndex, setDragIndex] = useState<number | null>(null);
-  const [overIndex, setOverIndex] = useState<number | null>(null);
-
-  if (isSortableProps(props)) {
-    const {
-      className,
-      items,
-      getItemId,
-      onReorder,
-      disabled = false,
-      sortable,
-      renderItem,
-      ...rest
-    } = props;
-    const canSort = sortable ?? (items.length > 1 && !disabled);
-
-    function finishDrag(targetIndex: number | null) {
-      if (
-        dragIndex !== null &&
-        targetIndex !== null &&
-        dragIndex !== targetIndex
-      ) {
-        onReorder(reorderItems(items, dragIndex, targetIndex));
-      }
-      setDragIndex(null);
-      setOverIndex(null);
-    }
-
-    return (
-      <div
-        data-slot="photo-grid"
-        className={cn(styles.grid, className)}
-        {...rest}
-      >
-        {items.map((item, index) => {
-          const isDragging = dragIndex === index;
-          const isDropTarget = overIndex === index && dragIndex !== index;
-          const dragHandle = canSort ? (
-            <button
-              type="button"
-              className={styles.dragHandle}
-              draggable
-              disabled={disabled}
-              aria-label="Drag to reorder"
-              title="Drag to reorder"
-              onDragStart={(e) => {
-                setDragIndex(index);
-                setOverIndex(index);
-                e.dataTransfer.effectAllowed = "move";
-                e.dataTransfer.setData("text/plain", getItemId(item));
-              }}
-              onDragEnd={() => {
-                setDragIndex(null);
-                setOverIndex(null);
-              }}
-            >
-              <GripVertical className={styles.actionButtonIcon} aria-hidden />
-            </button>
-          ) : null;
-
-          return (
-            <div
-              key={getItemId(item)}
-              className={cn(
-                styles.sortableItem,
-                isDragging && styles.sortableItemDragging,
-                isDropTarget && styles.sortableItemOver,
-              )}
-              onDragOver={
-                canSort
-                  ? (e) => {
-                      e.preventDefault();
-                      e.dataTransfer.dropEffect = "move";
-                      setOverIndex(index);
-                    }
-                  : undefined
-              }
-              onDrop={
-                canSort
-                  ? (e) => {
-                      e.preventDefault();
-                      finishDrag(index);
-                    }
-                  : undefined
-              }
-              onDragLeave={
-                canSort
-                  ? () => {
-                      setOverIndex((prev) => (prev === index ? null : prev));
-                    }
-                  : undefined
-              }
-            >
-              {renderItem(item, { isDragging, isDropTarget, dragHandle })}
-            </div>
-          );
-        })}
-      </div>
-    );
-  }
+  if (isSortableProps(props)) return <SortablePhotoGrid {...props} />;
 
   const { className, children, ...rest } = props;
   return (
@@ -172,97 +127,64 @@ export function PhotoGrid<T>(
 
 export function PhotoGridThumb({
   children,
-  removeButton,
   dragHandle,
-  coverButton,
-  isCover,
+  menu,
+  badges,
   className,
 }: {
   children: React.ReactNode;
-  removeButton?: React.ReactNode;
+  /** Shown at the top left; pass the handle from `renderItem`. */
   dragHandle?: React.ReactNode;
-  coverButton?: React.ReactNode;
-  isCover?: boolean;
+  /** Shown at the top right; a `PhotoGridMenu`. */
+  menu?: React.ReactNode;
+  /** Shown at the bottom left; one or more `PhotoGridBadge`. */
+  badges?: React.ReactNode;
   className?: string;
 }) {
-  const hasControls = Boolean(removeButton || dragHandle || coverButton);
-
   return (
-    <div className={cn(styles.thumb, isCover && styles.thumbCover, className)}>
-      {isCover ? <span className={styles.coverBadge}>Map cover</span> : null}
+    <div className={cn(styles.thumb, className)}>
       {children}
-      {hasControls ? (
+      {dragHandle || menu ? (
         <div className={styles.controls}>
-          <div className={styles.controlsStart}>{dragHandle}</div>
-          <div className={styles.controlsCenter}>{coverButton}</div>
-          <div className={styles.controlsEnd}>{removeButton}</div>
+          {dragHandle}
+          {menu ? <div className={styles.controlsEnd}>{menu}</div> : null}
         </div>
       ) : null}
+      {badges ? <div className={styles.badges}>{badges}</div> : null}
     </div>
   );
 }
 
-export function PhotoGridRemoveButton({
-  onClick,
-  disabled,
-  ariaLabel = "Remove photo",
+/** Round button for the controls of a `PhotoGridThumb`. */
+export function PhotoGridActionButton({
+  icon: Icon,
   className,
-}: {
-  onClick: () => void;
-  disabled?: boolean;
-  ariaLabel?: string;
-  className?: string;
-}) {
+  ...props
+}: React.ComponentProps<"button"> & { icon: LucideIcon }) {
   return (
     <button
       type="button"
-      className={cn(styles.removeButton, className)}
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        onClick();
-      }}
-      disabled={disabled}
-      aria-label={ariaLabel}
-      title="Remove photo"
+      className={cn(styles.actionButton, className)}
+      {...props}
     >
-      <X className={styles.actionButtonIcon} aria-hidden />
+      <Icon className={styles.actionButtonIcon} aria-hidden />
     </button>
   );
 }
 
-export function PhotoGridCoverButton({
-  onClick,
-  disabled,
-  active = false,
-  ariaLabel = "Use as map cover",
-  className,
+/** Small label on a photo, such as "Cover". */
+export function PhotoGridBadge({
+  icon,
+  children,
 }: {
-  onClick: () => void;
-  disabled?: boolean;
-  active?: boolean;
-  ariaLabel?: string;
-  className?: string;
+  icon?: React.ReactNode;
+  children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      className={cn(
-        styles.actionButton,
-        active && styles.actionButtonActive,
-        className,
-      )}
-      onClick={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        onClick();
-      }}
-      disabled={disabled}
-      aria-label={ariaLabel}
-      title={active ? "Map cover photo" : "Use as map cover"}
-    >
-      <BookImage className={styles.actionButtonIcon} aria-hidden />
-    </button>
+    <span className={styles.badge}>
+      {icon}
+      {children}
+    </span>
   );
 }
 

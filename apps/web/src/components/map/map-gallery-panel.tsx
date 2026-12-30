@@ -1,3 +1,4 @@
+import { pinCoverPhoto } from "@/lib/pin-cover";
 import { usePublishToolbarScroll } from "@/lib/toolbar-scroll-state";
 import { FloatingPanel } from "@/components/layout/floating-panel";
 import { BlogPinListSortLead } from "@/components/map/blog-pin-list-sort-lead";
@@ -63,15 +64,6 @@ type MapGalleryPanelProps = {
 function photoCountLabel(count: number): string | undefined {
   if (count <= 0) return undefined;
   return count === 1 ? "1 photo" : `${count} photos`;
-}
-
-function firstPhotoCoverUrl(
-  photos: Photo[],
-  signedUrlByPhotoId: Record<string, string>,
-): string | null {
-  const first = photos[0];
-  if (!first) return null;
-  return signedUrlByPhotoId[first.id] ?? null;
 }
 
 export function MapGalleryPanel({
@@ -251,8 +243,8 @@ const GalleryPinCard = memo(function GalleryPinCard({
   const lineAnchorRef = useRef<HTMLHeadingElement>(null);
   const title = pin.title?.trim() || "Untitled pin";
   const description = pin.description?.trim() || undefined;
-  const coverUrl = firstPhotoCoverUrl(photos, signedUrlByPhotoId);
-  const cover = photos[0];
+  const cover = pinCoverPhoto(photos);
+  const coverUrl = cover ? signedUrlByPhotoId[cover.id] : undefined;
   const coverSize =
     coverUrl && cover?.width && cover.height
       ? { width: cover.width, height: cover.height }
@@ -286,7 +278,7 @@ const GalleryPinCard = memo(function GalleryPinCard({
   const cardProps = {
     title,
     description,
-    coverUrl: coverUrl ?? undefined,
+    coverUrl,
     coverSize,
     dateLabel,
     dateLabelCompact,

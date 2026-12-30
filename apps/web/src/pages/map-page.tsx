@@ -32,6 +32,7 @@ import { useExploreMapResults } from "@/hooks/use-explore-results";
 import { useMapMemberRole } from "@/hooks/use-map-access";
 import { useMapOwnerCard } from "@/hooks/use-map-owner-card";
 import { useMapPanelPinFocus } from "@/hooks/use-map-panel-pin-focus";
+import { pinCoverPhoto } from "@/lib/pin-cover";
 import { findMapPanelPinConnectorAnchor } from "@/lib/scroll-map-panel-to-pin";
 import { useMapPanelPinHoverSync } from "@/hooks/use-map-panel-pin-hover-sync";
 import { useMapPinPanel } from "@/hooks/use-map-pin-panel";
@@ -556,10 +557,8 @@ export function MapPage() {
   const photoUrlByPinId = useMemo(() => {
     const out: Record<string, string> = {};
     for (const [pinId, list] of photosByPinId) {
-      const first = [...list]
-        .sort((a, b) => a.sort_order - b.sort_order)
-        .find((p) => p.storage_path);
-      const url = first ? signedUrlByPhotoId[first.id] : undefined;
+      const cover = pinCoverPhoto(list);
+      const url = cover ? signedUrlByPhotoId[cover.id] : undefined;
       if (url) out[pinId] = url;
     }
     return out;

@@ -408,6 +408,7 @@ export type Database = {
           external_ref: Json | null;
           height: number | null;
           id: string;
+          is_cover: boolean;
           map_id: string;
           pin_id: string;
           sort_order: number;
@@ -422,6 +423,7 @@ export type Database = {
           external_ref?: Json | null;
           height?: number | null;
           id?: string;
+          is_cover?: boolean;
           map_id: string;
           pin_id: string;
           sort_order?: number;
@@ -435,6 +437,7 @@ export type Database = {
           external_ref?: Json | null;
           height?: number | null;
           id?: string;
+          is_cover?: boolean;
           map_id?: string;
           pin_id?: string;
           sort_order?: number;

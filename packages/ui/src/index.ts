@@ -30,6 +30,7 @@ export * from "./components/option-list";
 export * from "./components/page";
 export * from "./components/page-back-button";
 export * from "./components/photo-grid";
+export * from "./components/photo-grid-menu";
 export * from "./components/picker";
 export * from "./components/pin-detail";
 export * from "./components/pin-form";
