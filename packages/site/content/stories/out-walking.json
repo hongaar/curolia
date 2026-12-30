@@ -1,0 +1,23 @@
+{
+  "title": "Out walking",
+  "when": "3 to 6 October 2023, Munduk, Indonesia",
+  "paragraphs": [
+    "Whoopsie, we set off well prepared, but we did forget our raincoats. Forgot that it rains here in the rainforest! We manage the rain with the help of a giant leaf and by sheltering under a gigantic tree.",
+    "Here on the road we have a few rules, and one of them is from an aunt in Australia: you get what you get and you don’t get upset. We say it often and it works."
+  ],
+  "source": "from our travel blog",
+  "prints": [
+    {
+      "src": "/media/landing/munduk-leaf.jpg",
+      "alt": "Walking down a jungle path under a giant leaf",
+      "caption": "The giant leaf",
+      "shape": "portrait"
+    },
+    {
+      "src": "/media/landing/munduk-ricefield.jpg",
+      "alt": "A rice field with a small temple under a cloudy sky",
+      "caption": "Munduk, between showers",
+      "shape": "landscape"
+    }
+  ]
+}

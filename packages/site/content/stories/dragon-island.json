@@ -1,0 +1,27 @@
+{
+  "title": "Dragon island",
+  "when": "20 to 30 October 2023, Labuan Bajo, Indonesia",
+  "paragraphs": [
+    "The island where we arrive after 7 hours on a sweltering ferry is called Flores, but everything here revolves around the islands off the coast: Rinca, Padar and Komodo. Known for… you guessed it.",
+    "The guides on Komodo Island carry a stick, in case the “dragons” mistake us for a goat."
+  ],
+  "source": "from our travel blog",
+  "prints": [
+    {
+      "src": "/media/landing/komodo-dragon.jpg",
+      "alt": "A Komodo dragon lying in the sand",
+      "caption": "Dozing under the pier",
+      "shape": "landscape"
+    },
+    {
+      "src": "/media/landing/padar.jpg",
+      "alt": "The bays of Padar island seen from the top",
+      "caption": "Padar, from the top",
+      "shape": "landscape"
+    }
+  ],
+  "backdrop": {
+    "src": "/media/landing/labuan-bajo-harbour.jpg",
+    "alt": "Sunset over the harbour of Labuan Bajo"
+  }
+}

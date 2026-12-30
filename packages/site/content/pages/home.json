@@ -54,33 +54,7 @@
     {
       "kind": "story",
       "id": "stories",
-      "title": "Safari on the savannah",
-      "when": "2 to 6 August 2023, Tsavo, Kenya",
-      "paragraphs": [
-        "Our eldest has turned 7 and as a surprise we are going on... safari! Our guide takes us along in his Toyota Hiace and we see very, very many elephants.",
-        "Not much later a herd of grumpy elephants blocks the road, and when mother elephant starts trumpeting and comes walking towards us, we have to get out of there in reverse."
-      ],
-      "source": "from our travel blog",
-      "prints": [
-        {
-          "src": "/media/landing/tsavo-elephant.jpg",
-          "alt": "A red-dusted elephant with long tusks",
-          "caption": "Mother elephant",
-          "shape": "landscape"
-        },
-        {
-          "src": "/media/landing/tsavo-lion.jpg",
-          "alt": "A lion standing next to a tree on red earth",
-          "caption": "One of three, under a tree",
-          "shape": "landscape"
-        },
-        {
-          "src": "/media/landing/tsavo-safari.jpg",
-          "alt": "Looking out over the savannah from an open safari van",
-          "caption": "Up before dawn",
-          "shape": "landscape"
-        }
-      ]
+      "story": "safari-on-the-savannah"
     },
     {
       "kind": "feature",
@@ -122,31 +96,7 @@
     {
       "kind": "story",
       "id": "story-labuan-bajo",
-      "title": "Dragon island",
-      "when": "20 to 30 October 2023, Labuan Bajo, Indonesia",
-      "paragraphs": [
-        "The island where we arrive after 7 hours on a sweltering ferry is called Flores, but everything here revolves around the islands off the coast: Rinca, Padar and Komodo. Known for… you guessed it.",
-        "The guides on Komodo Island carry a stick, in case the “dragons” mistake us for a goat."
-      ],
-      "source": "from our travel blog",
-      "prints": [
-        {
-          "src": "/media/landing/komodo-dragon.jpg",
-          "alt": "A Komodo dragon lying in the sand",
-          "caption": "Dozing under the pier",
-          "shape": "landscape"
-        },
-        {
-          "src": "/media/landing/padar.jpg",
-          "alt": "The bays of Padar island seen from the top",
-          "caption": "Padar, from the top",
-          "shape": "landscape"
-        }
-      ],
-      "backdrop": {
-        "src": "/media/landing/labuan-bajo-harbour.jpg",
-        "alt": "Sunset over the harbour of Labuan Bajo"
-      }
+      "story": "dragon-island"
     },
     {
       "kind": "feature",
@@ -170,27 +120,7 @@
     {
       "kind": "story",
       "id": "story-munduk",
-      "title": "Out walking",
-      "when": "3 to 6 October 2023, Munduk, Indonesia",
-      "paragraphs": [
-        "Whoopsie, we set off well prepared, but we did forget our raincoats. Forgot that it rains here in the rainforest! We manage the rain with the help of a giant leaf and by sheltering under a gigantic tree.",
-        "Here on the road we have a few rules, and one of them is from an aunt in Australia: you get what you get and you don’t get upset. We say it often and it works."
-      ],
-      "source": "from our travel blog",
-      "prints": [
-        {
-          "src": "/media/landing/munduk-leaf.jpg",
-          "alt": "Walking down a jungle path under a giant leaf",
-          "caption": "The giant leaf",
-          "shape": "portrait"
-        },
-        {
-          "src": "/media/landing/munduk-ricefield.jpg",
-          "alt": "A rice field with a small temple under a cloudy sky",
-          "caption": "Munduk, between showers",
-          "shape": "landscape"
-        }
-      ]
+      "story": "out-walking"
     },
     {
       "kind": "feature",

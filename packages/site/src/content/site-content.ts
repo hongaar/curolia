@@ -5,7 +5,13 @@
  */
 import homeFile from "../../content/pages/home.json";
 import siteFile from "../../content/site.json";
-import type { LandingPageContent, SiteContent } from "./landing-types";
+import type {
+  LandingPageContent,
+  LandingPageFile,
+  LandingSection,
+  SiteContent,
+  StoryContent,
+} from "./landing-types";
 
 const mediaFiles = import.meta.glob<string>(
   "../../content/media/**/*.{jpg,jpeg,png,webp,avif,svg}",
@@ -38,4 +44,26 @@ export function withMediaUrls<T>(content: T): T {
 
 export const siteContent = withMediaUrls(siteFile as SiteContent);
 
-export const homePage = withMediaUrls(homeFile as LandingPageContent);
+const storyFiles = import.meta.glob<StoryContent>(
+  "../../content/stories/*.json",
+  { eager: true, import: "default" },
+);
+
+/** The story in `content/stories/<name>.json`. */
+export function storyNamed(name: string): StoryContent | undefined {
+  return storyFiles[`../../content/stories/${name}.json`];
+}
+
+/** Fills in the stories a page names. A story that is gone is left out. */
+export function withStories(page: LandingPageFile): LandingPageContent {
+  return {
+    ...page,
+    sections: (page.sections ?? []).flatMap((section): LandingSection[] => {
+      if (section.kind !== "story") return [section];
+      const story = storyNamed(section.story);
+      return story ? [{ ...story, kind: "story", id: section.id }] : [];
+    }),
+  };
+}
+
+export const homePage = withMediaUrls(withStories(homeFile as LandingPageFile));

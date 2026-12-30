@@ -353,7 +353,7 @@ function StorySection({ story, side }: { story: LandingStory; side: Side }) {
   const prints = (
     <div className={styles.prints}>
       {story.prints.map((print, index) => (
-        <Print key={print.src} print={print} index={index} />
+        <Print key={`${index}-${print.src}`} print={print} index={index} />
       ))}
     </div>
   );

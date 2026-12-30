@@ -1,4 +1,8 @@
-import type { LandingPageContent, SiteContent } from "../content/landing-types";
+import type {
+  LandingPageContent,
+  SiteContent,
+  StoryContent,
+} from "../content/landing-types";
 import { ContactContent } from "../content/legal-content";
 import { homePage, siteContent } from "../content/site-content";
 import {
@@ -38,6 +42,29 @@ export function LandingPage({
         ) : null}
       </main>
       <LandingClosing closing={page.closing} footer={site.footer} />
+    </div>
+  );
+}
+
+/** A story on its own, as the content editor shows it while it is written. */
+export function LandingStoryPage({ story }: { story: StoryContent }) {
+  return (
+    <div className={landingStyles.page}>
+      <main>
+        <LandingSections
+          sections={[
+            {
+              ...story,
+              paragraphs: Array.isArray(story.paragraphs)
+                ? story.paragraphs
+                : [],
+              prints: Array.isArray(story.prints) ? story.prints : [],
+              kind: "story",
+              id: "story",
+            },
+          ]}
+        />
+      </main>
     </div>
   );
 }

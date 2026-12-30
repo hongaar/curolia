@@ -1,0 +1,29 @@
+{
+  "title": "Safari on the savannah",
+  "when": "2 to 6 August 2023, Tsavo, Kenya",
+  "paragraphs": [
+    "Our eldest has turned 7 and as a surprise we are going on... safari! Our guide takes us along in his Toyota Hiace and we see very, very many elephants.",
+    "Not much later a herd of grumpy elephants blocks the road, and when mother elephant starts trumpeting and comes walking towards us, we have to get out of there in reverse."
+  ],
+  "source": "from our travel blog",
+  "prints": [
+    {
+      "src": "/media/landing/tsavo-elephant.jpg",
+      "alt": "A red-dusted elephant with long tusks",
+      "caption": "Mother elephant",
+      "shape": "landscape"
+    },
+    {
+      "src": "/media/landing/tsavo-lion.jpg",
+      "alt": "A lion standing next to a tree on red earth",
+      "caption": "One of three, under a tree",
+      "shape": "landscape"
+    },
+    {
+      "src": "/media/landing/tsavo-safari.jpg",
+      "alt": "Looking out over the savannah from an open safari van",
+      "caption": "Up before dawn",
+      "shape": "landscape"
+    }
+  ]
+}

@@ -19,6 +19,9 @@ describe("content files", () => {
   const files = [
     "site.json",
     ...readdirSync(resolve(contentDir, "pages")).map((name) => `pages/${name}`),
+    ...readdirSync(resolve(contentDir, "stories")).map(
+      (name) => `stories/${name}`,
+    ),
   ];
 
   it.each(files)("%s only names photos that exist", (file) => {
@@ -28,6 +31,17 @@ describe("content files", () => {
     for (const path of mediaPaths(content)) {
       expect(existsSync(resolve(contentDir, path.slice(1))), path).toBe(true);
     }
+  });
+
+  it("fills in the stories a page names", () => {
+    const stories = homePage.sections.filter(
+      (section) => section.kind === "story",
+    );
+    expect(stories).toHaveLength(3);
+    expect(stories[0]).toMatchObject({
+      id: "stories",
+      title: expect.any(String),
+    });
   });
 
   it("replaces photo paths with addresses the site serves", () => {
