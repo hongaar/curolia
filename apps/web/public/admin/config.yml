@@ -8,6 +8,8 @@ backend:
   name: github
   repo: hongaar/curolia
   branch: main
+  # The repository accepts no other way of merging.
+  squash_merges: true
 
 # A saved entry becomes a pull request; publishing merges it.
 publish_mode: editorial_workflow
@@ -395,15 +397,82 @@ collections:
           fields: *image,
         }
 
+  - name: texts
+    label: Text pages
+    description: Privacy, terms, open source and contact.
+    format: json
+    files:
+      - name: privacy
+        label: Privacy policy
+        file: packages/site/content/texts/privacy.json
+        preview_path: /cms-preview/index.html
+        fields: &text
+          - { name: title, label: Title, widget: string }
+          - {
+              name: browserTitle,
+              label: Title in the browser tab,
+              widget: string,
+              required: false,
+              hint: "Also shown in search results. Leave empty to use the title.",
+            }
+          - {
+              name: description,
+              label: Description for search engines,
+              widget: text,
+            }
+          - name: body
+            label: Text
+            widget: markdown
+            hint: "Link to our own pages with an address such as /terms."
+            buttons: [bold, italic, link, heading-two, bulleted-list]
+            editor_components: []
+      - name: terms
+        label: Terms and conditions
+        file: packages/site/content/texts/terms.json
+        preview_path: /cms-preview/index.html
+        fields: *text
+      - name: open-source
+        label: Open source
+        file: packages/site/content/texts/open-source.json
+        preview_path: /cms-preview/index.html
+        fields: *text
+      - name: contact
+        label: Contact
+        file: packages/site/content/texts/contact.json
+        preview_path: /cms-preview/index.html
+        fields:
+          - { name: title, label: Title, widget: string }
+          - {
+              name: browserTitle,
+              label: Title in the browser tab,
+              widget: string,
+              required: false,
+              hint: "Also shown in search results. Leave empty to use the title.",
+            }
+          - {
+              name: description,
+              label: Description for search engines,
+              widget: text,
+            }
+          - { name: lead, label: Introduction, widget: text }
+          - { name: email, label: Email address, widget: string }
+          - name: note
+            label: Small print
+            widget: markdown
+            required: false
+            hint: One paragraph.
+            buttons: [bold, italic, link]
+            editor_components: []
+
   - name: site
     label: Shared parts
     description: The menu and the footer, shown on every page.
     format: json
-    preview_path: /cms-preview/index.html
     files:
       - name: site
         label: Menu and footer
         file: packages/site/content/site.json
+        preview_path: /cms-preview/index.html
         fields:
           - name: header
             label: Menu

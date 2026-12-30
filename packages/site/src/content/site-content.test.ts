@@ -18,6 +18,7 @@ function mediaPaths(value: unknown, found: string[] = []): string[] {
 describe("content files", () => {
   const files = [
     "site.json",
+    ...readdirSync(resolve(contentDir, "texts")).map((name) => `texts/${name}`),
     ...readdirSync(resolve(contentDir, "pages")).map((name) => `pages/${name}`),
     ...readdirSync(resolve(contentDir, "stories")).map(
       (name) => `stories/${name}`,

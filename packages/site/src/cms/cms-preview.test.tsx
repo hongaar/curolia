@@ -63,4 +63,32 @@ describe("CmsPreview", () => {
     expect(await answer).toEqual({ type: "sveltia-cms:pong" });
     port.close();
   });
+
+  it("draws a text page", async () => {
+    const ready = fakeEditor();
+    vi.resetModules();
+    const { CmsPreview: FreshPreview } = await import("./cms-preview");
+    render(
+      <MemoryRouter>
+        <FreshPreview />
+      </MemoryRouter>,
+    );
+    const { port } = ready[0];
+
+    await act(async () => {
+      port.postMessage({
+        type: "sveltia-cms:entry",
+        version: 1,
+        collection: "texts",
+        file: "terms",
+        data: { title: "Terms", body: "## A draft section\n\nNot saved yet." },
+      });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "A draft section" }),
+    ).toBeInTheDocument();
+    port.close();
+  });
 });

@@ -1,4 +1,12 @@
-import { campaigns } from "@curolia/site/content";
+import {
+  campaigns,
+  contactPage,
+  openSourcePage,
+  privacyPage,
+  termsPage,
+  type ContactPage,
+  type TextPage,
+} from "@curolia/site/content";
 import {
   ContactPageContent,
   EventsLandingPage,
@@ -29,6 +37,13 @@ import {
   SITE_NAME,
 } from "@/ssr/seo";
 
+function textPageMeta(page: TextPage | ContactPage): PageMeta {
+  return {
+    title: page.browserTitle || `${page.title} — ${SITE_NAME}`,
+    description: page.description,
+  };
+}
+
 const STATIC_META: Record<Exclude<StaticSsrRouteId, "campaign">, PageMeta> = {
   home: {
     title: DEFAULT_TITLE,
@@ -37,26 +52,10 @@ const STATIC_META: Record<Exclude<StaticSsrRouteId, "campaign">, PageMeta> = {
     imageAlt: "Traveler planning their next stop on a map in Curolia",
     jsonLd: homePageJsonLd(),
   },
-  contact: {
-    title: "Contact — Curolia",
-    description:
-      "Questions about Curolia, your travel maps, or partnerships? Email the Curolia team.",
-  },
-  privacy: {
-    title: "Privacy Policy — Curolia",
-    description:
-      "How Curolia collects, uses, and protects your data when you map places and share trips.",
-  },
-  terms: {
-    title: "Terms and Conditions — Curolia",
-    description:
-      "Terms and conditions for using Curolia's travel atlas and map journal.",
-  },
-  openSource: {
-    title: "Open Source at Curolia",
-    description:
-      "How Curolia builds in the open and chooses privacy-respecting, open source services.",
-  },
+  contact: textPageMeta(contactPage),
+  privacy: textPageMeta(privacyPage),
+  terms: textPageMeta(termsPage),
+  openSource: textPageMeta(openSourcePage),
   pluginsOverview: {
     title: "Plugins — Curolia",
     description:
