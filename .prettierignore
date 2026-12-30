@@ -17,3 +17,6 @@ tests/.metrics
 tests/e2e/.auth
 tests/e2e/playwright-report
 tests/e2e/test-results
+
+# Written by the content editor at /admin, in its own layout
+packages/site/content/

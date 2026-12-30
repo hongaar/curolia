@@ -401,6 +401,15 @@ Production checklist:
 4. After setting Edge Function secrets, update `**private.worker_config**` for plugin sync dispatch (see **Plugin sync jobs**).
 5. Deploy: GitHub workflow runs `**functions:sync**`, `**supabase db push**`, `**supabase functions deploy --use-api**`, then Vercel prebuilt deploy.
 
+## Editing the public pages
+
+The texts and photos of the landing pages are files in `packages/site/content/`. Edit them by hand, or with the content editor ([Sveltia CMS](https://sveltiacms.app/)), which shows the page beside the form and updates it while you type.
+
+- **Online:** open `/admin/index.html` on [next.curolia.com](https://next.curolia.com/admin/index.html), choose **Sign In Using Access Token** and paste a GitHub token for this repository with read and write access to **Contents** and **Pull requests**. **Save** opens a pull request with your draft, where the checks run; **Publish** merges it. Staging shows it a few minutes later, production with the next release.
+- **On your computer:** run `npm run dev -w @curolia/web`, open `http://localhost:5173/admin/index.html` in Chrome or Edge and choose **Work with Local Repository**. Saving writes the files in your checkout; commit them as usual.
+
+Photos are stored in `packages/site/content/media/`. Keep them under about 300 KB; 1400 px wide is plenty.
+
 ## Explore places (map dataset)
 
 Map **Explore** static categories (parks, cafés, etc.) use a global PostGIS `places` catalog and the `places` Edge Function—not the Geoapify POI nearby flow. Page 1 is always a fast DB bbox query; optional continuation pages refresh stale viewport tiles from Overpass and upsert into the catalog. Background wikidata/commons enrichment runs via `place-enrichment-dispatch` and pg_cron.

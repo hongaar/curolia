@@ -1,0 +1,100 @@
+{
+  "header": {
+    "links": [
+      {
+        "label": "Plugins",
+        "to": "/plugins-overview"
+      },
+      {
+        "label": "Open source",
+        "to": "/open-source"
+      },
+      {
+        "label": "Log in",
+        "to": "/login"
+      }
+    ],
+    "action": {
+      "label": "Start your map",
+      "to": "/signup"
+    }
+  },
+  "footer": {
+    "tagline": "A journal that lives on a map. Open source, hosted in the European Union.",
+    "note": "Photos and stories from our own trips.",
+    "columns": [
+      {
+        "title": "Curolia",
+        "links": [
+          {
+            "label": "Plugins",
+            "to": "/plugins-overview"
+          },
+          {
+            "label": "Log in",
+            "to": "/login"
+          },
+          {
+            "label": "Sign up",
+            "to": "/signup"
+          }
+        ]
+      },
+      {
+        "title": "Made for",
+        "links": [
+          {
+            "label": "Travel blogs",
+            "to": "/for/travel"
+          },
+          {
+            "label": "Families",
+            "to": "/for/families"
+          },
+          {
+            "label": "Hikers and clubs",
+            "to": "/for/hiking"
+          },
+          {
+            "label": "Food",
+            "to": "/for/food"
+          }
+        ]
+      },
+      {
+        "title": "Build",
+        "links": [
+          {
+            "label": "Developers and API",
+            "to": "/developers"
+          },
+          {
+            "label": "Open source",
+            "to": "/open-source"
+          }
+        ]
+      },
+      {
+        "title": "Small print",
+        "links": [
+          {
+            "label": "Privacy",
+            "to": "/privacy"
+          },
+          {
+            "label": "Terms",
+            "to": "/terms"
+          },
+          {
+            "label": "Licenses",
+            "to": "/licenses"
+          },
+          {
+            "label": "Contact",
+            "to": "/contact"
+          }
+        ]
+      }
+    ]
+  }
+}

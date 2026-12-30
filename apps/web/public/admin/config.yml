@@ -1,0 +1,351 @@
+# The content editor at /admin (Sveltia CMS, https://sveltiacms.app/docs).
+# It edits the files in packages/site/content. The shape of those files is
+# described in packages/site/src/content/landing-types.ts: change both together.
+# Fields used more than once are written out at their first use (&link, &image,
+# &print) and repeated with *link, *image and *print.
+
+backend:
+  name: github
+  repo: hongaar/curolia
+  branch: main
+
+# A saved entry becomes a pull request; publishing merges it.
+publish_mode: editorial_workflow
+
+media_folder: packages/site/content/media
+public_folder: /media
+
+editor:
+  live_preview: true
+
+output:
+  omit_empty_optional_fields: true
+  json:
+    indent_size: 2
+
+collections:
+  - name: pages
+    label: Landing pages
+    label_singular: Landing page
+    description: The home page and the pages for one kind of visitor.
+    folder: packages/site/content/pages
+    extension: json
+    format: json
+    create: true
+    identifier_field: title
+    slug: "{{title}}"
+    preview_path: /cms-preview/index.html
+    fields:
+      - {
+          name: title,
+          label: Name,
+          widget: string,
+          hint: Shown in this editor and in the browser tab.,
+        }
+      - {
+          name: path,
+          label: Address,
+          widget: string,
+          hint: "Such as /for/travel. The home page is /.",
+        }
+      - name: hero
+        label: Top of the page
+        widget: object
+        fields:
+          - { name: title, label: Title, widget: string }
+          - { name: lead, label: Introduction, widget: text }
+          - name: action
+            label: Button
+            widget: object
+            fields: &link
+              - { name: label, label: Text, widget: string }
+              - {
+                  name: to,
+                  label: Address,
+                  widget: string,
+                  hint: "Such as /signup or #stories",
+                }
+          - {
+              name: secondaryAction,
+              label: Second link,
+              widget: object,
+              required: false,
+              fields: *link,
+            }
+          - {
+              name: note,
+              label: Small line under the buttons,
+              widget: string,
+              required: false,
+            }
+          - name: photo
+            label: Large photo
+            widget: object
+            fields: &image
+              - { name: src, label: Photo, widget: image }
+              - {
+                  name: alt,
+                  label: Description for screen readers,
+                  widget: string,
+                }
+          - {
+              name: photoLabel,
+              label: Place name on the photo,
+              widget: string,
+              required: false,
+            }
+          - name: print
+            label: Small print
+            widget: object
+            required: false
+            fields: &print
+              - { name: src, label: Photo, widget: image }
+              - {
+                  name: alt,
+                  label: Description for screen readers,
+                  widget: string,
+                }
+              - { name: caption, label: Handwritten caption, widget: string }
+              - name: shape
+                label: Shape
+                widget: select
+                options: [landscape, portrait]
+                default: landscape
+                required: false
+          - name: pin
+            label: Pin card
+            widget: object
+            required: false
+            fields:
+              - { name: src, label: Photo, widget: image }
+              - {
+                  name: alt,
+                  label: Description for screen readers,
+                  widget: string,
+                }
+              - { name: label, label: Place, widget: string }
+              - { name: detail, label: Small line, widget: string }
+      - name: sections
+        label: Sections
+        label_singular: Section
+        hint: Shown in this order. The text alternates between right and left.
+        widget: list
+        typeKey: kind
+        summary: "{{title}}"
+        types:
+          - name: feature
+            label: Feature
+            widget: object
+            fields:
+              - {
+                  name: id,
+                  label: Anchor,
+                  widget: string,
+                  hint: "Used in links, such as #the-map. Lower case, no spaces.",
+                }
+              - {
+                  name: label,
+                  label: Small line above the title,
+                  widget: string,
+                }
+              - { name: title, label: Title, widget: string }
+              - { name: text, label: Text, widget: text }
+              - name: screenshot
+                label: Picture of the app
+                widget: object
+                fields:
+                  - { name: src, label: Picture, widget: image }
+                  - {
+                      name: alt,
+                      label: Description for screen readers,
+                      widget: string,
+                    }
+                  - {
+                      name: fade,
+                      label: Fade out at the bottom,
+                      widget: boolean,
+                      required: false,
+                    }
+              - name: points
+                label: Short rows
+                label_singular: Row
+                hint: With rows, the text is shown as a card.
+                widget: list
+                required: false
+                fields:
+                  - {
+                      name: symbol,
+                      label: Symbol,
+                      widget: select,
+                      options: [photo, notes, route],
+                    }
+                  - { name: title, label: Title, widget: string }
+                  - { name: text, label: Text, widget: string }
+              - name: plugins
+                label: Plugins
+                widget: object
+                required: false
+                fields:
+                  - {
+                      name: label,
+                      label: Line above the plugins,
+                      widget: string,
+                    }
+                  - name: ids
+                    label: Plugins
+                    widget: select
+                    multiple: true
+                    options:
+                      - { label: Google Maps, value: google-maps }
+                      - { label: Polarsteps, value: polarsteps }
+                      - { label: Google Photos, value: google-photos }
+                      - { label: Weather, value: weather }
+                      - { label: Spotify, value: spotify }
+                      - { label: Comments, value: comments }
+                      - { label: Reactions, value: reactions }
+              - {
+                  name: link,
+                  label: Link,
+                  widget: object,
+                  required: false,
+                  fields: *link,
+                }
+          - name: story
+            label: Story
+            widget: object
+            fields:
+              - {
+                  name: id,
+                  label: Anchor,
+                  widget: string,
+                  hint: "Used in links, such as #stories. Lower case, no spaces.",
+                }
+              - { name: when, label: When and where, widget: string }
+              - { name: title, label: Title, widget: string }
+              - name: paragraphs
+                label: Paragraphs
+                label_singular: Paragraph
+                widget: list
+                field: { name: paragraph, label: Paragraph, widget: text }
+              - {
+                  name: source,
+                  label: Small note after the text,
+                  widget: string,
+                  required: false,
+                }
+              - {
+                  name: link,
+                  label: Link,
+                  widget: object,
+                  required: false,
+                  fields: *link,
+                }
+              - name: prints
+                label: Photos
+                label_singular: Photo
+                widget: list
+                fields: *print
+              - {
+                  name: backdrop,
+                  label: Photo behind the story,
+                  widget: object,
+                  required: false,
+                  fields: *image,
+                }
+      - name: explorers
+        label: "Card: who it is for"
+        widget: object
+        required: false
+        fields:
+          - { name: title, label: Title, widget: string }
+          - name: items
+            label: Rows
+            label_singular: Row
+            widget: list
+            fields:
+              - { name: title, label: Title, widget: string }
+              - { name: text, label: Text, widget: string }
+              - { name: color, label: Colour of the dot, widget: color }
+              - { name: to, label: Address, widget: string }
+      - name: closing
+        label: End of the page
+        widget: object
+        fields:
+          - { name: photo, label: Photo, widget: object, fields: *image }
+          - {
+              name: photoCaption,
+              label: Caption,
+              widget: string,
+              required: false,
+            }
+          - name: openSource
+            label: Open source
+            widget: object
+            fields:
+              - name: title
+                label: Title lines
+                label_singular: Line
+                widget: list
+                field: { name: line, label: Line, widget: string }
+              - { name: text, label: Text, widget: text }
+              - {
+                  name: links,
+                  label: Links,
+                  label_singular: Link,
+                  widget: list,
+                  fields: *link,
+                }
+          - name: cta
+            label: Call to sign up
+            widget: object
+            fields:
+              - { name: title, label: Title, widget: string }
+              - { name: text, label: Text, widget: text }
+              - { name: action, label: Button, widget: object, fields: *link }
+
+  - name: site
+    label: Shared parts
+    description: The menu and the footer, shown on every page.
+    format: json
+    preview_path: /cms-preview/index.html
+    files:
+      - name: site
+        label: Menu and footer
+        file: packages/site/content/site.json
+        fields:
+          - name: header
+            label: Menu
+            widget: object
+            fields:
+              - {
+                  name: links,
+                  label: Links,
+                  label_singular: Link,
+                  widget: list,
+                  fields: *link,
+                }
+              - { name: action, label: Button, widget: object, fields: *link }
+          - name: footer
+            label: Footer
+            widget: object
+            fields:
+              - { name: tagline, label: Line under the name, widget: text }
+              - {
+                  name: note,
+                  label: Second line,
+                  widget: string,
+                  required: false,
+                }
+              - name: columns
+                label: Columns
+                label_singular: Column
+                widget: list
+                fields:
+                  - { name: title, label: Title, widget: string }
+                  - {
+                      name: links,
+                      label: Links,
+                      label_singular: Link,
+                      widget: list,
+                      fields: *link,
+                    }

@@ -80,7 +80,8 @@ export default defineConfig({
       },
       workbox: {
         // Only the native apps load it.
-        globIgnores: ["**/location-button-*.js"],
+        // Nor the content editor, which only its editors open.
+        globIgnores: ["**/location-button-*.js", "admin/**"],
         cleanupOutdatedCaches: true,
         sourcemap: true,
         navigateFallbackDenylist: SSR_NAVIGATE_FALLBACK_DENYLIST,
@@ -163,6 +164,8 @@ export default defineConfig({
   },
   server: {
     host: true,
+    // The content editor shows its preview page in a frame without an origin.
+    cors: { origin: [/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/, "null"] },
     fs: {
       allow: [repoRoot],
     },

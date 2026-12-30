@@ -28,6 +28,9 @@ export const SSR_STATIC_PATHNAMES: readonly string[] = Object.freeze(
 /** Dynamic SSR patterns (blog, pin, campaign) — static paths come from {@link SSR_STATIC_PATHNAMES}. */
 export const SSR_DYNAMIC_NAVIGATE_DENYLIST: readonly RegExp[] = Object.freeze([
   /^\/api\//,
+  // The content editor and its preview page are files of their own.
+  /^\/admin(\/|$)/,
+  /^\/cms-preview(\/|$)/,
   /^\/for\/[^/]+\/?$/,
   /^\/[^/]+\/[^/]+\/blog\/?$/,
   /^\/[^/]+\/[^/]+\/pin\/[^/]+\/?$/,

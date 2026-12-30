@@ -2,14 +2,18 @@ import type * as React from "react";
 import { Link } from "react-router-dom";
 
 import { LandingPluginsRow } from "../components/landing-plugins-row";
-import {
-  landingContent,
-  type LandingFeature,
-  type LandingImage,
-  type LandingLink,
-  type LandingPrint,
-  type LandingStory,
-} from "../content/landing-content";
+import type {
+  LandingClosing as ClosingContent,
+  LandingExplorers as ExplorersContent,
+  LandingHero as HeroContent,
+  SiteContent,
+  LandingSection,
+  LandingFeature,
+  LandingImage,
+  LandingLink,
+  LandingPrint,
+  LandingStory,
+} from "../content/landing-types";
 import { terrainShapes } from "../content/terrain-shapes.gen";
 import { cn } from "../lib/utils";
 import styles from "../styles/landing.module.css";
@@ -135,8 +139,14 @@ function Route({ from }: { from: Side }) {
   );
 }
 
-export function LandingHeader({ logoSrc }: { logoSrc: string }) {
-  const { links, action } = landingContent.header;
+export function LandingHeader({
+  logoSrc,
+  header,
+}: {
+  logoSrc: string;
+  header: SiteContent["header"];
+}) {
+  const { links, action } = header;
   return (
     <header className={styles.header}>
       <Link to="/" className={styles.brand}>
@@ -155,8 +165,7 @@ export function LandingHeader({ logoSrc }: { logoSrc: string }) {
   );
 }
 
-export function LandingHero() {
-  const { hero } = landingContent;
+export function LandingHero({ hero }: { hero: HeroContent }) {
   return (
     <section className={styles.hero} aria-labelledby="landing-hero-title">
       <div className={styles.copy}>
@@ -166,23 +175,31 @@ export function LandingHero() {
         <p className={styles.lead}>{hero.lead}</p>
         <div className={styles.actions}>
           <ButtonLink link={hero.action} />
-          <TextLink link={hero.secondaryAction} />
+          {hero.secondaryAction?.to ? (
+            <TextLink link={hero.secondaryAction} />
+          ) : null}
         </div>
-        <p className={styles.note}>{hero.note}</p>
+        {hero.note ? <p className={styles.note}>{hero.note}</p> : null}
       </div>
       <div className={styles.heroVisual}>
         <ContourPhoto image={hero.photo} shape="hero" eager />
-        <p className={styles.placeLabel}>{hero.photoLabel}</p>
-        <div className={styles.heroPrint}>
-          <Print print={hero.print} index={0} />
-        </div>
-        <div className={styles.pin}>
-          <img src={hero.pin.src} alt={hero.pin.alt} decoding="async" />
-          <p>
-            {hero.pin.label}
-            <span>{hero.pin.detail}</span>
-          </p>
-        </div>
+        {hero.photoLabel ? (
+          <p className={styles.placeLabel}>{hero.photoLabel}</p>
+        ) : null}
+        {hero.print?.src ? (
+          <div className={styles.heroPrint}>
+            <Print print={hero.print} index={0} />
+          </div>
+        ) : null}
+        {hero.pin?.src ? (
+          <div className={styles.pin}>
+            <img src={hero.pin.src} alt={hero.pin.alt} decoding="async" />
+            <p>
+              {hero.pin.label}
+              <span>{hero.pin.detail}</span>
+            </p>
+          </div>
+        ) : null}
       </div>
     </section>
   );
@@ -247,7 +264,7 @@ function FeatureSection({
       </h2>
     </>
   );
-  const plugins = feature.plugins ? (
+  const plugins = feature.plugins?.ids?.length ? (
     <LandingPluginsRow
       label={feature.plugins.label}
       ids={feature.plugins.ids}
@@ -277,7 +294,7 @@ function FeatureSection({
           />
         </div>
       </div>
-      {feature.points ? (
+      {feature.points?.length ? (
         <div className={styles.cardColumn}>
           <div className={styles.card}>
             {heading}
@@ -301,7 +318,7 @@ function FeatureSection({
           {heading}
           <p className={styles.body}>{feature.text}</p>
           {plugins}
-          {feature.link ? <TextLink link={feature.link} /> : null}
+          {feature.link?.to ? <TextLink link={feature.link} /> : null}
         </div>
       )}
     </section>
@@ -320,9 +337,9 @@ function StoryText({ story }: { story: LandingStory }) {
           <p key={paragraph}>{paragraph}</p>
         ))}
       </blockquote>
-      {story.link || story.source ? (
+      {story.link?.to || story.source ? (
         <p className={styles.storyMeta}>
-          {story.link ? <TextLink link={story.link} /> : null}
+          {story.link?.to ? <TextLink link={story.link} /> : null}
           {story.source ? (
             <span className={styles.source}>{story.source}</span>
           ) : null}
@@ -341,7 +358,7 @@ function StorySection({ story, side }: { story: LandingStory; side: Side }) {
     </div>
   );
 
-  if (story.backdrop) {
+  if (story.backdrop?.src) {
     return (
       <section
         id={story.id}
@@ -380,10 +397,10 @@ function StorySection({ story, side }: { story: LandingStory; side: Side }) {
   );
 }
 
-export function LandingSections() {
+export function LandingSections({ sections }: { sections: LandingSection[] }) {
   return (
     <>
-      {landingContent.sections.map((section, index) => {
+      {sections.map((section, index) => {
         // The text starts on the right and swaps sides with every section.
         const side: Side = index % 2 === 0 ? "right" : "left";
         return section.kind === "feature" ? (
@@ -396,8 +413,11 @@ export function LandingSections() {
   );
 }
 
-export function LandingExplorers() {
-  const { explorers } = landingContent;
+export function LandingExplorers({
+  explorers,
+}: {
+  explorers: ExplorersContent;
+}) {
   return (
     <section
       className={styles.explorers}
@@ -427,8 +447,13 @@ export function LandingExplorers() {
   );
 }
 
-export function LandingClosing() {
-  const { closing, footer } = landingContent;
+export function LandingClosing({
+  closing,
+  footer,
+}: {
+  closing: ClosingContent;
+  footer: SiteContent["footer"];
+}) {
   return (
     <div className={styles.night}>
       <section
@@ -437,7 +462,9 @@ export function LandingClosing() {
       >
         <figure className={styles.closingPhoto}>
           <ContourPhoto image={closing.photo} shape="campfire" />
-          <figcaption>{closing.photoCaption}</figcaption>
+          {closing.photoCaption ? (
+            <figcaption>{closing.photoCaption}</figcaption>
+          ) : null}
         </figure>
         <div className={styles.copy}>
           <h2 className={styles.storyTitle}>
@@ -462,7 +489,7 @@ export function LandingClosing() {
         <div className={styles.footerBrand}>
           <p className={styles.brand}>Curolia</p>
           <p>{footer.tagline}</p>
-          <p>{footer.note}</p>
+          {footer.note ? <p>{footer.note}</p> : null}
         </div>
         <nav className={styles.footerColumns} aria-label="Footer">
           {footer.columns.map((column) => (

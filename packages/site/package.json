@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./cms": "./src/cms/index.ts",
     "./content": "./src/content/index.ts",
     "./pages": "./src/pages/index.ts"
   },
