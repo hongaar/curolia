@@ -13,7 +13,13 @@
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { createTerrain, type Hill, type Point } from "../src/lib/terrain.ts";
+import {
+  createTerrain,
+  simplify,
+  toPathData,
+  type Hill,
+  type Point,
+} from "../src/lib/terrain.ts";
 
 const TILE_WIDTH = 1440;
 const TILE_HEIGHT = 1680;
@@ -123,10 +129,15 @@ export function renderTile(theme: keyof typeof palettes): string {
 
 type PhotoShape = { path: string; aspectRatio: number };
 
-function photoShape(hill: Hill, seed: number, level: number): PhotoShape {
+function photoShape(
+  hill: Hill,
+  seed: number,
+  level: number,
+  size = 700,
+): PhotoShape {
   const terrain = createTerrain({
-    width: 700,
-    height: 700,
+    width: size,
+    height: size,
     hills: [hill],
     seed,
     base: 4.2,
@@ -142,7 +153,6 @@ function photoShape(hill: Hill, seed: number, level: number): PhotoShape {
   const top = Math.min(...ys);
   const width = Math.max(...xs) - left;
   const height = Math.max(...ys) - top;
-  const unit = (value: number) => Math.round(value * 1000) / 1000;
   const points = ring.map(([x, y]): Point => [
     unit((x - left) / width),
     unit((y - top) / height),
@@ -153,42 +163,171 @@ function photoShape(hill: Hill, seed: number, level: number): PhotoShape {
   };
 }
 
-export function renderShapes(): string {
-  const shapes = {
-    hero: photoShape(
-      { x: 350, y: 350, height: 22, radiusX: 190, radiusY: 165, rotation: 0.3 },
-      11,
-      15,
-    ),
-    campfire: photoShape(
+/** The ground around the main photo: the photo is cut along one of its lines. */
+const GROUND_SIZE = 1500;
+const GROUND_LEVEL = 15;
+const groundPeak: Hill = {
+  x: 800,
+  y: 720,
+  height: 22,
+  radiusX: 165,
+  radiusY: 195,
+  rotation: 0.3,
+};
+
+function heroGround() {
+  return createTerrain({
+    width: GROUND_SIZE,
+    height: GROUND_SIZE,
+    hills: [
+      groundPeak,
+      // A shoulder and a few lower tops, so the slope is not a plain cone.
       {
-        x: 350,
-        y: 350,
-        height: 20,
-        radiusX: 215,
+        x: 1120,
+        y: 1010,
+        height: 5,
+        radiusX: 210,
         radiusY: 150,
-        rotation: -0.2,
+        rotation: 0.5,
       },
-      23,
-      14,
-    ),
+      { x: 380, y: 420, height: 4, radiusX: 190, radiusY: 140, rotation: -0.4 },
+      { x: 330, y: 1130, height: 4.5, radiusX: 170, radiusY: 150 },
+      {
+        x: 1210,
+        y: 330,
+        height: 3.5,
+        radiusX: 160,
+        radiusY: 130,
+        rotation: 0.2,
+      },
+      // A tarn below the peak.
+      {
+        x: 520,
+        y: 1010,
+        height: -7.5,
+        radiusX: 75,
+        radiusY: 50,
+        rotation: -0.3,
+      },
+    ],
+    seed: 11,
+    base: 4.2,
+    noise: 1.5,
+    step: 4,
+  });
+}
+
+function ringBox(ring: readonly Point[]) {
+  const xs = ring.map(([x]) => x);
+  const ys = ring.map(([, y]) => y);
+  const left = Math.min(...xs);
+  const top = Math.min(...ys);
+  return {
+    left,
+    top,
+    width: Math.max(...xs) - left,
+    height: Math.max(...ys) - top,
   };
-  const entries = Object.entries(shapes)
-    .map(
-      ([name, shape]) =>
-        `  ${name}: {\n    path: "${shape.path}",\n    aspectRatio: ${shape.aspectRatio},\n  },\n`,
-    )
-    .join("");
+}
+
+const unit = (value: number) => Math.round(value * 1000) / 1000;
+
+function heroRing() {
+  const ring = heroGround().enclosingLine(
+    groundPeak.x,
+    groundPeak.y,
+    GROUND_LEVEL,
+  );
+  if (!ring) throw new Error("No closed line around the main photo");
+  return ring;
+}
+
+/** The slope below the main photo, down to the surrounding country. */
+export function renderGround(): string {
+  const terrain = heroGround();
+  const { line, lineOpacity, indexOpacity, paper, water, shore } =
+    palettes.light;
+  let lines = "";
+  let indexLines = "";
+  let coast = "";
+  let depthLines = "";
+  let labels = "";
+  for (let level = terrain.minLevel; level < GROUND_LEVEL; level++) {
+    for (const contourLine of terrain.contour(level)) {
+      if (contourLine.points.length < 4) continue;
+      const data = toPathData(
+        simplify(contourLine.points, 0.45),
+        contourLine.closed,
+      );
+      if (level < 0) depthLines += data;
+      else if (level === 0) coast += data;
+      else if (level % 5 === 0) indexLines += data;
+      else lines += data;
+    }
+  }
+  for (const level of [5, 10]) {
+    const longest = terrain
+      .contour(level)
+      .sort((a, b) => b.points.length - a.points.length)[0];
+    if (!longest) continue;
+    const at = Math.floor(longest.points.length * 0.62);
+    const [x, y] = longest.points[at];
+    const [nextX, nextY] = longest.points[at + 4];
+    let angle = (Math.atan2(nextY - y, nextX - x) * 180) / Math.PI;
+    if (angle > 90) angle -= 180;
+    if (angle < -90) angle += 180;
+    labels += `<text x="${round(x)}" y="${round(y)}" transform="rotate(${round(angle)} ${round(x)} ${round(y)})" stroke="${paper}">${level * METRES_PER_LEVEL}</text>`;
+  }
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GROUND_SIZE} ${GROUND_SIZE}" fill="none" stroke="${line}">` +
+    `<path stroke-opacity="${lineOpacity + 0.1}" d="${lines}"/>` +
+    `<path stroke-opacity="${indexOpacity}" stroke-width="1.7" d="${indexLines}"/>` +
+    `<path fill="${water}" stroke="${shore}" stroke-opacity="0.8" d="${coast}"/>` +
+    `<path stroke="${shore}" stroke-opacity="0.45" d="${depthLines}"/>` +
+    `<g fill="${line}" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11" text-anchor="middle" dominant-baseline="central">${labels}</g>` +
+    `</svg>\n`
+  );
+}
+
+export function renderShapes(): string {
+  const ring = heroRing();
+  const box = ringBox(ring);
+  const hero = {
+    path: `M${ring
+      .map(
+        ([x, y]) =>
+          `${unit((x - box.left) / box.width)} ${unit((y - box.top) / box.height)}`,
+      )
+      .join("L")}Z`,
+    aspectRatio: unit(box.width / box.height),
+  };
+  const campfire = photoShape(
+    { x: 500, y: 500, height: 20, radiusX: 240, radiusY: 175, rotation: 0 },
+    56,
+    14,
+    1000,
+  );
+  const percent = (value: number) => `${Math.round(value * 1000) / 10}%`;
   return (
     "// Generated by scripts/generate-terrain.ts. Do not edit by hand.\n\n" +
     "/** Contour outlines that photos are clipped to, in 0..1 coordinates. */\n" +
-    `export const terrainShapes = {\n${entries}} as const;\n`
+    "export const terrainShapes = {\n" +
+    `  hero: {\n    path: "${hero.path}",\n    aspectRatio: ${hero.aspectRatio},\n  },\n` +
+    `  campfire: {\n    path: "${campfire.path}",\n    aspectRatio: ${campfire.aspectRatio},\n  },\n` +
+    "} as const;\n\n" +
+    "/** Where the ground artwork sits, measured against the main photo. */\n" +
+    "export const heroGroundBox = {\n" +
+    `  width: "${percent(GROUND_SIZE / box.width)}",\n` +
+    `  left: "${percent(-box.left / box.width)}",\n` +
+    `  top: "${percent(-box.top / box.height)}",\n` +
+    "} as const;\n"
   );
 }
 
 export const outputs = {
   "src/assets/terrain/map-light.svg": () => renderTile("light"),
   "src/assets/terrain/map-dark.svg": () => renderTile("dark"),
+  "src/assets/terrain/hero-ground.svg": renderGround,
   "src/content/terrain-shapes.gen.ts": renderShapes,
 };
 

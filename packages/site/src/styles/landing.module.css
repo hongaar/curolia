@@ -306,8 +306,8 @@
 .heroPrint {
   position: absolute;
   bottom: 0;
-  left: -4%;
-  width: 42%;
+  left: -13%;
+  width: 40%;
 }
 
 .pin {
@@ -447,7 +447,8 @@
 
 .screenshot {
   width: fit-content;
-  max-width: min(100%, 30rem);
+  /* The pictures are 900 pixels wide: stay under half of that. */
+  max-width: min(100%, 28rem);
   margin-inline: auto;
   padding: 0.5rem;
   border: 1px solid rgb(27 36 64 / 0.14);
@@ -724,11 +725,6 @@
   margin-inline: auto;
 }
 
-/* Keep the left of the photo, where the person sits. */
-.closingPhoto img {
-  object-position: 12% 50%;
-}
-
 .closingPhoto .contourPhotoHalo {
   background: #2a3558;
 }
@@ -809,6 +805,10 @@
 
   .navLink:last-of-type {
     display: inline;
+  }
+
+  .heroPrint {
+    left: 0;
   }
 }
 

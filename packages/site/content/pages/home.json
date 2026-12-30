@@ -19,10 +19,10 @@
     },
     "photoLabel": "South Island, New Zealand",
     "print": {
-      "src": "/media/landing/lupins.jpg",
-      "alt": "Purple lupins in front of a lake",
-      "caption": "Lupins at Lake Tekapo",
-      "shape": "landscape"
+      "src": "/media/audiences/climbing.jpg",
+      "alt": "A small child climbing a rock above a mountain valley",
+      "caption": "First summit, age four",
+      "shape": "portrait"
     },
     "pin": {
       "src": "/media/landing/hokitika-gorge.jpg",
@@ -131,7 +131,7 @@
       "screenshot": {
         "src": "/media/landing/screen-sharing.jpg",
         "alt": "The choice between a public, unlisted and private map",
-        "fade": true
+        "fade": false
       }
     },
     {

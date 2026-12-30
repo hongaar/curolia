@@ -19,7 +19,8 @@ import type {
   LandingPrint,
   LandingStory,
 } from "../content/landing-types";
-import { terrainShapes } from "../content/terrain-shapes.gen";
+import heroGroundUrl from "../assets/terrain/hero-ground.svg";
+import { heroGroundBox, terrainShapes } from "../content/terrain-shapes.gen";
 import { cn } from "../lib/utils";
 import sourcesHref from "../styles/landing-sources.css?url";
 import stepsHref from "../styles/landing-steps.css?url";
@@ -92,28 +93,34 @@ function Print({ print, index }: { print: LandingPrint; index: number }) {
   );
 }
 
-/** Close together near the photo, wider apart further down the slope. */
-const RING_SCALES = [1.09, 1.17, 1.27, 1.4, 1.57];
-
 /**
- * Styled here instead of in the stylesheet, which every page of the app loads
- * and which has a size limit. The background is a clearing that hides the
- * map's own lines under the rings.
+ * The slope the main photo stands on. Styled here instead of in the
+ * stylesheet, which every page of the app loads and which has a size limit.
+ * The background is a clearing that hides the page's own map underneath, and
+ * the artwork fades out into it at the edges.
  */
-const RING_STYLE: React.CSSProperties = {
+const GROUND_STYLE: React.CSSProperties = {
   position: "absolute",
-  inset: 0,
   zIndex: -1,
-  boxSizing: "content-box",
-  width: "100%",
-  height: "100%",
-  margin: "-30%",
-  padding: "30%",
-  overflow: "visible",
-  fill: "none",
-  stroke: "#7c9a6a",
-  strokeWidth: 1.2,
-  background: "radial-gradient(closest-side, var(--paper) 62%, transparent)",
+  ...heroGroundBox,
+  aspectRatio: 1,
+  background:
+    "radial-gradient(closest-side, var(--paper) 60%, transparent 96%)",
+  pointerEvents: "none",
+};
+const GROUND_FADE = "radial-gradient(closest-side, #000 34%, transparent 64%)";
+
+/** Where the trail leaves the pin under the main photo. */
+const PIN_STYLE: React.CSSProperties = {
+  right: "calc(var(--gutter) + 2.5rem)",
+  bottom: "clamp(3rem, 7vw, 6.5rem)",
+  width: "9rem",
+};
+const HERO_ROUTE_STYLE: React.CSSProperties = {
+  inset: "auto calc(var(--gutter) + 7rem) 0 62%",
+  // An svg does not stretch between left and right by itself.
+  width: "calc(38% - var(--gutter) - 7rem)",
+  height: "clamp(3rem, 7vw, 6.5rem)",
 };
 
 /** A photo cut out along a contour line of the map. */
@@ -121,13 +128,13 @@ function ContourPhoto({
   image,
   shape,
   eager = false,
-  rings = false,
+  ground = false,
 }: {
   image: LandingImage;
   shape: keyof typeof terrainShapes;
   eager?: boolean;
-  /** Draw the slope around the photo as contour lines. */
-  rings?: boolean;
+  /** Draw the slope the photo stands on around it. */
+  ground?: boolean;
 }) {
   const clipId = `landing-shape-${shape}`;
   const clipPath = `url(#${clipId})`;
@@ -141,23 +148,15 @@ function ContourPhoto({
           <path d={terrainShapes[shape].path} />
         </clipPath>
       </svg>
-      {rings ? (
-        <svg
-          style={RING_STYLE}
-          viewBox="0 0 1 1"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          {RING_SCALES.map((scale, index) => (
-            <path
-              key={scale}
-              d={terrainShapes[shape].path}
-              transform={`translate(0.5 0.5) scale(${scale}) translate(-0.5 -0.5)`}
-              opacity={1 - index * 0.17}
-              vectorEffect="non-scaling-stroke"
-            />
-          ))}
-        </svg>
+      {ground ? (
+        <div style={GROUND_STYLE} aria-hidden="true">
+          <img
+            src={heroGroundUrl}
+            alt=""
+            style={{ maskImage: GROUND_FADE }}
+            decoding="async"
+          />
+        </div>
       ) : null}
       <div className={styles.contourPhotoCut}>
         <div className={styles.contourPhotoHalo} style={{ clipPath }} />
@@ -236,7 +235,7 @@ export function LandingHero({ hero }: { hero: HeroContent }) {
         {hero.note ? <p className={styles.note}>{hero.note}</p> : null}
       </div>
       <div className={styles.heroVisual}>
-        <ContourPhoto image={hero.photo} shape="hero" eager rings />
+        <ContourPhoto image={hero.photo} shape="hero" eager ground />
         {hero.photoLabel ? (
           <p className={styles.placeLabel}>{hero.photoLabel}</p>
         ) : null}
@@ -245,16 +244,27 @@ export function LandingHero({ hero }: { hero: HeroContent }) {
             <Print print={hero.print} index={0} />
           </div>
         ) : null}
-        {hero.pin?.src ? (
-          <div className={styles.pin}>
+      </div>
+      {hero.pin?.src ? (
+        <>
+          <div className={styles.pin} style={PIN_STYLE}>
             <img src={hero.pin.src} alt={hero.pin.alt} decoding="async" />
             <p>
               {hero.pin.label}
               <span>{hero.pin.detail}</span>
             </p>
           </div>
-        ) : null}
-      </div>
+          <svg
+            className={styles.route}
+            style={HERO_ROUTE_STYLE}
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <path d="M100 0C100 55 0 45 0 100" />
+          </svg>
+        </>
+      ) : null}
     </section>
   );
 }
