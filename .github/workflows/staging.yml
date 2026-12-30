@@ -88,3 +88,31 @@ jobs:
           npx supabase db push "$target" --yes
           npx supabase secrets set PUBLIC_APP_ORIGIN=https://next.curolia.com "$target" --yes
           npx supabase functions deploy --use-api "$target" --yes
+
+      - name: Codegen (branding + plugin registry)
+        run: npx turbo run codegen
+
+      - name: Build and deploy the web app
+        env:
+          APP_VERSION: next
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ env.STAGING_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          export VITE_SUPABASE_URL="https://$STAGING_SUPABASE_REF.supabase.co"
+
+          # The project was created empty, so give it the same settings as production.
+          project=$(curl --fail-with-body --silent --show-error \
+            -X PATCH "https://api.vercel.com/v9/projects/curolia-staging?teamId=$VERCEL_ORG_ID" \
+            -H "Authorization: Bearer $VERCEL_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"framework": "vite", "rootDirectory": "apps/web", "nodeVersion": "24.x"}') ||
+            { jq -r '.error.message // empty' <<< "$project"; exit 1; }
+          VERCEL_PROJECT_ID=$(jq -er .id <<< "$project")
+          export VERCEL_PROJECT_ID
+
+          # "Production" here is the live version of the staging project, on next.curolia.com.
+          npx vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
+          npx vercel build --prod --token="$VERCEL_TOKEN"
+          npx vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
