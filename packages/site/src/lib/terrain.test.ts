@@ -74,6 +74,27 @@ describe("createTerrain", () => {
     expect(paths.depthLines).toMatch(/^M/);
   });
 
+  it("repeats seamlessly as a tile", () => {
+    const terrain = createTerrain({
+      width: 800,
+      height: 600,
+      hills: [{ ...hill, x: 780, y: 20 }],
+      seed: 5,
+      tile: true,
+    });
+    for (const [x, y] of [
+      [0, 130],
+      [0, 480],
+      [350, 0],
+      [610, 0],
+    ]) {
+      expect(terrain.heightAt(x, y)).toBeCloseTo(
+        terrain.heightAt(x === 0 ? 800 : x, y === 0 ? 600 : y),
+        6,
+      );
+    }
+  });
+
   it("joins every crossing into a line without loose ends inside the canvas", () => {
     const terrain = createTerrain({
       width: 800,

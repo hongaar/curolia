@@ -32,6 +32,11 @@ export type TerrainOptions = {
   noise?: number;
   /** Grid cell size in pixels. Smaller is smoother and slower. */
   step?: number;
+  /**
+   * Make the map repeat seamlessly in both directions, so it can be used as a
+   * repeating background. Width and height must be multiples of `step`.
+   */
+  tile?: boolean;
 };
 
 export type ContourLine = {
@@ -82,7 +87,7 @@ function buildHeightField(
   options: Required<Omit<TerrainOptions, "hills">> &
     Pick<TerrainOptions, "hills">,
 ) {
-  const { width, height, hills, seed, base, noise, step } = options;
+  const { width, height, hills, seed, base, noise, step, tile } = options;
   const cols = Math.ceil(width / step) + 1 + MARGIN_CELLS * 2;
   const rows = Math.ceil(height / step) + 1 + MARGIN_CELLS * 2;
   const origin = -MARGIN_CELLS * step;
@@ -92,9 +97,11 @@ function buildHeightField(
     const cos = Math.cos(hill.rotation ?? 0);
     const sin = Math.sin(hill.rotation ?? 0);
     for (let row = 0; row < rows; row++) {
-      const dy = origin + row * step - hill.y;
+      let dy = origin + row * step - hill.y;
+      if (tile) dy -= Math.round(dy / height) * height;
       for (let col = 0; col < cols; col++) {
-        const dx = origin + col * step - hill.x;
+        let dx = origin + col * step - hill.x;
+        if (tile) dx -= Math.round(dx / width) * width;
         const u = dx * cos + dy * sin;
         const v = -dx * sin + dy * cos;
         field[row * cols + col] +=
@@ -116,8 +123,13 @@ function buildHeightField(
     const direction = random() * Math.PI * 2;
     const phase = random() * Math.PI * 2;
     const amplitude = noise * (length / 1300) ** 0.9;
-    const kx = (Math.cos(direction) * 2 * Math.PI) / length;
-    const ky = (Math.sin(direction) * 2 * Math.PI) / length;
+    let kx = (Math.cos(direction) * 2 * Math.PI) / length;
+    let ky = (Math.sin(direction) * 2 * Math.PI) / length;
+    if (tile) {
+      // Whole numbers of waves across the tile make the edges meet.
+      kx = (Math.round((kx * width) / (2 * Math.PI)) * 2 * Math.PI) / width;
+      ky = (Math.round((ky * height) / (2 * Math.PI)) * 2 * Math.PI) / height;
+    }
     for (let row = 0; row < rows; row++) {
       const y = origin + row * step;
       for (let col = 0; col < cols; col++) {
@@ -217,6 +229,7 @@ export function createTerrain(options: TerrainOptions): Terrain {
     base: options.base ?? 2,
     noise: options.noise ?? 1.4,
     step,
+    tile: options.tile ?? false,
   });
 
   let lowest = Infinity;

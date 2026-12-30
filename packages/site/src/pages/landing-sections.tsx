@@ -1,365 +1,484 @@
-import {
-  BookOpen,
-  Globe,
-  Lock,
-  MapPinned,
-  Plug,
-  Rss,
-  ShieldCheck,
-} from "lucide-react";
 import type * as React from "react";
 import { Link } from "react-router-dom";
 
-import { landingAudiences } from "../content/landing-audiences";
-import { PluginsOverviewGrid } from "../content/plugins-overview";
-import type { UnsplashImage } from "../content/unsplash-images";
-import { unsplashImages, unsplashProfileUrl } from "../content/unsplash-images";
-import { MarketingButtonLink } from "../shell/marketing-shell";
-import styles from "../styles/site.module.css";
+import { LandingPluginsRow } from "../components/landing-plugins-row";
+import {
+  landingContent,
+  type LandingFeature,
+  type LandingImage,
+  type LandingLink,
+  type LandingPrint,
+  type LandingStory,
+} from "../content/landing-content";
+import { terrainShapes } from "../content/terrain-shapes.gen";
+import { cn } from "../lib/utils";
+import styles from "../styles/landing.module.css";
 
-type LandingFeature = {
-  id: string;
-  title: string;
-  description: string;
-  image: UnsplashImage;
-  icon: React.ReactNode;
-};
+type Side = "left" | "right";
 
-const defaultFeatures: LandingFeature[] = [
-  {
-    id: "map",
-    title: "Pin places on the map",
-    description:
-      "Drop pins anywhere — visits, discoveries, and plans — on a fast interactive map built for exploration.",
-    image: unsplashImages.mapFeature,
-    icon: <MapPinned aria-hidden size={20} />,
-  },
-  {
-    id: "pins",
-    title: "Rich pins with context",
-    description:
-      "Notes, photos, tags, and links on every pin. Each location becomes a page in your atlas, not just a dot.",
-    image: unsplashImages.pinsFeature,
-    icon: <BookOpen aria-hidden size={20} />,
-  },
-  {
-    id: "maps",
-    title: "Organize in maps",
-    description:
-      "Separate maps for trips, topics, or groups. Switch context without mixing a food tour with a hiking club.",
-    image: unsplashImages.mapsFeature,
-    icon: <Globe aria-hidden size={20} />,
-  },
-  {
-    id: "plugins",
-    title: "Plugins that fit your workflow",
-    description:
-      "Connect photos, music, and calendars so pins inherit the apps you already use — more integrations on the way.",
-    image: unsplashImages.pluginsFeature,
-    icon: <Plug aria-hidden size={20} />,
-  },
-];
-
-export function LandingHero({
-  heroImage = unsplashImages.hero,
+/** A router link, or a plain anchor for a jump within the page. */
+function PageLink({
+  to,
+  className,
+  children,
 }: {
-  heroImage?: UnsplashImage;
+  to: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  if (to.startsWith("#")) {
+    return (
+      <a href={to} className={className}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link to={to} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+function ButtonLink({
+  link,
+  tone = "green",
+}: {
+  link: LandingLink;
+  tone?: "green" | "paper";
 }) {
   return (
-    <section className={styles.hero} aria-labelledby="landing-hero-title">
-      <div className={styles.heroGrid}>
-        <div className={styles.heroCopy}>
-          <p className={styles.eyebrow}>For explorers</p>
-          <h1 id="landing-hero-title" className={styles.heroTitle}>
-            Remember every place you go
-          </h1>
-          <p className={styles.heroLead}>
-            Curolia is an atlas for your explorations — map visits, write notes,
-            collect photos, and revisit the story of your trips.
-          </p>
-          <div className={styles.heroActions}>
-            <MarketingButtonLink to="/signup" size="lg">
-              Create your first map
-            </MarketingButtonLink>
-            <MarketingButtonLink to="/login" variant="outline" size="lg">
-              Log in
-            </MarketingButtonLink>
-          </div>
-        </div>
+    <PageLink
+      to={link.to}
+      className={cn(styles.button, tone === "paper" && styles.buttonPaper)}
+    >
+      {link.label}
+    </PageLink>
+  );
+}
 
-        <div className={styles.heroVisual}>
-          <div className={styles.heroFrame}>
-            <img
-              className={styles.heroImage}
-              src={heroImage.src}
-              alt={heroImage.alt}
-              loading="eager"
-              decoding="async"
-            />
-          </div>
-          <div className={styles.heroBadge}>
-            <MapPinned aria-hidden size={16} />
-            Pins · Notes · Photos
-          </div>
+function TextLink({ link }: { link: LandingLink }) {
+  return (
+    <PageLink to={link.to} className={styles.textLink}>
+      {link.label}
+    </PageLink>
+  );
+}
+
+/** A photo as a tilted print with a handwritten caption. */
+function Print({ print, index }: { print: LandingPrint; index: number }) {
+  return (
+    <figure
+      className={cn(
+        styles.print,
+        print.shape === "portrait" && styles.printPortrait,
+        index % 2 === 1 && styles.printTiltRight,
+      )}
+    >
+      <img src={print.src} alt={print.alt} loading="lazy" decoding="async" />
+      <figcaption>{print.caption}</figcaption>
+    </figure>
+  );
+}
+
+/** A photo cut out along a contour line of the map. */
+function ContourPhoto({
+  image,
+  shape,
+  eager = false,
+}: {
+  image: LandingImage;
+  shape: keyof typeof terrainShapes;
+  eager?: boolean;
+}) {
+  const clipId = `landing-shape-${shape}`;
+  const clipPath = `url(#${clipId})`;
+  return (
+    <div
+      className={styles.contourPhoto}
+      style={{ aspectRatio: terrainShapes[shape].aspectRatio }}
+    >
+      <svg width="0" height="0" aria-hidden="true" className={styles.defs}>
+        <clipPath id={clipId} clipPathUnits="objectBoundingBox">
+          <path d={terrainShapes[shape].path} />
+        </clipPath>
+      </svg>
+      <div className={styles.contourPhotoHalo} style={{ clipPath }} />
+      <img
+        src={image.src}
+        alt={image.alt}
+        style={{ clipPath }}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+      />
+    </div>
+  );
+}
+
+/** The dotted route that wanders from one section to the next. */
+function Route({ from }: { from: Side }) {
+  return (
+    <svg
+      className={styles.route}
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path
+        d={
+          from === "right"
+            ? "M62 0C74 30 30 52 42 100"
+            : "M42 0C30 34 70 60 62 100"
+        }
+      />
+    </svg>
+  );
+}
+
+export function LandingHeader({ logoSrc }: { logoSrc: string }) {
+  const { links, action } = landingContent.header;
+  return (
+    <header className={styles.header}>
+      <Link to="/" className={styles.brand}>
+        <img src={logoSrc} alt="" width={36} height={36} decoding="async" />
+        Curolia
+      </Link>
+      <nav className={styles.nav} aria-label="Main">
+        {links.map((link) => (
+          <Link key={link.to} to={link.to} className={styles.navLink}>
+            {link.label}
+          </Link>
+        ))}
+        <ButtonLink link={action} />
+      </nav>
+    </header>
+  );
+}
+
+export function LandingHero() {
+  const { hero } = landingContent;
+  return (
+    <section className={styles.hero} aria-labelledby="landing-hero-title">
+      <div className={styles.copy}>
+        <h1 id="landing-hero-title" className={styles.heroTitle}>
+          {hero.title}
+        </h1>
+        <p className={styles.lead}>{hero.lead}</p>
+        <div className={styles.actions}>
+          <ButtonLink link={hero.action} />
+          <TextLink link={hero.secondaryAction} />
+        </div>
+        <p className={styles.note}>{hero.note}</p>
+      </div>
+      <div className={styles.heroVisual}>
+        <ContourPhoto image={hero.photo} shape="hero" eager />
+        <p className={styles.placeLabel}>{hero.photoLabel}</p>
+        <div className={styles.heroPrint}>
+          <Print print={hero.print} index={0} />
+        </div>
+        <div className={styles.pin}>
+          <img src={hero.pin.src} alt={hero.pin.alt} decoding="async" />
+          <p>
+            {hero.pin.label}
+            <span>{hero.pin.detail}</span>
+          </p>
         </div>
       </div>
     </section>
   );
 }
 
-export function LandingAudiences() {
+const pointSymbols = {
+  photo: (
+    <svg viewBox="0 0 44 44" aria-hidden="true">
+      <g transform="rotate(-6 22 22)">
+        <rect
+          x="9"
+          y="7"
+          width="26"
+          height="30"
+          fill="#fff"
+          stroke="rgba(27,36,64,.3)"
+        />
+        <rect x="12" y="10" width="20" height="18" fill="#8CC6A0" />
+      </g>
+    </svg>
+  ),
+  notes: (
+    <svg
+      viewBox="0 0 44 44"
+      fill="none"
+      stroke="#2E8B62"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
+      <path d="M6 30c4-14 26-20 32-8" />
+      <path d="M11 33c4-10 18-14 24-7" />
+      <path d="M17 35c3-5 9-7 13-4" />
+    </svg>
+  ),
+  route: (
+    <svg viewBox="0 0 44 44" aria-hidden="true">
+      <path
+        d="M4 32C14 8 26 36 40 12"
+        fill="none"
+        stroke="#E8731C"
+        strokeWidth="4"
+        strokeLinecap="round"
+        strokeDasharray="1 9"
+      />
+    </svg>
+  ),
+};
+
+function FeatureSection({
+  feature,
+  side,
+}: {
+  feature: LandingFeature;
+  side: Side;
+}) {
+  const titleId = `landing-${feature.id}-title`;
+  const heading = (
+    <>
+      <p className={styles.label}>{feature.label}</p>
+      <h2 id={titleId} className={styles.featureTitle}>
+        {feature.title}
+      </h2>
+    </>
+  );
+  const plugins = feature.plugins ? (
+    <LandingPluginsRow
+      label={feature.plugins.label}
+      ids={feature.plugins.ids}
+    />
+  ) : null;
+
   return (
     <section
-      className={styles.section}
-      aria-labelledby="landing-audiences-title"
+      id={feature.id}
+      className={cn(styles.section, side === "left" && styles.textLeft)}
+      aria-labelledby={titleId}
     >
-      <div className={styles.sectionHeader}>
-        <h2 id="landing-audiences-title" className={styles.sectionTitle}>
-          Built for many kinds of explorers
-        </h2>
-        <p className={styles.sectionLead}>
-          One app, many possibilities — pick the story that fits you.
-        </p>
+      <Route from={side} />
+      <div className={styles.visual}>
+        <div
+          className={cn(
+            styles.screenshot,
+            side === "left" && styles.screenshotTiltRight,
+          )}
+        >
+          <img
+            src={feature.screenshot.src}
+            alt={feature.screenshot.alt}
+            className={feature.screenshot.fade ? styles.fade : undefined}
+            loading="lazy"
+            decoding="async"
+          />
+        </div>
       </div>
-
-      <div className={styles.audienceGrid}>
-        {landingAudiences.map((audience) => {
-          const Icon = audience.icon;
-          const body = (
-            <>
-              <span className={styles.audienceIcon}>
-                <Icon aria-hidden size={20} />
-              </span>
-              <h3 className={styles.audienceTitle}>{audience.title}</h3>
-              <p className={styles.audienceDescription}>
-                {audience.description}
-              </p>
-              {audience.campaignPath ? (
-                <span className={styles.audienceLinkLabel}>Learn more →</span>
-              ) : null}
-            </>
-          );
-
-          if (audience.campaignPath) {
-            return (
-              <Link
-                key={audience.id}
-                to={audience.campaignPath}
-                className={styles.audienceCardLink}
-              >
-                <article className={styles.audienceCard}>{body}</article>
-              </Link>
-            );
-          }
-
-          return (
-            <article key={audience.id} className={styles.audienceCard}>
-              {body}
-            </article>
-          );
-        })}
-      </div>
+      {feature.points ? (
+        <div className={styles.cardColumn}>
+          <div className={styles.card}>
+            {heading}
+            <p className={styles.body}>{feature.text}</p>
+            <ul className={styles.points}>
+              {feature.points.map((point) => (
+                <li key={point.title}>
+                  {pointSymbols[point.symbol]}
+                  <p>
+                    <strong>{point.title}</strong>
+                    {point.text}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {plugins}
+        </div>
+      ) : (
+        <div className={styles.copy}>
+          {heading}
+          <p className={styles.body}>{feature.text}</p>
+          {plugins}
+          {feature.link ? <TextLink link={feature.link} /> : null}
+        </div>
+      )}
     </section>
   );
 }
 
-export function LandingSharing() {
+function StoryText({ story }: { story: LandingStory }) {
   return (
-    <section className={styles.sharing} aria-labelledby="landing-sharing-title">
-      <div className={styles.sharingPanel}>
-        <div className={styles.sharingCopy}>
-          <h2 id="landing-sharing-title" className={styles.sharingTitle}>
-            Private, shared, or published
-          </h2>
-          <p className={styles.sharingLead}>
-            Maps are private by default. Invite editors for group projects, or
-            publish a map when you want the world to follow along.
-          </p>
+    <div className={styles.copy}>
+      <p className={styles.when}>{story.when}</p>
+      <h2 id={`landing-${story.id}-title`} className={styles.storyTitle}>
+        {story.title}
+      </h2>
+      <blockquote className={styles.excerpt}>
+        {story.paragraphs.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
+      </blockquote>
+      {story.link || story.source ? (
+        <p className={styles.storyMeta}>
+          {story.link ? <TextLink link={story.link} /> : null}
+          {story.source ? (
+            <span className={styles.source}>{story.source}</span>
+          ) : null}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function StorySection({ story, side }: { story: LandingStory; side: Side }) {
+  const prints = (
+    <div className={styles.prints}>
+      {story.prints.map((print, index) => (
+        <Print key={print.src} print={print} index={index} />
+      ))}
+    </div>
+  );
+
+  if (story.backdrop) {
+    return (
+      <section
+        id={story.id}
+        className={styles.backdropStory}
+        aria-labelledby={`landing-${story.id}-title`}
+      >
+        <img
+          className={styles.backdrop}
+          src={story.backdrop.src}
+          alt={story.backdrop.alt}
+          loading="lazy"
+          decoding="async"
+        />
+        <div className={cn(styles.section, styles.textLeft)}>
+          {prints}
+          <StoryText story={story} />
         </div>
-        <ul className={styles.sharingList}>
-          <li>
-            <Lock aria-hidden size={18} />
-            <span>Private maps for personal planning</span>
-          </li>
-          <li>
-            <Rss aria-hidden size={18} />
-            <span>Add collaborators to co-create</span>
-          </li>
-          <li>
-            <Globe aria-hidden size={18} />
-            <span>Public map and blogs</span>
-          </li>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      id={story.id}
+      className={cn(
+        styles.section,
+        styles.story,
+        side === "left" && styles.textLeft,
+      )}
+      aria-labelledby={`landing-${story.id}-title`}
+    >
+      <Route from={side} />
+      {prints}
+      <StoryText story={story} />
+    </section>
+  );
+}
+
+export function LandingSections() {
+  return (
+    <>
+      {landingContent.sections.map((section, index) => {
+        // The text starts on the right and swaps sides with every section.
+        const side: Side = index % 2 === 0 ? "right" : "left";
+        return section.kind === "feature" ? (
+          <FeatureSection key={section.id} feature={section} side={side} />
+        ) : (
+          <StorySection key={section.id} story={section} side={side} />
+        );
+      })}
+    </>
+  );
+}
+
+export function LandingExplorers() {
+  const { explorers } = landingContent;
+  return (
+    <section
+      className={styles.explorers}
+      aria-labelledby="landing-explorers-title"
+    >
+      <div className={styles.card}>
+        <h2 id="landing-explorers-title" className={styles.cardTitle}>
+          {explorers.title}
+        </h2>
+        <ul className={styles.explorerList}>
+          {explorers.items.map((item) => (
+            <li key={item.title}>
+              <span
+                className={styles.dot}
+                style={{ background: item.color }}
+                aria-hidden="true"
+              />
+              <p>
+                <Link to={item.to}>{item.title}</Link>
+                {item.text}
+              </p>
+            </li>
+          ))}
         </ul>
       </div>
     </section>
   );
 }
 
-export function LandingPlugins() {
+export function LandingClosing() {
+  const { closing, footer } = landingContent;
   return (
-    <section className={styles.section} aria-labelledby="landing-plugins-title">
-      <div className={styles.sectionHeader}>
-        <h2 id="landing-plugins-title" className={styles.sectionTitle}>
-          Plugins for the apps you already use
-        </h2>
-        <p className={styles.sectionLead}>
-          Enrich pins with photos, music, and calendars. Some are available now
-          and others are on the way.
-        </p>
-      </div>
-
-      <PluginsOverviewGrid />
-
-      <div className={styles.pluginsOverviewActions}>
-        <MarketingButtonLink to="/plugins-overview" variant="outline" size="lg">
-          Browse all plugins
-        </MarketingButtonLink>
-      </div>
-    </section>
-  );
-}
-
-export function LandingFeatures({
-  features = defaultFeatures,
-}: {
-  features?: LandingFeature[];
-}) {
-  return (
-    <section
-      className={styles.section}
-      aria-labelledby="landing-features-title"
-    >
-      <div className={styles.sectionHeader}>
-        <h2 id="landing-features-title" className={styles.sectionTitle}>
-          Everything in one atlas
-        </h2>
-        <p className={styles.sectionLead}>
-          Maps, pins, and plugins work together — you stay in control of what to
-          share and what to keep offline.
-        </p>
-      </div>
-
-      <div className={styles.featureGrid}>
-        {features.map((feature) => (
-          <article key={feature.id} className={styles.featureCard}>
-            <div className={styles.featureImageWrap}>
-              <img
-                className={styles.featureImage}
-                src={feature.image.src}
-                alt={feature.image.alt}
-                loading="lazy"
-                decoding="async"
-              />
-            </div>
-            <div className={styles.featureBody}>
-              <span className={styles.featureIcon}>{feature.icon}</span>
-              <h3 className={styles.featureTitle}>{feature.title}</h3>
-              <p className={styles.featureDescription}>{feature.description}</p>
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-export function LandingOpenSource() {
-  return (
-    <section
-      className={styles.openSource}
-      aria-labelledby="landing-open-source-title"
-    >
-      <div className={styles.openSourcePanel}>
-        <div className={styles.openSourceCopy}>
-          <span className={styles.openSourceIcon} aria-hidden>
-            <ShieldCheck size={22} />
-          </span>
-          <h2 id="landing-open-source-title" className={styles.openSourceTitle}>
-            Open and private
+    <div className={styles.night}>
+      <section
+        className={cn(styles.section, styles.closing)}
+        aria-labelledby="landing-cta-title"
+      >
+        <figure className={styles.closingPhoto}>
+          <ContourPhoto image={closing.photo} shape="campfire" />
+          <figcaption>{closing.photoCaption}</figcaption>
+        </figure>
+        <div className={styles.copy}>
+          <h2 className={styles.storyTitle}>
+            {closing.openSource.title.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
           </h2>
-          <p className={styles.openSourceLead}>
-            Curolia is built in the open. Browse the code, open issues, or
-            contribute plugins on GitHub. Your data is stored in the European
-            Union — we never sell it, track you for ads, or train AI on it.
+          <p className={styles.body}>{closing.openSource.text}</p>
+          <p className={styles.actions}>
+            {closing.openSource.links.map((link) => (
+              <TextLink key={link.to} link={link} />
+            ))}
           </p>
-        </div>
-        <MarketingButtonLink to="/open-source" variant="outline" size="lg">
-          Open source at Curolia
-        </MarketingButtonLink>
-      </div>
-    </section>
-  );
-}
-
-export function LandingCta() {
-  return (
-    <section className={styles.cta} aria-labelledby="landing-cta-title">
-      <div className={styles.ctaPanel}>
-        <div className={styles.ctaCopy}>
           <h2 id="landing-cta-title" className={styles.ctaTitle}>
-            Ready to map what matters?
+            {closing.cta.title}
           </h2>
-          <p className={styles.ctaLead}>
-            Create a free account and start pinning. Your first map is private —
-            publish when you are ready.
-          </p>
+          <p className={styles.body}>{closing.cta.text}</p>
+          <ButtonLink link={closing.cta.action} tone="paper" />
         </div>
-        <MarketingButtonLink to="/signup" size="lg">
-          Create account
-        </MarketingButtonLink>
-      </div>
-    </section>
-  );
-}
-
-export function LandingPhotoCredits({ images }: { images: UnsplashImage[] }) {
-  const unique = images.filter(
-    (img, index, arr) =>
-      arr.findIndex((i) => i.credit.username === img.credit.username) === index,
-  );
-
-  return (
-    <p className={styles.photoCredits}>
-      Photos{" "}
-      {unique.map((img, i) => (
-        <span key={img.credit.username}>
-          {i > 0 ? ", " : null}
-          <a
-            href={unsplashProfileUrl(img.credit)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {img.credit.name}
-          </a>
-        </span>
-      ))}{" "}
-      on{" "}
-      <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">
-        Unsplash
-      </a>
-    </p>
-  );
-}
-
-export function LandingPageMain() {
-  const creditImages = [
-    unsplashImages.hero,
-    unsplashImages.mapFeature,
-    unsplashImages.pinsFeature,
-    unsplashImages.mapsFeature,
-    unsplashImages.pluginsFeature,
-  ];
-
-  return (
-    <>
-      <LandingHero />
-      <LandingAudiences />
-      <LandingSharing />
-      <LandingPlugins />
-      <LandingFeatures />
-      <LandingOpenSource />
-      <LandingCta />
-      <LandingPhotoCredits images={creditImages} />
-    </>
+      </section>
+      <footer className={styles.footer}>
+        <div className={styles.footerBrand}>
+          <p className={styles.brand}>Curolia</p>
+          <p>{footer.tagline}</p>
+          <p>{footer.note}</p>
+        </div>
+        <nav className={styles.footerColumns} aria-label="Footer">
+          {footer.columns.map((column) => (
+            <div key={column.title}>
+              <p>{column.title}</p>
+              <ul>
+                {column.links.map((link) => (
+                  <li key={link.to}>
+                    <Link to={link.to}>{link.label}</Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </footer>
+    </div>
   );
 }

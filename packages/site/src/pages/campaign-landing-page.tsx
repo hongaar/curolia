@@ -10,7 +10,7 @@ import {
 } from "../shell/marketing-shell";
 import campaignStyles from "../styles/campaign.module.css";
 import styles from "../styles/site.module.css";
-import { LandingPhotoCredits } from "./landing-sections";
+import { PhotoCredits } from "../components/photo-credits";
 
 type CampaignLandingPageProps = {
   campaign: CampaignTheme;
@@ -121,7 +121,7 @@ export function CampaignLandingPage({
           </div>
         </section>
 
-        <LandingPhotoCredits images={[campaign.heroImage]} />
+        <PhotoCredits images={[campaign.heroImage]} />
       </main>
       <MarketingFooter />
     </MarketingLayout>
