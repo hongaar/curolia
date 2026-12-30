@@ -47,7 +47,7 @@ export function markdownBlocks(markdown: string): Block[] {
 
 // An escaped character, **bold**, *italic* or _italic_, or a [link](address).
 const INLINE =
-  /\\([\\`*_{}[\]()#+\-.!<>~|])|\*\*(.+?)\*\*|\*([^\s*](?:[^*]*[^\s*])?)\*|(?<![\p{L}\p{N}])_([^\s_](?:[^_]*[^\s_])?)_(?![\p{L}\p{N}])|\[([^\]]+)\]\(<?([^\s)>]+)>?\)/gu;
+  /\\([\\`*_{}[\]()#+\-.!<>~|])|\*\*(.+?)\*\*|\*([^\s*](?:[^*]*[^\s*])?)\*|(?<![\p{L}\p{N}])_([^\s_](?:[^_]*[^\s_])?)_(?![\p{L}\p{N}])|\[([^[\]]+)\]\(<?([^\s()<>]+)>?\)/gu;
 
 function inline(text: string, links: LinkProps): React.ReactNode[] {
   const nodes: React.ReactNode[] = [];

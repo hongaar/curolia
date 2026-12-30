@@ -59,6 +59,13 @@ describe("MarkdownText", () => {
     expect(onNavigate).toHaveBeenCalledWith("privacy");
   });
 
+  it("stays fast on text full of opening brackets", () => {
+    const start = performance.now();
+    draw("[".repeat(100_000));
+    draw("[a](".repeat(50_000));
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
   it("draws nothing for an empty field", () => {
     expect(draw(undefined).container).toBeEmptyDOMElement();
   });
