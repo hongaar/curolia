@@ -401,11 +401,11 @@ collections:
     label: Text pages
     description: Privacy, terms, open source and contact.
     format: json
-    preview_path: /cms-preview/index.html
     files:
       - name: privacy
         label: Privacy policy
         file: packages/site/content/texts/privacy.json
+        preview_path: /cms-preview/index.html
         fields: &text
           - { name: title, label: Title, widget: string }
           - {
@@ -429,14 +429,17 @@ collections:
       - name: terms
         label: Terms and conditions
         file: packages/site/content/texts/terms.json
+        preview_path: /cms-preview/index.html
         fields: *text
       - name: open-source
         label: Open source
         file: packages/site/content/texts/open-source.json
+        preview_path: /cms-preview/index.html
         fields: *text
       - name: contact
         label: Contact
         file: packages/site/content/texts/contact.json
+        preview_path: /cms-preview/index.html
         fields:
           - { name: title, label: Title, widget: string }
           - {
@@ -465,11 +468,11 @@ collections:
     label: Shared parts
     description: The menu and the footer, shown on every page.
     format: json
-    preview_path: /cms-preview/index.html
     files:
       - name: site
         label: Menu and footer
         file: packages/site/content/site.json
+        preview_path: /cms-preview/index.html
         fields:
           - name: header
             label: Menu
