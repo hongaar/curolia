@@ -1,13 +1,18 @@
 import type * as React from "react";
 import { Link } from "react-router-dom";
 
-import { LandingPluginsRow } from "../components/landing-plugins-row";
+import {
+  landingPlugins,
+  LandingPluginsRow,
+} from "../components/landing-plugins-row";
 import type {
   LandingClosing as ClosingContent,
   LandingExplorers as ExplorersContent,
   LandingHero as HeroContent,
   SiteContent,
   LandingSection,
+  LandingSources,
+  LandingSteps,
   LandingFeature,
   LandingImage,
   LandingLink,
@@ -16,6 +21,8 @@ import type {
 } from "../content/landing-types";
 import { terrainShapes } from "../content/terrain-shapes.gen";
 import { cn } from "../lib/utils";
+import sourcesHref from "../styles/landing-sources.css?url";
+import stepsHref from "../styles/landing-steps.css?url";
 import styles from "../styles/landing.module.css";
 
 type Side = "left" | "right";
@@ -397,12 +404,83 @@ function StorySection({ story, side }: { story: LandingStory; side: Side }) {
   );
 }
 
+/** Loads the styles of one of the sections below; the page waits for them. */
+function SectionStyles({ href }: { href: string }) {
+  return <link rel="stylesheet" href={href} precedence="default" />;
+}
+
+function StepsSection({ section }: { section: LandingSteps }) {
+  const titleId = `landing-${section.id}-title`;
+  return (
+    <section id={section.id} className="lx-steps" aria-labelledby={titleId}>
+      <SectionStyles href={stepsHref} />
+      <div className="lx-steps-intro">
+        {section.label ? <p className={styles.label}>{section.label}</p> : null}
+        <h2 id={titleId} className={styles.featureTitle}>
+          {section.title}
+        </h2>
+      </div>
+      <ol className="lx-step-list">
+        {(section.steps ?? []).map((step, index) => (
+          <li key={step.title} className="lx-step">
+            <span className="lx-step-mark" aria-hidden="true">
+              {index + 1}
+            </span>
+            <div className="lx-step-text">
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </div>
+            {step.print?.src ? (
+              <div className="lx-step-print">
+                <Print print={step.print} index={index} />
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function SourcesSection({ section }: { section: LandingSources }) {
+  const titleId = `landing-${section.id}-title`;
+  return (
+    <section id={section.id} className="lx-sources" aria-labelledby={titleId}>
+      <SectionStyles href={sourcesHref} />
+      <div className={cn(styles.card, "lx-sources-card")}>
+        <h2 id={titleId} className={styles.cardTitle}>
+          {section.title}
+        </h2>
+        {section.text ? <p className={styles.body}>{section.text}</p> : null}
+        <ul className="lx-source-list">
+          {(section.items ?? []).map((item) => (
+            <li key={item.plugin}>
+              {landingPlugins[item.plugin]?.icon}
+              <p>
+                <strong>{landingPlugins[item.plugin]?.name}</strong>
+                {item.text}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 export function LandingSections({ sections }: { sections: LandingSection[] }) {
+  // The text starts on the right and swaps sides with every two-column section.
+  let columns = 0;
   return (
     <>
-      {sections.map((section, index) => {
-        // The text starts on the right and swaps sides with every section.
-        const side: Side = index % 2 === 0 ? "right" : "left";
+      {sections.map((section) => {
+        if (section.kind === "steps") {
+          return <StepsSection key={section.id} section={section} />;
+        }
+        if (section.kind === "sources") {
+          return <SourcesSection key={section.id} section={section} />;
+        }
+        const side: Side = columns++ % 2 === 0 ? "right" : "left";
         return section.kind === "feature" ? (
           <FeatureSection key={section.id} feature={section} side={side} />
         ) : (

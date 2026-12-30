@@ -3,7 +3,6 @@
  * in `content/pages/*.json` and `content/site.json`, photos are files in
  * `content/media/` (keep photos under about 300 KB; 1400 px wide is plenty).
  */
-import homeFile from "../../content/pages/home.json";
 import siteFile from "../../content/site.json";
 import type {
   LandingPageContent,
@@ -66,4 +65,19 @@ export function withStories(page: LandingPageFile): LandingPageContent {
   };
 }
 
-export const homePage = withMediaUrls(withStories(homeFile as LandingPageFile));
+const pageFiles = import.meta.glob<LandingPageFile>(
+  "../../content/pages/*.json",
+  { eager: true, import: "default" },
+);
+
+/** Every page in `content/pages/`. */
+export const landingPages: LandingPageContent[] = Object.values(pageFiles).map(
+  (page) => withMediaUrls(withStories(page)),
+);
+
+/** The page with this address, such as `/for/travel`. */
+export function landingPageAt(path: string): LandingPageContent | undefined {
+  return landingPages.find((page) => page.path === path);
+}
+
+export const homePage = landingPageAt("/") as LandingPageContent;

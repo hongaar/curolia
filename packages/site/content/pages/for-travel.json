@@ -1,0 +1,118 @@
+{
+  "title": "Travel bloggers",
+  "path": "/for/travel",
+  "hero": {
+    "title": "Your trips are scattered. Put them on one map.",
+    "lead": "Saved lists in one app, the route in another, photos in a third. Bring them into Curolia and publish the trip as a map your readers can explore.",
+    "action": {
+      "label": "Start your travel map",
+      "to": "/signup"
+    },
+    "secondaryAction": {
+      "label": "What you can bring",
+      "to": "#bring"
+    },
+    "note": "Free to start. Open source. Private until you publish.",
+    "photo": {
+      "src": "/media/audiences/harbour-sunset.jpg",
+      "alt": "Sunset over a harbour full of boats"
+    },
+    "photoLabel": "Labuan Bajo, Indonesia",
+    "print": {
+      "src": "/media/audiences/ferry.jpg",
+      "alt": "The open bow of a car ferry",
+      "caption": "Next island",
+      "shape": "portrait"
+    }
+  },
+  "sections": [
+    {
+      "kind": "sources",
+      "id": "bring",
+      "title": "Bring what you already have",
+      "text": "Nothing to retype. Your places and photos come in with their dates and locations.",
+      "items": [
+        {
+          "plugin": "google-maps",
+          "text": "Saved lists become pins, with their notes."
+        },
+        {
+          "plugin": "polarsteps",
+          "text": "Whole trips come in as a route, step by step."
+        },
+        {
+          "plugin": "google-photos",
+          "text": "Pick photos from your albums and add them to a pin."
+        }
+      ]
+    },
+    {
+      "kind": "feature",
+      "id": "the-story",
+      "label": "For your readers",
+      "title": "Turn a trip into a blog, or a gallery.",
+      "text": "Publish any map and readers follow your route pin by pin. The same pins also make a photo gallery, so you choose how to look back.",
+      "screenshot": {
+        "src": "/media/landing/screen-blog.jpg",
+        "alt": "A blog entry called Camp above the lake with a sunset photo",
+        "fade": false
+      },
+      "plugins": {
+        "label": "Readers can answer",
+        "ids": [
+          "comments",
+          "reactions"
+        ]
+      }
+    },
+    {
+      "kind": "story",
+      "id": "a-trip",
+      "story": "safari-on-the-savannah"
+    },
+    {
+      "kind": "feature",
+      "id": "your-maps",
+      "label": "Your maps",
+      "title": "Private until you say otherwise.",
+      "text": "Maps start private. Invite the people who were there, or publish when you want others to follow along. Keep a separate map for every trip.",
+      "screenshot": {
+        "src": "/media/landing/screen-sharing.jpg",
+        "alt": "The choice between a public, unlisted and private map",
+        "fade": true
+      }
+    }
+  ],
+  "closing": {
+    "photo": {
+      "src": "/media/landing/campfire.jpg",
+      "alt": "Sitting by a campfire on a lake shore at sunset"
+    },
+    "photoCaption": "Last light, fire going",
+    "openSource": {
+      "title": [
+        "Built in the open.",
+        "Kept private."
+      ],
+      "text": "Curolia is open source. Browse the code, open an issue or write a plugin. Your data is stored in the European Union. We never sell it, track you for ads or train AI on it.",
+      "links": [
+        {
+          "label": "Open source at Curolia",
+          "to": "/open-source"
+        },
+        {
+          "label": "API for developers",
+          "to": "/developers"
+        }
+      ]
+    },
+    "cta": {
+      "title": "Which trip goes on the map first?",
+      "text": "Create a free account and bring a trip in. It stays private until you publish.",
+      "action": {
+        "label": "Start your own map",
+        "to": "/signup"
+      }
+    }
+  }
+}
