@@ -7,6 +7,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import {
   assembleHtml,
   matchSpaPageMeta,
+  pinStoryResponse,
   render,
   resolvePublicMapShortcutRedirect,
   setSsrTemplate,
@@ -52,6 +53,16 @@ export default async function handler(
     typeof req.headers["user-agent"] === "string"
       ? req.headers["user-agent"]
       : null;
+
+  if (url.pathname === "/api/pin-story") {
+    const answer = await pinStoryResponse(url.searchParams.get("url"));
+    for (const [key, value] of Object.entries(answer.headers)) {
+      res.setHeader(key, value);
+    }
+    res.statusCode = answer.status;
+    res.end(answer.body);
+    return;
+  }
 
   const shortcutRedirect = resolvePublicMapShortcutRedirect(url.pathname);
   if (shortcutRedirect) {

@@ -220,38 +220,14 @@ collections:
                   widget: string,
                   hint: "Used in links, such as #stories. Lower case, no spaces.",
                 }
-              - { name: when, label: When and where, widget: string }
-              - { name: title, label: Title, widget: string }
-              - name: paragraphs
-                label: Paragraphs
-                label_singular: Paragraph
-                widget: list
-                field: { name: paragraph, label: Paragraph, widget: text }
-              - {
-                  name: source,
-                  label: Small note after the text,
-                  widget: string,
-                  required: false,
-                }
-              - {
-                  name: link,
-                  label: Link,
-                  widget: object,
-                  required: false,
-                  fields: *link,
-                }
-              - name: prints
-                label: Photos
-                label_singular: Photo
-                widget: list
-                fields: *print
-              - {
-                  name: backdrop,
-                  label: Photo behind the story,
-                  widget: object,
-                  required: false,
-                  fields: *image,
-                }
+              - name: story
+                label: Story
+                hint: Write stories under Stories in the menu.
+                widget: relation
+                collection: stories
+                value_field: "{{slug}}"
+                display_fields: [title]
+                search_fields: [title, when]
       - name: explorers
         label: "Card: who it is for"
         widget: object
@@ -302,6 +278,61 @@ collections:
               - { name: title, label: Title, widget: string }
               - { name: text, label: Text, widget: text }
               - { name: action, label: Button, widget: object, fields: *link }
+
+  - name: stories
+    label: Stories
+    label_singular: Story
+    description: Stories for the landing pages, written by hand or pulled from a pin.
+    folder: packages/site/content/stories
+    media_folder: /packages/site/content/media/stories
+    public_folder: /media/stories
+    extension: json
+    format: json
+    create: true
+    identifier_field: title
+    slug: "{{title}}"
+    preview_path: /cms-preview/index.html
+    fields:
+      - { name: title, label: Title, widget: string }
+      - {
+          name: when,
+          label: When and where,
+          widget: string,
+          hint: "Such as 2 to 6 August 2023, Tsavo, Kenya",
+        }
+      - name: paragraphs
+        label: Paragraphs
+        label_singular: Paragraph
+        widget: list
+        field: { name: paragraph, label: Paragraph, widget: text }
+      - {
+          name: source,
+          label: Small note after the text,
+          widget: string,
+          required: false,
+        }
+      - {
+          name: link,
+          label: Link,
+          widget: object,
+          required: false,
+          fields: *link,
+        }
+      - name: pin
+        label: Pin this story comes from
+        hint: The address of a public pin. Its photos can be copied below.
+        widget: string
+        required: false
+      - name: prints
+        label: Photos
+        widget: story-photos
+      - {
+          name: backdrop,
+          label: Photo behind the story,
+          widget: object,
+          required: false,
+          fields: *image,
+        }
 
   - name: site
     label: Shared parts

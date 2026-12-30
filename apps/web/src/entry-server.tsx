@@ -5,6 +5,7 @@ import { enrichTemplateWithProductionStyles } from "@/ssr/stylesheets";
 
 export { resolvePublicMapShortcutRedirect } from "@/lib/app-paths";
 export { assembleHtml } from "@/ssr/render-document";
+export { pinStoryResponse } from "@/ssr/pin-story-response";
 export { matchSpaPageMeta, renderSitemapXml } from "@/ssr/seo";
 export { spaPublicMapGuard } from "@/ssr/spa-public-map-guard";
 export { getSsrSmokeRoutes };

@@ -1,8 +1,16 @@
 import * as React from "react";
 
-import type { LandingPageContent, SiteContent } from "../content/landing-types";
-import { siteContent, withMediaUrls } from "../content/site-content";
-import { LandingPage } from "../pages/landing-page";
+import type {
+  LandingPageFile,
+  SiteContent,
+  StoryContent,
+} from "../content/landing-types";
+import {
+  siteContent,
+  withMediaUrls,
+  withStories,
+} from "../content/site-content";
+import { LandingPage, LandingStoryPage } from "../pages/landing-page";
 import {
   currentDraft,
   subscribeToDraft,
@@ -35,7 +43,10 @@ class DraftBoundary extends React.Component<
 function DraftPage({ draft }: { draft: PreviewDraft }) {
   const data = withMediaUrls(draft.data);
   if (draft.collection === "pages") {
-    return <LandingPage page={data as LandingPageContent} />;
+    return <LandingPage page={withStories(data as LandingPageFile)} />;
+  }
+  if (draft.collection === "stories") {
+    return <LandingStoryPage story={data as StoryContent} />;
   }
   if (draft.collection === "site" && draft.file === "site") {
     return <LandingPage site={data as SiteContent} />;

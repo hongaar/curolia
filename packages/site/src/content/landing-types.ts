@@ -57,7 +57,21 @@ export type LandingStory = {
   backdrop?: LandingImage;
 };
 
+/** One file in `content/stories/`: a story, written by hand or pulled from a pin. */
+export type StoryContent = Omit<LandingStory, "kind" | "id"> & {
+  /** Address of the pin the story was pulled from. */
+  pin?: string;
+};
+
+/** A place on a page for a story, named by its file in `content/stories/`. */
+export type LandingStoryRef = { kind: "story"; id: string; story: string };
+
 export type LandingSection = LandingFeature | LandingStory;
+
+/** A page as it is saved: its stories are named, not written out. */
+export type LandingPageFile = Omit<LandingPageContent, "sections"> & {
+  sections: (LandingFeature | LandingStoryRef)[];
+};
 
 export type LandingHero = {
   title: string;
@@ -84,7 +98,7 @@ export type LandingClosing = {
   cta: { title: string; text: string; action: LandingLink };
 };
 
-/** One file in `content/pages/`. */
+/** A page from `content/pages/`, with its stories filled in. */
 export type LandingPageContent = {
   /** Name in the editor and the browser tab. */
   title: string;
