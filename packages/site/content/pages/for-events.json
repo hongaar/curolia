@@ -1,0 +1,86 @@
+{
+  "title": "Festivals and meetups",
+  "path": "/for/events",
+  "hero": {
+    "title": "Everyone knows where to be.",
+    "lead": "The stage, the first aid post, the gate where the volunteers meet. Pin it all once, and share one link with everybody.",
+    "action": {
+      "label": "Plan your event map",
+      "to": "/signup"
+    },
+    "note": "Free to start. Private until you choose to share.",
+    "photo": {
+      "src": "/media/audiences/football.jpg",
+      "alt": "A football match on a field of red earth"
+    },
+    "print": {
+      "src": "/media/audiences/harbour-sunset.jpg",
+      "alt": "Sunset over a harbour full of boats",
+      "caption": "The evening before",
+      "shape": "landscape"
+    }
+  },
+  "sections": [
+    {
+      "kind": "feature",
+      "id": "the-day",
+      "label": "For crew and guests",
+      "title": "One map for the crew, one for the guests.",
+      "text": "Keep the working map to the people who need it, and publish the other one for everyone.",
+      "screenshot": {
+        "src": "/media/landing/screen-sharing.jpg",
+        "alt": "Three choices for who can see a map: private, anyone with the link, public",
+        "fade": false
+      },
+      "points": [
+        {
+          "symbol": "notes",
+          "title": "What happens where",
+          "text": "A line per place, so nobody has to ask."
+        },
+        {
+          "symbol": "route",
+          "title": "Dates on every pin",
+          "text": "Set times and shifts can go to a calendar that people subscribe to."
+        },
+        {
+          "symbol": "photo",
+          "title": "Photos afterwards",
+          "text": "The same map becomes the memory of the day."
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "photo": {
+      "src": "/media/landing/campfire.jpg",
+      "alt": "Sitting by a campfire on a lake shore at sunset"
+    },
+    "photoCaption": "Last light, fire going",
+    "openSource": {
+      "title": [
+        "Built in the open.",
+        "Kept private."
+      ],
+      "text": "Curolia is open source. Browse the code, open an issue or write a plugin. Your data is stored in the European Union. We never sell it, track you for ads or train AI on it.",
+      "links": [
+        {
+          "label": "Open source at Curolia",
+          "to": "/open-source"
+        },
+        {
+          "label": "API for developers",
+          "to": "/developers"
+        }
+      ]
+    },
+    "cta": {
+      "title": "Where does your event take place?",
+      "text": "Create a free account and pin the first spot. Your map is private until you share it.",
+      "action": {
+        "label": "Start your own map",
+        "to": "/signup"
+      }
+    }
+  }
+}

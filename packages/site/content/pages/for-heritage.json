@@ -1,0 +1,87 @@
+{
+  "title": "Heritage walks",
+  "path": "/for/heritage",
+  "hero": {
+    "title": "Every street has a story. Put it on the map.",
+    "lead": "The name above the door, the bend where the river used to run, the photo from a hundred years ago. Pin them along a walk, and let visitors follow it on their phone.",
+    "action": {
+      "label": "Start a heritage map",
+      "to": "/signup"
+    },
+    "note": "Free to start. Private until you choose to share.",
+    "photo": {
+      "src": "/media/audiences/golden-temple.jpg",
+      "alt": "A golden temple tower behind rows of flowers"
+    },
+    "photoLabel": "Chiang Mai, Thailand",
+    "print": {
+      "src": "/media/landing/munduk-ricefield.jpg",
+      "alt": "Rice fields between the hills",
+      "caption": "Stop 4, the old terraces",
+      "shape": "landscape"
+    }
+  },
+  "sections": [
+    {
+      "kind": "feature",
+      "id": "the-walk",
+      "label": "For your visitors",
+      "title": "A walk they can read along the way.",
+      "text": "Publish the map and visitors open it from a link, with no account needed. Keep your research on a private map until it is ready.",
+      "screenshot": {
+        "src": "/media/landing/screen-blog.jpg",
+        "alt": "A blog entry called Camp above the lake with a sunset photo",
+        "fade": false
+      },
+      "points": [
+        {
+          "symbol": "photo",
+          "title": "Then and now",
+          "text": "Put an archive photo next to today's."
+        },
+        {
+          "symbol": "notes",
+          "title": "The story behind it",
+          "text": "As short or as long as the place deserves."
+        },
+        {
+          "symbol": "route",
+          "title": "Tags for themes",
+          "text": "One map can hold the river walk and the merchants' houses."
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "photo": {
+      "src": "/media/landing/campfire.jpg",
+      "alt": "Sitting by a campfire on a lake shore at sunset"
+    },
+    "photoCaption": "Last light, fire going",
+    "openSource": {
+      "title": [
+        "Built in the open.",
+        "Kept private."
+      ],
+      "text": "Curolia is open source. Browse the code, open an issue or write a plugin. Your data is stored in the European Union. We never sell it, track you for ads or train AI on it.",
+      "links": [
+        {
+          "label": "Open source at Curolia",
+          "to": "/open-source"
+        },
+        {
+          "label": "API for developers",
+          "to": "/developers"
+        }
+      ]
+    },
+    "cta": {
+      "title": "Which corner has the best story?",
+      "text": "Create a free account and pin it. Your map is private until you publish it.",
+      "action": {
+        "label": "Start your own map",
+        "to": "/signup"
+      }
+    }
+  }
+}

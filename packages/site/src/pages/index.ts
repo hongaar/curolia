@@ -1,14 +1,5 @@
 export { CampaignLandingPage } from "./campaign-landing-page";
-export {
-  EventsLandingPage,
-  FamiliesLandingPage,
-  FoodLandingPage,
-  GeocachingLandingPage,
-  HeritageLandingPage,
-  HikingLandingPage,
-  TravelLandingPage,
-  VanlifeLandingPage,
-} from "./campaign-pages";
+export { AudiencePage } from "./campaign-pages";
 export { LandingPage } from "./landing-page";
 export { OpenSourceLicensesPageContent } from "./licenses-page";
 export { NativeAppLandingPage } from "./native-app-landing-page";

@@ -49,6 +49,11 @@ collections:
           label: Address,
           widget: string,
           hint: "Such as /for/travel. The home page is /.",
+          pattern:
+            [
+              "^/(for/[a-z0-9-]+)?$",
+              "Use /for/ and then lower case letters, digits or dashes.",
+            ],
         }
       - name: hero
         label: Top of the page

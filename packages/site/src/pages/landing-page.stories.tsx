@@ -2,14 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { MemoryRouter } from "react-router-dom";
 
 import { componentStoryMeta, storyDocs } from "../storybook/docs";
-import {
-  EventsLandingPage,
-  FamiliesLandingPage,
-  FoodLandingPage,
-  GeocachingLandingPage,
-  HeritageLandingPage,
-  TravelLandingPage,
-} from "./campaign-pages";
+import { AudiencePage } from "./campaign-pages";
 import { LandingPage } from "./landing-page";
 import { OpenSourceLicensesPageContent } from "./licenses-page";
 import { NativeAppLandingPage } from "./native-app-landing-page";
@@ -60,32 +53,32 @@ export const CampaignTravel: Story = {
   parameters: storyDocs(
     "SEO/campaign landing for travel bloggers at `/for/travel`.",
   ),
-  render: () => <TravelLandingPage />,
+  render: () => <AudiencePage id="travel" />,
 };
 
 export const CampaignFood: Story = {
   parameters: storyDocs("Campaign landing for food bloggers at `/for/food`."),
-  render: () => <FoodLandingPage />,
+  render: () => <AudiencePage id="food" />,
 };
 
 export const CampaignGeocaching: Story = {
   parameters: storyDocs("Campaign landing for geocaching groups."),
-  render: () => <GeocachingLandingPage />,
+  render: () => <AudiencePage id="geocaching" />,
 };
 
 export const CampaignFamilies: Story = {
   parameters: storyDocs("Campaign landing for parents and caregivers."),
-  render: () => <FamiliesLandingPage />,
+  render: () => <AudiencePage id="families" />,
 };
 
 export const CampaignHeritage: Story = {
   parameters: storyDocs("Campaign landing for local history walks."),
-  render: () => <HeritageLandingPage />,
+  render: () => <AudiencePage id="heritage" />,
 };
 
 export const CampaignEvents: Story = {
   parameters: storyDocs("Campaign landing for festivals and meetups."),
-  render: () => <EventsLandingPage />,
+  render: () => <AudiencePage id="events" />,
 };
 
 export const Contact: Story = {

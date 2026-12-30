@@ -57,45 +57,10 @@ export const unsplashImages = {
     { name: "Luca Bravo", username: "lucabravo" },
     1200,
   ),
-  travel: unsplash(
-    "photo-1519681393784-d120267933ba",
-    "Mountain ridge under a starry night sky",
-    { name: "Billy Huynh", username: "billyhuynh" },
-  ),
   food: unsplash(
     "photo-1414235077428-338989a2e8c0",
     "Gourmet dish on a restaurant table",
     { name: "Eaters Collective", username: "eaterscollective" },
-  ),
-  geocaching: unsplash(
-    "photo-1500530855697-b586d89ba3ee",
-    "Person walking on a trail through green hills",
-    { name: "Dino Reichmuth", username: "dinoreichmuth" },
-  ),
-  families: unsplash(
-    "photo-1613794713137-a78aba4be84a",
-    "Child playing on a sandy playground in a city park",
-    { name: "Fabian Centeno", username: "real_chance12" },
-  ),
-  hiking: unsplash(
-    "photo-1510312305653-8ed496efae75",
-    "Dome tent on a mountain top with the sun behind",
-    { name: "Kevin Ianeselli", username: "kevinianeselli" },
-  ),
-  vanlife: unsplash(
-    "photo-1469854523086-cc02fe5d8800",
-    "Yellow Volkswagen van on the road",
-    { name: "Dino Reichmuth", username: "dinoreichmuth" },
-  ),
-  heritage: unsplash(
-    "photo-1548013146-72479768bada",
-    "Traditional pagoda architecture at dusk",
-    { name: "Victor He", username: "victorhe" },
-  ),
-  events: unsplash(
-    "photo-1492684223066-81342ee5ff30",
-    "Outdoor festival with lights and crowd",
-    { name: "Sebastiaan Stam", username: "sebastiaanstam" },
   ),
 } as const;
 
