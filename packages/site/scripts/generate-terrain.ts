@@ -23,12 +23,77 @@ const tileHills: Hill[] = [
   { x: 1100, y: 620, height: 11, radiusX: 230, radiusY: 210, rotation: -0.2 },
   { x: 420, y: 1090, height: 8, radiusX: 280, radiusY: 200, rotation: 0.1 },
   { x: 1180, y: 1420, height: 7, radiusX: 220, radiusY: 180, rotation: -0.4 },
+  // Hollows that dip below the water line and become lakes.
+  { x: 760, y: 330, height: -9, radiusX: 95, radiusY: 60, rotation: -0.35 },
+  { x: 760, y: 1330, height: -12, radiusX: 120, radiusY: 70, rotation: 0.4 },
+  { x: 150, y: 760, height: -11.5, radiusX: 70, radiusY: 95, rotation: 0.2 },
 ];
 
+/** Metres between two contour lines, for the height labels. */
+const METRES_PER_LEVEL = 40;
+/** Spacing of the small survey crosses. */
+const TICK_SPACING = 360;
+
 const palettes = {
-  light: { line: "#7C9A6A", lineOpacity: 0.4, indexOpacity: 0.7 },
-  dark: { line: "#7FB89A", lineOpacity: 0.2, indexOpacity: 0.4 },
+  light: {
+    line: "#7C9A6A",
+    lineOpacity: 0.4,
+    indexOpacity: 0.7,
+    paper: "#f6efd9",
+    water: "#bcd8dc",
+    shore: "#7fa9b3",
+  },
+  dark: {
+    line: "#7FB89A",
+    lineOpacity: 0.2,
+    indexOpacity: 0.4,
+    paper: "#121a30",
+    water: "#172742",
+    shore: "#3d6379",
+  },
 };
+
+const round = (value: number) => Math.round(value * 10) / 10;
+
+/** A height label on the middle of the longest line of each index level. */
+function heightLabels(
+  terrain: ReturnType<typeof createTerrain>,
+  paper: string,
+): string {
+  let labels = "";
+  for (let level = 5; level <= terrain.maxLevel; level += 5) {
+    const lines = terrain
+      .contour(level)
+      .filter((line) => line.points.length > 40)
+      .sort((a, b) => b.points.length - a.points.length)
+      .slice(0, 2);
+    for (const [index, line] of lines.entries()) {
+      const at = Math.floor(line.points.length * (index === 0 ? 0.3 : 0.7));
+      const [x, y] = line.points[at];
+      const [nextX, nextY] = line.points[at + 4];
+      // Keep clear of the edges, where the tile repeats.
+      if (x < 40 || y < 40 || x > TILE_WIDTH - 40 || y > TILE_HEIGHT - 40)
+        continue;
+      let angle = (Math.atan2(nextY - y, nextX - x) * 180) / Math.PI;
+      if (angle > 90) angle -= 180;
+      if (angle < -90) angle += 180;
+      labels +=
+        `<text x="${round(x)}" y="${round(y)}" transform="rotate(${round(angle)} ${round(x)} ${round(y)})" stroke="${paper}">` +
+        `${level * METRES_PER_LEVEL}</text>`;
+    }
+  }
+  return labels;
+}
+
+function surveyTicks(): string {
+  let ticks = "";
+  for (let y = TICK_SPACING / 2; y < TILE_HEIGHT; y += TICK_SPACING) {
+    for (let x = TICK_SPACING / 2; x < TILE_WIDTH; x += TICK_SPACING) {
+      ticks += `M${x - 5} ${y}h10M${x} ${y - 5}v10`;
+    }
+  }
+  return ticks;
+}
 
 export function renderTile(theme: keyof typeof palettes): string {
   const terrain = createTerrain({
@@ -36,17 +101,22 @@ export function renderTile(theme: keyof typeof palettes): string {
     height: TILE_HEIGHT,
     hills: tileHills,
     seed: 11,
-    // High ground everywhere: the tile has no coast, so no line needs a fill.
+    // High ground, so only the hollows reach the water line.
     base: 6,
     noise: 1.5,
     tile: true,
   });
   const paths = terrain.paths();
-  const { line, lineOpacity, indexOpacity } = palettes[theme];
+  const { line, lineOpacity, indexOpacity, paper, water, shore } =
+    palettes[theme];
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${TILE_WIDTH}" height="${TILE_HEIGHT}" viewBox="0 0 ${TILE_WIDTH} ${TILE_HEIGHT}" fill="none" stroke="${line}">` +
-    `<path stroke-opacity="${lineOpacity}" d="${paths.lines}${paths.coast}${paths.depthLines}"/>` +
+    `<path stroke-opacity="${lineOpacity}" d="${paths.lines}"/>` +
     `<path stroke-opacity="${indexOpacity}" stroke-width="1.7" d="${paths.indexLines}"/>` +
+    `<path stroke-opacity="${lineOpacity}" d="${surveyTicks()}"/>` +
+    `<path fill="${water}" stroke="${shore}" stroke-opacity="0.8" d="${paths.coast}"/>` +
+    `<path stroke="${shore}" stroke-opacity="0.45" d="${paths.depthLines}"/>` +
+    `<g fill="${line}" fill-opacity="${Math.min(1, indexOpacity + 0.25)}" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11" text-anchor="middle" dominant-baseline="central">${heightLabels(terrain, paper)}</g>` +
     `</svg>\n`
   );
 }
@@ -95,8 +165,8 @@ export function renderShapes(): string {
         x: 350,
         y: 350,
         height: 20,
-        radiusX: 185,
-        radiusY: 160,
+        radiusX: 215,
+        radiusY: 150,
         rotation: -0.2,
       },
       23,

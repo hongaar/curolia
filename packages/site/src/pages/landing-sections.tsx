@@ -92,15 +92,42 @@ function Print({ print, index }: { print: LandingPrint; index: number }) {
   );
 }
 
+/** Close together near the photo, wider apart further down the slope. */
+const RING_SCALES = [1.09, 1.17, 1.27, 1.4, 1.57];
+
+/**
+ * Styled here instead of in the stylesheet, which every page of the app loads
+ * and which has a size limit. The background is a clearing that hides the
+ * map's own lines under the rings.
+ */
+const RING_STYLE: React.CSSProperties = {
+  position: "absolute",
+  inset: 0,
+  zIndex: -1,
+  boxSizing: "content-box",
+  width: "100%",
+  height: "100%",
+  margin: "-30%",
+  padding: "30%",
+  overflow: "visible",
+  fill: "none",
+  stroke: "#7c9a6a",
+  strokeWidth: 1.2,
+  background: "radial-gradient(closest-side, var(--paper) 62%, transparent)",
+};
+
 /** A photo cut out along a contour line of the map. */
 function ContourPhoto({
   image,
   shape,
   eager = false,
+  rings = false,
 }: {
   image: LandingImage;
   shape: keyof typeof terrainShapes;
   eager?: boolean;
+  /** Draw the slope around the photo as contour lines. */
+  rings?: boolean;
 }) {
   const clipId = `landing-shape-${shape}`;
   const clipPath = `url(#${clipId})`;
@@ -114,14 +141,34 @@ function ContourPhoto({
           <path d={terrainShapes[shape].path} />
         </clipPath>
       </svg>
-      <div className={styles.contourPhotoHalo} style={{ clipPath }} />
-      <img
-        src={image.src}
-        alt={image.alt}
-        style={{ clipPath }}
-        loading={eager ? "eager" : "lazy"}
-        decoding="async"
-      />
+      {rings ? (
+        <svg
+          style={RING_STYLE}
+          viewBox="0 0 1 1"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {RING_SCALES.map((scale, index) => (
+            <path
+              key={scale}
+              d={terrainShapes[shape].path}
+              transform={`translate(0.5 0.5) scale(${scale}) translate(-0.5 -0.5)`}
+              opacity={1 - index * 0.17}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+        </svg>
+      ) : null}
+      <div className={styles.contourPhotoCut}>
+        <div className={styles.contourPhotoHalo} style={{ clipPath }} />
+        <img
+          src={image.src}
+          alt={image.alt}
+          style={{ clipPath }}
+          loading={eager ? "eager" : "lazy"}
+          decoding="async"
+        />
+      </div>
     </div>
   );
 }
@@ -138,8 +185,8 @@ function Route({ from }: { from: Side }) {
       <path
         d={
           from === "right"
-            ? "M62 0C74 30 30 52 42 100"
-            : "M42 0C30 34 70 60 62 100"
+            ? "M62 0C62 42 42 58 42 100"
+            : "M42 0C42 42 62 58 62 100"
         }
       />
     </svg>
@@ -189,7 +236,7 @@ export function LandingHero({ hero }: { hero: HeroContent }) {
         {hero.note ? <p className={styles.note}>{hero.note}</p> : null}
       </div>
       <div className={styles.heroVisual}>
-        <ContourPhoto image={hero.photo} shape="hero" eager />
+        <ContourPhoto image={hero.photo} shape="hero" eager rings />
         {hero.photoLabel ? (
           <p className={styles.placeLabel}>{hero.photoLabel}</p>
         ) : null}
