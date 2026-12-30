@@ -12,7 +12,10 @@ import {
   SpotifyIcon,
 } from "./plugin-marketing-icons";
 
-const plugins: Record<LandingPluginId, { name: string; icon: ReactNode }> = {
+export const landingPlugins: Record<
+  LandingPluginId,
+  { name: string; icon: ReactNode }
+> = {
   "google-maps": { name: "Google Maps", icon: <GoogleMapsIcon size={5} /> },
   polarsteps: { name: "Polarsteps", icon: <PolarstepsIcon size={5} /> },
   "google-photos": {
@@ -39,8 +42,8 @@ export function LandingPluginsRow({
       <ul className={styles.pluginsList}>
         {ids.map((id) => (
           <li key={id} className={styles.plugin}>
-            {plugins[id].icon}
-            {plugins[id].name}
+            {landingPlugins[id]?.icon}
+            {landingPlugins[id]?.name}
           </li>
         ))}
       </ul>

@@ -2,7 +2,10 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
-import { homePage as landingContent } from "../content/site-content";
+import {
+  homePage as landingContent,
+  landingPages,
+} from "../content/site-content";
 import { LandingPage } from "./landing-page";
 
 function renderLanding() {
@@ -56,4 +59,37 @@ describe("LandingPage", () => {
       );
     }
   });
+});
+
+describe("pages for one kind of visitor", () => {
+  const audiencePages = landingPages.filter((page) => page.path !== "/");
+
+  it.each(audiencePages.map((page) => [page.path, page] as const))(
+    "%s shows its title, sections and stops",
+    (_path, page) => {
+      render(
+        <MemoryRouter>
+          <LandingPage page={page} />
+        </MemoryRouter>,
+      );
+      expect(
+        screen.getByRole("heading", { level: 1, name: page.hero.title }),
+      ).toBeTruthy();
+      for (const section of page.sections) {
+        expect(
+          screen.getByRole("heading", { level: 2, name: section.title }),
+        ).toBeTruthy();
+        if (section.kind === "steps") {
+          for (const step of section.steps) {
+            expect(screen.getByText(step.title)).toBeTruthy();
+          }
+        }
+        if (section.kind === "sources") {
+          for (const item of section.items) {
+            expect(screen.getByText(item.text)).toBeTruthy();
+          }
+        }
+      }
+    },
+  );
 });

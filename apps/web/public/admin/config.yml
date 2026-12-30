@@ -228,6 +228,67 @@ collections:
                 value_field: "{{slug}}"
                 display_fields: [title]
                 search_fields: [title, when]
+          - name: steps
+            label: Route with stops
+            widget: object
+            fields:
+              - {
+                  name: id,
+                  label: Anchor,
+                  widget: string,
+                  hint: "Used in links, such as #how-it-works. Lower case, no spaces.",
+                }
+              - {
+                  name: label,
+                  label: Small line above the title,
+                  widget: string,
+                  required: false,
+                }
+              - { name: title, label: Title, widget: string }
+              - name: steps
+                label: Stops
+                label_singular: Stop
+                hint: Numbered in this order along a dotted route.
+                widget: list
+                fields:
+                  - { name: title, label: Title, widget: string }
+                  - { name: text, label: Text, widget: text }
+                  - {
+                      name: print,
+                      label: Small print,
+                      widget: object,
+                      required: false,
+                      fields: *print,
+                    }
+          - name: sources
+            label: "Card: bring what you have"
+            widget: object
+            fields:
+              - {
+                  name: id,
+                  label: Anchor,
+                  widget: string,
+                  hint: "Used in links, such as #bring. Lower case, no spaces.",
+                }
+              - { name: title, label: Title, widget: string }
+              - { name: text, label: Text, widget: text, required: false }
+              - name: items
+                label: Rows
+                label_singular: Row
+                widget: list
+                fields:
+                  - name: plugin
+                    label: Plugin
+                    widget: select
+                    options:
+                      - { label: Google Maps, value: google-maps }
+                      - { label: Polarsteps, value: polarsteps }
+                      - { label: Google Photos, value: google-photos }
+                      - { label: Weather, value: weather }
+                      - { label: Spotify, value: spotify }
+                      - { label: Comments, value: comments }
+                      - { label: Reactions, value: reactions }
+                  - { name: text, label: Text, widget: string }
       - name: explorers
         label: "Card: who it is for"
         widget: object

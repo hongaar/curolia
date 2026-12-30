@@ -1,13 +1,18 @@
 import type * as React from "react";
 import { Link } from "react-router-dom";
 
-import { LandingPluginsRow } from "../components/landing-plugins-row";
+import {
+  landingPlugins,
+  LandingPluginsRow,
+} from "../components/landing-plugins-row";
 import type {
   LandingClosing as ClosingContent,
   LandingExplorers as ExplorersContent,
   LandingHero as HeroContent,
   SiteContent,
   LandingSection,
+  LandingSources,
+  LandingSteps,
   LandingFeature,
   LandingImage,
   LandingLink,
@@ -397,12 +402,80 @@ function StorySection({ story, side }: { story: LandingStory; side: Side }) {
   );
 }
 
+function StepsSection({ section }: { section: LandingSteps }) {
+  const titleId = `landing-${section.id}-title`;
+  return (
+    <section id={section.id} className={styles.steps} aria-labelledby={titleId}>
+      <div className={styles.stepsIntro}>
+        {section.label ? <p className={styles.label}>{section.label}</p> : null}
+        <h2 id={titleId} className={styles.featureTitle}>
+          {section.title}
+        </h2>
+      </div>
+      <ol className={styles.stepList}>
+        {(section.steps ?? []).map((step, index) => (
+          <li key={step.title} className={styles.step}>
+            <span className={styles.stepMark} aria-hidden="true">
+              {index + 1}
+            </span>
+            <div className={styles.stepText}>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </div>
+            {step.print?.src ? (
+              <div className={styles.stepPrint}>
+                <Print print={step.print} index={index} />
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function SourcesSection({ section }: { section: LandingSources }) {
+  const titleId = `landing-${section.id}-title`;
+  return (
+    <section
+      id={section.id}
+      className={styles.sources}
+      aria-labelledby={titleId}
+    >
+      <div className={styles.card}>
+        <h2 id={titleId} className={styles.cardTitle}>
+          {section.title}
+        </h2>
+        {section.text ? <p className={styles.body}>{section.text}</p> : null}
+        <ul className={styles.sourceList}>
+          {(section.items ?? []).map((item) => (
+            <li key={item.plugin}>
+              {landingPlugins[item.plugin]?.icon}
+              <p>
+                <strong>{landingPlugins[item.plugin]?.name}</strong>
+                {item.text}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 export function LandingSections({ sections }: { sections: LandingSection[] }) {
+  // The text starts on the right and swaps sides with every two-column section.
+  let columns = 0;
   return (
     <>
-      {sections.map((section, index) => {
-        // The text starts on the right and swaps sides with every section.
-        const side: Side = index % 2 === 0 ? "right" : "left";
+      {sections.map((section) => {
+        if (section.kind === "steps") {
+          return <StepsSection key={section.id} section={section} />;
+        }
+        if (section.kind === "sources") {
+          return <SourcesSection key={section.id} section={section} />;
+        }
+        const side: Side = columns++ % 2 === 0 ? "right" : "left";
         return section.kind === "feature" ? (
           <FeatureSection key={section.id} feature={section} side={side} />
         ) : (

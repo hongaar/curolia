@@ -66,11 +66,33 @@ export type StoryContent = Omit<LandingStory, "kind" | "id"> & {
 /** A place on a page for a story, named by its file in `content/stories/`. */
 export type LandingStoryRef = { kind: "story"; id: string; story: string };
 
-export type LandingSection = LandingFeature | LandingStory;
+/** Stops along a dotted route, for things that happen in order. */
+export type LandingSteps = {
+  kind: "steps";
+  id: string;
+  /** Small line above the title. */
+  label?: string;
+  title: string;
+  steps: { title: string; text: string; print?: LandingPrint }[];
+};
+
+/** A card that lists where existing places and photos can come from. */
+export type LandingSources = {
+  kind: "sources";
+  id: string;
+  title: string;
+  text?: string;
+  items: { plugin: LandingPluginId; text: string }[];
+};
+
+export type LandingSection =
+  LandingFeature | LandingStory | LandingSteps | LandingSources;
 
 /** A page as it is saved: its stories are named, not written out. */
 export type LandingPageFile = Omit<LandingPageContent, "sections"> & {
-  sections: (LandingFeature | LandingStoryRef)[];
+  sections: (
+    LandingFeature | LandingStoryRef | LandingSteps | LandingSources
+  )[];
 };
 
 export type LandingHero = {

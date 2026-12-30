@@ -1,0 +1,87 @@
+{
+  "title": "Families",
+  "path": "/for/families",
+  "hero": {
+    "title": "The places your kids will ask about.",
+    "lead": "The playground with the long slide, the beach with the crabs, the hill they climbed all by themselves. Pin them with a photo and a line, and find them again in ten years.",
+    "action": {
+      "label": "Start your family map",
+      "to": "/signup"
+    },
+    "note": "Free to start. Private until you choose to share.",
+    "photo": {
+      "src": "/media/audiences/lake-shore.jpg",
+      "alt": "A child standing among lupins on a lake shore"
+    },
+    "photoLabel": "Lake Hāwea, New Zealand",
+    "print": {
+      "src": "/media/audiences/climbing.jpg",
+      "alt": "A child climbing a rock",
+      "caption": "All by himself",
+      "shape": "portrait"
+    }
+  },
+  "sections": [
+    {
+      "kind": "feature",
+      "id": "what-you-keep",
+      "label": "What you keep",
+      "title": "One map for the whole family.",
+      "text": "Everyone adds to the same map. The grandparents follow along, and nobody else does unless you say so.",
+      "screenshot": {
+        "src": "/media/landing/screen-sharing.jpg",
+        "alt": "Three choices for who can see a map: private, anyone with the link, public",
+        "fade": false
+      },
+      "points": [
+        {
+          "symbol": "photo",
+          "title": "Photos where they were taken",
+          "text": "Not lost in a camera roll of ten thousand."
+        },
+        {
+          "symbol": "notes",
+          "title": "What they said",
+          "text": "A line per place is enough to bring the day back."
+        },
+        {
+          "symbol": "route",
+          "title": "The whole trip as a route",
+          "text": "From the first ferry to the last ice cream."
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "photo": {
+      "src": "/media/landing/campfire.jpg",
+      "alt": "Sitting by a campfire on a lake shore at sunset"
+    },
+    "photoCaption": "Last light, fire going",
+    "openSource": {
+      "title": [
+        "Built in the open.",
+        "Kept private."
+      ],
+      "text": "Curolia is open source. Browse the code, open an issue or write a plugin. Your data is stored in the European Union. We never sell it, track you for ads or train AI on it.",
+      "links": [
+        {
+          "label": "Open source at Curolia",
+          "to": "/open-source"
+        },
+        {
+          "label": "API for developers",
+          "to": "/developers"
+        }
+      ]
+    },
+    "cta": {
+      "title": "Where was your last good day out?",
+      "text": "Create a free account and pin it. Your map is private until you share it.",
+      "action": {
+        "label": "Start your own map",
+        "to": "/signup"
+      }
+    }
+  }
+}

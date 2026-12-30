@@ -1,0 +1,152 @@
+{
+  "title": "Hikers",
+  "path": "/for/hiking",
+  "hero": {
+    "title": "Every walk, back on the map.",
+    "lead": "Plan the route, pin the stops as you go and keep the day with its photos. Curolia is a trail journal that remembers where it all happened.",
+    "action": {
+      "label": "Start your trail map",
+      "to": "/signup"
+    },
+    "secondaryAction": {
+      "label": "See how it works",
+      "to": "#how"
+    },
+    "note": "Free to start. Open source. Private until you publish.",
+    "photo": {
+      "src": "/media/audiences/alpine-stream.jpg",
+      "alt": "A stream running through a valley of pines below rocky peaks"
+    },
+    "photoLabel": "Pyrenees",
+    "print": {
+      "src": "/media/audiences/cairn.jpg",
+      "alt": "A cairn of stacked stones above a valley",
+      "caption": "Someone was here first",
+      "shape": "portrait"
+    }
+  },
+  "sections": [
+    {
+      "kind": "steps",
+      "id": "how",
+      "label": "How it works",
+      "title": "From the kitchen table to the summit and back.",
+      "steps": [
+        {
+          "title": "Plan the route",
+          "text": "Pin the trailhead, the hut and the spring before you leave. Add notes on conditions and what to bring.",
+          "print": {
+            "src": "/media/audiences/savannah-trail.jpg",
+            "alt": "A narrow path through grass towards a hill",
+            "caption": "The way up",
+            "shape": "portrait"
+          }
+        },
+        {
+          "title": "Pin as you walk",
+          "text": "Tap the map where you stand. Add a photo and a line while the view is still in front of you.",
+          "print": {
+            "src": "/media/audiences/forest-path.jpg",
+            "alt": "Two walkers on a forest path",
+            "caption": "Second hour, still fresh",
+            "shape": "portrait"
+          }
+        },
+        {
+          "title": "Keep the day",
+          "text": "Your pins line up into a route in the order you walked it, with the weather of that day.",
+          "print": {
+            "src": "/media/audiences/glacier-ridge.jpg",
+            "alt": "A snowy ridge above a sea of peaks",
+            "caption": "The ridge at noon",
+            "shape": "landscape"
+          }
+        },
+        {
+          "title": "Share it, or don't",
+          "text": "Send the map to your walking club, publish it as a trip report or keep it to yourself.",
+          "print": {
+            "src": "/media/audiences/gravel-road.jpg",
+            "alt": "A walker on a gravel road below a mountain",
+            "caption": "The long way down",
+            "shape": "landscape"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "feature",
+      "id": "the-pin",
+      "label": "The stop",
+      "title": "Everything about a place, in one pin.",
+      "text": "Each place becomes a page of its own, not just a dot.",
+      "screenshot": {
+        "src": "/media/landing/screen-pin.jpg",
+        "alt": "A pin called Above the clouds with a date, a note and two photos",
+        "fade": false
+      },
+      "points": [
+        {
+          "symbol": "photo",
+          "title": "Photos",
+          "text": "As many as the place deserves, with one on the map."
+        },
+        {
+          "symbol": "notes",
+          "title": "Notes, tags and links",
+          "text": "A few lines, a date, and whatever helps you find it again."
+        },
+        {
+          "symbol": "route",
+          "title": "The day itself",
+          "text": "The weather you had and the music that played."
+        }
+      ],
+      "plugins": {
+        "label": "Fills in from",
+        "ids": [
+          "google-photos",
+          "weather",
+          "spotify"
+        ]
+      }
+    },
+    {
+      "kind": "story",
+      "id": "story-munduk",
+      "story": "out-walking"
+    }
+  ],
+  "closing": {
+    "photo": {
+      "src": "/media/landing/campfire.jpg",
+      "alt": "Sitting by a campfire on a lake shore at sunset"
+    },
+    "photoCaption": "Last light, fire going",
+    "openSource": {
+      "title": [
+        "Built in the open.",
+        "Kept private."
+      ],
+      "text": "Curolia is open source. Browse the code, open an issue or write a plugin. Your data is stored in the European Union. We never sell it, track you for ads or train AI on it.",
+      "links": [
+        {
+          "label": "Open source at Curolia",
+          "to": "/open-source"
+        },
+        {
+          "label": "API for developers",
+          "to": "/developers"
+        }
+      ]
+    },
+    "cta": {
+      "title": "Where does your next walk start?",
+      "text": "Create a free account and pin the trailhead. Your first map is private.",
+      "action": {
+        "label": "Start your own map",
+        "to": "/signup"
+      }
+    }
+  }
+}
