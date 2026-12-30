@@ -19,13 +19,7 @@
     {
       "source": "/(.*)",
       "has": [{ "type": "host", "value": "next.curolia.com" }],
-      "headers": [
-        {
-          "source": "/cms-preview/(.*)",
-          "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
-        },
-        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
-      ]
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
     }
   ],
   "rewrites": [{ "source": "/(.*)", "destination": "/api/ssr" }]
