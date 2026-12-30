@@ -21,6 +21,7 @@ import type {
 } from "../content/landing-types";
 import { terrainShapes } from "../content/terrain-shapes.gen";
 import { cn } from "../lib/utils";
+import extrasHref from "../styles/landing-extras.css?url";
 import styles from "../styles/landing.module.css";
 
 type Side = "left" | "right";
@@ -402,28 +403,34 @@ function StorySection({ story, side }: { story: LandingStory; side: Side }) {
   );
 }
 
+/** Loads the styles of the sections below; the page waits for them. */
+function ExtraStyles() {
+  return <link rel="stylesheet" href={extrasHref} precedence="default" />;
+}
+
 function StepsSection({ section }: { section: LandingSteps }) {
   const titleId = `landing-${section.id}-title`;
   return (
-    <section id={section.id} className={styles.steps} aria-labelledby={titleId}>
-      <div className={styles.stepsIntro}>
+    <section id={section.id} className="lx-steps" aria-labelledby={titleId}>
+      <ExtraStyles />
+      <div className="lx-steps-intro">
         {section.label ? <p className={styles.label}>{section.label}</p> : null}
         <h2 id={titleId} className={styles.featureTitle}>
           {section.title}
         </h2>
       </div>
-      <ol className={styles.stepList}>
+      <ol className="lx-step-list">
         {(section.steps ?? []).map((step, index) => (
-          <li key={step.title} className={styles.step}>
-            <span className={styles.stepMark} aria-hidden="true">
+          <li key={step.title} className="lx-step">
+            <span className="lx-step-mark" aria-hidden="true">
               {index + 1}
             </span>
-            <div className={styles.stepText}>
+            <div className="lx-step-text">
               <h3>{step.title}</h3>
               <p>{step.text}</p>
             </div>
             {step.print?.src ? (
-              <div className={styles.stepPrint}>
+              <div className="lx-step-print">
                 <Print print={step.print} index={index} />
               </div>
             ) : null}
@@ -437,17 +444,14 @@ function StepsSection({ section }: { section: LandingSteps }) {
 function SourcesSection({ section }: { section: LandingSources }) {
   const titleId = `landing-${section.id}-title`;
   return (
-    <section
-      id={section.id}
-      className={styles.sources}
-      aria-labelledby={titleId}
-    >
-      <div className={styles.card}>
+    <section id={section.id} className="lx-sources" aria-labelledby={titleId}>
+      <ExtraStyles />
+      <div className={cn(styles.card, "lx-sources-card")}>
         <h2 id={titleId} className={styles.cardTitle}>
           {section.title}
         </h2>
         {section.text ? <p className={styles.body}>{section.text}</p> : null}
-        <ul className={styles.sourceList}>
+        <ul className="lx-source-list">
           {(section.items ?? []).map((item) => (
             <li key={item.plugin}>
               {landingPlugins[item.plugin]?.icon}

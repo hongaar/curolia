@@ -1,0 +1,185 @@
+/*
+ * Sections that only the pages for one kind of visitor use. A plain stylesheet
+ * of its own, linked by those sections, so the map and the home page do not
+ * load it. Colours and fonts come from the page (landing.module.css).
+ */
+
+.lx-steps,
+.lx-sources {
+  position: relative;
+  max-width: 81rem;
+  margin: 0 auto;
+  padding-inline: var(--gutter);
+}
+
+/* Stops along a route */
+
+.lx-steps {
+  padding-block: clamp(3rem, 7vw, 6rem);
+}
+
+.lx-steps-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  max-width: 34rem;
+  margin-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+
+.lx-step-list {
+  position: relative;
+  display: grid;
+  gap: clamp(2.5rem, 5vw, 4rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The dotted route the stops sit on. */
+.lx-step-list::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 1.375rem;
+  width: 4px;
+  margin-left: -2px;
+  background: radial-gradient(circle, var(--orange) 2px, transparent 2.5px)
+    center top / 4px 11px repeat-y;
+}
+
+.lx-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: 1rem 1.25rem;
+  align-items: start;
+}
+
+.lx-step-mark {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 3px solid var(--orange);
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 0 0 5px var(--paper);
+  font-family: var(--serif);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.lx-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.35rem;
+}
+
+.lx-step-text h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(1.5rem, 2.4vw, 1.875rem);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.lx-step-text p {
+  max-width: 24rem;
+  text-wrap: pretty;
+  color: var(--muted);
+}
+
+.lx-step-print {
+  grid-column: 2;
+  max-width: 19rem;
+}
+
+@media (min-width: 56rem) {
+  .lx-steps-intro {
+    margin-inline: auto;
+    align-items: center;
+    text-align: center;
+  }
+
+  .lx-step-list::before {
+    left: 50%;
+  }
+
+  .lx-step {
+    grid-template-columns: minmax(0, 1fr) 2.75rem minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    align-items: center;
+  }
+
+  .lx-step-mark {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .lx-step-text {
+    grid-column: 1;
+    grid-row: 1;
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .lx-step-print {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .lx-step:nth-child(even) .lx-step-text {
+    grid-column: 3;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .lx-step:nth-child(even) .lx-step-print {
+    grid-column: 1;
+    justify-self: end;
+  }
+}
+
+/* Where places and photos can come from */
+
+.lx-sources {
+  display: flex;
+  justify-content: center;
+  padding-block: clamp(2rem, 5vw, 4rem);
+}
+
+.lx-sources-card {
+  width: 100%;
+  max-width: 52rem;
+}
+
+.lx-source-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.5rem 2rem;
+  padding-top: 0.5rem;
+}
+
+.lx-source-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+.lx-source-list svg {
+  flex: none;
+  margin-top: 0.2rem;
+}
+
+.lx-source-list p {
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.lx-source-list strong {
+  display: block;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 500;
+}
