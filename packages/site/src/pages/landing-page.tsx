@@ -1,4 +1,6 @@
+import type { LandingPageContent, SiteContent } from "../content/landing-types";
 import { ContactContent } from "../content/legal-content";
+import { homePage, siteContent } from "../content/site-content";
 import {
   MarketingFooter,
   MarketingHeader,
@@ -17,18 +19,25 @@ import { PrivacyPolicyPageContent, TermsPageContent } from "./legal-pages";
 
 export function LandingPage({
   logoSrc = "/icon.png",
+  page = homePage,
+  site = siteContent,
 }: {
   logoSrc?: string;
+  /** A page from `content/pages/`. */
+  page?: LandingPageContent;
+  site?: SiteContent;
 } = {}) {
   return (
     <div className={landingStyles.page}>
-      <LandingHeader logoSrc={logoSrc} />
+      <LandingHeader logoSrc={logoSrc} header={site.header} />
       <main>
-        <LandingHero />
-        <LandingSections />
-        <LandingExplorers />
+        <LandingHero hero={page.hero} />
+        <LandingSections sections={page.sections} />
+        {page.explorers ? (
+          <LandingExplorers explorers={page.explorers} />
+        ) : null}
       </main>
-      <LandingClosing />
+      <LandingClosing closing={page.closing} footer={site.footer} />
     </div>
   );
 }

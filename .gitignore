@@ -32,6 +32,9 @@ apps/web/src/generated/
 # Generated web plugin registry (apps/web/scripts/generate-plugin-registry.mjs)
 apps/web/src/plugins/generated-manifests.ts
 
+# The content editor, copied from node_modules (apps/web/scripts/sync-cms.mjs)
+apps/web/public/admin/vendor/
+
 # Generated web branding (from @curolia/brand, source: packages/brand/icon.png)
 apps/web/public/icon.png
 apps/web/public/logo.svg

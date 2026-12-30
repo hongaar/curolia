@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { LandingPluginId } from "../content/landing-content";
+import type { LandingPluginId } from "../content/landing-types";
 import styles from "../styles/landing.module.css";
 import {
   CommentsIcon,

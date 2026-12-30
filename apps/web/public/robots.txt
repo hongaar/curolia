@@ -5,5 +5,7 @@ Disallow: /signup
 Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /api/
+Disallow: /admin/
+Disallow: /cms-preview/
 
 Sitemap: https://curolia.com/sitemap.xml

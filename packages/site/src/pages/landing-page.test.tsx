@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
-import { landingContent } from "../content/landing-content";
+import { homePage as landingContent } from "../content/site-content";
 import { LandingPage } from "./landing-page";
 
 function renderLanding() {
@@ -49,7 +49,7 @@ describe("LandingPage", () => {
 
   it("links every audience to its page", () => {
     renderLanding();
-    for (const item of landingContent.explorers.items) {
+    for (const item of landingContent.explorers?.items ?? []) {
       const links = screen.getAllByRole("link", { name: item.title });
       expect(links.some((link) => link.getAttribute("href") === item.to)).toBe(
         true,
