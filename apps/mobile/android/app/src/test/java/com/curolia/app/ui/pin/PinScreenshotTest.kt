@@ -1,0 +1,82 @@
+package com.curolia.app.ui.pin
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import com.curolia.app.ui.map.PinTag
+import com.curolia.app.ui.map.parseHexColor
+import com.curolia.app.ui.theme.CuroliaTheme
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PinScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val pin = PinDetail(
+        id = "1",
+        slug = "trastevere",
+        title = "Dinner in Trastevere",
+        date = "2026-03-04",
+        endDate = "2026-03-06",
+        description = "The **best** carbonara of the trip, at a place *Anna* found.\n\n" +
+            "## What we ate\n- Carbonara\n- Artichokes\n\nSee [the menu](https://example.com).",
+        place = "Via della Scala, Rome, Italy",
+        tags = listOf(
+            PinTag("t1", "Food", "🍝", parseHexColor("#6366f1")),
+            PinTag("t2", "Evening", null, parseHexColor("#fde68a")),
+        ),
+        photos = listOf(
+            PinPhoto("a", "", 4000, 3000),
+            PinPhoto("b", ""),
+            PinPhoto("c", ""),
+            PinPhoto("d", ""),
+            PinPhoto("e", ""),
+        ),
+    )
+
+    @Test
+    fun light() = capture(dark = false, PinState.Loaded(pin))
+
+    @Test
+    fun dark() = capture(dark = true, PinState.Loaded(pin))
+
+    @Test
+    fun photos() = capture(dark = false, PinState.Loaded(pin.copy(description = null, place = null)))
+
+    @Test
+    fun bare() = capture(dark = false, PinState.Loaded(PinDetail("2", "x", null)), mayEdit = false)
+
+    @Test
+    fun failed() = capture(dark = false, PinState.Failed)
+
+    private fun capture(dark: Boolean, state: PinState, mayEdit: Boolean = true) {
+        compose.setContent {
+            CuroliaTheme(dark = dark) {
+                Box(Modifier.size(360.dp, 640.dp)) {
+                    PinScreen(
+                        state,
+                        onBack = {},
+                        onEdit = if (mayEdit) ({}) else null,
+                        onRetry = {},
+                        onLink = {},
+                        // A photo is its place in the page here, so the picture needs no network.
+                        photo = { _, modifier -> Box(modifier.background(MaterialTheme.colorScheme.outlineVariant)) },
+                    )
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage()
+    }
+}

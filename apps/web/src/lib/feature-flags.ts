@@ -43,7 +43,12 @@ const definitions = {
   },
   nativeMap: {
     description:
-      "In the Android app, draw the map with native code instead of in the web view. Unfinished: it shows the pins and opens them, without groups, search, filters or the pin sheet. Off: the web map.",
+      "In the Android app, draw the map with native code instead of in the web view. Unfinished: photo markers, hillshades and the welcome tour are missing. Off: the web map.",
+    defaultValue: false,
+  },
+  nativePin: {
+    description:
+      "In the Android app, draw a pin's page with native code instead of in the web view. Unfinished: it shows the title, days, place, tags, text and photos, without the photo viewer, links, trip timeline, weather and plugin sections. Off: the web page.",
     defaultValue: false,
   },
 } satisfies Record<string, FeatureFlagDefinition>;

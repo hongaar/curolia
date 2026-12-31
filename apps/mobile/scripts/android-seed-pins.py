@@ -11,7 +11,9 @@ import json
 import os
 import re
 import sys
+import struct
 import urllib.request
+import zlib
 
 url = os.environ["VITE_SUPABASE_URL"]
 key = os.environ["VITE_SUPABASE_PUBLISHABLE_KEY"]
@@ -45,10 +47,44 @@ pins = call(
     [
         {"map_id": map_id, "title": "Rome", "lat": 41.9028, "lng": 12.4964},
         {"map_id": map_id, "title": "Vatican", "lat": 41.9029, "lng": 12.4534},
-        {"map_id": map_id, "title": "Lisbon", "lat": 38.7223, "lng": -9.1393},
+        {
+            "map_id": map_id,
+            "title": "Lisbon",
+            "lat": 38.7223,
+            "lng": -9.1393,
+            "date": "2026-03-04",
+            "description": "A **long** walk up to the castle.\n\n- Custard tarts\n- The tram",
+        },
     ],
 )
 tags = call("POST", "tags", [{"map_id": map_id, "name": "Food", "color": "#6366f1", "icon_emoji": "🍝"}])
 lisbon = next(pin for pin in pins if pin["title"] == "Lisbon")
 call("POST", "pin_tags", [{"pin_id": lisbon["id"], "tag_id": tags[0]["id"]}])
-print("Added three pins: Rome and the Vatican, and Lisbon with a tag.")
+
+
+def picture(width, height):
+    """A small PNG that fades from orange to blue, so a shown photo is easy to tell from a gap."""
+
+    def chunk(kind, data):
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    rows = b"".join(
+        b"\x00" + b"".join(bytes((255 - 255 * x // width, 140, 255 * y // height)) for x in range(width))
+        for y in range(height)
+    )
+    header = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+
+
+# A photo for Lisbon, kept where the web app keeps uploads: <map>/<pin>/<file>.
+path = f"{map_id}/{lisbon['id']}/android-check.png"
+upload = urllib.request.Request(
+    f"{url}/storage/v1/object/pin-photos/{path}",
+    method="POST",
+    data=picture(160, 120),
+    headers={"apikey": key, "Authorization": f"Bearer {session['access_token']}", "Content-Type": "image/png"},
+)
+urllib.request.urlopen(upload, timeout=30).close()
+call("POST", "photos", [{"map_id": map_id, "pin_id": lisbon["id"], "storage_path": path, "width": 160, "height": 120}])
+print("Added three pins: Rome and the Vatican, and Lisbon with a tag, a text and a photo.")

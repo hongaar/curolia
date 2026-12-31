@@ -684,7 +684,7 @@ private fun BoxScope.PinSheet(pin: MapPin, onOpen: () -> Unit, onClose: () -> Un
 
 /** A tag in its own color, as on the web's pin. */
 @Composable
-private fun TagChip(tag: PinTag) {
+internal fun TagChip(tag: PinTag) {
     val fill = tag.color?.let { Color(it) } ?: MaterialTheme.colorScheme.secondary
     // Like the web: dark text on light tag colors, light text on dark ones.
     val ink = when {

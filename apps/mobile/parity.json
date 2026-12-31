@@ -34,6 +34,10 @@
       "android": "native",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/map/MapScreenshotTest.kt"
     },
+    "native-pin-page": {
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinScreenshotTest.kt"
+    },
     "notifications-page": {
       "android": "native",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/notifications/NotificationsScreenshotTest.kt"

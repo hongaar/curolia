@@ -77,7 +77,7 @@ fun parsePins(json: String): List<MapPin> {
     }
 }
 
-private fun parseTag(tag: JSONObject) =
+internal fun parseTag(tag: JSONObject) =
     PinTag(tag.getString("id"), tag.optString("name"), tag.text("icon_emoji"), tag.optString("color").let(::parseHexColor))
 
 /** The rows of the `tags` table. */

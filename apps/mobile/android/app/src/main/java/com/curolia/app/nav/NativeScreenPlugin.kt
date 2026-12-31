@@ -17,6 +17,8 @@ import com.curolia.app.ui.map.OpenMap
 import com.curolia.app.ui.map.PlaceSource
 import com.curolia.app.ui.notifications.NotificationsRoute
 import com.curolia.app.ui.notifications.NotificationsSource
+import com.curolia.app.ui.pin.PinRoute
+import com.curolia.app.ui.pin.PinSource
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -106,6 +108,15 @@ class NativeScreenPlugin : Plugin() {
             val source = remember { MapSource(rest()) }
             val places = remember { PlaceSource() }
             MapRoute(open, maps, source, places, onNavigate = ::navigate)
+        },
+        "pin" to Screen { params ->
+            PinRoute(
+                id = params.getString("id")!!,
+                editPath = params.getString("edit"),
+                source = remember { PinSource(rest()) },
+                onBack = ::back,
+                onNavigate = ::navigate,
+            )
         },
     )
 
