@@ -6,7 +6,8 @@
 
 .rail {
   position: relative;
-  width: 100%;
+  /* Stops are centered on their date: leave room for half a stop at each end. */
+  margin-inline: 0.625rem;
   height: 1.25rem;
 }
 
@@ -22,10 +23,16 @@
 }
 
 .stopSlot {
+  display: flex;
   position: absolute;
   top: 50%;
   z-index: 1;
   transform: translate(-50%, -50%);
+}
+
+/* Stops on nearby dates overlap; the current one stays visible. */
+.stopSlotActive {
+  z-index: 2;
 }
 
 .tooltipTrigger {

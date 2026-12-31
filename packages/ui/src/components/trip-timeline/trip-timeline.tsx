@@ -42,7 +42,7 @@ export function TripTimeline({
           return (
             <div
               key={item.id}
-              className={styles.stopSlot}
+              className={cn(styles.stopSlot, isActive && styles.stopSlotActive)}
               style={{ left: `${position}%` }}
             >
               <HoverTooltip
