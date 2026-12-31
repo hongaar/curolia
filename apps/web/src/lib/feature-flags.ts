@@ -48,7 +48,7 @@ const definitions = {
   },
   nativePin: {
     description:
-      "In the Android app, draw a pin's page with native code instead of in the web view. Unfinished: it shows the title, days, place, tags, text and photos, without the photo viewer, links, trip timeline, weather and plugin sections. Off: the web page.",
+      "In the Android app, draw a pin's page with native code instead of in the web view. Unfinished: it shows the title, days, place, tags, text and photos, without links, trip timeline, weather and plugin sections. Off: the web page.",
     defaultValue: false,
   },
 } satisfies Record<string, FeatureFlagDefinition>;

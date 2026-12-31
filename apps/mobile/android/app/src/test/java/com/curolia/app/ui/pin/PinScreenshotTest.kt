@@ -2,6 +2,9 @@ package com.curolia.app.ui.pin
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
@@ -56,12 +59,15 @@ class PinScreenshotTest {
     fun photos() = capture(dark = false, PinState.Loaded(pin.copy(description = null, place = null)))
 
     @Test
+    fun viewer() = capture(dark = false, PinState.Loaded(pin), openPhoto = 1)
+
+    @Test
     fun bare() = capture(dark = false, PinState.Loaded(PinDetail("2", "x", null)), mayEdit = false)
 
     @Test
     fun failed() = capture(dark = false, PinState.Failed)
 
-    private fun capture(dark: Boolean, state: PinState, mayEdit: Boolean = true) {
+    private fun capture(dark: Boolean, state: PinState, mayEdit: Boolean = true, openPhoto: Int? = null) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
                 Box(Modifier.size(360.dp, 640.dp)) {
@@ -72,7 +78,11 @@ class PinScreenshotTest {
                         onRetry = {},
                         onLink = {},
                         // A photo is its place in the page here, so the picture needs no network.
-                        photo = { _, modifier -> Box(modifier.background(MaterialTheme.colorScheme.outlineVariant)) },
+                        photo = { photo, modifier, whole ->
+                            val place = if (whole) modifier.wrapContentSize().fillMaxWidth().aspectRatio(photo.shape) else modifier
+                            Box(place.background(MaterialTheme.colorScheme.outlineVariant))
+                        },
+                        openPhoto = openPhoto,
                     )
                 }
             }

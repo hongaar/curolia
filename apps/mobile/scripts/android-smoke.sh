@@ -130,9 +130,14 @@ pin_page() {
     echo "The pin's page did not show its photo."
     return 1
   fi
+  # The photo over the whole screen; the back button closes it before it leaves the pin.
+  tap "native:Photo" && wait_for "native:Close photo" || return 1
+  report photo-viewer
+  adb shell input keyevent BACK
+  wait_for "native:Edit" || return 1
   adb shell input keyevent BACK
   wait_for "native:Open pin" || return 1
-  echo "Opened a pin's page with its text and photo, and went back to the map."
+  echo "Opened a pin's page with its text and photo, looked at the photo, and went back to the map."
 }
 
 # Searches the native map for a seeded pin and opens it from the results.

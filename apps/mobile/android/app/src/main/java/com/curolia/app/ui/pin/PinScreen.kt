@@ -3,7 +3,9 @@ package com.curolia.app.ui.pin
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,11 +19,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,10 +38,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -84,11 +91,11 @@ fun PinRoute(
         onLink = { address ->
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) }
         },
-        photo = { photo, modifier ->
+        photo = { photo, modifier, whole ->
             AsyncImage(
                 model = photo.url,
                 contentDescription = "Photo",
-                contentScale = ContentScale.Crop,
+                contentScale = if (whole) ContentScale.Fit else ContentScale.Crop,
                 modifier = modifier,
                 // The Android check reads these lines to see that a photo arrived.
                 onSuccess = { Log.i(LOG_TAG, "Photo shown") },
@@ -107,37 +114,86 @@ fun PinScreen(
     onEdit: (() -> Unit)?,
     onRetry: () -> Unit,
     onLink: (String) -> Unit,
-    /** Draws a photo; the screen itself loads nothing. */
-    photo: @Composable (PinPhoto, Modifier) -> Unit,
+    /** Draws a photo, whole or cut to fill its place; the screen itself loads nothing. */
+    photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
+    /** The photo that is open over the whole screen at first, by its place in the list. */
+    openPhoto: Int? = null,
 ) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
+    var viewing by rememberSaveable(state) { mutableStateOf(openPhoto) }
+    Box(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+                .windowInsetsPadding(WindowInsets.safeDrawing),
+        ) {
+            Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
+                }
+                Spacer(Modifier.weight(1f))
+                if (onEdit != null && state is PinState.Loaded) {
+                    TextButton(onClick = onEdit) { Text("Edit") }
+                }
             }
-            Spacer(Modifier.weight(1f))
-            if (onEdit != null && state is PinState.Loaded) {
-                TextButton(onClick = onEdit) { Text("Edit") }
+            when (state) {
+                PinState.Loading -> Message("Loading…")
+                PinState.Failed -> Column {
+                    Message("This pin could not be loaded.")
+                    TextButton(onClick = onRetry, modifier = Modifier.padding(horizontal = 4.dp)) { Text("Try again") }
+                }
+                is PinState.Loaded -> PinBody(state.pin, onLink, photo, onPhoto = { viewing = it })
             }
         }
-        when (state) {
-            PinState.Loading -> Message("Loading…")
-            PinState.Failed -> Column {
-                Message("This pin could not be loaded.")
-                TextButton(onClick = onRetry, modifier = Modifier.padding(horizontal = 4.dp)) { Text("Try again") }
+        val open = viewing
+        if (state is PinState.Loaded && open != null && open in state.pin.photos.indices) {
+            PhotoViewer(state.pin.photos, open, photo, onClose = { viewing = null })
+        }
+    }
+}
+
+/**
+ * One photo over the whole screen; a swipe goes to the next. Android's back button closes it
+ * before it leaves the pin. Dark in both themes, like the web's.
+ */
+@Composable
+private fun PhotoViewer(
+    photos: List<PinPhoto>,
+    start: Int,
+    photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
+    onClose: () -> Unit,
+) {
+    BackHandler(onBack = onClose)
+    val pager = rememberPagerState(initialPage = start) { photos.size }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        HorizontalPager(pager, Modifier.fillMaxSize(), pageSpacing = 16.dp) { page ->
+            photo(photos[page], Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), true)
+        }
+        Row(
+            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onClose) {
+                Icon(Icons.Filled.Close, contentDescription = "Close photo", tint = Color.White)
             }
-            is PinState.Loaded -> PinBody(state.pin, onLink, photo)
+            if (photos.size > 1) {
+                Text(
+                    "${pager.currentPage + 1} of ${photos.size}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White,
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun PinBody(pin: PinDetail, onLink: (String) -> Unit, photo: @Composable (PinPhoto, Modifier) -> Unit) {
+private fun PinBody(
+    pin: PinDetail,
+    onLink: (String) -> Unit,
+    photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
+    onPhoto: (Int) -> Unit,
+) {
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -159,7 +215,7 @@ private fun PinBody(pin: PinDetail, onLink: (String) -> Unit, photo: @Composable
             }
         }
         if (pin.description != null) MarkdownText(pin.description, onLink)
-        if (pin.photos.isNotEmpty()) PhotoGrid(pin.photos, photo)
+        if (pin.photos.isNotEmpty()) PhotoGrid(pin.photos, photo, onPhoto)
     }
 }
 
@@ -167,20 +223,24 @@ private const val PHOTOS_IN_A_ROW = 3
 
 /** The first photo large, in its own shape, and the others as squares, three in a row. */
 @Composable
-private fun PhotoGrid(photos: List<PinPhoto>, photo: @Composable (PinPhoto, Modifier) -> Unit) {
+private fun PhotoGrid(
+    photos: List<PinPhoto>,
+    photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
+    onPhoto: (Int) -> Unit,
+) {
     val shape = RoundedCornerShape(10.dp)
     val waiting = MaterialTheme.colorScheme.surfaceVariant
+    fun Modifier.tile(index: Int) = clip(shape).background(waiting).clickable(onClickLabel = "Open photo") { onPhoto(index) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val first = photos.first()
-        photo(
-            first,
-            // A very tall photo would push everything else off the screen.
-            Modifier.fillMaxWidth().aspectRatio(first.shape.coerceIn(0.8f, 2.2f)).clip(shape).background(waiting),
-        )
-        for (row in photos.drop(1).chunked(PHOTOS_IN_A_ROW)) {
+        // A very tall photo would push everything else off the screen.
+        photo(first, Modifier.fillMaxWidth().aspectRatio(first.shape.coerceIn(0.8f, 2.2f)).tile(0), false)
+        for ((row, items) in photos.drop(1).chunked(PHOTOS_IN_A_ROW).withIndex()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (item in row) photo(item, Modifier.weight(1f).aspectRatio(1f).clip(shape).background(waiting))
-                repeat(PHOTOS_IN_A_ROW - row.size) { Box(Modifier.weight(1f)) }
+                for ((column, item) in items.withIndex()) {
+                    photo(item, Modifier.weight(1f).aspectRatio(1f).tile(1 + row * PHOTOS_IN_A_ROW + column), false)
+                }
+                repeat(PHOTOS_IN_A_ROW - items.size) { Box(Modifier.weight(1f)) }
             }
         }
     }
