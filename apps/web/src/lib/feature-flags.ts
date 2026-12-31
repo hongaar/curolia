@@ -48,12 +48,17 @@ const definitions = {
   },
   nativeLists: {
     description:
-      "In the Android app, draw a map's blog and gallery with native code instead of in the web view. Unfinished: tag filters and the orders by name and by creation are missing. Off: the web pages.",
+      "In the Android app, draw a map's blog and gallery with native code instead of in the web view. Unfinished: the owner's card and the shrinking header are missing. Off: the web pages.",
     defaultValue: false,
   },
   nativePin: {
     description:
-      "In the Android app, draw a pin's page with native code instead of in the web view. Unfinished: the trip timeline's dots, weather, the linked place and plugin sections are missing. Off: the web page.",
+      "In the Android app, draw a pin's page with native code instead of in the web view. Unfinished: weather, the linked place and plugin sections are missing. Off: the web page.",
+    defaultValue: false,
+  },
+  nativePinEdit: {
+    description:
+      "In the Android app, change a pin's title, days, text and tags on a native screen instead of in the web view. Unfinished: the place, photos and links still open the web's form. Off: the web's form.",
     defaultValue: false,
   },
 } satisfies Record<string, FeatureFlagDefinition>;

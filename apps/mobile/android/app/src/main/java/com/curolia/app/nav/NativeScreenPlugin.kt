@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.ComposeView
 import com.curolia.app.BuildConfig
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.sessionStore
+import com.curolia.app.ui.edit.PinEditRoute
+import com.curolia.app.ui.edit.PinEditSource
 import com.curolia.app.ui.list.ListMap
 import com.curolia.app.ui.list.ListRoute
 import com.curolia.app.ui.list.ListSource
@@ -144,6 +146,15 @@ class NativeScreenPlugin : Plugin() {
                 editPath = params.getString("edit"),
                 pinsPath = params.getString("pins")!!,
                 source = remember { PinSource(rest()) },
+                onBack = ::back,
+                onNavigate = ::navigate,
+            )
+        },
+        "pinEdit" to Screen { params ->
+            PinEditRoute(
+                id = params.getString("id")!!,
+                fullPath = params.getString("full")!!,
+                source = remember { PinEditSource(rest()) },
                 onBack = ::back,
                 onNavigate = ::navigate,
             )

@@ -26,6 +26,15 @@ class SupabaseRest(
     /** Reads rows, for example `get("notifications?select=*&limit=100")`; the answer is a JSON array. */
     fun get(pathAndQuery: String): String = request("GET", "/rest/v1/$pathAndQuery", null)
 
+    /** Changes the rows a query names, for example `patch("pins?id=eq.1", fields)`. */
+    fun patch(pathAndQuery: String, fields: JSONObject): String = request("PATCH", "/rest/v1/$pathAndQuery", fields.toString())
+
+    /** Adds rows to a table. Every row needs the same fields. */
+    fun insert(table: String, rows: JSONArray): String = request("POST", "/rest/v1/$table", rows.toString())
+
+    /** Removes the rows a query names, for example `delete("pin_tags?pin_id=eq.1")`. */
+    fun delete(pathAndQuery: String): String = request("DELETE", "/rest/v1/$pathAndQuery", null)
+
     /** Calls a database function with named arguments. */
     fun rpc(name: String, arguments: JSONObject): String =
         request("POST", "/rest/v1/rpc/$name", arguments.toString())
