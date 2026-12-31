@@ -122,14 +122,21 @@ map_controls() {
 map_lists() {
   wait_for "native:Gallery" && tap "native:Gallery" && wait_for "native:Oldest first" || return 1
   wait_for "native:4 March 2026 · 1 photo" || return 1
+  # The tag chosen on the map still filters here; its button shows how many are chosen.
+  tap "native:1" && wait_for "native:Filter by tag" || return 1
+  tap "native:Show all pins" && wait_for "native:Tags" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:2 March 2026" || return 1
   sleep 5
   report gallery
-  tap "native:Oldest first" && wait_for "native:Newest first" || return 1
-  tap "native:Blog" && wait_for "native:The tram" || return 1
+  tap "native:Chronological" && wait_for "native:Order" || return 1
+  tap "native:Created" && wait_for "native:Newest first" || return 1
+  # The blog is a screen of its own, so it shows the order only if the phone kept it.
+  tap "native:Blog" && wait_for "native:The tram" && wait_for "native:Created" || return 1
   sleep 5
   report blog
   tap "native:Map" && wait_for "native:Tag filters" || return 1
-  echo "Looked at the gallery and the blog and went back to the map."
+  echo "Looked at the gallery and the blog, changed their tags and order, and went back to the map."
 }
 
 # Opens the seeded pin's own page, which Android draws itself, and waits for its photo.

@@ -1,5 +1,6 @@
 package com.curolia.app.ui.list
 
+import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.pin.StoredPhoto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -73,5 +74,37 @@ class ListDataTest {
         assertNull(photoCount(0))
         assertEquals("1 photo", photoCount(1))
         assertEquals("12 photos", photoCount(12))
+    }
+
+    @Test
+    fun `another order starts in its usual direction`() {
+        val sort = ListSort(newestFirst = true)
+        assertEquals(ListSort(ListOrder.Created, newestFirst = true), sort.orderedBy(ListOrder.Created))
+        assertEquals(ListSort(ListOrder.Alphabetical), sort.orderedBy(ListOrder.Alphabetical))
+    }
+
+    @Test
+    fun `a kept sort is read back, and anything else is the usual sort`() {
+        for (sort in listOf(ListSort(), ListSort(ListOrder.Created, true), ListSort(ListOrder.Alphabetical, true))) {
+            assertEquals(sort, parseListSort(sort.stored))
+        }
+        assertEquals(ListSort(), parseListSort(null))
+        assertEquals(ListSort(), parseListSort("Sideways:asc"))
+        assertEquals(ListSort(), parseListSort("nonsense"))
+    }
+
+    @Test
+    fun `tags are listed once by name and keep the pins that carry any of them`() {
+        val food = PinTag("f", "food", null, null)
+        val art = PinTag("a", "Art", null, null)
+        val pins = listOf(
+            ListPin("1", "one", "One", tags = listOf(food)),
+            ListPin("2", "two", "Two", tags = listOf(food, art)),
+            ListPin("3", "three", "Three"),
+        )
+        assertEquals(listOf(art, food), tagsOf(pins))
+        assertEquals(listOf("2"), pinsWithTags(pins, setOf("a")).map { it.id })
+        assertEquals(listOf("1", "2"), pinsWithTags(pins, setOf("a", "f")).map { it.id })
+        assertEquals(pins, pinsWithTags(pins, emptySet()))
     }
 }
