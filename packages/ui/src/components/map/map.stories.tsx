@@ -26,7 +26,6 @@ import {
 } from "../map-marker-popover";
 import { MapPickerTrigger } from "../map-picker";
 import { MapToolbar, MapToolbarButton } from "../map-toolbar";
-import { PinTimeline } from "../pin-timeline";
 import {
   SegmentedSwitcher,
   SegmentedSwitcherLink,
@@ -51,10 +50,7 @@ import {
   MapSecondaryToolbarExplore,
   MapSecondaryToolbarNav,
   MapSecondaryToolbarShell,
-  MapTimelineDock,
-  MapTimelineHandle,
   MapVignette,
-  useMapTimelinePhase,
 } from "./map";
 
 const meta = {
@@ -169,79 +165,6 @@ export const PlacementMode: Story = {
       </MapPageRoot>
     </div>
   ),
-};
-
-function TimelineDemo({
-  expanded,
-  onExpandedChange,
-}: {
-  expanded: boolean;
-  onExpandedChange: (expanded: boolean) => void;
-}) {
-  const phase = useMapTimelinePhase(expanded);
-  return (
-    <div
-      style={{
-        height: "32rem",
-        width: "100%",
-        position: "relative",
-        overflow: "hidden",
-      }}
-    >
-      <MapPageRoot>
-        <MapLayer timeline={phase}>
-          <MapHost>
-            <MockMapSurface />
-          </MapHost>
-          <MapVignette />
-          <MapTimelineHandle
-            expanded={expanded}
-            onExpandedChange={onExpandedChange}
-          />
-        </MapLayer>
-        {phase === "collapsed" ? null : (
-          <MapTimelineDock phase={phase}>
-            <PinTimeline
-              items={[
-                {
-                  id: "paris",
-                  title: "Paris",
-                  color: "#2d6a5d",
-                  dateLabel: "1 Jun",
-                  periodLabel: "June 2025",
-                },
-                {
-                  id: "lyon",
-                  title: "Lyon",
-                  color: "#c45c26",
-                  dateLabel: "5 Jun",
-                  gapRem: 2.3,
-                },
-              ]}
-              onSelect={() => undefined}
-            />
-          </MapTimelineDock>
-        )}
-      </MapPageRoot>
-    </div>
-  );
-}
-
-export const TimelinePanel: Story = {
-  parameters: storyDocs(
-    "The timeline is a panel below the map. The handle opens and closes it with a tap or a swipe, and the map makes room.",
-  ),
-  render: function Render() {
-    const [{ expanded = false }, updateArgs] = useStoryArgs<{
-      expanded?: boolean;
-    }>();
-    return (
-      <TimelineDemo
-        expanded={expanded}
-        onExpandedChange={(next) => updateArgs({ expanded: next })}
-      />
-    );
-  },
 };
 
 export const BlogSidePanel: Story = {

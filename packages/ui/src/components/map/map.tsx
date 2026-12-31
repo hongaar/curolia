@@ -1,12 +1,15 @@
 import * as React from "react";
-import { ChevronUp } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { cn } from "../../lib/utils";
 import styles from "./map.module.css";
 
 export function MapPageRoot({ children }: { children: React.ReactNode }) {
-  return <div className={styles.root}>{children}</div>;
+  return (
+    <div className={styles.root} data-map-root>
+      {children}
+    </div>
+  );
 }
 
 export function MapLayer({
@@ -38,9 +41,7 @@ export function MapLayer({
 export type MapTimelinePhase =
   "collapsed" | "expanding" | "expanded" | "collapsing";
 
-const TIMELINE_DOCK_ID = "map-timeline";
 const TIMELINE_ANIMATION_MS = 240;
-const TIMELINE_SWIPE_PX = 16;
 
 /**
  * Steps of opening and closing the timeline below the map. The map only gets
@@ -65,77 +66,6 @@ export function useMapTimelinePhase(expanded: boolean): MapTimelinePhase {
   }, [phase, moving, settled]);
 
   return phase;
-}
-
-/** Row below the map; render it next to `<MapLayer timeline>`, unless collapsed. */
-export function MapTimelineDock({
-  children,
-  phase,
-}: {
-  children: React.ReactNode;
-  phase: MapTimelinePhase;
-}) {
-  return (
-    <div
-      id={TIMELINE_DOCK_ID}
-      className={styles.timelineDock}
-      data-timeline={phase}
-    >
-      {children}
-    </div>
-  );
-}
-
-/** Tab at the bottom center of the map that opens and closes the timeline by a tap or a swipe. */
-export function MapTimelineHandle({
-  expanded,
-  onExpandedChange,
-  label = "Timeline",
-}: {
-  expanded: boolean;
-  onExpandedChange: (expanded: boolean) => void;
-  label?: string;
-}) {
-  const startYRef = useRef<number | null>(null);
-  const swipedRef = useRef(false);
-
-  return (
-    <button
-      type="button"
-      className={styles.timelineHandle}
-      data-map-timeline-handle
-      aria-expanded={expanded}
-      aria-controls={expanded ? TIMELINE_DOCK_ID : undefined}
-      onPointerDown={(event) => {
-        startYRef.current = event.clientY;
-        swipedRef.current = false;
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }}
-      onPointerMove={(event) => {
-        const startY = startYRef.current;
-        if (startY === null) return;
-        const deltaY = event.clientY - startY;
-        if (Math.abs(deltaY) < TIMELINE_SWIPE_PX) return;
-        startYRef.current = null;
-        swipedRef.current = true;
-        onExpandedChange(deltaY < 0);
-      }}
-      onPointerUp={() => {
-        startYRef.current = null;
-      }}
-      onPointerCancel={() => {
-        startYRef.current = null;
-      }}
-      onClick={(event) => {
-        // The click that ends a swipe; key presses have no `detail`.
-        if (swipedRef.current && event.detail > 0) return;
-        onExpandedChange(!expanded);
-      }}
-    >
-      <ChevronUp className={styles.timelineHandleIcon} aria-hidden />
-      {label}
-    </button>
-  );
 }
 
 const BLOG_SIDE_PANEL_SCRIM_MS = 220;
@@ -341,7 +271,11 @@ export function MapVignette() {
 }
 
 export function MapHost({ children }: { children: React.ReactNode }) {
-  return <div className={styles.mapHost}>{children}</div>;
+  return (
+    <div className={styles.mapHost} data-map-part="host">
+      {children}
+    </div>
+  );
 }
 
 export function MapControlsLayer({ children }: { children: React.ReactNode }) {
@@ -418,7 +352,11 @@ export function MapControlsBottomStack({
 }: {
   children: React.ReactNode;
 }) {
-  return <div className={styles.controlsBottomStack}>{children}</div>;
+  return (
+    <div className={styles.controlsBottomStack} data-map-part="bottom-stack">
+      {children}
+    </div>
+  );
 }
 
 /** Floating control anchored to the bottom center of the map/blog view. */
@@ -427,7 +365,11 @@ export function MapControlsBottomCenter({
 }: {
   children: React.ReactNode;
 }) {
-  return <div className={styles.controlsBottomCenter}>{children}</div>;
+  return (
+    <div className={styles.controlsBottomCenter} data-map-part="bottom-center">
+      {children}
+    </div>
+  );
 }
 
 export function MapPlacementHint({ children }: { children: React.ReactNode }) {

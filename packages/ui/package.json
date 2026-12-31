@@ -53,6 +53,7 @@
     "./map-marker": "./src/components/map-marker/index.ts",
     "./map-marker-collision-panel": "./src/components/map-marker-collision-panel/index.ts",
     "./map-marker-popover": "./src/components/map-marker-popover/index.ts",
+    "./map-timeline": "./src/components/map-timeline/index.ts",
     "./map-toolbar": "./src/components/map-toolbar/index.ts",
     "./markdown-content": "./src/components/markdown-content/index.ts",
     "./markdown-content-body": "./src/components/markdown-content/markdown-content-body.tsx",

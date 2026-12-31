@@ -1,0 +1,87 @@
+package com.curolia.app.ui.edit
+
+import com.curolia.app.data.SupabaseRest
+import com.curolia.app.ui.map.PinTag
+import com.curolia.app.ui.map.parseTags
+import java.time.Instant
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** What the person can change about a pin on the native screen. Days are `2026-03-04`. */
+data class PinDraft(
+    val title: String = "",
+    val date: String? = null,
+    val endDate: String? = null,
+    val description: String = "",
+    val tagIds: Set<String> = emptySet(),
+)
+
+/** A pin as it was loaded for changing, with the tags its map offers. */
+data class EditablePin(val id: String, val draft: PinDraft, val tags: List<PinTag>)
+
+private fun JSONObject.text(name: String): String? =
+    if (isNull(name)) null else optString(name).trim().ifEmpty { null }
+
+/** The row of `pins` for [PIN_EDIT_COLUMNS] as a draft, or null when there is no such pin. */
+fun parsePinDraft(json: String): Pair<String, PinDraft>? {
+    val row = JSONArray(json).optJSONObject(0) ?: return null
+    val links = row.optJSONArray("pin_tags") ?: JSONArray()
+    val draft = PinDraft(
+        title = row.text("title").orEmpty(),
+        date = row.text("date"),
+        endDate = row.text("end_date"),
+        // Not trimmed inside: the text is Markdown, where line breaks count.
+        description = if (row.isNull("description")) "" else row.optString("description"),
+        tagIds = (0 until links.length()).map { links.getJSONObject(it).getString("tag_id") }.toSet(),
+    )
+    return row.getString("map_id") to draft
+}
+
+const val PIN_EDIT_COLUMNS = "id,map_id,title,date,end_date,description,pin_tags(tag_id)"
+
+/**
+ * What is wrong with the days, in the web form's words, or null when the draft can be saved.
+ */
+fun draftProblem(draft: PinDraft): String? = when {
+    draft.endDate != null && draft.date == null -> "Clear the end date or set a start date."
+    draft.date != null && draft.endDate != null && draft.endDate < draft.date -> "End date must be on or after the start date."
+    else -> null
+}
+
+/** The fields of `pins` a draft changes, as the web form saves them: nothing typed is null. */
+fun pinUpdate(draft: PinDraft, now: Instant): JSONObject = JSONObject()
+    .put("title", draft.title.trim().ifEmpty { null } ?: JSONObject.NULL)
+    .put("description", draft.description.ifBlank { null } ?: JSONObject.NULL)
+    .put("date", draft.date ?: JSONObject.NULL)
+    .put("end_date", draft.endDate ?: JSONObject.NULL)
+    .put("updated_at", now.toString())
+
+/** A day as the pickers give it (the start of the day in UTC) and back. */
+fun dayToMillis(day: String?): Long? = day?.let { runCatching { LocalDate.parse(it).toEpochDay() * 86_400_000L }.getOrNull() }
+
+fun millisToDay(millis: Long?): String? = millis?.let { LocalDate.ofEpochDay(Math.floorDiv(it, 86_400_000L)).toString() }
+
+/** A day short enough for half the screen's width: "4 Mar 2026". */
+fun shortDay(day: String?, locale: Locale = Locale.getDefault()): String? =
+    day?.let { runCatching { DateTimeFormatter.ofPattern("d MMM yyyy", locale).format(LocalDate.parse(it)) }.getOrNull() }
+
+/** Reads a pin for changing and saves it, as the signed-in person. Calls block. */
+class PinEditSource(private val rest: SupabaseRest) {
+    fun load(id: String): EditablePin? {
+        val (mapId, draft) = parsePinDraft(rest.get("pins?select=$PIN_EDIT_COLUMNS&id=eq.$id")) ?: return null
+        val tags = parseTags(rest.get("tags?select=id,name,color,icon_emoji&map_id=eq.$mapId&order=name"))
+        return EditablePin(id, draft, tags)
+    }
+
+    /** Saves the pin's fields, then its tags, in the web form's order. */
+    fun save(id: String, draft: PinDraft) {
+        rest.patch("pins?id=eq.$id", pinUpdate(draft, Instant.now()))
+        rest.delete("pin_tags?pin_id=eq.$id")
+        if (draft.tagIds.isNotEmpty()) {
+            rest.insert("pin_tags", JSONArray(draft.tagIds.map { JSONObject().put("pin_id", id).put("tag_id", it) }))
+        }
+    }
+}
