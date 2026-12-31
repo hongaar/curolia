@@ -174,7 +174,8 @@ pin_edit() {
   adb shell input text "2"
   sleep 1
   # Save stays in view above the keyboard.
-  tap "native:Save" && wait_for "native:Lisbon2" && wait_for "native:Where to eat tarts" || return 1
+  # The moved pin has a place under its title, which pushes the link off the screen's end.
+  tap "native:Save" && wait_for "native:Lisbon2" && wait_for "native:The tram" || return 1
   report pin-edited
   echo "Changed a pin's title on the native screen and saw the pin's page show it."
 }
@@ -215,7 +216,7 @@ pin_page() {
   done
   report pin-page
   # Two seeded pins have a day, so the trip's line of dots is drawn.
-  wait_for "native:Trip timeline" || return 1
+  wait_for "native:Trip timeline" && wait_for "native:The tram" || return 1
   if ! adb logcat -d -s CuroliaPin | grep -q "Photo shown"; then
     echo "Messages from the pin's page:"
     adb logcat -d -s CuroliaPin | tail -5 | sed 's/^/  /'
@@ -229,13 +230,13 @@ pin_page() {
   tap "native:Photo" && wait_for "native:Close photo" || return 1
   report photo-viewer
   adb shell input keyevent BACK
-  wait_for "native:Where to eat tarts" || return 1
+  wait_for "native:The tram" || return 1
   # Rome is the pin before Lisbon in the order of days.
   tap "native:Rome" && wait_for "native:2 March 2026" || return 1
   report pin-neighbor
   # Back leads through the pins that were opened, then to the map.
   adb shell input keyevent BACK
-  wait_for "native:Where to eat tarts" || return 1
+  wait_for "native:The tram" || return 1
   adb shell input keyevent BACK
   wait_for "native:Open pin" || return 1
   echo "Opened a pin's page with its text, photo and link, looked at the photo, went to the pin before it, and back to the map."
