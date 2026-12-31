@@ -90,6 +90,22 @@ sign_up() {
   # Time for the map's tiles and pins, so the last picture shows them.
   sleep 15
   echo "Signed up, and still signed in after a restart."
+  if [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ]; then
+    map_controls || return 1
+  fi
+}
+
+# Opens the native map's list of maps, then keeps only the pins with the seeded tag.
+map_controls() {
+  tap "native:My map" && wait_for "native:Map settings" || return 1
+  report map-picker
+  adb shell input keyevent BACK
+  wait_for "native:Tag filters" && tap "native:Tag filters" && wait_for "native:Filter by tag" || return 1
+  tap "native:Food" && wait_for "native:Show all pins" || return 1
+  report tag-filter
+  adb shell input keyevent BACK
+  sleep 3
+  echo "Opened the list of maps and filtered the map by a tag."
 }
 
 # Opens notifications, which Android draws itself, and goes back to the web view's map.

@@ -9,9 +9,9 @@ class MapDataTest {
     private val rows = """[
       {"id":"b","slug":"rome","title":"Rome","lat":41.9,"lng":12.5,"date":"2026-03-04","end_date":"2026-03-09",
        "description":"## Day one\n\nWe had **the best** [carbonara](https://example.com) here.",
-       "pin_tags":[{"tags":{"name":"Food","color":"#6366f1","icon_emoji":"🍝"}},{"tags":{"name":"Night","color":"#000000","icon_emoji":null}}]},
+       "pin_tags":[{"tags":{"id":"t1","name":"Food","color":"#6366f1","icon_emoji":"🍝"}},{"tags":{"id":"t2","name":"Night","color":"#000000","icon_emoji":null}}]},
       {"id":"a","slug":"vatican","title":" ","lat":41.9,"lng":12.45,"date":null,"end_date":null,"description":" ",
-       "pin_tags":[{"tags":{"name":"Odd","color":"teal","icon_emoji":" "}}]},
+       "pin_tags":[{"tags":{"id":"t3","name":"Odd","color":"teal","icon_emoji":" "}}]},
       {"id":"c","slug":"sydney","title":null,"lat":-33.86,"lng":151.2,"pin_tags":[]}
     ]"""
 
@@ -21,13 +21,13 @@ class MapDataTest {
         assertEquals(
             MapPin(
                 "b", "rome", "Rome", 41.9, 12.5,
-                listOf(PinTag("Food", "🍝", 0xFF6366F1.toInt()), PinTag("Night", null, 0xFF000000.toInt())),
+                listOf(PinTag("t1", "Food", "🍝", 0xFF6366F1.toInt()), PinTag("t2", "Night", null, 0xFF000000.toInt())),
                 "2026-03-04", "2026-03-09",
                 "## Day one\n\nWe had **the best** [carbonara](https://example.com) here.",
             ),
             pins[0],
         )
-        assertEquals(MapPin("a", "vatican", null, 41.9, 12.45, listOf(PinTag("Odd", null, null))), pins[1])
+        assertEquals(MapPin("a", "vatican", null, 41.9, 12.45, listOf(PinTag("t3", "Odd", null, null))), pins[1])
         assertEquals(MapPin("c", "sydney", null, -33.86, 151.2), pins[2])
         assertEquals("Untitled place", pins[2].name)
         assertEquals(MarkerLook("🍝", 0xFF6366F1.toInt()), pins[0].look)
@@ -48,6 +48,26 @@ class MapDataTest {
     fun `reads Markdown as plain text for the preview`() {
         assertEquals("Day one\nWe had the best carbonara here.", plainText(parsePins(rows)[0].description!!))
         assertEquals("One\nTwo", plainText("- One\n- Two\n\n![photo](a.jpg)"))
+    }
+
+    @Test
+    fun `keeps the pins with any of the chosen tags`() {
+        val pins = parsePins(rows)
+        assertEquals(pins, filterByTags(pins, emptySet()))
+        assertEquals(listOf("b"), filterByTags(pins, setOf("t2")).map { it.id })
+        assertEquals(listOf("b", "a"), filterByTags(pins, setOf("t2", "t3")).map { it.id })
+    }
+
+    @Test
+    fun `reads tags and the maps to switch to`() {
+        assertEquals(
+            listOf(PinTag("t1", "Food", "🍝", 0xFF6366F1.toInt())),
+            parseTags("""[{"id":"t1","name":"Food","color":"#6366f1","icon_emoji":"🍝"}]"""),
+        )
+        assertEquals(
+            listOf(MapChoice("1", "Italy", "🍝", "/anna/italy")),
+            parseMapChoices("""[{"id":"1","name":"Italy","emoji":"🍝","path":"/anna/italy"}]"""),
+        )
     }
 
     @Test

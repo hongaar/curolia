@@ -48,6 +48,36 @@ class MapScreenshotTest {
     fun groupDark() = capture(dark = true, name = "Italy 2026", group = group)
 
     @Test
+    fun mapsLight() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Maps)
+
+    @Test
+    fun mapsDark() = capture(dark = true, name = "Italy 2026", menu = MapMenu.Maps)
+
+    @Test
+    fun mapsOfSomeoneElse() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Maps, maps = maps.drop(1))
+
+    @Test
+    fun tagsLight() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Tags)
+
+    @Test
+    fun tagsDark() = capture(dark = true, name = "Italy 2026", menu = MapMenu.Tags)
+
+    @Test
+    fun filtered() = capture(dark = false, name = "Italy 2026")
+
+    private val maps = listOf(
+        MapChoice("1", "Italy 2026", "🍝", "/anna/italy"),
+        MapChoice("2", "A road trip through all of Scandinavia and back", "🚐", "/anna/scandinavia"),
+        MapChoice("3", "Home", "📔", "/anna/home"),
+    )
+
+    private val tags = listOf(
+        PinTag("t1", "Food", "🍝", 0xFF6366F1.toInt()),
+        PinTag("t2", "Favourites", null, 0xFFFDE68A.toInt()),
+        PinTag("t3", "Plain", null, null),
+    )
+
+    @Test
     fun pinLight() = capture(dark = false, name = "Italy 2026", pin = pin)
 
     @Test
@@ -58,7 +88,7 @@ class MapScreenshotTest {
 
     private val pin = MapPin(
         "1", "trattoria", "Trattoria da Enzo al 29, the one everybody told us about before we left", 41.9, 12.5,
-        listOf(PinTag("Food", "🍝", 0xFF6366F1.toInt()), PinTag("Favourites", null, 0xFFFDE68A.toInt()), PinTag("Plain", null, null)),
+        listOf(PinTag("t1", "Food", "🍝", 0xFF6366F1.toInt()), PinTag("t2", "Favourites", null, 0xFFFDE68A.toInt()), PinTag("t3", "Plain", null, null)),
         "2026-03-04", "2026-03-09",
         "## Day one\n\nWe had **the best** carbonara here. " + "The queue went round the corner, and it was worth every minute. ".repeat(8),
     )
@@ -93,8 +123,8 @@ class MapScreenshotTest {
     }
 
     private val group = listOf(
-        MapPin("1", "trattoria", "Trattoria da Enzo", 41.9, 12.5, listOf(PinTag("Food", "🍝", 0xFF6366F1.toInt()))),
-        MapPin("2", "view", "The view from the Gianicolo at sunset, with a very long title", 41.9, 12.5, listOf(PinTag("Views", null, 0xFFF59E0B.toInt()))),
+        MapPin("1", "trattoria", "Trattoria da Enzo", 41.9, 12.5, listOf(PinTag("t1", "Food", "🍝", 0xFF6366F1.toInt()))),
+        MapPin("2", "view", "The view from the Gianicolo at sunset, with a very long title", 41.9, 12.5, listOf(PinTag("t4", "Views", null, 0xFFF59E0B.toInt()))),
         MapPin("3", "untitled", null, 41.9, 12.5),
     )
 
@@ -105,7 +135,14 @@ class MapScreenshotTest {
         onBadge = MaterialTheme.colorScheme.background.toArgb(),
     )
 
-    private fun capture(dark: Boolean, name: String, group: List<MapPin>? = null, pin: MapPin? = null) {
+    private fun capture(
+        dark: Boolean,
+        name: String,
+        group: List<MapPin>? = null,
+        pin: MapPin? = null,
+        menu: MapMenu? = null,
+        maps: List<MapChoice> = this.maps,
+    ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
                 Box(Modifier.size(360.dp, 640.dp)) {
@@ -115,6 +152,10 @@ class MapScreenshotTest {
                         group = group,
                         colors = markerColors(),
                         pin = pin,
+                        maps = maps,
+                        tags = tags,
+                        filter = setOf("t1", "t2"),
+                        menu = menu,
                     ) {
                         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
                     }

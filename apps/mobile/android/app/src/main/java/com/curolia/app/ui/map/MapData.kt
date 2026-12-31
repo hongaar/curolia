@@ -18,7 +18,17 @@ data class OpenMap(
     val path: String,
 )
 
-data class PinTag(val name: String, val emoji: String?, val color: Int?)
+data class PinTag(val id: String, val name: String, val emoji: String?, val color: Int?)
+
+/** A map the person can switch to, as the web app lists them. */
+data class MapChoice(val id: String, val name: String, val emoji: String, val path: String)
+
+fun parseMapChoices(json: String): List<MapChoice> {
+    val rows = JSONArray(json)
+    return (0 until rows.length()).map { rows.getJSONObject(it) }.map {
+        MapChoice(it.getString("id"), it.getString("name"), it.getString("emoji"), it.getString("path"))
+    }
+}
 
 data class MapPin(
     val id: String,
@@ -40,7 +50,7 @@ data class MapPin(
 }
 
 /** The columns and tags the map needs of each pin. */
-const val PIN_COLUMNS = "id,slug,title,lat,lng,date,end_date,description,pin_tags(tags(name,color,icon_emoji))"
+const val PIN_COLUMNS = "id,slug,title,lat,lng,date,end_date,description,pin_tags(tags(id,name,color,icon_emoji))"
 
 private fun JSONObject.text(name: String): String? =
     if (isNull(name)) null else getString(name).trim().ifEmpty { null }
@@ -58,7 +68,7 @@ fun parsePins(json: String): List<MapPin> {
             lat = row.getDouble("lat"),
             lng = row.getDouble("lng"),
             tags = (0 until links.length()).mapNotNull { links.getJSONObject(it).optJSONObject("tags") }.map { tag ->
-                PinTag(tag.optString("name"), tag.text("icon_emoji"), tag.optString("color").let(::parseHexColor))
+                parseTag(tag)
             },
             date = row.text("date"),
             endDate = row.text("end_date"),
@@ -66,6 +76,19 @@ fun parsePins(json: String): List<MapPin> {
         )
     }
 }
+
+private fun parseTag(tag: JSONObject) =
+    PinTag(tag.getString("id"), tag.optString("name"), tag.text("icon_emoji"), tag.optString("color").let(::parseHexColor))
+
+/** The rows of the `tags` table. */
+fun parseTags(json: String): List<PinTag> {
+    val rows = JSONArray(json)
+    return (0 until rows.length()).map { parseTag(rows.getJSONObject(it)) }
+}
+
+/** The pins that have any of the chosen tags, or every pin when none is chosen (`filterPinsByTags` on the web). */
+fun filterByTags(pins: List<MapPin>, tagIds: Set<String>): List<MapPin> =
+    if (tagIds.isEmpty()) pins else pins.filter { pin -> pin.tags.any { it.id in tagIds } }
 
 /**
  * A pin's day or days as the web app words them (`formatPinDateRange`): "4 March 2026",
@@ -169,8 +192,11 @@ private const val SATELLITE_STYLE = """{
   "layers": [{ "id": "satellite", "type": "raster", "source": "satellite" }]
 }"""
 
-/** Reads a map's pins as the signed-in person. Calls block. */
-class MapPinsSource(private val rest: SupabaseRest) {
+/** Reads a map's pins and tags as the signed-in person. Calls block. */
+class MapSource(private val rest: SupabaseRest) {
     fun pins(mapId: String): List<MapPin> =
         parsePins(rest.get("pins?select=$PIN_COLUMNS&map_id=eq.$mapId"))
+
+    fun tags(mapId: String): List<PinTag> =
+        parseTags(rest.get("tags?select=id,name,color,icon_emoji&map_id=eq.$mapId&order=name"))
 }
