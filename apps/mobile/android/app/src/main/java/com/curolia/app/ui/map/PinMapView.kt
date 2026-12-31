@@ -3,6 +3,7 @@ package com.curolia.app.ui.map
 import android.graphics.RectF
 import android.os.Bundle
 import android.util.Log
+import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -174,7 +175,7 @@ fun PinMapView(
         val moved = drawn.pins != pins
         drawn.pins = pins
         // Fitting pins needs the map's size, which it does not have before its first layout.
-        if (moved) mapView.post { frame(ready, pins) }
+        if (moved) mapView.whenSized { frame(ready, pins) }
         regroup(ready, target, force = true)
         Log.i(TAG, "Drawing ${pins.size} pins as ${drawn.markers.size} markers at zoom ${ready.cameraPosition.zoom}")
     }
@@ -203,4 +204,17 @@ private fun frame(map: MapLibreMap, pins: List<MapPin>) {
         }
     }
     Log.i(TAG, "Framed ${pins.size} pins: ${map.cameraPosition}")
+}
+
+/** Runs [block] once the view has a size, which is now if it has been laid out already. */
+private fun View.whenSized(block: () -> Unit) {
+    if (width > 0 && height > 0) return block()
+    addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+        override fun onLayoutChange(view: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
+            if (r - l <= 0 || b - t <= 0) return
+            removeOnLayoutChangeListener(this)
+            // The map learns its new size in the same pass, so move the camera just after it.
+            post(block)
+        }
+    })
 }
