@@ -41,6 +41,11 @@ const definitions = {
       "Offer a fourth map view, Timeline: the map on top and its pins in order of date in a row below. Off: the view does not exist.",
     defaultValue: false,
   },
+  nativeMap: {
+    description:
+      "In the Android app, draw the map with native code instead of in the web view. Unfinished: it shows the pins and opens them, without groups, search, filters or the pin sheet. Off: the web map.",
+    defaultValue: false,
+  },
 } satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlag = keyof typeof definitions;

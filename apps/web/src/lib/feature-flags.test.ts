@@ -55,6 +55,7 @@ describe("featureFlags", () => {
       sideSheetPhotoGrid: true,
       bottomSheetPhotoGrid: true,
       timelineView: false,
+      nativeMap: false,
     });
     expect(localStorage.length).toBe(1);
   });
