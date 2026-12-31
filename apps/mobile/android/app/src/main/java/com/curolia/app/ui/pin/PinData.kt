@@ -10,6 +10,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import com.curolia.app.ui.map.parseHexColor
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -149,12 +150,19 @@ fun parseLinks(json: String): List<PinLink> {
 data class TripStop(val slug: String, val name: String)
 
 /** Where a pin stands among the map's pins with a day: "3 of 12", with the pins before and after. */
-data class TripPlace(val number: Int, val count: Int, val previous: TripStop?, val next: TripStop?)
+data class TripPlace(
+    val number: Int,
+    val count: Int,
+    val previous: TripStop?,
+    val next: TripStop?,
+    /** Every pin with a day, in order, for the line of dots. */
+    val stops: List<TimelineStop> = emptyList(),
+)
 
 /**
  * The pin's place in the map's order of days (`orderedPinTravelSequence` on the web): pins with a
  * day, oldest first. Null when fewer than two pins have a day or this pin has none.
- * [json] is rows of `pins` with id, slug, title and date.
+ * [json] is rows of `pins` with [TRIP_COLUMNS].
  */
 fun tripPlace(json: String, pinId: String): TripPlace? {
     val rows = JSONArray(json)
@@ -164,8 +172,16 @@ fun tripPlace(json: String, pinId: String): TripPlace? {
     val at = dated.indexOfFirst { it.getString("id") == pinId }
     if (dated.size < 2 || at < 0) return null
     fun stop(index: Int) = dated.getOrNull(index)?.let { TripStop(it.getString("slug"), it.text("title") ?: "Untitled place") }
-    return TripPlace(at + 1, dated.size, stop(at - 1), stop(at + 1))
+    val stops = dated.map { row ->
+        // The first tag gives the dot its color, as on the web (`pinSequenceTagColor`).
+        val color = row.optJSONArray("pin_tags")?.optJSONObject(0)?.optJSONObject("tags")?.optString("color")?.let(::parseHexColor)
+        TimelineStop(row.getString("slug"), row.text("title") ?: "Untitled place", color, row.getString("date"))
+    }
+    return TripPlace(at + 1, dated.size, stop(at - 1), stop(at + 1), stops)
 }
+
+/** The columns [tripPlace] needs of the map's pins. */
+const val TRIP_COLUMNS = "id,slug,title,date,pin_tags(tags(color))"
 
 /**
  * "Created 4 Mar 2026, 14:05 by Anna", or "Modified …" once the pin was changed after it was made
@@ -235,7 +251,7 @@ class PinSource(private val rest: SupabaseRest) {
         val signed = rest.signedPhotoUrls(photos.mapNotNull { it.storagePath })
         val links = parseLinks(rest.get("pin_links?select=id,url,title,description&pin_id=eq.$id&order=sort_order,created_at"))
         val trip = pin.mapId?.let { mapId ->
-            tripPlace(rest.get("pins?select=id,slug,title,date&map_id=eq.$mapId&date=not.is.null"), id)
+            tripPlace(rest.get("pins?select=$TRIP_COLUMNS&map_id=eq.$mapId&date=not.is.null"), id)
         }
         return pin.copy(photos = photosToShow(photos, signed), links = links, trip = trip)
     }
