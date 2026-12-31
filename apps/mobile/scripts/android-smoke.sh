@@ -48,13 +48,15 @@ report() {
 }
 
 sign_up() {
+  # The title of the map a new account opens on.
+  local signed_in="My map — Curolia"
   local email="android-check-$(date +%s)-$RANDOM@example.com"
   tap "Sign up" && wait_for "Create account" || return 1
   tap "field:1" && sleep 1 && adb shell input text "$email" || return 1
   # The keyboard moves the page, so the next field is reached with Tab instead of a tap.
   adb shell input keyevent TAB && sleep 1 && adb shell input text "Check-$RANDOM-$RANDOM" || return 1
   adb shell input keyevent ENTER
-  wait_for "My map" || return 1
+  wait_for "$signed_in" || return 1
   report signed-in
 
   if ! adb shell run-as "$package" cat shared_prefs/session.xml | grep -q refresh_token; then
@@ -64,7 +66,7 @@ sign_up() {
 
   adb shell am force-stop "$package"
   adb shell am start -W -n "$package/.MainActivity" > /dev/null
-  wait_for "My map" || return 1
+  wait_for "$signed_in" || return 1
   echo "Signed up, and still signed in after a restart."
 }
 
@@ -85,7 +87,8 @@ else
 fi
 
 report screen
-adb logcat -d > "$out/logcat.txt"
+# In debug builds Capacitor logs what plugins return, which includes the session.
+adb logcat -d | grep -v refresh_token > "$out/logcat.txt"
 
 if grep -q "FATAL EXCEPTION" "$out/logcat.txt"; then
   echo "The app crashed:"
