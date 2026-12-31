@@ -261,7 +261,9 @@ report screen
 # In debug builds Capacitor logs what plugins return, which includes the session.
 adb logcat -d | grep -v refresh_token > "$out/logcat.txt"
 
-if grep -q "FATAL EXCEPTION" "$out/logcat.txt"; then
+# The line after "FATAL EXCEPTION" names the process. Other processes can crash too,
+# such as uiautomator, which reads the text on screen.
+if grep -A 1 "FATAL EXCEPTION" "$out/logcat.txt" | grep -q "Process: com.curolia.app"; then
   echo "The app crashed:"
   grep -A 25 "FATAL EXCEPTION" "$out/logcat.txt" | head -60
   status=1
