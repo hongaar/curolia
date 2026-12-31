@@ -144,10 +144,30 @@ map_lists() {
   echo "Looked at the gallery and the blog, changed their tags and order, and went back to the map."
 }
 
+# Moves the pin of the open form a little on the map and waits for the web app to name the place.
+pin_move() {
+  local size
+  tap "native:Move pin" && wait_for "native:Move pin here" || return 1
+  sleep 5
+  size=$(adb shell wm size | tr -d '\r' | sed -n 's/.*: \([0-9]*\)x\([0-9]*\)$/\1 \2/p' | tail -1)
+  # shellcheck disable=SC2086
+  set -- $size
+  adb shell input swipe $(($1 / 2)) $(($2 / 2)) $(($1 / 3)) $(($2 / 3)) 400
+  sleep 3
+  report pin-move
+  tap "native:Move pin here" && wait_for "native:Edit pin" || return 1
+  if ! adb logcat -d -s CuroliaEdit | grep -q "Pin moved"; then
+    echo "The pin was not moved."
+    return 1
+  fi
+  echo "Moved a pin on the native map and had the web app name its new place."
+}
+
 # Changes the open pin's title on the screen Android draws itself and sees the pin's page show it.
 pin_edit() {
-  tap "native:Edit" && wait_for "native:Edit pin" && wait_for "native:Place, photos and links" || return 1
+  tap "native:Edit" && wait_for "native:Edit pin" && wait_for "native:Photos, links and place name" || return 1
   report pin-edit
+  pin_move || return 1
   tap "native:Lisbon" || return 1
   sleep 1
   adb shell input keyevent KEYCODE_MOVE_END

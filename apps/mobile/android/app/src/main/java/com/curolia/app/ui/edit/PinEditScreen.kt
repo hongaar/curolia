@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -26,7 +28,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -53,7 +57,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import android.util.Log
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.isSystemInDarkTheme
 import com.curolia.app.data.Changes
+import com.curolia.app.nav.LocalScreenInFront
+import com.curolia.app.ui.map.LngLat
+import com.curolia.app.ui.map.mapStyle
+import org.json.JSONObject
 import com.curolia.app.ui.map.PinTag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -70,12 +81,17 @@ sealed interface PinEditState {
     data class Editing(
         val tags: List<PinTag>,
         val draft: PinDraft,
+        /** Where the pin is. */
+        val at: LngLat = LngLat(0.0, 0.0),
         val saving: Boolean = false,
         val deleting: Boolean = false,
+        /** The map to choose a new place on is open, and [moving] while the pin goes there. */
+        val placing: Boolean = false,
+        val moving: Boolean = false,
         val problem: String? = null,
     ) : PinEditState {
         /** Nothing can be changed while the pin is on its way to the database. */
-        val busy get() = saving || deleting
+        val busy get() = saving || deleting || moving
     }
 }
 
@@ -87,6 +103,10 @@ fun PinEditRoute(
     fullPath: String,
     /** Where to go once the pin is deleted: its map. */
     mapPath: String,
+    /** The look of the pin's map, for the map a new place is chosen on. */
+    style: String,
+    /** Leaves work to the web app, here naming the place a pin moves to. */
+    onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit,
     source: PinEditSource,
     onBack: () -> Unit,
     onNavigate: (path: String) -> Unit,
@@ -98,13 +118,30 @@ fun PinEditRoute(
     LaunchedEffect(id, attempt) {
         state = PinEditState.Loading
         state = withContext(Dispatchers.IO) {
-            runCatching { source.load(id)?.let { PinEditState.Editing(it.tags, it.draft) } ?: PinEditState.Failed }
+            runCatching { source.load(id)?.let { PinEditState.Editing(it.tags, it.draft, it.at) } ?: PinEditState.Failed }
                 .getOrDefault(PinEditState.Failed)
         }
     }
 
+    val dark = isSystemInDarkTheme()
     PinEditScreen(
         state = state,
+        placeMap = { start, onCenter -> PlaceMapView(mapStyle(style, dark), start, onCenter, Modifier.fillMaxSize()) },
+        onPlacing = { open -> (state as? PinEditState.Editing)?.let { state = it.copy(placing = open, problem = null) } },
+        onMove = { to ->
+            val editing = state as? PinEditState.Editing ?: return@PinEditScreen
+            state = editing.copy(moving = true, problem = null)
+            onAsk("movePin", JSONObject().put("lat", to.lat).put("lng", to.lng)) { moved ->
+                val now = state as? PinEditState.Editing ?: return@onAsk
+                if (moved) {
+                    Log.i("CuroliaEdit", "Pin moved")
+                    Changes.pinsChanged()
+                    state = now.copy(at = to, placing = false, moving = false)
+                } else {
+                    state = now.copy(moving = false, problem = "Could not move the pin.")
+                }
+            }
+        },
         onDraft = { draft -> (state as? PinEditState.Editing)?.let { state = it.copy(draft = draft, problem = null) } },
         onBack = onBack,
         onRetry = { attempt++ },
@@ -152,6 +189,10 @@ fun PinEditRoute(
 @Composable
 fun PinEditScreen(
     state: PinEditState,
+    /** Draws the map a new place is chosen on, starting at a spot and telling where its middle is. */
+    placeMap: @Composable (start: LngLat, onCenter: (LngLat) -> Unit) -> Unit,
+    onPlacing: (open: Boolean) -> Unit,
+    onMove: (to: LngLat) -> Unit,
     onDraft: (PinDraft) -> Unit,
     onBack: () -> Unit,
     onRetry: () -> Unit,
@@ -160,6 +201,10 @@ fun PinEditScreen(
     onSave: () -> Unit,
 ) {
     var confirming by remember { mutableStateOf(false) }
+    if (state is PinEditState.Editing && state.placing) {
+        PlacePicker(state, placeMap, onBack = { onPlacing(false) }, onMove = onMove)
+        return
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -232,26 +277,8 @@ fun PinEditScreen(
                             }
                         }
                     }
-                    val shape = RoundedCornerShape(12.dp)
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .clip(shape)
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-                            .clickable(onClick = onMore)
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Place, photos and links", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
-                            Text(
-                                "Opens the full form. Save your changes here first.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    MoreRow("Move pin", "Choose another place on the map.", enabled = !state.busy) { onPlacing(true) }
+                    MoreRow("Photos, links and place name", "Opens the full form. Save your changes here first.", enabled = !state.busy, onClick = onMore)
                     TextButton(
                         onClick = { confirming = true },
                         enabled = !state.busy,
@@ -269,6 +296,81 @@ fun PinEditScreen(
                 onDelete()
             },
         )
+    }
+}
+
+/** A row that leads somewhere else, with a line about where. */
+@Composable
+private fun MoreRow(title: String, about: String, enabled: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
+            Text(about, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * The map a pin's new place is chosen on: the map moves under a marker that stays in the middle,
+ * and the button sends the pin there. Android's back button goes back to the form.
+ */
+@Composable
+private fun PlacePicker(
+    state: PinEditState.Editing,
+    placeMap: @Composable (start: LngLat, onCenter: (LngLat) -> Unit) -> Unit,
+    onBack: () -> Unit,
+    onMove: (LngLat) -> Unit,
+) {
+    var center by remember { mutableStateOf(state.at) }
+    val inFront = LocalScreenInFront.current
+    BackHandler(enabled = inFront && !state.moving, onBack = onBack)
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack, enabled = !state.moving) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to the form", tint = MaterialTheme.colorScheme.onBackground)
+            }
+            Text(
+                "Move pin",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            placeMap(state.at) { center = it }
+            // The marker's tip, not its middle, is on the spot.
+            Icon(
+                Icons.Filled.Place,
+                contentDescription = "The pin's new place",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(44.dp).offset(y = (-20).dp),
+            )
+        }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                state.problem ?: "Move the map until the marker is on the right place.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (state.problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(onClick = { onMove(center) }, enabled = !state.moving, modifier = Modifier.fillMaxWidth()) {
+                Text(if (state.moving) "Moving…" else "Move pin here")
+            }
+        }
     }
 }
 

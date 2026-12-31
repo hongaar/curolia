@@ -2,6 +2,7 @@ package com.curolia.app.ui.edit
 
 import java.time.Instant
 import org.json.JSONObject
+import com.curolia.app.ui.map.LngLat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -13,11 +14,12 @@ import org.robolectric.RobolectricTestRunner
 class PinEditDataTest {
     @Test
     fun `reads a pin as a draft with its map`() {
-        val (mapId, draft) = parsePinDraft(
-            """[{"id":"p","map_id":"m","title":" Lisbon ","date":"2026-03-04","end_date":null,
+        val (mapId, draft, at) = parsePinDraft(
+            """[{"id":"p","map_id":"m","title":" Lisbon ","date":"2026-03-04","end_date":null,"lat":38.72,"lng":-9.14,
                 "description":"A **long** walk\n\n- Tarts","pin_tags":[{"tag_id":"t1"},{"tag_id":"t2"}]}]""",
         )!!
         assertEquals("m", mapId)
+        assertEquals(LngLat(-9.14, 38.72), at)
         assertEquals(PinDraft("Lisbon", "2026-03-04", null, "A **long** walk\n\n- Tarts", setOf("t1", "t2")), draft)
         assertNull(parsePinDraft("[]"))
     }

@@ -58,6 +58,36 @@ private class Drawn {
     val images = HashSet<String>()
 }
 
+/** A MapLibre view that follows the screen's life: it stops with the screen and is torn down with it. */
+@Composable
+fun rememberMapLibreView(): MapView {
+    val context = LocalContext.current
+    val mapView = remember {
+        MapLibre.getInstance(context)
+        MapView(context).apply { onCreate(Bundle()) }
+    }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle, mapView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> mapView.onStart()
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                Lifecycle.Event.ON_STOP -> mapView.onStop()
+                else -> Unit
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            mapView.onPause()
+            mapView.onStop()
+            mapView.onDestroy()
+        }
+    }
+    return mapView
+}
+
 /**
  * The MapLibre map with a map's pins on it. Pins whose markers would overlap are drawn as one
  * marker with a number. A tap on a pin calls [onPin]; a tap on a group zooms in until it comes
@@ -88,32 +118,9 @@ fun PinMapView(
     val onGroupNow by rememberUpdatedState(onGroup)
     val colorsNow by rememberUpdatedState(colors)
     val drawn = remember { Drawn() }
-    val mapView = remember {
-        MapLibre.getInstance(context)
-        MapView(context).apply { onCreate(Bundle()) }
-    }
+    val mapView = rememberMapLibreView()
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var loadedStyle by remember { mutableStateOf<Style?>(null) }
-
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle, mapView) {
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_START -> mapView.onStart()
-                Lifecycle.Event.ON_RESUME -> mapView.onResume()
-                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
-                Lifecycle.Event.ON_STOP -> mapView.onStop()
-                else -> Unit
-            }
-        }
-        lifecycle.addObserver(observer)
-        onDispose {
-            lifecycle.removeObserver(observer)
-            mapView.onPause()
-            mapView.onStop()
-            mapView.onDestroy()
-        }
-    }
 
     /** Groups the pins for the current zoom and hands the map what changed. */
     fun regroup(ready: MapLibreMap, target: Style, force: Boolean = false) {
