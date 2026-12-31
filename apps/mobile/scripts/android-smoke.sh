@@ -106,6 +106,7 @@ map_controls() {
   adb shell input keyevent BACK
   echo "Opened the list of maps and filtered the map by a tag."
   map_search || return 1
+  map_location || return 1
 }
 
 # Searches the native map for a seeded pin and opens it from the results.
@@ -119,6 +120,23 @@ map_search() {
   adb shell input keyevent BACK
   sleep 3
   echo "Found a pin with the search and opened it."
+}
+
+# Asks the native map for the phone's position, which the emulator is told first.
+map_location() {
+  adb emu geo fix 12.4964 41.9028 > /dev/null
+  wait_for "native:My location" && tap "native:My location" || return 1
+  wait_for "While using the app" && tap "While using the app" || return 1
+  for _ in $(seq 1 15); do
+    sleep 4
+    if adb logcat -d -s CuroliaMap | grep -q "Showing the phone's own position"; then
+      report own-location
+      echo "Showed the phone's own position on the map."
+      return 0
+    fi
+  done
+  echo "The map did not get the phone's position."
+  return 1
 }
 
 # Opens notifications, which Android draws itself, and goes back to the web view's map.

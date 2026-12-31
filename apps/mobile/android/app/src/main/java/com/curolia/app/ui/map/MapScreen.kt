@@ -104,6 +104,7 @@ fun MapRoute(
     var fits by remember(open.id) { mutableIntStateOf(0) }
     var search by remember(open.id) { mutableStateOf<SearchState?>(null) }
     var framing by remember(open.id) { mutableStateOf<Framing?>(null) }
+    var own by remember { mutableStateOf<LngLat?>(null) }
     val query = search?.query
     LaunchedEffect(query, pins) {
         if (query == null) return@LaunchedEffect
@@ -165,6 +166,12 @@ fun MapRoute(
             search = null
             framing = place.framing((framing?.serial ?: 0) + 1)
         },
+        locate = {
+            LocateButton { spot ->
+                own = spot
+                framing = Framing(listOf(Spot("own", spot.lng, spot.lat)), OWN_POSITION_ZOOM, (framing?.serial ?: 0) + 1)
+            }
+        },
     ) {
         PinMapView(
             style = mapStyle(open.style, dark),
@@ -176,12 +183,16 @@ fun MapRoute(
             fits = fits,
             mapId = open.id,
             framing = framing,
+            own = own,
         )
     }
 }
 
 /** How long the typing must stop before places are looked up (`DEBOUNCE_MS` on the web). */
 private const val SEARCH_PAUSE_MILLIS = 320L
+
+/** How far in the map goes for the phone's own position. */
+private const val OWN_POSITION_ZOOM = 14.0
 
 /** The lists that open from the map's controls. */
 enum class MapMenu { Maps, Tags }
@@ -217,6 +228,8 @@ fun MapScreen(
     onSearch: (String?) -> Unit = {},
     onFoundPin: (MapPin) -> Unit = {},
     onFoundPlace: (Place) -> Unit = {},
+    /** The "My location" button, which is Android's own on newer phones (see [LocateButton]). */
+    locate: @Composable () -> Unit = {},
     map: @Composable () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -257,13 +270,16 @@ fun MapScreen(
                 RoundButton(Icons.Filled.Notifications, "Notifications") { onNavigate("/notifications") }
                 RoundButton(Icons.Filled.Person, "Profile") { onNavigate("/profile") }
             }
-            Row(Modifier.align(Alignment.BottomCenter).floating(RoundedCornerShape(50)).padding(4.dp)) {
-                ViewTab("Map", selected = true) {}
-                ViewTab("Blog", selected = false) { onNavigate("${open.path}/blog") }
-                ViewTab("Gallery", selected = false) { onNavigate("${open.path}/gallery") }
+            // The keyboard would push the bottom controls up into the search results.
+            if (search == null) {
+                Row(Modifier.align(Alignment.BottomCenter).floating(RoundedCornerShape(50)).padding(4.dp)) {
+                    ViewTab("Map", selected = true) {}
+                    ViewTab("Blog", selected = false) { onNavigate("${open.path}/blog") }
+                    ViewTab("Gallery", selected = false) { onNavigate("${open.path}/gallery") }
+                }
             }
         }
-        if (pin == null) {
+        if (pin == null && search == null) {
             Box(
                 Modifier
                     .align(Alignment.BottomStart)
@@ -301,6 +317,7 @@ fun MapScreen(
                     }
                 }
                 RoundButton(FitIcon, "Fit pins", onFit)
+                locate()
             }
         }
         if (pin != null) {
@@ -692,9 +709,12 @@ private fun Modifier.floating(shape: androidx.compose.ui.graphics.Shape): Modifi
         .background(MaterialTheme.colorScheme.surface)
         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
 
+/** The size of the round buttons over the map. */
+internal val ROUND_BUTTON_SIZE = 44.dp
+
 @Composable
-private fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit) {
-    Box(Modifier.floating(CircleShape).clickable(onClick = onClick).size(44.dp), contentAlignment = Alignment.Center) {
+internal fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Box(Modifier.floating(CircleShape).clickable(onClick = onClick).size(ROUND_BUTTON_SIZE), contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurface)
     }
 }
