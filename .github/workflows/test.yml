@@ -89,9 +89,11 @@ jobs:
     name: Android
     needs: validate
     runs-on: ubuntu-latest
+    # The staging database (see staging.yml; these values are public), because the emulator step
+    # creates an account.
     env:
-      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_SUPABASE_URL: https://wtezvgcnjfubjrsvjlmb.supabase.co
+      VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_NnujzpSLpVI3rcO8UgzhQg_QTBfza2s
     steps:
       - uses: actions/checkout@v7
 
@@ -141,8 +143,10 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Start the app on an emulator
+      - name: Start the app on an emulator and sign up
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_SMOKE_SIGN_UP: "1"
         with:
           api-level: 36
           target: google_apis

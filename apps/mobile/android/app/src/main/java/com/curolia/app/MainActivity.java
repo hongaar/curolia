@@ -9,6 +9,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import com.curolia.app.session.SessionPlugin;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 import org.json.JSONObject;
@@ -26,6 +27,7 @@ public class MainActivity extends BridgeActivity {
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
 
         registerPlugin(TestDevicePlugin.class);
+        registerPlugin(SessionPlugin.class);
         super.onCreate(savedInstanceState);
         installSafeAreaInsetsBridge();
         handleShareIntent(getIntent());
