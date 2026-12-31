@@ -29,8 +29,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -228,16 +226,14 @@ private fun ListHeader(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (sort != null) {
-                    HeaderChoice(
-                        sort.order.label,
-                        "Change the order",
-                        onOrder,
-                        trail = { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    )
-                    HeaderChoice(sort.directionLabel, "Change the direction", onDirection)
+                // The tags' button is measured first, so a long order never squeezes it.
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (sort != null) {
+                        // No arrow on it: the three must fit beside each other on a narrow phone.
+                        HeaderChoice(sort.order.label, "Change the order", onOrder)
+                        HeaderChoice(sort.directionLabel, "Change the direction", onDirection)
+                    }
                 }
-                Box(Modifier.weight(1f))
                 if (chosenTags != null) {
                     HeaderChoice(
                         // Just the number once tags are chosen, so that the row fits a narrow phone.
@@ -261,7 +257,6 @@ private fun HeaderChoice(
     onClick: () -> Unit,
     chosen: Boolean = false,
     lead: @Composable () -> Unit = {},
-    trail: @Composable () -> Unit = {},
 ) {
     val shape = RoundedCornerShape(50)
     val ink = if (chosen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
@@ -272,13 +267,12 @@ private fun HeaderChoice(
                 .background(if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
                 .border(1.dp, if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, shape)
                 .clickable(onClickLabel = action, onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 7.dp),
+                .padding(horizontal = 10.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             lead()
             Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-            trail()
         }
     }
 }
