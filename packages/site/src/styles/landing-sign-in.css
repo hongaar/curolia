@@ -13,6 +13,9 @@
 }
 
 .lx-sign-in-form {
+  /* The app's own soft surface color; the landing pages use the name for text. */
+  --muted: #efe5cf;
+
   width: 100%;
   max-width: 28rem;
   margin-inline: auto;
@@ -51,4 +54,8 @@
     bottom: 0;
     width: 11rem;
   }
+}
+
+.dark .lx-sign-in-form {
+  --muted: oklch(0.28 0.035 260);
 }

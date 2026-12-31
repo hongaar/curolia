@@ -5,7 +5,7 @@ import { siteContent } from "../content/site-content";
 import { MarketingLayout } from "../shell/marketing-shell";
 import signInHref from "../styles/landing-sign-in.css?url";
 import landingStyles from "../styles/landing.module.css";
-import { ContourPhoto, Print } from "./landing-sections";
+import { BrandMark, ContourPhoto, Print } from "./landing-sections";
 
 /**
  * The page around a sign in form: the map, the logo, and a photo beside the
@@ -24,7 +24,7 @@ export function SignInShell({
       <link rel="stylesheet" href={signInHref} precedence="default" />
       <header className={landingStyles.header}>
         <Link to="/" className={landingStyles.brand}>
-          <img src={logoSrc} alt="" width={36} height={36} decoding="async" />
+          <BrandMark logoSrc={logoSrc} />
           Curolia
         </Link>
       </header>
@@ -38,7 +38,7 @@ export function SignInShell({
             </div>
           ) : null}
         </div>
-        <div className="lx-sign-in-form light">{children}</div>
+        <div className="lx-sign-in-form">{children}</div>
       </main>
     </MarketingLayout>
   );
