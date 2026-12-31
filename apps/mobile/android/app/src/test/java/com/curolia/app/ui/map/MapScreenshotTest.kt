@@ -65,6 +65,29 @@ class MapScreenshotTest {
     @Test
     fun filtered() = capture(dark = false, name = "Italy 2026")
 
+    @Test
+    fun searchLight() = capture(dark = false, name = "Italy 2026", search = found)
+
+    @Test
+    fun searchDark() = capture(dark = true, name = "Italy 2026", search = found)
+
+    @Test
+    fun searchEmpty() = capture(dark = false, name = "Italy 2026", search = SearchState())
+
+    @Test
+    fun searchNothing() = capture(dark = false, name = "Italy 2026", search = SearchState("qqq"))
+
+    private val found
+        get() = SearchState(
+            "tra",
+            group.take(2),
+            listOf(
+                Place("Trastevere", "Rome, Italy", 41.88, 12.47),
+                Place("Trafalgar Square with a name that does not fit on one line", "London, United Kingdom", 51.5, -0.12),
+                Place("Tralee", null, 52.27, -9.7),
+            ),
+        )
+
     private val maps = listOf(
         MapChoice("1", "Italy 2026", "🍝", "/anna/italy"),
         MapChoice("2", "A road trip through all of Scandinavia and back", "🚐", "/anna/scandinavia"),
@@ -142,6 +165,7 @@ class MapScreenshotTest {
         pin: MapPin? = null,
         menu: MapMenu? = null,
         maps: List<MapChoice> = this.maps,
+        search: SearchState? = null,
     ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
@@ -156,6 +180,7 @@ class MapScreenshotTest {
                         tags = tags,
                         filter = setOf("t1", "t2"),
                         menu = menu,
+                        search = search,
                     ) {
                         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
                     }
