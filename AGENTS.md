@@ -107,6 +107,7 @@
 - **Errors from third-party providers** (Last.fm, Google, Spotify, …) are never shown to users. Show Curolia's own message and keep the provider's error in the server logs.
 - **Pin cover:** the photo with `photos.is_cover`, else the pin's first photo. Use `pinCoverPhoto()` wherever a pin shows a single photo.
 - **Route between pins on the map:** always orange dots (`pin-map-route-layers.ts`), never the colors of the pins. The dots beside the open pin are larger. They are one dashed line layer; drawing each dot as an icon made a map with 750 pins slow. The native Android map does not draw the route yet and gets the same style.
+- **Timeline in the map view:** a panel below the map, not a view of its own. Maps where some pins have dates show its handle at the bottom center; it starts collapsed. Still behind the flag **`timelineView`**.
 - **Trip timeline on a pin:** pins from the same day are separate dots on one row, clearly closer together than pins from different days.
 - **Phone bottom sheets** on the map open at half the screen, then full screen. Do not add more heights.
 - **Tapped pins and marker groups** stay clear of the top menu and the bottom controls.

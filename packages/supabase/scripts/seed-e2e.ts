@@ -201,6 +201,7 @@ function buildPinRows(userId: string) {
     lng: number;
     created_by_user_id: string;
     description: string | null;
+    date: string | null;
   }> = [];
 
   rows.push({
@@ -212,6 +213,8 @@ function buildPinRows(userId: string) {
     lng: E2E_MAP_CENTER.lng + 0.01,
     created_by_user_id: userId,
     description: "Stable pin for pin-detail E2E flows",
+    // The only dated pin: enough for the map's timeline, not for a trip.
+    date: "2025-06-12",
   });
 
   for (let cluster = 0; cluster < 8; cluster += 1) {
@@ -228,6 +231,7 @@ function buildPinRows(userId: string) {
       lng: E2E_MAP_CENTER.lng + cluster * 0.00001,
       created_by_user_id: userId,
       description: "Overlapping cluster for collision E2E",
+      date: null,
     });
   }
 
@@ -247,6 +251,7 @@ function buildPinRows(userId: string) {
       lng,
       created_by_user_id: userId,
       description: null,
+      date: null,
     });
     index += 1;
   }

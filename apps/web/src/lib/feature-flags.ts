@@ -38,7 +38,7 @@ const definitions = {
   },
   timelineView: {
     description:
-      "Offer a fourth map view, Timeline: the map on top and its pins in order of date in a row below. Off: the view does not exist.",
+      "On maps with dated pins, offer a panel below the map with the pins in order of date. It starts collapsed to a handle. Off: no handle.",
     defaultValue: false,
   },
   nativeMap: {

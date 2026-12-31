@@ -51,9 +51,7 @@ export function parseSelectedPinLookup(
 
   const mapView = parseMapViewPathname(pathname);
   const onHomeMap = pathname === "/";
-  const pinOpensOnMap =
-    onHomeMap || mapView?.view === "map" || mapView?.view === "timeline";
-  if (!pinOpensOnMap) return null;
+  if (!onHomeMap && mapView?.view !== "map") return null;
 
   const pinToken = parseSelectedPinTokenFromSearchParams(
     new URLSearchParams(search),
