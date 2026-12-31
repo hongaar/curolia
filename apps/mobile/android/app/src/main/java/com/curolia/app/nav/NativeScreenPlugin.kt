@@ -14,6 +14,7 @@ import com.curolia.app.ui.map.MapSource
 import com.curolia.app.ui.map.parseMapChoices
 import com.curolia.app.ui.map.MapRoute
 import com.curolia.app.ui.map.OpenMap
+import com.curolia.app.ui.map.PlaceSource
 import com.curolia.app.ui.notifications.NotificationsRoute
 import com.curolia.app.ui.notifications.NotificationsSource
 import com.curolia.app.ui.theme.CuroliaTheme
@@ -103,7 +104,8 @@ class NativeScreenPlugin : Plugin() {
             )
             val maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }
             val source = remember { MapSource(rest()) }
-            MapRoute(open, maps, source, onNavigate = ::navigate)
+            val places = remember { PlaceSource() }
+            MapRoute(open, maps, source, places, onNavigate = ::navigate)
         },
     )
 

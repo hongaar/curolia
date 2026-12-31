@@ -1,6 +1,17 @@
 package com.curolia.app.ui.map
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -77,7 +88,13 @@ import kotlinx.coroutines.withContext
 
 /** The map screen with its data: loads the open map's pins and tags and draws them with MapLibre. */
 @Composable
-fun MapRoute(open: OpenMap, maps: List<MapChoice>, source: MapSource, onNavigate: (path: String) -> Unit) {
+fun MapRoute(
+    open: OpenMap,
+    maps: List<MapChoice>,
+    source: MapSource,
+    places: PlaceSource,
+    onNavigate: (path: String) -> Unit,
+) {
     var pins by remember(open.id) { mutableStateOf<List<MapPin>>(emptyList()) }
     var tags by remember(open.id) { mutableStateOf<List<PinTag>>(emptyList()) }
     var filter by remember(open.id) { mutableStateOf<Set<String>>(emptySet()) }
@@ -85,6 +102,17 @@ fun MapRoute(open: OpenMap, maps: List<MapChoice>, source: MapSource, onNavigate
     var pinId by remember(open.id) { mutableStateOf<String?>(null) }
     var menu by remember(open.id) { mutableStateOf<MapMenu?>(null) }
     var fits by remember(open.id) { mutableIntStateOf(0) }
+    var search by remember(open.id) { mutableStateOf<SearchState?>(null) }
+    var framing by remember(open.id) { mutableStateOf<Framing?>(null) }
+    val query = search?.query
+    LaunchedEffect(query, pins) {
+        if (query == null) return@LaunchedEffect
+        search = search?.copy(pins = searchPins(pins, query), looking = true)
+        // Wait until the typing stops before asking for places, as on the web.
+        delay(SEARCH_PAUSE_MILLIS)
+        val found = withContext(Dispatchers.IO) { runCatching { places.search(query) }.getOrDefault(emptyList()) }
+        search = search?.copy(places = found, looking = false)
+    }
     LaunchedEffect(open.id) {
         pins = withContext(Dispatchers.IO) { runCatching { source.pins(open.id) }.getOrDefault(emptyList()) }
         tags = withContext(Dispatchers.IO) { runCatching { source.tags(open.id) }.getOrDefault(emptyList()) }
@@ -97,8 +125,9 @@ fun MapRoute(open: OpenMap, maps: List<MapChoice>, source: MapSource, onNavigate
         badge = MaterialTheme.colorScheme.onBackground.toArgb(),
         onBadge = MaterialTheme.colorScheme.background.toArgb(),
     )
-    BackHandler(enabled = menu != null || group != null || pin != null) {
+    BackHandler(enabled = search != null || menu != null || group != null || pin != null) {
         when {
+            search != null -> search = null
             menu != null -> menu = null
             group != null -> group = null
             else -> pinId = null
@@ -124,6 +153,18 @@ fun MapRoute(open: OpenMap, maps: List<MapChoice>, source: MapSource, onNavigate
         menu = menu,
         onMenu = { menu = it },
         onFit = { fits += 1 },
+        search = search,
+        onSearch = { typed -> search = typed?.let { (search ?: SearchState()).copy(query = it) } },
+        onFoundPin = { found ->
+            search = null
+            // A tag filter may be hiding the pin that was searched for.
+            if (shown.none { it.id == found.id }) filter = emptySet()
+            pinId = found.id
+        },
+        onFoundPlace = { place ->
+            search = null
+            framing = place.framing((framing?.serial ?: 0) + 1)
+        },
     ) {
         PinMapView(
             style = mapStyle(open.style, dark),
@@ -134,9 +175,13 @@ fun MapRoute(open: OpenMap, maps: List<MapChoice>, source: MapSource, onNavigate
             selected = pin,
             fits = fits,
             mapId = open.id,
+            framing = framing,
         )
     }
 }
+
+/** How long the typing must stop before places are looked up (`DEBOUNCE_MS` on the web). */
+private const val SEARCH_PAUSE_MILLIS = 320L
 
 /** The lists that open from the map's controls. */
 enum class MapMenu { Maps, Tags }
@@ -148,6 +193,7 @@ enum class MapMenu { Maps, Tags }
  * [pin] is the open pin, shown in a sheet over the lower half. Dragging the sheet up, or its
  * button, opens the pin's own page, which is the sheet's full height until that page is native.
  * The name of the map opens the list of [maps] to switch to; [tags] can be chosen as [filter].
+ * The button at the bottom left opens [search] in a bar over the top, as on the web's phone layout.
  */
 @Composable
 fun MapScreen(
@@ -166,6 +212,11 @@ fun MapScreen(
     menu: MapMenu? = null,
     onMenu: (MapMenu?) -> Unit = {},
     onFit: () -> Unit = {},
+    search: SearchState? = null,
+    /** What is typed in the search, or null to close it. */
+    onSearch: (String?) -> Unit = {},
+    onFoundPin: (MapPin) -> Unit = {},
+    onFoundPlace: (Place) -> Unit = {},
     map: @Composable () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -213,6 +264,14 @@ fun MapScreen(
             }
         }
         if (pin == null) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(start = 12.dp, bottom = 72.dp),
+            ) {
+                RoundButton(Icons.Filled.Search, "Search") { onSearch("") }
+            }
             // Above the view tabs, so that the two never touch on a narrow phone.
             Column(
                 Modifier
@@ -253,7 +312,115 @@ fun MapScreen(
             MapMenu.Tags -> TagsSheet(tags, filter, onFilter) { onMenu(null) }
             null -> Unit
         }
+        if (search != null && colors != null) SearchPanel(search, colors, onSearch, onFoundPin, onFoundPlace)
     }
+}
+
+/**
+ * The search: a bar over the top and what it finds under it. Pins of this map come first, then
+ * places anywhere. A tap beside it closes it.
+ */
+@Composable
+private fun BoxScope.SearchPanel(
+    search: SearchState,
+    colors: MarkerColors,
+    onSearch: (String?) -> Unit,
+    onPin: (MapPin) -> Unit,
+    onPlace: (Place) -> Unit,
+) {
+    val density = LocalDensity.current.density
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .clickable(interactionSource = null, indication = null, onClickLabel = "Close search") { onSearch(null) },
+    )
+    Column(
+        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().floating(RoundedCornerShape(50)).heightIn(min = 48.dp).padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = { onSearch(null) }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close search", tint = MaterialTheme.colorScheme.onSurface)
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (search.query.isEmpty()) {
+                    Text(
+                        "Search pins and places",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                BasicTextField(
+                    value = search.query,
+                    onValueChange = { onSearch(it) },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Search" },
+                )
+            }
+            if (search.query.isNotEmpty()) {
+                IconButton(onClick = { onSearch("") }) {
+                    Icon(Icons.Filled.Close, contentDescription = "Clear", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        val asked = search.query.trim().length >= SEARCH_MIN_LETTERS
+        if (asked && !(search.looking && search.pins.isEmpty() && search.places.isEmpty())) {
+            LazyColumn(
+                Modifier.fillMaxWidth().fillMaxHeight(0.6f).wrapContentHeight(Alignment.Top).floating(RoundedCornerShape(20.dp)),
+            ) {
+                if (search.pins.isNotEmpty()) {
+                    item { SearchHeading("Pins") }
+                    items(search.pins, key = { "pin-${it.id}" }) { pin ->
+                        SheetRow(pin.name, onClick = { onPin(pin) }) {
+                            val face = remember(pin.look, colors, density) { markerBitmap(pin.look, colors, density).asImageBitmap() }
+                            Image(face, contentDescription = null, modifier = Modifier.requiredSize(MARKER_IMAGE_SIDE.dp).size(40.dp))
+                        }
+                    }
+                }
+                if (search.places.isNotEmpty()) {
+                    item { SearchHeading("Places") }
+                    items(search.places) { place ->
+                        SheetRow(place.name, detail = place.detail, onClick = { onPlace(place) }) {
+                            // As wide as a pin's marker, so that the names line up.
+                            Box(Modifier.size(MARKER_IMAGE_SIDE.dp, 40.dp), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+                if (search.pins.isEmpty() && search.places.isEmpty()) {
+                    item {
+                        Text(
+                            "No pins or places found.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(20.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchHeading(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
+    )
 }
 
 /** A list to pick from, in a sheet over the bottom half at most. A tap beside it closes it. */
@@ -294,22 +461,39 @@ private fun BoxScope.ListSheet(title: String, onClose: () -> Unit, rows: LazyLis
 
 /** One row of a [ListSheet]: something in front, a name, and a check mark when it is the chosen one. */
 @Composable
-private fun SheetRow(name: String, onClick: () -> Unit, checked: Boolean = false, lead: @Composable () -> Unit) {
+private fun SheetRow(
+    name: String,
+    onClick: () -> Unit,
+    checked: Boolean = false,
+    /** A second, smaller line under the name. */
+    detail: String? = null,
+    lead: @Composable () -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         lead()
-        Text(
-            name,
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f)) {
+            Text(
+                name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (detail != null) {
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         if (checked) Icon(Icons.Filled.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
     }
 }

@@ -71,6 +71,8 @@ fun PinMapView(
     fits: Int = 0,
     /** Which map the pins belong to. The camera moves to the pins once for each map. */
     mapId: String = "",
+    /** Somewhere else to go, such as a place picked in the search. */
+    framing: Framing? = null,
 ) {
     val context = LocalContext.current
     val density = context.resources.displayMetrics.density
@@ -184,7 +186,9 @@ fun PinMapView(
         if (drawn.framedMap != mapId && pins.isNotEmpty()) {
             drawn.framedMap = mapId
             // Fitting pins needs the view's size, which it does not have before its first layout.
-            mapView.whenSized { frame(ready, mapView, pins) }
+            mapView.whenSized {
+                frame(ready, mapView, pins.map { it.spot }, if (pins.size == 1) SINGLE_PIN_ZOOM else GROUP_MAX_ZOOM)
+            }
         }
         regroup(ready, target, force = true)
         Log.i(TAG, "Drawing ${pins.size} pins as ${drawn.markers.size} markers at zoom ${ready.cameraPosition.zoom}")
@@ -205,7 +209,15 @@ fun PinMapView(
 
     LaunchedEffect(fits) {
         val ready = map ?: return@LaunchedEffect
-        if (fits > 0) frame(ready, mapView, drawn.pins, animate = true)
+        val all = drawn.pins
+        if (fits > 0) {
+            frame(ready, mapView, all.map { it.spot }, if (all.size == 1) SINGLE_PIN_ZOOM else GROUP_MAX_ZOOM, animate = true)
+        }
+    }
+
+    LaunchedEffect(map, framing) {
+        val ready = map ?: return@LaunchedEffect
+        if (framing != null) mapView.whenSized { frame(ready, mapView, framing.spots, framing.maxZoom, animate = true) }
     }
 
     AndroidView(factory = { mapView }, modifier = modifier)
@@ -224,19 +236,19 @@ private fun groupEdges(width: Double, height: Double): Edges {
 /** How far in the map opens on a single pin (`SINGLE_PIN_ZOOM` on the web). */
 private const val SINGLE_PIN_ZOOM = 10.0
 
-/** Moves the camera so that every pin is in view, clear of the controls. */
-private fun frame(map: MapLibreMap, view: View, pins: List<MapPin>, animate: Boolean = false) {
+/** Moves the camera so that every spot is in view, clear of the controls, and no closer than [maxZoom]. */
+private fun frame(map: MapLibreMap, view: View, spots: List<Spot>, maxZoom: Double, animate: Boolean = false) {
     val density = view.resources.displayMetrics.density.toDouble()
     val fit = fitCamera(
-        pins.map { it.spot },
+        spots,
         width = view.width / density,
         height = view.height / density,
         edges = Edges(top = CONTROLS + 24, right = 48.0, bottom = CONTROLS + 24, left = 48.0),
-        maxZoom = if (pins.size == 1) SINGLE_PIN_ZOOM else GROUP_MAX_ZOOM,
+        maxZoom = maxZoom,
     ) ?: return
     val update = CameraUpdateFactory.newLatLngZoom(LatLng(fit.centerLat, fit.centerLng), fit.zoom)
     if (animate) map.animateCamera(update, 400) else map.moveCamera(update)
-    Log.i(TAG, "Framed ${pins.size} pins at zoom ${fit.zoom}")
+    Log.i(TAG, "Framed ${spots.size} spots at zoom ${fit.zoom}")
 }
 
 /** Runs [block] once the view has a size, which is now if it has been laid out already. */

@@ -104,8 +104,21 @@ map_controls() {
   tap "native:Food" && wait_for "native:Show all pins" || return 1
   report tag-filter
   adb shell input keyevent BACK
-  sleep 3
   echo "Opened the list of maps and filtered the map by a tag."
+  map_search || return 1
+}
+
+# Searches the native map for a seeded pin and opens it from the results.
+map_search() {
+  wait_for "native:Search" && tap "native:Search" && wait_for "native:Close search" || return 1
+  adb shell input text "Lisb"
+  wait_for "native:Pins" || return 1
+  report search
+  tap "native:Lisbon" && wait_for "native:Open pin" || return 1
+  report pin-sheet
+  adb shell input keyevent BACK
+  sleep 3
+  echo "Found a pin with the search and opened it."
 }
 
 # Opens notifications, which Android draws itself, and goes back to the web view's map.
