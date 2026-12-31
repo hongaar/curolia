@@ -1,0 +1,147 @@
+name: Android bundle
+description: >
+  Build the signed Android App Bundle from the checked-out commit and, when asked, publish it to
+  Google Play. Needs Node.js set up and dependencies installed; the web app is built with the
+  job's VITE_* and APP_VERSION variables.
+inputs:
+  version-code:
+    description: Android versionCode; Google Play refuses a number it has seen before
+    required: true
+  version-name:
+    description: Version shown to people
+    required: true
+  keystore-base64:
+    description: Base64-encoded upload keystore
+    required: true
+  keystore-password:
+    description: Keystore password
+    required: true
+  key-alias:
+    description: Key alias
+    required: true
+  key-password:
+    description: Key password
+    required: true
+  google-services-json-base64:
+    description: Firebase google-services.json; without it the app crashes when push is turned on
+    required: false
+  publish:
+    description: "true publishes the bundle to Google Play"
+    required: false
+    default: "false"
+  service-account-json:
+    description: JSON key of the Google Play service account; needed to publish
+    required: false
+  track:
+    description: internal, alpha (closed), beta (open) or production
+    required: false
+    default: internal
+  status:
+    description: completed, or draft while the app is a draft in Play Console
+    required: false
+    default: completed
+  release-notes:
+    description: What changed, for testers (default is the last commit's subject)
+    required: false
+runs:
+  using: composite
+  steps:
+    - name: Check Google Play settings
+      shell: bash
+      env:
+        KEYSTORE_BASE64: ${{ inputs.keystore-base64 }}
+        KEYSTORE_PASSWORD: ${{ inputs.keystore-password }}
+        KEY_ALIAS: ${{ inputs.key-alias }}
+        KEY_PASSWORD: ${{ inputs.key-password }}
+        SERVICE_ACCOUNT_JSON: ${{ inputs.service-account-json }}
+        PUBLISH: ${{ inputs.publish }}
+      run: |
+        set -euo pipefail
+        missing=()
+        [ -n "${VITE_SUPABASE_URL:-}" ] || missing+=(VITE_SUPABASE_URL)
+        [ -n "${VITE_SUPABASE_PUBLISHABLE_KEY:-}" ] || missing+=(VITE_SUPABASE_PUBLISHABLE_KEY)
+        [ -n "$KEYSTORE_BASE64" ] || missing+=(ANDROID_KEYSTORE_BASE64)
+        [ -n "$KEYSTORE_PASSWORD" ] || missing+=(ANDROID_KEYSTORE_PASSWORD)
+        [ -n "$KEY_ALIAS" ] || missing+=(ANDROID_KEY_ALIAS)
+        [ -n "$KEY_PASSWORD" ] || missing+=(ANDROID_KEY_PASSWORD)
+        if [ "$PUBLISH" = "true" ] && [ -z "$SERVICE_ACCOUNT_JSON" ]; then
+          missing+=(GOOGLE_PLAY_SERVICE_ACCOUNT_JSON)
+        fi
+        if [ "${#missing[@]}" -gt 0 ]; then
+          echo "::error::Missing settings: ${missing[*]}. See Google Play in README.md."
+          exit 1
+        fi
+
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: "21"
+
+    - name: Decode Android release keystore
+      shell: bash
+      env:
+        KEYSTORE_BASE64: ${{ inputs.keystore-base64 }}
+      run: |
+        set -euo pipefail
+        keystore_path="$RUNNER_TEMP/curolia-release.keystore"
+        echo "$KEYSTORE_BASE64" | base64 -d > "$keystore_path"
+        echo "ANDROID_KEYSTORE_FILE=$keystore_path" >> "$GITHUB_ENV"
+
+    - name: Decode google-services.json (optional)
+      shell: bash
+      env:
+        GOOGLE_SERVICES_JSON_BASE64: ${{ inputs.google-services-json-base64 }}
+      run: |
+        if [ -n "${GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
+          echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > apps/mobile/android/app/google-services.json
+        else
+          echo "::warning::GOOGLE_SERVICES_JSON_BASE64 is not set. The app will crash for users who turn on push notifications."
+        fi
+
+    - name: Prepare native project
+      shell: bash
+      run: npx turbo run sync --filter=@curolia/mobile
+
+    - name: Build signed Android App Bundle
+      shell: bash
+      working-directory: apps/mobile/android
+      env:
+        ANDROID_KEYSTORE_PASSWORD: ${{ inputs.keystore-password }}
+        ANDROID_KEY_ALIAS: ${{ inputs.key-alias }}
+        ANDROID_KEY_PASSWORD: ${{ inputs.key-password }}
+        VERSION_CODE: ${{ inputs.version-code }}
+        VERSION_NAME: ${{ inputs.version-name }}
+      run: |
+        set -euo pipefail
+        ./gradlew bundleRelease -PversionCode="$VERSION_CODE" -PversionName="$VERSION_NAME"
+
+    - name: Upload signed bundle
+      uses: actions/upload-artifact@v7
+      with:
+        name: curolia-${{ inputs.version-name }}-aab
+        path: apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
+        if-no-files-found: error
+
+    # The publish action only reads files named whatsnew-<locale>; Play allows 500 characters.
+    - name: Write release notes
+      if: inputs.publish == 'true'
+      shell: bash
+      env:
+        RELEASE_NOTES: ${{ inputs.release-notes }}
+        VERSION_NAME: ${{ inputs.version-name }}
+      run: |
+        set -euo pipefail
+        mkdir -p "$RUNNER_TEMP/whatsnew"
+        notes=${RELEASE_NOTES:-$(git log -1 --format=%s)}
+        printf 'Build %s:\n%s\n' "$VERSION_NAME" "${notes:0:450}" > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+
+    - name: Publish to Google Play
+      if: inputs.publish == 'true'
+      uses: r0adkll/upload-google-play@v1.1.5
+      with:
+        serviceAccountJsonPlainText: ${{ inputs.service-account-json }}
+        packageName: com.curolia.app
+        releaseFiles: apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
+        tracks: ${{ inputs.track }}
+        status: ${{ inputs.status }}
+        whatsNewDirectory: ${{ runner.temp }}/whatsnew

@@ -16,7 +16,8 @@
 ## Releases
 
 - Merging to **`main`** does **not** deploy. **`release.yml`** keeps one release PR (**`next-release`** → **`releases`**) with everything tested on `main`; merging it, by hand or on the weekly schedule, starts **`deploy.yml`**. Do not merge or push to **`releases`** unless asked to release. See **Releases** in **`README.md`**.
-- **`staging.yml`** deploys the newest tested `main` commit to **next.curolia.com**, with its own database. Check changes there before a release. It must never name a production project. See **Staging** in **`README.md`**.
+- **`staging.yml`** deploys the newest tested `main` commit to **next.curolia.com**, with its own database. Check changes there before a release. It must never name a production Supabase or Vercel project. See **Staging** in **`README.md`**.
+- The same workflow then publishes that commit's Android app to Google Play's **internal testing** track, using the staging database. Releases publish to Google Play only on the track in **`PLAY_STORE_RELEASE_TRACK`**, never on `internal`. See **Google Play** in **`README.md`**.
 - When users will notice a change, add a line **`What's new: …`** to the PR description: one plain sentence for users, without code terms (e.g. `What's new: You can now swipe between photos on touch screens.`). The release PR collects these for the app's What's new section; without one, it uses the title of **`feat`** PRs.
 
 ## Pull requests and dependencies
@@ -28,6 +29,13 @@
 - Dependabot branches often fail because their lockfile nests duplicate copies of `vitest`, `vite` or `react-router`. Combine the updates and re-resolve those lockfile entries.
 - **`tsc`** is **TypeScript 7** (`@typescript/native` in the root `package.json`). The package named **`typescript`** is an alias of TypeScript 6 (`@typescript/typescript6`), because `typescript-eslint`, Storybook and the Vercel CLI still use its JavaScript API. Drop the alias once they support 7. Keep **`@types/node`** on the Node.js major in `engines`. Dependabot skips the `typescript` and `@types/node` majors (`.github/dependabot.yml`).
 - Import **`@capacitor/geolocation`** lazily and only in the native apps; it loads about 70 KB on import.
+
+## Android app
+
+- The Android app (`apps/mobile/android`) shows the web app in a Capacitor web view, so a web feature is also an Android feature. Check new screens at phone size with the status bar and back button rules under **Product decisions**.
+- **`apps/mobile/parity.json`** lists every page in `apps/web/src/pages` and every plugin, with how Android shows it: `webview`, or `native` once it is rebuilt in Kotlin. A test in `turbo run test` fails when a page or plugin is missing from the list, so add the entry in the PR that adds the feature.
+- A `native` entry names its Android test in **`test`**. A PR that changes such a page or plugin on the web makes the same change in the Android code and its test, or says in its description why Android needs none.
+- A feature that works in a browser but not in the web view (file downloads, pop-up sign-in, links that open a new tab) is not done until it works in the app.
 
 ## Database TypeScript types
 

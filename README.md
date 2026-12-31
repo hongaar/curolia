@@ -63,6 +63,7 @@ Curolia uses a **single monotonic integer** for every surface (web, Android, iOS
 | Context                              | Version source                                                    |
 | ------------------------------------ | ----------------------------------------------------------------- |
 | **Production deploy** (`deploy.yml`) | `github.run_number` of that workflow run                          |
+| **Internal testing** (`staging.yml`) | `next-<run number>`, with Android version code 1,000,000 + that   |
 | **Local / PR builds**                | `dev` (`DEFAULT_APP_VERSION` in `scripts/resolve-app-version.ts`) |
 
 Flow on deploy:
@@ -93,9 +94,12 @@ Both jobs depend on the main `ci` job, then run `**npx turbo run sync --filter=@
 
 ### Google Play (automated publishing)
 
-On every [release](#releases), [`deploy.yml`](.github/workflows/deploy.yml) can build a signed Android App Bundle and publish it to Google Play. This is off until the repository variable `ENABLE_PLAY_STORE_DEPLOY` is `true`. The default track is `internal` (up to 100 testers).
+Two workflows build a signed Android App Bundle with the same steps (`.github/actions/android-bundle`) and keep it as a download on the run:
 
-The job runs after the Supabase deploy, alongside Vercel. Every bundle is also kept as a download on the workflow run. See [Release versioning](#release-versioning) for the shared version number.
+- **Internal testing:** after each [staging](#staging) deploy, [`staging.yml`](.github/workflows/staging.yml) publishes the same commit to the `internal` track (up to 100 testers). That app uses the staging database, so testers sign in with their next.curolia.com account. This is off until the repository variable `ENABLE_PLAY_STORE_DEPLOY` is `true`.
+- **Releases:** [`deploy.yml`](.github/workflows/deploy.yml) publishes the released commit, with the production database, to the track named in `PLAY_STORE_RELEASE_TRACK`. Without that variable a release publishes nothing to Google Play. Never set it to `internal`: the app on that track would switch between the two databases, and its testers would be signed out each time.
+
+Internal testing builds have higher version codes than releases, so a tester on both tracks keeps getting the internal build. See [Release versioning](#release-versioning).
 
 Google Play tests each uploaded build with a robot that fills in forms. On its devices the app refuses sign-up and password reset (`apps/web/src/lib/test-device.ts`), because emails to made-up addresses bounce and Supabase restricts projects with many bounces.
 
@@ -116,7 +120,7 @@ Google Play tests each uploaded build with a robot that fills in forms. On its d
 4. **Build the first bundle:** Actions → Deploy → Run workflow on `main`, with Google Play set to `build-only`. This also redeploys Supabase and Vercel from `main`. Download the bundle from the finished run and unzip it.
 5. **Upload it by hand** in Play Console → Testing → Internal testing, add testers, and roll it out. Google's API cannot publish to an app that has no bundle yet.
 6. **Give CI access:** in [Google Cloud Console](https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com), enable the Google Play Android Developer API, create a service account without any roles, and download a JSON key. In Play Console → Users and permissions, invite the service account's email with **Release apps to testing tracks** for Curolia. Save the JSON as `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
-7. **Test it:** run Deploy again with Google Play set to `publish`. If Play answers "Only releases with status draft may be created on draft app", set `PLAY_STORE_RELEASE_STATUS` to `draft` until the app setup in Play Console is complete.
+7. **Test it:** run Deploy again with Google Play set to `publish`, which uses the `internal` track when `PLAY_STORE_RELEASE_TRACK` is not set. If Play answers "Only releases with status draft may be created on draft app", set `PLAY_STORE_RELEASE_STATUS` to `draft` until the app setup in Play Console is complete.
 8. **Turn it on:** set `ENABLE_PLAY_STORE_DEPLOY` to `true`.
 
 #### GitHub `production` environment secrets
@@ -132,11 +136,11 @@ Google Play tests each uploaded build with a robot that fills in forms. On its d
 
 #### Repository variables
 
-| Variable                    | Default     | Purpose                                                            |
-| --------------------------- | ----------- | ------------------------------------------------------------------ |
-| `ENABLE_PLAY_STORE_DEPLOY`  | _(off)_     | `true` publishes on every production deploy                        |
-| `PLAY_STORE_TRACK`          | `internal`  | `internal`, `alpha` (closed), `beta` (open), or `production`       |
-| `PLAY_STORE_RELEASE_STATUS` | `completed` | `draft` uploads without rolling out; needed while the app is draft |
+| Variable                    | Default     | Purpose                                                             |
+| --------------------------- | ----------- | ------------------------------------------------------------------- |
+| `ENABLE_PLAY_STORE_DEPLOY`  | _(off)_     | `true` publishes every tested `main` commit to internal testing     |
+| `PLAY_STORE_RELEASE_TRACK`  | _(off)_     | Track for releases: `alpha` (closed), `beta` (open) or `production` |
+| `PLAY_STORE_RELEASE_STATUS` | `completed` | `draft` uploads without rolling out; needed while the app is draft  |
 
 #### Before a public release
 
@@ -146,7 +150,7 @@ Google Play tests each uploaded build with a robot that fills in forms. On its d
 - Submit the Advertising ID and Location permission declarations in Play Console, and make the target age match the privacy policy.
 - Personal developer accounts created after 13 November 2023 need a [closed test](https://support.google.com/googleplay/android-developer/answer/14151465) with at least 12 testers for 14 days in a row before they can apply for production.
 
-Promote a tested build to production from Play Console, or grant the service account **Release to production** and set `PLAY_STORE_TRACK` to `production`.
+Promote a tested build to production from Play Console, or grant the service account **Release to production** and set `PLAY_STORE_RELEASE_TRACK` to `production`.
 
 ## Supabase (local, recommended for now)
 
@@ -309,7 +313,8 @@ If a deploy fails, re-run the failed jobs in its Deploy run. Actions → Release
 - The workflow sets the staging site URL, redirect URLs and email confirmation in Supabase, and the root directory, framework and Node.js version in Vercel. It overwrites changes made to those in the dashboards.
 - Accounts don't need email confirmation. Staging has no mail server of its own, so password reset emails only reach members of the Supabase organization.
 - Plugins that need a key or background sync do nothing until their secrets are set in the staging Supabase project (see `packages/supabase/supabase/functions/.env.example`).
-- Search engines are told not to index it. Analytics, error reports, push and the mobile apps are production only.
+- Search engines are told not to index it. Analytics, error reports, push and the iOS app are production only.
+- The Android app on Google Play's internal testing track is built from the same commit and uses the staging database (see [Google Play](#google-play-automated-publishing)). That job reads the upload key and the Google Play account from the `production` environment, and nothing else from it.
 - Supabase pauses free projects after a week without activity. If the workflow says the project is paused, restore it in the Supabase dashboard and run the workflow again.
 
 The workflow runs in the `staging` GitHub environment; limit that to the `main` branch. It needs three secrets there: `SUPABASE_ACCESS_TOKEN`, `VERCEL_TOKEN` and `VERCEL_ORG_ID`. The workflow names the staging projects itself, so it needs no project ids or database password.
@@ -321,7 +326,7 @@ Vercel Git auto-deploy is disabled (`apps/web/vercel.json` → `git.deploymentEn
 
 The `[.github/workflows/deploy.yml](.github/workflows/deploy.yml)` workflow runs on every [release](#releases). It runs `**npx turbo run functions:sync**` (copies plugin packages’ function sources into `packages/supabase/supabase/functions/`), then `**supabase db push**` and `**supabase functions deploy --use-api**` from `packages/supabase`. This keeps deployed Edge code aligned with `packages/plugins/*`, not only last-run sync output. Plugin sync dispatch credentials (`**PLUGIN_SYNC_DISPATCH_SECRET**` / `**private.worker_config**`) are configured manually — see **Plugin sync jobs** above.
 
-`supabase` deploy runs before the `vercel` and `**play-store**` jobs so database/functions are updated before the production web deployment and Google Play upload (see **Google Play** under Hybrid Mobile; Play Store is gated by `**ENABLE_PLAY_STORE_DEPLOY`\*\*).
+`supabase` deploy runs before the `vercel` and `**play-store**` jobs so database/functions are updated before the production web deployment and Google Play upload (see **Google Play** under Hybrid Mobile; Play Store is gated by `**PLAY_STORE_RELEASE_TRACK`\*\*).
 
 GitHub [secrets](https://docs.github.com/en/actions/security-for-github-actions/security-guides/using-secrets-in-github-actions) for the `production` environment (or repository): `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_REF`, `SUPABASE_DB_PASSWORD`. The database password is the Supabase project **Database** password (Settings → Database). `**PLUGIN_SYNC_DISPATCH_SECRET**` is set only in Supabase (Edge Function secrets + `**private.worker_config**`), not in GitHub Actions.
 

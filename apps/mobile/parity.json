@@ -1,0 +1,111 @@
+{
+  "pages": {
+    "api-keys-page": {
+      "android": "webview"
+    },
+    "app-settings-page": {
+      "android": "webview"
+    },
+    "blog-page": {
+      "android": "webview"
+    },
+    "developers-page": {
+      "android": "webview"
+    },
+    "forgot-password-page": {
+      "android": "webview"
+    },
+    "gallery-page": {
+      "android": "webview"
+    },
+    "invitations-page": {
+      "android": "webview"
+    },
+    "login-page": {
+      "android": "webview"
+    },
+    "map-page": {
+      "android": "webview"
+    },
+    "map-settings-page": {
+      "android": "webview"
+    },
+    "notifications-page": {
+      "android": "webview"
+    },
+    "open-source-licenses-page": {
+      "android": "webview"
+    },
+    "pin-detail-page": {
+      "android": "webview"
+    },
+    "pin-edit-page": {
+      "android": "webview"
+    },
+    "plugins-page": {
+      "android": "webview"
+    },
+    "profile-page": {
+      "android": "webview"
+    },
+    "public-profile-page": {
+      "android": "webview"
+    },
+    "reset-password-page": {
+      "android": "webview"
+    },
+    "root-page": {
+      "android": "webview"
+    },
+    "whats-new-page": {
+      "android": "webview"
+    }
+  },
+  "plugins": {
+    "comments": {
+      "android": "webview"
+    },
+    "commons": {
+      "android": "webview"
+    },
+    "directions": {
+      "android": "webview"
+    },
+    "flickr": {
+      "android": "webview"
+    },
+    "google-maps-saved-lists": {
+      "android": "webview"
+    },
+    "google-photos": {
+      "android": "webview"
+    },
+    "ical": {
+      "android": "webview"
+    },
+    "lastfm": {
+      "android": "webview"
+    },
+    "open-meteo": {
+      "android": "webview"
+    },
+    "poi": {
+      "android": "webview"
+    },
+    "polarsteps": {
+      "android": "webview"
+    },
+    "reactions": {
+      "android": "webview"
+    },
+    "route": {
+      "android": "webview"
+    },
+    "spotify": {
+      "android": "webview"
+    },
+    "wikidata": {
+      "android": "webview"
+    }
+  }
+}
