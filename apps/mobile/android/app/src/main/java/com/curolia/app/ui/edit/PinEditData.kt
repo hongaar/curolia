@@ -3,6 +3,8 @@ package com.curolia.app.ui.edit
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.ui.map.LngLat
 import com.curolia.app.ui.map.PinTag
+import com.curolia.app.ui.pin.PinLink
+import com.curolia.app.ui.pin.parseLinks
 import com.curolia.app.ui.map.parseTags
 import java.time.Instant
 import java.time.LocalDate
@@ -21,7 +23,19 @@ data class PinDraft(
 )
 
 /** A pin as it was loaded for changing, with the tags its map offers. */
-data class EditablePin(val id: String, val draft: PinDraft, val tags: List<PinTag>, val at: LngLat)
+data class EditablePin(val id: String, val draft: PinDraft, val tags: List<PinTag>, val at: LngLat, val links: PinLinks)
+
+/** A pin's links and the place in their order that the next one gets. */
+data class PinLinks(val links: List<PinLink> = emptyList(), val nextOrder: Int = 0)
+
+const val LINK_EDIT_COLUMNS = "id,url,title,description,sort_order"
+
+/** The rows of `pin_links` for [LINK_EDIT_COLUMNS]; a new link goes after the last, as on the web. */
+fun parsePinLinks(json: String): PinLinks {
+    val rows = JSONArray(json)
+    val next = (0 until rows.length()).maxOfOrNull { rows.getJSONObject(it).optInt("sort_order", 0) + 1 } ?: 0
+    return PinLinks(parseLinks(json), next)
+}
 
 /** A row of `pins` as the form reads it: its map, what can be typed, and where it is. */
 data class PinRow(val mapId: String, val draft: PinDraft, val at: LngLat)
@@ -77,7 +91,7 @@ class PinEditSource(private val rest: SupabaseRest) {
     fun load(id: String): EditablePin? {
         val (mapId, draft, at) = parsePinDraft(rest.get("pins?select=$PIN_EDIT_COLUMNS&id=eq.$id")) ?: return null
         val tags = parseTags(rest.get("tags?select=id,name,color,icon_emoji&map_id=eq.$mapId&order=name"))
-        return EditablePin(id, draft, tags, at)
+        return EditablePin(id, draft, tags, at, links(id))
     }
 
     /** Saves the pin's fields, then its tags, in the web form's order. */
@@ -88,6 +102,11 @@ class PinEditSource(private val rest: SupabaseRest) {
             rest.insert("pin_tags", JSONArray(draft.tagIds.map { JSONObject().put("pin_id", id).put("tag_id", it) }))
         }
     }
+
+    fun links(id: String): PinLinks =
+        parsePinLinks(rest.get("pin_links?select=$LINK_EDIT_COLUMNS&pin_id=eq.$id&order=sort_order,created_at"))
+
+    fun removeLink(linkId: String) = rest.delete("pin_links?id=eq.$linkId")
 
     /** Deletes the pin; the database takes its tags, photos and links with it. */
     fun delete(id: String) = rest.delete("pins?id=eq.$id")

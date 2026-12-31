@@ -1,6 +1,7 @@
 import { useMapMemberRole } from "@/hooks/use-map-access";
 import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
 import { useNativeScreen } from "@/hooks/use-native-screen";
+import { addPinLink } from "@/lib/add-pin-link";
 import { mapViewHref, pinEditHref } from "@/lib/app-paths";
 import { mapRouteForMap } from "@/lib/map-route";
 import { relocatePinAtLocation } from "@/lib/relocate-pin-at-location";
@@ -57,9 +58,22 @@ export function NativePinEditPage() {
     enabled: true,
     // Naming a place is the web app's work: the screen only knows where the pin should go.
     onAsk: async (what, data) => {
-      if (what !== "movePin" || !pin) throw new Error(`Cannot do "${what}"`);
-      const { lat, lng } = data as { lat: number; lng: number };
-      await relocatePinAtLocation({ pinId: pin.pinId, lat, lng });
+      if (!pin || !map) throw new Error(`Cannot do "${what}"`);
+      if (what === "movePin") {
+        const { lat, lng } = data as { lat: number; lng: number };
+        await relocatePinAtLocation({ pinId: pin.pinId, lat, lng });
+      } else if (what === "addLink") {
+        // Reading the page behind a link for its title and picture is the web app's work too.
+        const { url, order } = data as { url: string; order: number };
+        await addPinLink({
+          pinId: pin.pinId,
+          mapId: map.id,
+          rawUrl: url,
+          sortOrder: order,
+        });
+      } else {
+        throw new Error(`Cannot do "${what}"`);
+      }
     },
     params:
       native && pin && route

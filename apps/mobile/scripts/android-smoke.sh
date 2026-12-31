@@ -144,16 +144,24 @@ map_lists() {
   echo "Looked at the gallery and the blog, changed their tags and order, and went back to the map."
 }
 
+# Drags a finger across the screen, between two heights given in tenths of the screen ("7 3"
+# scrolls a list on), and optionally between two widths.
+drag() {
+  local size width height
+  size=$(adb shell wm size | tr -d '\r' | sed -n 's/.*: \([0-9]*\)x\([0-9]*\)$/\1 \2/p' | tail -1)
+  width=${size% *}
+  height=${size#* }
+  adb shell input swipe $((width * ${3:-5} / 10)) $((height * $1 / 10)) $((width * ${4:-5} / 10)) $((height * $2 / 10)) 400
+  sleep 2
+}
+
 # Moves the pin of the open form a little on the map and waits for the web app to name the place.
 pin_move() {
-  local size
-  tap "native:Move pin" && wait_for "native:Move pin here" || return 1
+  # The rows after the tags may be below the screen's edge.
+  drag 7 3
+  wait_for "native:Move pin" && tap "native:Move pin" && wait_for "native:Move pin here" || return 1
   sleep 5
-  size=$(adb shell wm size | tr -d '\r' | sed -n 's/.*: \([0-9]*\)x\([0-9]*\)$/\1 \2/p' | tail -1)
-  # shellcheck disable=SC2086
-  set -- $size
-  adb shell input swipe $(($1 / 2)) $(($2 / 2)) $(($1 / 3)) $(($2 / 3)) 400
-  sleep 3
+  drag 5 4 5 3
   report pin-move
   tap "native:Move pin here" && wait_for "native:Edit pin" || return 1
   if ! adb logcat -d -s CuroliaEdit | grep -q "Pin moved"; then
@@ -163,11 +171,35 @@ pin_move() {
   echo "Moved a pin on the native map and had the web app name its new place."
 }
 
+# Adds a link to the pin of the open form, which the web app reads the page of, and removes it.
+pin_links() {
+  drag 7 3
+  wait_for "native:Where to eat tarts" && wait_for "native:Add a link" && tap "native:Add a link" || return 1
+  sleep 1
+  adb shell input text "example.org"
+  sleep 1
+  wait_for "native:Add" && tap "native:Add" && wait_for "native:Remove example.org" || return 1
+  report pin-link
+  tap "native:Remove example.org" || return 1
+  sleep 6
+  adb shell uiautomator dump /sdcard/screen.xml > /dev/null
+  adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+  if python3 "$here/android-screen.py" has "$out/screen.xml" "native:Remove example.org"; then
+    echo "The removed link is still on the form."
+    return 1
+  fi
+  echo "Added a link on the native form, which the web app read the page of, and removed it."
+}
+
 # Changes the open pin's title on the screen Android draws itself and sees the pin's page show it.
 pin_edit() {
-  tap "native:Edit" && wait_for "native:Edit pin" && wait_for "native:Photos, links and place name" || return 1
+  tap "native:Edit" && wait_for "native:Edit pin" && wait_for "native:Save" || return 1
   report pin-edit
   pin_move || return 1
+  pin_links || return 1
+  # Back to the start of the form, where the title is.
+  drag 3 8
+  wait_for "native:Lisbon" || return 1
   tap "native:Lisbon" || return 1
   sleep 1
   adb shell input keyevent KEYCODE_MOVE_END
@@ -182,15 +214,11 @@ pin_edit() {
 
 # Deletes a seeded pin from the native form and sees that the gallery no longer has it.
 pin_delete() {
-  local size
   tap "native:Gallery" && wait_for "native:Vatican" || return 1
   tap "native:Vatican" && wait_for "native:Edit" || return 1
   tap "native:Edit" && wait_for "native:Edit pin" || return 1
   # The button is at the end of the form, which may be below the screen's edge.
-  size=$(adb shell wm size | tr -d '\r' | sed -n 's/.*: \([0-9]*\)x\([0-9]*\)$/\1 \2/p' | tail -1)
-  # shellcheck disable=SC2086
-  set -- $size
-  adb shell input swipe $(($1 / 2)) $(($2 * 3 / 4)) $(($1 / 2)) $(($2 / 4)) 300
+  drag 8 2
   wait_for "native:Delete pin" && tap "native:Delete pin" && wait_for "native:Delete pin?" || return 1
   report pin-delete
   tap "native:Delete pin" && wait_for "native:Tag filters" || return 1
