@@ -5,65 +5,102 @@
 }
 
 .rail {
-  position: relative;
-  /* Stops are centered on their date: leave room for half a stop at each end. */
-  margin-inline: 0.625rem;
+  isolation: isolate;
+  display: flex;
+  justify-content: center;
+  /* Leaves room for the ring of a current stop at either end. */
+  margin-inline: 0.5rem;
   height: 1.25rem;
 }
 
-.track {
+/*
+ * Stops on the same date sit side by side. Between dates there is a gap that
+ * grows with the number of days and is never too small to notice. On a crowded
+ * trip both shrink by the same factor, so dates stay recognizable as groups.
+ */
+.stopSlot {
+  position: relative;
+  flex: 0 1 0.6875rem;
+  min-width: 0;
+}
+
+/* Room for the ring next to stops on the same date. */
+.stopSlotActive {
+  flex-basis: 1.0625rem;
+}
+
+.dayGap {
+  position: relative;
+  flex: 1 1 0.75rem;
+  min-width: 0;
+}
+
+/* The line only runs between dates. */
+.dayGap::before {
+  content: "";
   position: absolute;
   inset-inline: 0;
   top: 50%;
   height: 2px;
   margin-top: -1px;
-  border-radius: 999px;
   background: color-mix(in oklch, var(--foreground) 14%, var(--border));
   pointer-events: none;
 }
 
-.stopSlot {
-  display: flex;
-  position: absolute;
-  top: 50%;
-  z-index: 1;
-  transform: translate(-50%, -50%);
-}
-
-/* Stops on nearby dates overlap; the current one stays visible. */
-.stopSlotActive {
-  z-index: 2;
-}
-
 .tooltipTrigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: flex;
+  width: 100%;
+  height: 100%;
   line-height: 0;
   cursor: inherit;
   text-decoration: none;
 }
 
 .stopHit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 100%;
+  height: 100%;
   padding: 0;
   border: none;
-  border-radius: 999px;
   background: transparent;
   cursor: pointer;
 }
 
+/* A wider tap area that stays below the neighboring stops. */
+.stopHit::before {
+  content: "";
+  position: absolute;
+  inset: 0 -0.3125rem;
+}
+
+.stopCore {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+/* On a crowded trip stops overlap; the current one stays visible. */
+.stopCoreActive {
+  z-index: 2;
+}
+
 .stopHit:focus-visible {
+  outline: none;
+}
+
+.stopHit:focus-visible .dot {
   outline: 2px solid var(--ring);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .dot {
   display: block;
+  flex-shrink: 0;
+  /* Overlapping dots must not catch a neighbor's taps. */
+  pointer-events: none;
   width: 0.625rem;
   height: 0.625rem;
   border-radius: 999px;

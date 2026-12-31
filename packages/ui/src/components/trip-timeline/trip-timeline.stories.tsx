@@ -15,7 +15,7 @@ const TRIP = [
 const meta = {
   title: "Trip timeline",
   ...componentStoryMeta(
-    "Compact chronological trip overview with date-proportional stops.",
+    "Compact chronological trip overview with stops spaced by date.",
     "Dots use each pin's first tag color. Hover for the pin title; click to navigate.",
   ),
   component: TripTimeline,
@@ -64,17 +64,38 @@ export const LightTagColors: Story = {
   ),
 };
 
+const BUSY_TRIP = [
+  { id: "a", title: "Harbor", color: "#2d6a5d", date: "2025-06-01" },
+  { id: "b", title: "Hike", color: "#c45c26", date: "2025-06-02" },
+  { id: "c", title: "Lunch", color: "#3b6ea5", date: "2025-06-02" },
+  { id: "d", title: "Dinner", color: "#8b4b9b", date: "2025-06-02" },
+  { id: "e", title: "Museum", color: "#3b6ea5", date: "2025-06-03" },
+  { id: "f", title: "Old town", color: "#2d6a5d", date: "2025-06-07" },
+  { id: "g", title: "Concert", color: "#c45c26", date: "2025-06-07" },
+  { id: "h", title: "Beach", color: "#3b6ea5", date: "2025-06-12" },
+];
+
 export const SameDay: Story = {
+  args: { items: BUSY_TRIP, currentId: "c" },
+  parameters: storyDocs(
+    "Stops on the same date sit close together, so they read as one group.",
+  ),
+};
+
+export const WholeTripOnOneDay: Story = {
+  args: { items: BUSY_TRIP.slice(1, 4), currentId: "b" },
+};
+
+export const Crowded: Story = {
   args: {
-    items: [
-      TRIP[0]!,
-      { ...TRIP[1]!, id: "lyon-hike", title: "Hike" },
-      { ...TRIP[2]!, id: "lyon-food", title: "Dinner", date: TRIP[1]!.date },
-      TRIP[3]!,
-    ],
-    currentId: "lyon-hike",
+    items: Array.from({ length: 48 }, (_, index) => ({
+      ...BUSY_TRIP[index % BUSY_TRIP.length]!,
+      id: `stop-${index}`,
+      date: `2025-06-${String(Math.floor(index / 2) + 1).padStart(2, "0")}`,
+    })),
+    currentId: "stop-20",
   },
   parameters: storyDocs(
-    "Stops on the same date share a spot; the current one is drawn on top.",
+    "With more stops than fit, all distances shrink by the same factor.",
   ),
 };

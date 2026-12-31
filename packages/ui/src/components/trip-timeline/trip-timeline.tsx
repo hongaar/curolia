@@ -1,10 +1,12 @@
+import { Fragment } from "react";
+
 import { cn } from "../../lib/utils";
 import { HoverTooltip } from "../tooltip/hover-tooltip";
 import {
   tripTimelineActiveRingColor,
   tripTimelineDimmedColor,
 } from "./trip-timeline-colors";
-import { computeTripTimelinePositions } from "./trip-timeline-positions";
+import { computeTripTimelineDayGaps } from "./trip-timeline-gaps";
 import styles from "./trip-timeline.module.css";
 
 export type TripTimelineItem = {
@@ -27,52 +29,68 @@ export function TripTimeline({
 }) {
   if (items.length < 2) return null;
 
-  const positions = computeTripTimelinePositions(items);
+  const dayGaps = computeTripTimelineDayGaps(items);
 
   return (
     <div className={styles.root} role="group" aria-label={ariaLabel}>
       <div className={styles.rail}>
-        <div className={styles.track} aria-hidden />
         {items.map((item, index) => {
           const isActive = item.id === currentId;
           const color = item.color?.trim() || "var(--primary)";
-          const position = positions[index] ?? 0;
+          const dayGap = dayGaps[index] ?? 0;
           const dotColor = isActive ? color : tripTimelineDimmedColor(color);
 
           return (
-            <div
-              key={item.id}
-              className={cn(styles.stopSlot, isActive && styles.stopSlotActive)}
-              style={{ left: `${position}%` }}
-            >
-              <HoverTooltip
-                content={item.title}
-                delay={0}
-                closeDelay={0}
-                className={styles.tooltipTrigger}
+            <Fragment key={item.id}>
+              {dayGap > 0 ? (
+                <div
+                  className={styles.dayGap}
+                  style={{ flexGrow: dayGap }}
+                  aria-hidden
+                />
+              ) : null}
+              <div
+                className={cn(
+                  styles.stopSlot,
+                  isActive && styles.stopSlotActive,
+                )}
               >
-                <button
-                  type="button"
-                  className={styles.stopHit}
-                  aria-label={`${item.title}${isActive ? " (current)" : ""}`}
-                  aria-current={isActive ? "true" : undefined}
-                  onClick={() => onSelect(item.id)}
+                <HoverTooltip
+                  content={item.title}
+                  delay={0}
+                  closeDelay={0}
+                  className={styles.tooltipTrigger}
                 >
-                  <span
-                    className={cn(styles.dot, isActive && styles.dotActive)}
-                    style={
-                      isActive
-                        ? {
-                            background: dotColor,
-                            boxShadow: `0 0 0 2px var(--card), 0 0 0 4px ${tripTimelineActiveRingColor(color)}`,
-                          }
-                        : { background: dotColor }
-                    }
-                    aria-hidden
-                  />
-                </button>
-              </HoverTooltip>
-            </div>
+                  <button
+                    type="button"
+                    className={styles.stopHit}
+                    aria-label={`${item.title}${isActive ? " (current)" : ""}`}
+                    aria-current={isActive ? "true" : undefined}
+                    onClick={() => onSelect(item.id)}
+                  >
+                    <span
+                      className={cn(
+                        styles.stopCore,
+                        isActive && styles.stopCoreActive,
+                      )}
+                      aria-hidden
+                    >
+                      <span
+                        className={cn(styles.dot, isActive && styles.dotActive)}
+                        style={
+                          isActive
+                            ? {
+                                background: dotColor,
+                                boxShadow: `0 0 0 2px var(--card), 0 0 0 4px ${tripTimelineActiveRingColor(color)}`,
+                              }
+                            : { background: dotColor }
+                        }
+                      />
+                    </span>
+                  </button>
+                </HoverTooltip>
+              </div>
+            </Fragment>
           );
         })}
       </div>
