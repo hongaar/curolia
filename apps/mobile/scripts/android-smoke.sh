@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the app on the connected emulator or phone and checks that it gets to the sign-in screen.
+# Starts the app on the connected emulator or phone and checks that it gets to its first screen.
 # Prints what is on screen and any crash, and saves a screenshot, the screen's text and the device
 # log, so the result can be read without seeing the device.
 #
@@ -9,7 +9,8 @@ set -euo pipefail
 apk=${1:?Usage: android-smoke.sh <apk> [output directory]}
 out=${2:-android-smoke}
 package=com.curolia.app
-expected="Sign in"
+# The app opens on the welcome page, which offers to log in.
+expected="Log in"
 
 mkdir -p "$out"
 adb wait-for-device
@@ -47,8 +48,8 @@ if ! adb shell pidof "$package" > /dev/null; then
 fi
 if [ "$found" != "true" ]; then
   echo "\"$expected\" did not appear on screen. Messages from the web view:"
-  grep -E "Capacitor/Console|chromium" "$out/logcat.txt" | tail -40 || true
+  grep "Capacitor/Console" "$out/logcat.txt" | tail -40 || true
   status=1
 fi
-[ "$status" -eq 0 ] && echo "The app started and shows the sign-in screen."
+[ "$status" -eq 0 ] && echo "The app started and shows its first screen."
 exit "$status"
