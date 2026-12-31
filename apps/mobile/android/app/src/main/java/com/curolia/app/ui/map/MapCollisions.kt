@@ -98,6 +98,7 @@ fun collisionGroups(spots: List<Spot>, zoom: Double, radius: Double = MARKER_COL
         for (j in i + 1 until byX.size) {
             val dx = byX[j].x - byX[i].x
             if (dx > radius) break
+            MapPerf.collisionChecks++
             val dy = byX[i].y - byX[j].y
             if (dx * dx + dy * dy <= radius * radius) parent[root(j)] = root(i)
         }
