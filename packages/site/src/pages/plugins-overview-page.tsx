@@ -1,59 +1,41 @@
-import { landingPlugins } from "../content/landing-plugins";
+import { Link } from "react-router-dom";
+
+import { PluginGroups } from "../content/plugins-overview";
 import {
-  countPluginsByStatus,
-  PluginsOverviewGrid,
-  PluginsOverviewIntro,
-} from "../content/plugins-overview";
-import {
-  MarketingButtonLink,
   MarketingFooter,
   MarketingHeader,
   MarketingLayout,
 } from "../shell/marketing-shell";
-import styles from "../styles/site.module.css";
+import pluginsHref from "../styles/landing-plugins.css?url";
 
 export function PluginsOverviewPageContent({
   logoSrc = "/icon.png",
 }: {
   logoSrc?: string;
 } = {}) {
-  const availableCount = countPluginsByStatus(landingPlugins, "available");
-  const comingSoonCount = countPluginsByStatus(landingPlugins, "coming-soon");
-
   return (
     <MarketingLayout>
+      <link rel="stylesheet" href={pluginsHref} precedence="default" />
       <MarketingHeader logoSrc={logoSrc} />
-      <main>
-        <section
-          className={styles.section}
-          aria-labelledby="plugins-overview-title"
-        >
-          <div className={styles.sectionHeader}>
-            <h1 id="plugins-overview-title" className={styles.sectionTitle}>
-              Plugins
-            </h1>
-            <PluginsOverviewIntro>
-              Curolia plugins connect your maps to the apps and data sources you
-              already use — photos, music, calendars, points of interest, and
-              more. {availableCount} integrations are available today
-              {comingSoonCount > 0
-                ? ` and ${comingSoonCount} more are on the way`
-                : null}
-              . Sign in and open Plugins in your account to turn them on or off.
-            </PluginsOverviewIntro>
+      <main className="lx-plugins">
+        <div className="lx-plugins-intro">
+          <h1>Plugins for the apps you already use.</h1>
+          <p>
+            Each plugin does one job: bring places in, add photos, add context,
+            show the way or let people respond. Switch on the ones you want, per
+            map.
+          </p>
+        </div>
+        <PluginGroups>
+          <div className="lx-plugin-own">
+            <h2>Write your own</h2>
+            <p>
+              Plugins are open source like the rest of Curolia. If the app you
+              use is missing, you can add it.
+            </p>
+            <Link to="/developers">Read the developer guide</Link>
           </div>
-
-          <PluginsOverviewGrid />
-
-          <div className={styles.pluginsOverviewActions}>
-            <MarketingButtonLink to="/signup" size="lg">
-              Create your first map
-            </MarketingButtonLink>
-            <MarketingButtonLink to="/login" variant="outline" size="lg">
-              Log in
-            </MarketingButtonLink>
-          </div>
-        </section>
+        </PluginGroups>
       </main>
       <MarketingFooter />
     </MarketingLayout>

@@ -582,6 +582,33 @@ export function LandingExplorers({
   );
 }
 
+/** The links at the foot of a page; it sits on the night map. */
+export function LandingFooter({ footer }: { footer: SiteContent["footer"] }) {
+  return (
+    <footer className={styles.footer}>
+      <div className={styles.footerBrand}>
+        <p className={styles.brand}>Curolia</p>
+        <p>{footer.tagline}</p>
+        {footer.note ? <p>{footer.note}</p> : null}
+      </div>
+      <nav className={styles.footerColumns} aria-label="Footer">
+        {footer.columns.map((column) => (
+          <div key={column.title}>
+            <p>{column.title}</p>
+            <ul>
+              {column.links.map((link) => (
+                <li key={link.to}>
+                  <Link to={link.to}>{link.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
+    </footer>
+  );
+}
+
 export function LandingClosing({
   closing,
   footer,
@@ -620,27 +647,7 @@ export function LandingClosing({
           <ButtonLink link={closing.cta.action} tone="paper" />
         </div>
       </section>
-      <footer className={styles.footer}>
-        <div className={styles.footerBrand}>
-          <p className={styles.brand}>Curolia</p>
-          <p>{footer.tagline}</p>
-          {footer.note ? <p>{footer.note}</p> : null}
-        </div>
-        <nav className={styles.footerColumns} aria-label="Footer">
-          {footer.columns.map((column) => (
-            <div key={column.title}>
-              <p>{column.title}</p>
-              <ul>
-                {column.links.map((link) => (
-                  <li key={link.to}>
-                    <Link to={link.to}>{link.label}</Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </nav>
-      </footer>
+      <LandingFooter footer={footer} />
     </div>
   );
 }

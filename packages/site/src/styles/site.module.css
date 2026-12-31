@@ -1,115 +1,58 @@
+/*
+ * Static pages sit on the landing pages' map, which is always light. These
+ * map the app's colors to the map's, so the styles below need no dark version.
+ */
 .page {
-  position: relative;
+  --foreground: var(--ink);
+  --muted-foreground: var(--muted);
+  --background: var(--paper);
+  --border: rgb(27 36 64 / 0.16);
+  --primary: var(--green);
+  --accent-strong: var(--green);
+  --panel-shadow: 0 1.25rem 2.5rem -1.5rem rgb(27 36 64 / 0.35);
+
+  display: flex;
+  flex-direction: column;
   min-height: 100svh;
-  overflow-x: clip;
-  background: var(--background);
-  color: var(--foreground);
 }
 
-.backdrop {
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  background:
-    radial-gradient(
-      ellipse 120% 80% at 10% 0%,
-      oklch(0.55 0.08 158 / 0.16),
-      transparent 55%
-    ),
-    radial-gradient(
-      ellipse 90% 70% at 95% 20%,
-      oklch(0.52 0.14 52 / 0.14),
-      transparent 50%
-    ),
-    radial-gradient(
-      ellipse 80% 50% at 50% 100%,
-      oklch(0.75 0.06 85 / 0.1),
-      transparent 45%
-    ),
-    linear-gradient(
-      180deg,
-      var(--background) 0%,
-      color-mix(in oklch, var(--background) 92%, var(--accent-strong) 8%) 100%
-    );
+.page > header,
+.page > main {
+  box-sizing: border-box;
+  width: 100%;
 }
 
-:global(.dark) .backdrop {
-  background:
-    radial-gradient(
-      ellipse 120% 80% at 10% 0%,
-      oklch(0.42 0.09 158 / 0.22),
-      transparent 55%
-    ),
-    radial-gradient(
-      ellipse 90% 70% at 95% 20%,
-      oklch(0.45 0.06 250 / 0.16),
-      transparent 50%
-    ),
-    linear-gradient(180deg, oklch(0.19 0.035 260) 0%, oklch(0.17 0.03 260) 100%);
+.page > main {
+  flex: 1;
 }
 
-.content {
-  position: relative;
-  z-index: 1;
+/* A text page reads as a page of the journal, not as small print in a dialog. */
+.page .legalPanel :is(p, li) {
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.65;
 }
 
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  padding-top: var(--safe-top);
-  border-bottom: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
-  background: color-mix(in oklch, var(--background) 82%, transparent);
-  backdrop-filter: blur(16px);
+.page .legalPanel p + p {
+  margin-top: 0.75rem;
 }
 
-.headerInner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: var(--space-5);
+.page .legalPanel :is(h2, h3) {
+  margin: 2.25rem 0 0.6rem;
+  font-family: var(--serif);
+  font-size: 1.75rem;
+  font-weight: 400;
+  line-height: 1.2;
 }
 
-.headerStart {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: var(--space-4);
+.page .legalPanel ul {
+  padding-left: 1.25rem;
+  list-style: disc;
 }
 
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  text-decoration: none;
-  color: inherit;
-}
-
-.brandLogo {
-  display: block;
-  width: var(--control-h-md);
-  height: var(--control-h-md);
-  flex-shrink: 0;
-  border-radius: var(--radius-lg);
-  object-fit: contain;
-}
-
-.brandName {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--font-size-2xl);
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-
-.headerActions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
+.page .legalPanel a {
+  color: var(--green);
+  text-underline-offset: 0.25em;
 }
 
 .buttonLink {
@@ -181,64 +124,25 @@
 }
 
 .footer {
-  border-top: 1px solid color-mix(in oklch, var(--border) 70%, transparent);
-  background: color-mix(in oklch, var(--card) 50%, transparent);
-}
-
-.footerInner {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: var(--space-6) 1.25rem 2rem;
-}
-
-.footerLinks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) 1.25rem;
-}
-
-.footerLink {
-  font-size: 0.9375rem;
-  font-weight: var(--font-weight-medium);
-  text-decoration: none;
-  color: var(--muted-foreground);
-  transition: color 160ms ease;
-}
-
-.footerLink:hover {
-  color: var(--foreground);
-}
-
-.footerNote {
-  margin: 0;
-  font-size: var(--text-caption);
-  color: var(--muted-foreground);
+  --foreground: var(--cream);
 }
 
 .legalPage {
-  max-width: 48rem;
+  max-width: 46rem;
   margin: 0 auto;
-  padding: 3rem 1.25rem 5rem;
+  padding: clamp(3rem, 7vw, 5.5rem) 1.25rem clamp(4rem, 9vw, 7rem);
 }
 
 .contactPanel {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  border-radius: var(--radius-2xl);
-  padding: 1.75rem;
-  border: 1px solid color-mix(in oklch, var(--border) 75%, transparent);
-  background: color-mix(in oklch, var(--card) 92%, transparent);
-  box-shadow: var(--panel-shadow);
 }
 
 .contactTitle {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-size: clamp(2.5rem, 6vw, 3.75rem);
   line-height: 1.05;
   letter-spacing: -0.02em;
 }
@@ -271,18 +175,13 @@
 .legalPanel {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  border-radius: var(--radius-2xl);
-  padding: 1.75rem;
-  border: 1px solid color-mix(in oklch, var(--border) 75%, transparent);
-  background: color-mix(in oklch, var(--card) 92%, transparent);
-  box-shadow: var(--panel-shadow);
+  gap: 1.5rem;
 }
 
 .legalTitle {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(2rem, 5vw, 2.75rem);
+  font-size: clamp(2.5rem, 6vw, 3.75rem);
   line-height: 1.05;
   letter-spacing: -0.02em;
 }
@@ -387,80 +286,6 @@
   padding-inline-end: 0.25rem;
 }
 
-.pluginGrid {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 0.875rem;
-}
-
-.pluginCard {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-4);
-  border-radius: var(--radius-xl);
-  padding: var(--space-4) 1.125rem;
-  border: 1px solid color-mix(in oklch, var(--border) 75%, transparent);
-  background: color-mix(in oklch, var(--card) 90%, transparent);
-}
-
-.pluginIcon {
-  flex-shrink: 0;
-}
-
-.pluginBody {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.pluginNameRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.pluginName {
-  margin: 0;
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-semibold);
-}
-
-.pluginDescription {
-  margin: 0;
-  font-size: 0.9rem;
-  line-height: var(--line-height-normal) 5;
-  color: var(--muted-foreground);
-}
-
-.pluginBadge {
-  border-radius: 999px;
-  padding: 0.15rem 0.5rem;
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-  background: color-mix(in oklch, var(--muted) 80%, transparent);
-}
-
-.pluginsOverviewIntro {
-  margin: 0;
-  font-size: 1.0625rem;
-  line-height: var(--line-height-relaxed);
-  color: var(--muted-foreground);
-}
-
-.pluginsOverviewActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: 2rem;
-}
-
 .photoCredits {
   max-width: 72rem;
   margin: 0 auto;
@@ -481,18 +306,6 @@
   color: var(--foreground);
 }
 
-@media (min-width: 40rem) {
-  .pluginGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .footerInner {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-}
-
 @media (min-width: 64rem) {
   .hero {
     padding-top: 5rem;
@@ -500,7 +313,6 @@
   }
 }
 
-.brandName,
 .heroTitle,
 .sectionTitle,
 .ctaTitle,
