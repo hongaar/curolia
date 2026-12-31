@@ -4,7 +4,6 @@
  * `content/media/` (keep photos under about 300 KB; 1400 px wide is plenty).
  */
 import siteFile from "../../content/site.json";
-import { campaigns } from "./campaigns";
 import type {
   LandingPageContent,
   LandingPageFile,
@@ -84,7 +83,7 @@ export function landingPageAt(path: string): LandingPageContent | undefined {
 /** Addresses of the pages for one kind of visitor, such as `/for/travel`. */
 export const audiencePaths: string[] = [
   ...new Set(
-    [...landingPages, ...campaigns]
+    landingPages
       .map((page) => page.path)
       .filter((path) => path.startsWith("/for/")),
   ),

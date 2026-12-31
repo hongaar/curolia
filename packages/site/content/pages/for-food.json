@@ -1,0 +1,129 @@
+{
+  "title": "Food bloggers",
+  "path": "/for/food",
+  "theme": "table",
+  "hero": {
+    "title": "Map every bite.",
+    "lead": "Curolia is a food journal that lives on a map. Pin the places you eat, add the photos and what you thought, and turn the list into a guide.",
+    "action": {
+      "label": "Start your food map",
+      "to": "/signup"
+    },
+    "secondaryAction": {
+      "label": "Read a story",
+      "to": "#stories"
+    },
+    "note": "Free to start. Open source. Private until you publish.",
+    "photo": {
+      "src": "/media/audiences/food-table.jpg",
+      "alt": "A plated dish on a restaurant table set with glasses"
+    },
+    "photoLabel": "Friday, table for six",
+    "print": {
+      "src": "/media/audiences/food-grill.jpg",
+      "alt": "Skewers and grilled vegetables with small bowls of sauce",
+      "caption": "Order the mixed grill",
+      "shape": "portrait"
+    }
+  },
+  "sections": [
+    {
+      "kind": "feature",
+      "id": "the-map",
+      "label": "The map",
+      "title": "Pin the table, not just the town.",
+      "text": "The noodle stall with no name, the bakery that sells out by nine. Drop a pin where you ate and you will find it again, and so will your readers.",
+      "screenshot": {
+        "src": "/media/landing/screen-map.jpg",
+        "alt": "A map of Switzerland with photo pins joined by a route",
+        "fade": false
+      },
+      "plugins": {
+        "label": "Bring in your saved places",
+        "ids": [
+          "google-maps"
+        ]
+      }
+    },
+    {
+      "kind": "story",
+      "id": "stories",
+      "story": "the-long-table"
+    },
+    {
+      "kind": "feature",
+      "id": "the-pin",
+      "label": "The pin",
+      "title": "The dish, the bill and what to order next time.",
+      "text": "A pin holds everything you want to remember about a meal.",
+      "screenshot": {
+        "src": "/media/landing/screen-food.jpg",
+        "alt": "A pin called Dinner in Lucerne with a photo of a plate and a Food tag",
+        "fade": false
+      },
+      "points": [
+        {
+          "symbol": "photo",
+          "title": "Photos of every course",
+          "text": "Straight from your phone or from Google Photos."
+        },
+        {
+          "symbol": "notes",
+          "title": "Your notes",
+          "text": "What you ordered, what it cost, who to ask for."
+        },
+        {
+          "symbol": "route",
+          "title": "A route through the city",
+          "text": "Line your pins up into a food tour readers can walk."
+        }
+      ]
+    },
+    {
+      "kind": "feature",
+      "id": "the-story",
+      "label": "For your readers",
+      "title": "Your list becomes a guide.",
+      "text": "Publish a map and readers browse it by neighbourhood, or read it as a blog from first bite to last. Keep a private map for the places you have yet to try.",
+      "screenshot": {
+        "src": "/media/landing/screen-blog.jpg",
+        "alt": "A blog entry called Camp above the lake with a sunset photo",
+        "fade": false
+      },
+      "plugins": {
+        "label": "Readers can answer",
+        "ids": [
+          "comments",
+          "reactions"
+        ]
+      }
+    },
+    {
+      "kind": "feature",
+      "id": "your-maps",
+      "label": "Your maps",
+      "title": "Private until you say otherwise.",
+      "text": "Maps start private. Invite the people who were there, or publish when you want others to follow along. Keep a separate map for every trip.",
+      "screenshot": {
+        "src": "/media/landing/screen-sharing.jpg",
+        "alt": "The choice between a public, unlisted and private map",
+        "fade": true
+      }
+    }
+  ],
+  "closing": {
+    "photo": {
+      "src": "/media/audiences/food-market.jpg",
+      "alt": "A market stall with bowls of vegetables"
+    },
+    "photoCaption": "Tomorrow: the market",
+    "cta": {
+      "title": "What was the last great thing you ate?",
+      "text": "Create a free account and pin it. Your first map is private.",
+      "action": {
+        "label": "Start your own map",
+        "to": "/signup"
+      }
+    }
+  }
+}

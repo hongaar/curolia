@@ -5,8 +5,9 @@ import { describe, expect, it } from "vitest";
 import {
   homePage as landingContent,
   landingPages,
+  siteContent,
 } from "../content/site-content";
-import { LandingPage } from "./landing-page";
+import { LandingPage, pageClosing } from "./landing-page";
 
 function renderLanding() {
   return render(
@@ -92,4 +93,20 @@ describe("pages for one kind of visitor", () => {
       }
     },
   );
+});
+
+describe("pageClosing", () => {
+  const shared = siteContent.closing;
+
+  it("uses the shared end of the page when a page has none", () => {
+    expect(pageClosing(shared)).toEqual(shared);
+  });
+
+  it("replaces only the parts a page fills in", () => {
+    const cta = { ...shared.cta, title: "Another question?" };
+    const closing = pageClosing(shared, { cta, photo: { src: "", alt: "" } });
+    expect(closing.cta.title).toBe("Another question?");
+    expect(closing.photo).toEqual(shared.photo);
+    expect(closing.openSource).toEqual(shared.openSource);
+  });
 });

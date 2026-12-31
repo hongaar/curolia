@@ -57,6 +57,23 @@ const palettes = {
     water: "#172742",
     shore: "#3d6379",
   },
+  // For pages in the logo's gold and orange.
+  warm: {
+    line: "#C4872F",
+    lineOpacity: 0.4,
+    indexOpacity: 0.7,
+    paper: "#fbe7c6",
+    water: "#f6d49a",
+    shore: "#d9a95a",
+  },
+  warmDark: {
+    line: "#E0A93B",
+    lineOpacity: 0.18,
+    indexOpacity: 0.36,
+    paper: "#2a1410",
+    water: "#3a1d14",
+    shore: "#7a4a22",
+  },
 };
 
 const round = (value: number) => Math.round(value * 10) / 10;
@@ -328,6 +345,8 @@ export const outputs = {
   "src/assets/terrain/map-light.svg": () => renderTile("light"),
   "src/assets/terrain/map-dark.svg": () => renderTile("dark"),
   "src/assets/terrain/hero-ground.svg": renderGround,
+  "src/assets/terrain/map-warm.svg": () => renderTile("warm"),
+  "src/assets/terrain/map-warm-dark.svg": () => renderTile("warmDark"),
   "src/content/terrain-shapes.gen.ts": renderShapes,
 };
 

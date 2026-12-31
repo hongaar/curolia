@@ -109,6 +109,11 @@ const GROUND_STYLE: React.CSSProperties = {
   pointerEvents: "none",
 };
 const GROUND_FADE = "radial-gradient(closest-side, #000 34%, transparent 64%)";
+/** A theme can tint the lines; they are drawn in the green of the main map. */
+const GROUND_LINES_STYLE: React.CSSProperties = {
+  maskImage: GROUND_FADE,
+  filter: "var(--ground-filter, none)",
+};
 
 /** Where the trail leaves the pin under the main photo. */
 const PIN_STYLE: React.CSSProperties = {
@@ -153,7 +158,7 @@ function ContourPhoto({
           <img
             src={heroGroundUrl}
             alt=""
-            style={{ maskImage: GROUND_FADE }}
+            style={GROUND_LINES_STYLE}
             decoding="async"
           />
         </div>

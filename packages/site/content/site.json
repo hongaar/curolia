@@ -96,5 +96,37 @@
         ]
       }
     ]
+  },
+  "closing": {
+    "photo": {
+      "src": "/media/landing/campfire.jpg",
+      "alt": "Sitting by a campfire on a lake shore at sunset"
+    },
+    "photoCaption": "Last light, fire going",
+    "openSource": {
+      "title": [
+        "Built in the open.",
+        "Kept private."
+      ],
+      "text": "Curolia is open source. Browse the code, open an issue or write a plugin. Your data is stored in the European Union. We never sell it, track you for ads or train AI on it.",
+      "links": [
+        {
+          "label": "Open source at Curolia",
+          "to": "/open-source"
+        },
+        {
+          "label": "API for developers",
+          "to": "/developers"
+        }
+      ]
+    },
+    "cta": {
+      "title": "Where will your first pin go?",
+      "text": "Create a free account and start pinning. Your first map is private.",
+      "action": {
+        "label": "Start your own map",
+        "to": "/signup"
+      }
+    }
   }
 }

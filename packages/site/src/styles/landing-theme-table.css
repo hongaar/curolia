@@ -1,0 +1,24 @@
+/*
+ * The "table" look of a landing page: the logo's gold and orange lead, and its
+ * green marks the route. A plain stylesheet of its own, linked only by pages
+ * with that theme (see landing-steps.css). A theme sets the colors that
+ * landing.module.css reads; add a look by adding a file like this one.
+ */
+
+/* Doubled so it wins from the page's own colors, whichever loads last. */
+[data-theme="table"][data-theme] {
+  --ink: #3b1d14;
+  --muted: #6b4a3c;
+  --paper: #fbe7c6;
+  --card: #fff8ea;
+  --green: #a84a0c;
+  --green-dark: #8a3b08;
+  --green-light: #c96a1b;
+  --orange: #2e8b62;
+  --orange-dark: #0f5c3f;
+  --night: #2a1410;
+  --night-ring: #4d2a1c;
+  --map: url("../assets/terrain/map-warm.svg");
+  --night-map: url("../assets/terrain/map-warm-dark.svg");
+  --ground-filter: sepia(1) saturate(2.4) hue-rotate(-14deg);
+}

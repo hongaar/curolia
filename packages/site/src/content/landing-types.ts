@@ -126,11 +126,14 @@ export type LandingPageContent = {
   title: string;
   /** Address of the page, such as `/` or `/for/travel`. */
   path: string;
+  /** Colours of the page: the green map, or the logo's gold and orange. */
+  theme?: "map" | "table";
   hero: LandingHero;
   /** Shown in this order, with the text alternating between right and left. */
   sections: LandingSection[];
   explorers?: LandingExplorers;
-  closing: LandingClosing;
+  /** Parts of the end of the page that differ from the shared one. */
+  closing?: Partial<LandingClosing>;
 };
 
 /** `content/site.json`: what every page shares. */
@@ -141,4 +144,6 @@ export type SiteContent = {
     note?: string;
     columns: { title: string; links: LandingLink[] }[];
   };
+  /** The end of every page; a page can replace parts of it. */
+  closing: LandingClosing;
 };

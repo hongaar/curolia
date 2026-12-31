@@ -1,5 +1,3 @@
-export { campaignById, campaigns } from "./campaigns";
-export type { CampaignTheme } from "./campaigns";
 export {
   LegalEmbed,
   LegalList,
