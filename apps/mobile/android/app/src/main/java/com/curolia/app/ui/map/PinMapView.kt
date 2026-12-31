@@ -47,6 +47,7 @@ private class Drawn {
     var pins: List<MapPin> = emptyList()
     var markers: List<Marker> = emptyList()
     var zoom = Double.NaN
+    var selectedId: String? = null
     val images = HashSet<String>()
 }
 
@@ -63,6 +64,8 @@ fun PinMapView(
     onPin: (MapPin) -> Unit,
     onGroup: (List<MapPin>) -> Unit,
     modifier: Modifier = Modifier,
+    /** The pin whose sheet is open: its marker gets a ring and moves into view above the sheet. */
+    selected: MapPin? = null,
 ) {
     val context = LocalContext.current
     val density = context.resources.displayMetrics.density
@@ -102,7 +105,7 @@ fun PinMapView(
         val zoom = ready.cameraPosition.zoom
         if (!force && abs(zoom - drawn.zoom) < REGROUP_ZOOM_STEP) return
         drawn.zoom = zoom
-        val markers = markersAt(drawn.pins, zoom)
+        val markers = markersAt(drawn.pins, zoom, drawn.selectedId)
         if (!force && markers == drawn.markers) return
         drawn.markers = markers
         for (look in markers.map { it.look }.distinct()) {
@@ -177,6 +180,19 @@ fun PinMapView(
         if (moved) mapView.whenSized { frame(ready, mapView, pins) }
         regroup(ready, target, force = true)
         Log.i(TAG, "Drawing ${pins.size} pins as ${drawn.markers.size} markers at zoom ${ready.cameraPosition.zoom}")
+    }
+
+    LaunchedEffect(loadedStyle, selected?.id) {
+        val ready = map ?: return@LaunchedEffect
+        val target = loadedStyle ?: return@LaunchedEffect
+        drawn.selectedId = selected?.id
+        regroup(ready, target, force = true)
+        if (selected != null) {
+            // The sheet covers the lower half, so the pin goes to the middle of the upper half.
+            val zoom = ready.cameraPosition.zoom
+            val center = centerShowing(selected.lng, selected.lat, zoom, above = mapView.height / density / 4.0)
+            ready.animateCamera(CameraUpdateFactory.newLatLng(LatLng(center.lat, center.lng)), 300)
+        }
     }
 
     AndroidView(factory = { mapView }, modifier = modifier)

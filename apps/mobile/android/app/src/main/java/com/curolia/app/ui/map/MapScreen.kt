@@ -15,6 +15,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,35 +71,41 @@ import kotlinx.coroutines.withContext
 fun MapRoute(open: OpenMap, source: MapPinsSource, onNavigate: (path: String) -> Unit) {
     var pins by remember(open.id) { mutableStateOf<List<MapPin>>(emptyList()) }
     var group by remember(open.id) { mutableStateOf<List<MapPin>?>(null) }
+    var pinId by remember(open.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(open.id) {
         pins = withContext(Dispatchers.IO) { runCatching { source.pins(open.id) }.getOrDefault(emptyList()) }
     }
+    val pin = pins.firstOrNull { it.id == pinId }
     val dark = isSystemInDarkTheme()
     val colors = MarkerColors(
         fill = MaterialTheme.colorScheme.primary.toArgb(),
         badge = MaterialTheme.colorScheme.onBackground.toArgb(),
         onBadge = MaterialTheme.colorScheme.background.toArgb(),
     )
-    val openPin = { pin: MapPin -> onNavigate("${open.path}/pin/${pin.slug}") }
-    BackHandler(enabled = group != null) { group = null }
+    BackHandler(enabled = group != null || pin != null) {
+        if (group != null) group = null else pinId = null
+    }
 
     MapScreen(
         open = open,
         onNavigate = onNavigate,
         group = group,
         colors = colors,
-        onPickPin = { pin ->
+        onPickPin = { picked ->
             group = null
-            openPin(pin)
+            pinId = picked.id
         },
         onCloseGroup = { group = null },
+        pin = pin,
+        onClosePin = { pinId = null },
     ) {
         PinMapView(
             style = mapStyle(open.style, dark),
             pins = pins,
             colors = colors,
-            onPin = openPin,
+            onPin = { pinId = it.id },
             onGroup = { group = it },
+            selected = pin,
         )
     }
 }
@@ -97,6 +114,8 @@ fun MapRoute(open: OpenMap, source: MapPinsSource, onNavigate: (path: String) ->
  * Android's version of the map in `apps/web/src/pages/map-page.tsx`: the map with the controls
  * over it. The map itself is passed in, so pictures of this screen can use a stand-in.
  * [group] is a tapped group of pins that zooming cannot pull apart; they are listed to pick from.
+ * [pin] is the open pin, shown in a sheet over the lower half. Dragging the sheet up, or its
+ * button, opens the pin's own page, which is the sheet's full height until that page is native.
  */
 @Composable
 fun MapScreen(
@@ -106,6 +125,8 @@ fun MapScreen(
     colors: MarkerColors? = null,
     onPickPin: (MapPin) -> Unit = {},
     onCloseGroup: () -> Unit = {},
+    pin: MapPin? = null,
+    onClosePin: () -> Unit = {},
     map: @Composable () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -141,6 +162,9 @@ fun MapScreen(
                 ViewTab("Blog", selected = false) { onNavigate("${open.path}/blog") }
                 ViewTab("Gallery", selected = false) { onNavigate("${open.path}/gallery") }
             }
+        }
+        if (pin != null) {
+            PinSheet(pin, onOpen = { onNavigate("${open.path}/pin/${pin.slug}") }, onClose = onClosePin)
         }
         if (group != null && colors != null) GroupSheet(group, colors, onPickPin, onCloseGroup)
     }
@@ -204,6 +228,118 @@ private fun BoxScope.GroupSheet(
             }
         }
     }
+}
+
+/** How far the pin sheet must be dragged before it opens the pin's page or closes. */
+private val SHEET_DRAG = 56.dp
+
+/**
+ * The open pin over the lower half of the map. Up opens the pin's page, down closes the sheet.
+ * The map above it stays usable.
+ */
+@Composable
+private fun BoxScope.PinSheet(pin: MapPin, onOpen: () -> Unit, onClose: () -> Unit) {
+    val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    val threshold = with(LocalDensity.current) { SHEET_DRAG.toPx() }
+    var dragged by remember(pin.id) { mutableFloatStateOf(0f) }
+    Column(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .fillMaxHeight(0.5f)
+            .offset { IntOffset(0, dragged.coerceAtLeast(0f).roundToInt()) }
+            .shadow(12.dp, shape)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .draggable(
+                orientation = Orientation.Vertical,
+                state = rememberDraggableState { dragged += it },
+                onDragStopped = {
+                    when {
+                        dragged < -threshold -> onOpen()
+                        dragged > threshold -> onClose()
+                    }
+                    dragged = 0f
+                },
+            )
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
+    ) {
+        Box(
+            Modifier
+                .padding(top = 8.dp)
+                .align(Alignment.CenterHorizontally)
+                .size(width = 36.dp, height = 4.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.outlineVariant),
+        )
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                pin.name,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+            )
+            IconButton(onClick = onClose) {
+                Icon(Icons.Filled.Close, contentDescription = "Close", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Column(Modifier.weight(1f).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val dates = pinDates(pin.date, pin.endDate)
+            if (dates != null) {
+                Text(dates, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (pin.tags.isNotEmpty()) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (tag in pin.tags) TagChip(tag)
+                }
+            }
+            if (pin.description != null) {
+                Text(
+                    plainText(pin.description),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
+        }
+        Text(
+            "Open pin",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onPrimary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.primary)
+                .clickable(onClick = onOpen)
+                .padding(vertical = 12.dp),
+        )
+    }
+}
+
+/** A tag in its own color, as on the web's pin. */
+@Composable
+private fun TagChip(tag: PinTag) {
+    val fill = tag.color?.let { Color(it) } ?: MaterialTheme.colorScheme.secondary
+    // Like the web: dark text on light tag colors, light text on dark ones.
+    val ink = when {
+        tag.color == null -> MaterialTheme.colorScheme.onSecondary
+        // The theme's background is the dark one of the pair in dark mode, and the light one otherwise.
+        needsDarkText(tag.color) != needsDarkText(MaterialTheme.colorScheme.background.toArgb()) -> MaterialTheme.colorScheme.background
+        else -> MaterialTheme.colorScheme.onBackground
+    }
+    Text(
+        listOfNotNull(tag.emoji, tag.name).joinToString(" "),
+        style = MaterialTheme.typography.labelMedium,
+        color = ink,
+        maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(50)).background(fill).padding(horizontal = 10.dp, vertical = 4.dp),
+    )
 }
 
 @Composable

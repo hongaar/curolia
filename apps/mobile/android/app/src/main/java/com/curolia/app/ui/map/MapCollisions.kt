@@ -277,3 +277,12 @@ fun fitCamera(spots: List<Spot>, width: Double, height: Double, edges: Edges, ma
     val centerLng = (xs.max() + xs.min()) / 2 / WORLD_SIZE * 360 - 180
     return ZoomTarget(centerLng, centerLat, zoom)
 }
+
+/**
+ * The center that puts a place [above] dp over the middle of the screen at [zoom], for a pin
+ * that must stay in view over a sheet.
+ */
+fun centerShowing(lng: Double, lat: Double, zoom: Double, above: Double): LngLat {
+    val middleY = (worldY(lat, zoom) + above) / (WORLD_SIZE * 2.0.pow(zoom))
+    return LngLat(lng, (2 * atan(exp((0.5 - middleY) * 2 * PI)) - PI / 2) * 180 / PI)
+}

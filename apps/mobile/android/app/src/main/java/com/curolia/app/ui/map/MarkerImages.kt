@@ -17,13 +17,15 @@ data class MarkerLook(
     val fill: Int?,
     /** How many pins the marker stands for, when more than one. */
     val badge: Int? = null,
+    /** The pin that is open gets a ring. */
+    val selected: Boolean = false,
 ) {
     /** The name the map knows this picture by. */
-    val key: String get() = "marker:${emoji.orEmpty()}:${fill ?: "-"}:${badge ?: 1}"
+    val key: String get() = "marker:${emoji.orEmpty()}:${fill ?: "-"}:${badge ?: 1}:$selected"
 }
 
 /** The colors a marker takes from the theme. */
-data class MarkerColors(val fill: Int, val badge: Int, val onBadge: Int)
+data class MarkerColors(val fill: Int, val badge: Int, val onBadge: Int, val ring: Int = fill)
 
 /** The side of every marker picture, so the face is always in the middle and the badge fits. */
 const val MARKER_IMAGE_SIDE = 56f
@@ -51,6 +53,11 @@ fun markerBitmap(look: MarkerLook, colors: MarkerColors, density: Float): Bitmap
     paint.color = EDGE
     paint.alpha = 204
     canvas.drawCircle(center, center, px(face / 2 - edge / 2), paint)
+    if (look.selected) {
+        paint.strokeWidth = px(3f)
+        paint.color = colors.ring
+        canvas.drawCircle(center, center, px(face / 2 + 1.5f), paint)
+    }
     paint.style = Paint.Style.FILL
     paint.alpha = 255
 
