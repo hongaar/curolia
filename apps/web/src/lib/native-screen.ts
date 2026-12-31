@@ -32,7 +32,9 @@ export function hasNativeScreens(
 export const nativeScreenPlugin =
   registerPlugin<NativeScreenPlugin>("NativeScreen");
 
-const open = new Set<NativeScreenName>();
+/** The screens in front, each with a number that goes up every time it is opened. */
+const open = new Map<NativeScreenName, number>();
+let opened = 0;
 
 /**
  * Whether a native screen is in front of the web view. Web dialogs underneath it cannot be
@@ -57,10 +59,16 @@ export function openNativeScreen(
     plugin.addListener("navigate", ({ path }) => handlers.onNavigate(path)),
   ];
   const shown = plugin.show({ name, params });
-  open.add(name);
+  const mine = ++opened;
+  open.set(name, mine);
   return () => {
-    open.delete(name);
     for (const listener of listeners) void listener.then((l) => l.remove());
-    void shown.then(() => plugin.hide({ name }));
+    // One pin's page can follow another's. The same screen is then asked for again before
+    // this one's "hide" goes out, and that "hide" would take the new one away.
+    if (open.get(name) !== mine) return;
+    open.delete(name);
+    void shown.then(() => {
+      if (!open.has(name)) void plugin.hide({ name });
+    });
   };
 }

@@ -138,6 +138,9 @@ pin_page() {
   # Rome is the pin before Lisbon in the order of days.
   tap "native:Rome" && wait_for "native:2 March 2026" || return 1
   report pin-neighbor
+  # Back leads through the pins that were opened, then to the map.
+  adb shell input keyevent BACK
+  wait_for "native:Where to eat tarts" || return 1
   adb shell input keyevent BACK
   wait_for "native:Open pin" || return 1
   echo "Opened a pin's page with its text, photo and link, looked at the photo, went to the pin before it, and back to the map."
