@@ -62,8 +62,12 @@ fun parseListPins(json: String): List<ListPin> {
 /** A pin's cover: the photo marked as cover, else its first (`pinCoverPhoto` on the web). */
 fun coverPhoto(photos: List<StoredPhoto>): StoredPhoto? = photos.firstOrNull { it.cover } ?: photos.firstOrNull()
 
-/** The ways to order the list, as on the web (`BlogPinListOrder`). */
-enum class ListOrder { Chronological, Alphabetical, Created }
+/** The ways to order the list, as on the web (`BlogPinListOrder`), with the web's words for them. */
+enum class ListOrder(val label: String, val newestFirstByDefault: Boolean = false) {
+    Chronological("Chronological"),
+    Alphabetical("Alphabetical"),
+    Created("Created", newestFirstByDefault = true),
+}
 
 data class ListSort(val order: ListOrder = ListOrder.Chronological, val newestFirst: Boolean = false) {
     /** The words for the direction, as on the web: "A–Z", "Newest first". */
@@ -73,7 +77,28 @@ data class ListSort(val order: ListOrder = ListOrder.Chronological, val newestFi
             newestFirst -> "Newest first"
             else -> "Oldest first"
         }
+
+    /** Another order starts in its usual direction, as on the web. */
+    fun orderedBy(next: ListOrder) = ListSort(next, next.newestFirstByDefault)
+
+    /** The sort as it is kept on the phone between visits, read back by [parseListSort]. */
+    val stored: String get() = "${order.name}:${if (newestFirst) "desc" else "asc"}"
 }
+
+/** A kept sort, or the usual one when nothing (or nothing readable) was kept. */
+fun parseListSort(stored: String?): ListSort {
+    val (name, direction) = stored?.split(":")?.takeIf { it.size == 2 } ?: return ListSort()
+    val order = ListOrder.entries.firstOrNull { it.name == name } ?: return ListSort()
+    return ListSort(order, newestFirst = direction == "desc")
+}
+
+/** The tags the pins carry, each once, by name. */
+fun tagsOf(pins: List<ListPin>): List<PinTag> =
+    pins.flatMap { it.tags }.distinctBy { it.id }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+
+/** The pins that have any of the chosen tags, or every pin when none is chosen (`filterPinsByTags` on the web). */
+fun pinsWithTags(pins: List<ListPin>, tagIds: Set<String>): List<ListPin> =
+    if (tagIds.isEmpty()) pins else pins.filter { pin -> pin.tags.any { it.id in tagIds } }
 
 /**
  * The pins in the chosen order (`orderedBlogPinList` on the web). By day, pins without a day

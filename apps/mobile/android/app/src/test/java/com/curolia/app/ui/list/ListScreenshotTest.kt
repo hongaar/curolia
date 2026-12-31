@@ -57,7 +57,23 @@ class ListScreenshotTest {
     @Test
     fun failed() = capture(MapView.Blog, dark = false, ListState.Failed)
 
-    private fun capture(view: MapView, dark: Boolean, state: ListState) {
+    @Test
+    fun filtered() = capture(MapView.Gallery, dark = false, ListState.Loaded(pins), filter = setOf("t1"))
+
+    @Test
+    fun orders() = capture(MapView.Blog, dark = false, ListState.Loaded(pins), sort = ListSort(ListOrder.Alphabetical), opened = ListMenu.Order)
+
+    @Test
+    fun tags() = capture(MapView.Gallery, dark = true, ListState.Loaded(pins), filter = setOf("t1"), opened = ListMenu.Tags)
+
+    private fun capture(
+        view: MapView,
+        dark: Boolean,
+        state: ListState,
+        sort: ListSort = ListSort(),
+        filter: Set<String> = emptySet(),
+        opened: ListMenu? = null,
+    ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
                 Box(Modifier.size(360.dp, 640.dp)) {
@@ -70,6 +86,9 @@ class ListScreenshotTest {
                         onLink = {},
                         // A photo is its place in the page here, so the picture needs no network.
                         photo = { _, modifier, _ -> Box(modifier.background(MaterialTheme.colorScheme.outlineVariant)) },
+                        sort = sort,
+                        filter = filter,
+                        opened = opened,
                     )
                 }
             }

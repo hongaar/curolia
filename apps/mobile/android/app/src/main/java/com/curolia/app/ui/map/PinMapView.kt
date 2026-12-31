@@ -135,7 +135,8 @@ fun PinMapView(
         source?.setGeoJson(markersGeoJson(markers))
         drawn.source = source
         MapPerf.sourceUpdates++
-        Log.i(TAG, MapPerf.line())
+        // With what was drawn, so that a count that rises can be traced to its cause in the log.
+        Log.i(TAG, "${MapPerf.line()} (${markers.size} markers at zoom $zoom)")
     }
 
     LaunchedEffect(mapView) {

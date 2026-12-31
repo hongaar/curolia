@@ -1,7 +1,9 @@
 package com.curolia.app.ui.list
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,16 +30,18 @@ import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,8 +53,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.curolia.app.nav.LocalScreenInFront
+import com.curolia.app.ui.map.ListSheet
 import com.curolia.app.ui.map.MapView
+import com.curolia.app.ui.map.SheetRow
+import com.curolia.app.ui.map.TagFilters
+import com.curolia.app.ui.map.TagIcon
 import com.curolia.app.ui.map.TagChip
+import com.curolia.app.ui.map.TagsSheet
 import com.curolia.app.ui.map.ViewTabs
 import com.curolia.app.ui.map.pinDates
 import com.curolia.app.ui.pin.MarkdownText
@@ -67,12 +78,17 @@ sealed interface ListState {
 /** Room under the list for the switch between the views, which floats over it. */
 private val UNDER_TABS = 84.dp
 
+/** Where the phone keeps each map's order between visits, as the web keeps it in the browser. */
+private const val SORTS = "list-sorts"
+
 /** The blog or the gallery of a map with its data. */
 @Composable
 fun ListRoute(view: MapView, map: ListMap, source: ListSource, onNavigate: (path: String) -> Unit) {
     var state by remember(map.id) { mutableStateOf<ListState>(ListState.Loading) }
     var attempt by remember(map.id) { mutableIntStateOf(0) }
     val context = LocalContext.current
+    val kept = remember(context) { context.getSharedPreferences(SORTS, Context.MODE_PRIVATE) }
+    var sort by remember(map.id) { mutableStateOf(parseListSort(kept.getString(map.id, null))) }
 
     LaunchedEffect(map.id, attempt) {
         state = ListState.Loading
@@ -93,12 +109,23 @@ fun ListRoute(view: MapView, map: ListMap, source: ListSource, onNavigate: (path
         photo = { photo, modifier, _ ->
             AsyncImage(model = photo.url, contentDescription = "Photo", contentScale = ContentScale.Crop, modifier = modifier)
         },
+        sort = sort,
+        onSort = {
+            sort = it
+            kept.edit().putString(map.id, it.stored).apply()
+        },
+        filter = TagFilters.of(map.id),
+        onFilter = { TagFilters.choose(map.id, it) },
     )
 }
 
+/** The lists that open from the header. */
+enum class ListMenu { Order, Tags }
+
 /**
  * Android's version of `apps/web/src/pages/blog-page.tsx` and `gallery-page.tsx`: the map's pins
- * as stories to read, or as cards with their cover photo.
+ * as stories to read, or as cards with their cover photo. The header orders them ([sort]) and
+ * keeps the pins with the chosen tags ([filter]), which the map shares.
  */
 @Composable
 fun ListScreen(
@@ -110,42 +137,79 @@ fun ListScreen(
     onLink: (String) -> Unit,
     /** Draws a photo; the screen itself loads nothing. */
     photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
+    sort: ListSort = ListSort(),
+    onSort: (ListSort) -> Unit = {},
+    filter: Set<String> = emptySet(),
+    onFilter: (Set<String>) -> Unit = {},
+    /** The list that is open from the start, for pictures of this screen. */
+    opened: ListMenu? = null,
 ) {
-    var newestFirst by rememberSaveable(map.id) { mutableStateOf(false) }
-    val sort = ListSort(newestFirst = newestFirst)
+    var menu by remember { mutableStateOf(opened) }
     val onPin: (ListPin) -> Unit = { onNavigate("${map.path}/pin/${it.slug}") }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
-    ) {
-        // The gallery's grid already keeps its distance from the sides.
-        val header: @Composable () -> Unit = {
-            ListHeader(if (view == MapView.Gallery && state is ListState.Loaded && state.pins.isNotEmpty()) 0.dp else 16.dp, map, sort.directionLabel.takeIf { state is ListState.Loaded && state.pins.size > 1 }) { newestFirst = !newestFirst }
-        }
-        when (state) {
-            ListState.Loading -> Column { header(); Message("Loading…") }
-            ListState.Failed -> Column {
-                header()
-                Message("The pins could not be loaded.")
-                TextButton(onClick = onRetry, modifier = Modifier.padding(horizontal = 4.dp)) { Text("Try again") }
+    val all = (state as? ListState.Loaded)?.pins.orEmpty()
+    val tags = remember(all) { tagsOf(all) }
+    // Only tags that pins carry count, so a filter never leaves the list empty.
+    val chosen = remember(filter, tags) { filter.intersect(tags.map { it.id }.toSet()) }
+    BackHandler(enabled = LocalScreenInFront.current && menu != null) { menu = null }
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+            val pins = remember(all, sort, chosen) { orderedPins(pinsWithTags(all, chosen), sort) }
+            // The gallery's grid already keeps its distance from the sides.
+            val header: @Composable () -> Unit = {
+                ListHeader(
+                    inset = if (view == MapView.Gallery && pins.isNotEmpty()) 0.dp else 16.dp,
+                    map = map,
+                    sort = sort.takeIf { all.size > 1 },
+                    onOrder = { menu = ListMenu.Order },
+                    onDirection = { onSort(sort.copy(newestFirst = !sort.newestFirst)) },
+                    chosenTags = chosen.size.takeIf { tags.isNotEmpty() },
+                    onTags = { menu = ListMenu.Tags },
+                )
             }
-            is ListState.Loaded -> {
-                val pins = remember(state.pins, sort) { orderedPins(state.pins, sort) }
-                when {
-                    pins.isEmpty() -> Column { header(); Message("No pins on this map yet.") }
-                    view == MapView.Gallery -> Gallery(pins, header, onPin, photo)
-                    else -> Blog(pins, header, onPin, onLink, photo)
+            when {
+                state == ListState.Loading -> Column { header(); Message("Loading…") }
+                state == ListState.Failed -> Column {
+                    header()
+                    Message("The pins could not be loaded.")
+                    TextButton(onClick = onRetry, modifier = Modifier.padding(horizontal = 4.dp)) { Text("Try again") }
+                }
+                all.isEmpty() -> Column { header(); Message("No pins on this map yet.") }
+                view == MapView.Gallery -> Gallery(pins, header, onPin, photo)
+                else -> Blog(pins, header, onPin, onLink, photo)
+            }
+            ViewTabs(view, map.path, onNavigate, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
+        }
+        when (menu) {
+            ListMenu.Order -> ListSheet("Order", onClose = { menu = null }) {
+                items(ListOrder.entries) { order ->
+                    SheetRow(
+                        order.label,
+                        checked = order == sort.order,
+                        onClick = {
+                            menu = null
+                            if (order != sort.order) onSort(sort.orderedBy(order))
+                        },
+                    ) {}
                 }
             }
+            ListMenu.Tags -> TagsSheet(tags, chosen, onFilter) { menu = null }
+            null -> Unit
         }
-        ViewTabs(view, map.path, onNavigate, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
     }
 }
 
 @Composable
-private fun ListHeader(inset: Dp, map: ListMap, direction: String?, onDirection: () -> Unit) {
+private fun ListHeader(
+    inset: Dp,
+    map: ListMap,
+    /** The order to show and change, or null when there is nothing to order. */
+    sort: ListSort?,
+    onOrder: () -> Unit,
+    onDirection: () -> Unit,
+    /** How many tags are chosen, or null when the map's pins have no tags. */
+    chosenTags: Int?,
+    onTags: () -> Unit,
+) {
     Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = 20.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             map.name,
@@ -156,16 +220,59 @@ private fun ListHeader(inset: Dp, map: ListMap, direction: String?, onDirection:
         if (map.description != null) {
             Text(map.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (direction != null) {
-            Text(
-                direction,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .clickable(onClickLabel = "Change the order", onClick = onDirection)
-                    .padding(vertical = 6.dp),
-            )
+        if (sort != null || chosenTags != null) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // The tags' button is measured first, so a long order never squeezes it.
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (sort != null) {
+                        // No arrow on it: the three must fit beside each other on a narrow phone.
+                        HeaderChoice(sort.order.label, "Change the order", onOrder)
+                        HeaderChoice(sort.directionLabel, "Change the direction", onDirection)
+                    }
+                }
+                if (chosenTags != null) {
+                    HeaderChoice(
+                        // Just the number once tags are chosen, so that the row fits a narrow phone.
+                        if (chosenTags == 0) "Tags" else chosenTags.toString(),
+                        "Filter by tag",
+                        onTags,
+                        chosen = chosenTags > 0,
+                        lead = { Icon(TagIcon, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One of the header's choices, as a small pill that opens or changes it. */
+@Composable
+private fun HeaderChoice(
+    label: String,
+    action: String,
+    onClick: () -> Unit,
+    chosen: Boolean = false,
+    lead: @Composable () -> Unit = {},
+) {
+    val shape = RoundedCornerShape(50)
+    val ink = if (chosen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
+    CompositionLocalProvider(LocalContentColor provides ink) {
+        Row(
+            Modifier
+                .clip(shape)
+                .background(if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
+                .border(1.dp, if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, shape)
+                .clickable(onClickLabel = action, onClick = onClick)
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            lead()
+            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }
 }
