@@ -62,6 +62,8 @@ report() {
 sign_up() {
   # The title of the map a new account opens on.
   local signed_in="My map — Curolia"
+  # With the native map the web view stays underneath; look for the map's name drawn natively.
+  [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ] && signed_in="native:My map"
   local email="android-check-$(date +%s)-$RANDOM@example.com"
   tap "Sign up" && wait_for "Create account" || return 1
   tap "field:1" && sleep 1 && adb shell input text "$email" || return 1
@@ -76,20 +78,30 @@ sign_up() {
     return 1
   fi
 
+  if [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ]; then
+    adb shell run-as "$package" cat shared_prefs/session.xml | python3 "$here/android-seed-pins.py" || return 1
+  fi
+
   native_screen || return 1
 
   adb shell am force-stop "$package"
   adb shell am start -W -n "$package/.MainActivity" > /dev/null
   wait_for "$signed_in" || return 1
+  # Time for the map's tiles and pins, so the last picture shows them.
+  sleep 15
   echo "Signed up, and still signed in after a restart."
 }
 
 # Opens notifications, which Android draws itself, and goes back to the web view's map.
 native_screen() {
   local native="native:Nothing here yet."
-  tap "Skip" && wait_for "Notifications" || return 1
-  tap "Notifications" && wait_for "See all" || return 1
-  tap "See all" && wait_for "$native" || return 1
+  if [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ]; then
+    tap "native:Notifications" && wait_for "$native" || return 1
+  else
+    tap "Skip" && wait_for "Notifications" || return 1
+    tap "Notifications" && wait_for "See all" || return 1
+    tap "See all" && wait_for "$native" || return 1
+  fi
   report native-screen
   adb shell input keyevent BACK
   sleep 3

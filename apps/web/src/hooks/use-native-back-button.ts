@@ -4,6 +4,7 @@ import {
   isPinDetailPagePathname,
   pinDetailBackTarget,
 } from "@/lib/pin-detail-back";
+import { isNativeScreenOpen } from "@/lib/native-screen";
 import { isStackRoute } from "@/lib/stack-routes";
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
@@ -23,6 +24,10 @@ export function useNativeBackButton() {
     let remove: (() => void) | undefined;
 
     void App.addListener("backButton", () => {
+      if (isNativeScreenOpen() && isStackRoute(pathname)) {
+        navigate(-1);
+        return;
+      }
       if (dismissTopOverlay()) return;
       if (hasHistoryOverlay()) {
         window.history.back();

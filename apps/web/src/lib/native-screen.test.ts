@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   hasNativeScreens,
+  isNativeScreenOpen,
   openNativeScreen,
   type NativeScreenPlugin,
 } from "./native-screen";
@@ -31,9 +32,9 @@ describe("openNativeScreen", () => {
     const { plugin, show, emit } = fakePlugin();
     const onBack = vi.fn();
     const onNavigate = vi.fn();
-    openNativeScreen("notifications", { onBack, onNavigate }, plugin);
+    openNativeScreen("notifications", { onBack, onNavigate }, {}, plugin);
     await Promise.resolve();
-    expect(show).toHaveBeenCalledWith({ name: "notifications" });
+    expect(show).toHaveBeenCalledWith({ name: "notifications", params: {} });
     emit("back");
     emit("navigate", { path: "/settings" });
     expect(onBack).toHaveBeenCalled();
@@ -45,10 +46,15 @@ describe("openNativeScreen", () => {
     const close = openNativeScreen(
       "notifications",
       { onBack() {}, onNavigate() {} },
+      { id: "1" },
       plugin,
     );
+    expect(isNativeScreenOpen()).toBe(true);
     close();
-    await vi.waitFor(() => expect(hide).toHaveBeenCalled());
+    expect(isNativeScreenOpen()).toBe(false);
+    await vi.waitFor(() =>
+      expect(hide).toHaveBeenCalledWith({ name: "notifications" }),
+    );
     expect(removed.sort()).toEqual(["back", "navigate"]);
   });
 });
