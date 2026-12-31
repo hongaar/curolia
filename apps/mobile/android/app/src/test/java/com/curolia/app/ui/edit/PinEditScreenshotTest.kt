@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.curolia.app.ui.map.PinTag
+import com.curolia.app.ui.pin.PinLink
 import com.curolia.app.ui.map.parseHexColor
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -30,6 +31,13 @@ class PinEditScreenshotTest {
         PinTag("t1", "Food", "🍝", parseHexColor("#6366f1")),
         PinTag("t2", "Evening", null, parseHexColor("#fde68a")),
         PinTag("t3", "Museums and galleries", "🖼️", null),
+    )
+    private val links = PinLinks(
+        listOf(
+            PinLink("l1", "https://www.example.com/tarts", "Where to eat custard tarts in Lisbon, a long guide", "example.com"),
+            PinLink("l2", "https://tram.example.org", "tram.example.org", "tram.example.org"),
+        ),
+        nextOrder = 2,
     )
     private val draft = PinDraft(
         "Dinner in Trastevere", "2026-03-04", null,
@@ -54,8 +62,16 @@ class PinEditScreenshotTest {
 
     /** On a taller screen, so that the end of the form with its delete button is in the picture. */
     @Test
-    @Config(qualifiers = "w360dp-h800dp-mdpi")
-    fun end() = capture(dark = false, PinEditState.Editing(tags, draft), height = 800)
+    @Config(qualifiers = "w360dp-h1000dp-mdpi")
+    fun end() = capture(dark = false, PinEditState.Editing(tags, draft, links = links), height = 1000)
+
+    @Test
+    @Config(qualifiers = "w360dp-h1000dp-mdpi")
+    fun endDark() = capture(
+        dark = true,
+        PinEditState.Editing(tags, draft, links = links, linkDraft = "example", linkProblem = "Could not add link. Check the address."),
+        height = 1000,
+    )
 
     @Test
     @Config(qualifiers = "w360dp-h800dp-mdpi")
@@ -84,7 +100,7 @@ class PinEditScreenshotTest {
                         state,
                         // Where the map would be; a picture of the screen needs no tiles.
                         placeMap = { _, _ -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) },
-                        onPlacing = {}, onMove = {}, onDraft = {}, onBack = {}, onRetry = {}, onMore = {}, onDelete = {}, onSave = {},
+                        onPlacing = {}, onMove = {}, onLinkDraft = {}, onAddLink = {}, onRemoveLink = {}, onDraft = {}, onBack = {}, onRetry = {}, onMore = {}, onDelete = {}, onSave = {},
                     )
                 }
             }

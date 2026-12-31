@@ -54,7 +54,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import android.util.Log
@@ -89,9 +93,14 @@ sealed interface PinEditState {
         val placing: Boolean = false,
         val moving: Boolean = false,
         val problem: String? = null,
+        /** The pin's links, the address typed for a new one, and [linking] while one is added or removed. */
+        val links: PinLinks = PinLinks(),
+        val linkDraft: String = "",
+        val linking: Boolean = false,
+        val linkProblem: String? = null,
     ) : PinEditState {
         /** Nothing can be changed while the pin is on its way to the database. */
-        val busy get() = saving || deleting || moving
+        val busy get() = saving || deleting || moving || linking
     }
 }
 
@@ -118,14 +127,48 @@ fun PinEditRoute(
     LaunchedEffect(id, attempt) {
         state = PinEditState.Loading
         state = withContext(Dispatchers.IO) {
-            runCatching { source.load(id)?.let { PinEditState.Editing(it.tags, it.draft, it.at) } ?: PinEditState.Failed }
+            runCatching { source.load(id)?.let { PinEditState.Editing(it.tags, it.draft, it.at, links = it.links) } ?: PinEditState.Failed }
                 .getOrDefault(PinEditState.Failed)
         }
     }
 
     val dark = isSystemInDarkTheme()
+
+    /** Reads the links again after one was added or removed, or says that it did not work. */
+    fun linksChanged(worked: Boolean, problem: String) {
+        scope.launch {
+            val links = if (worked) withContext(Dispatchers.IO) { runCatching { source.links(id) }.getOrNull() } else null
+            val now = state as? PinEditState.Editing ?: return@launch
+            state = if (links != null) {
+                Changes.pinsChanged()
+                now.copy(links = links, linking = false, linkDraft = if (now.linkDraft.isBlank()) "" else now.linkDraft)
+            } else {
+                now.copy(linking = false, linkProblem = problem)
+            }
+        }
+    }
+
     PinEditScreen(
         state = state,
+        onLinkDraft = { text -> (state as? PinEditState.Editing)?.let { state = it.copy(linkDraft = text, linkProblem = null) } },
+        onAddLink = {
+            val editing = state as? PinEditState.Editing ?: return@PinEditScreen
+            val url = editing.linkDraft.trim()
+            if (url.isEmpty()) return@PinEditScreen
+            state = editing.copy(linking = true, linkProblem = null)
+            onAsk("addLink", JSONObject().put("url", url).put("order", editing.links.nextOrder)) { added ->
+                (state as? PinEditState.Editing)?.let { if (added) state = it.copy(linkDraft = "") }
+                linksChanged(added, "Could not add link. Check the address.")
+            }
+        },
+        onRemoveLink = { linkId ->
+            val editing = state as? PinEditState.Editing ?: return@PinEditScreen
+            state = editing.copy(linking = true, linkProblem = null)
+            scope.launch {
+                val removed = withContext(Dispatchers.IO) { runCatching { source.removeLink(linkId) }.isSuccess }
+                linksChanged(removed, "Could not remove link.")
+            }
+        },
         placeMap = { start, onCenter -> PlaceMapView(mapStyle(style, dark), start, onCenter, Modifier.fillMaxSize()) },
         onPlacing = { open -> (state as? PinEditState.Editing)?.let { state = it.copy(placing = open, problem = null) } },
         onMove = { to ->
@@ -193,6 +236,9 @@ fun PinEditScreen(
     placeMap: @Composable (start: LngLat, onCenter: (LngLat) -> Unit) -> Unit,
     onPlacing: (open: Boolean) -> Unit,
     onMove: (to: LngLat) -> Unit,
+    onLinkDraft: (String) -> Unit,
+    onAddLink: () -> Unit,
+    onRemoveLink: (id: String) -> Unit,
     onDraft: (PinDraft) -> Unit,
     onBack: () -> Unit,
     onRetry: () -> Unit,
@@ -277,8 +323,9 @@ fun PinEditScreen(
                             }
                         }
                     }
+                    LinksEditor(state, onLinkDraft, onAddLink, onRemoveLink)
                     MoreRow("Move pin", "Choose another place on the map.", enabled = !state.busy) { onPlacing(true) }
-                    MoreRow("Photos, links and place name", "Opens the full form. Save your changes here first.", enabled = !state.busy, onClick = onMore)
+                    MoreRow("Photos and place name", "Opens the full form. Save your changes here first.", enabled = !state.busy, onClick = onMore)
                     TextButton(
                         onClick = { confirming = true },
                         enabled = !state.busy,
@@ -296,6 +343,56 @@ fun PinEditScreen(
                 onDelete()
             },
         )
+    }
+}
+
+/**
+ * The pin's links, each with a cross to remove it, and a field to add one. A link is added or
+ * removed at once, as on the web, not when the form is saved.
+ */
+@Composable
+private fun LinksEditor(state: PinEditState.Editing, onDraft: (String) -> Unit, onAdd: () -> Unit, onRemove: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FieldName("Links")
+        for (link in state.links.links) {
+            val shape = RoundedCornerShape(12.dp)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                    .padding(start = 14.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(link.title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(link.domain, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                }
+                IconButton(onClick = { onRemove(link.id) }, enabled = !state.busy) {
+                    Icon(Icons.Filled.Close, contentDescription = "Remove ${link.domain}", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = state.linkDraft,
+                onValueChange = onDraft,
+                label = { Text("Add a link") },
+                placeholder = { Text("https://example.com/page") },
+                singleLine = true,
+                enabled = !state.busy,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onAdd() }),
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onAdd, enabled = !state.busy && state.linkDraft.isNotBlank()) {
+                Text(if (state.linking) "Wait…" else "Add")
+            }
+        }
+        if (state.linkProblem != null) {
+            Text(state.linkProblem, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
     }
 }
 

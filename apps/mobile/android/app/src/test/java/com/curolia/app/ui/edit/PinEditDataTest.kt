@@ -25,6 +25,17 @@ class PinEditDataTest {
     }
 
     @Test
+    fun `a new link goes after the last one`() {
+        assertEquals(PinLinks(), parsePinLinks("[]"))
+        val links = parsePinLinks(
+            """[{"id":"a","url":"https://www.example.com/x","title":"X","description":null,"sort_order":0},
+                {"id":"b","url":"https://example.org","title":null,"description":null,"sort_order":4}]""",
+        )
+        assertEquals(listOf("a", "b"), links.links.map { it.id })
+        assertEquals(5, links.nextOrder)
+    }
+
+    @Test
     fun `an empty pin is an empty draft`() {
         val (_, draft) = parsePinDraft("""[{"id":"p","map_id":"m","title":null,"date":null,"end_date":null,"description":null,"pin_tags":[]}]""")!!
         assertEquals(PinDraft(), draft)
