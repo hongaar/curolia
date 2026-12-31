@@ -31,7 +31,7 @@
       "screenshot": {
         "src": "/media/landing/screen-sharing.jpg",
         "darkSrc": "/media/landing/screen-sharing-dark.jpg",
-        "alt": "Three choices for who can see a map: private, anyone with the link, public",
+        "alt": "Three choices for who can see a map: private, anyone with the link, or public. Private is chosen, with three people on the map",
         "fade": false
       },
       "points": [

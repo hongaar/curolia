@@ -66,7 +66,7 @@
       "screenshot": {
         "src": "/media/landing/screen-pin.jpg",
         "darkSrc": "/media/landing/screen-pin-dark.jpg",
-        "alt": "A pin called Above the clouds with a date, a note and two photos",
+        "alt": "The page of a pin called Hokitika Gorge, with photos, a date, the weather, a note and the day's music",
         "fade": false
       },
       "points": [
@@ -109,7 +109,7 @@
       "screenshot": {
         "src": "/media/landing/screen-blog.jpg",
         "darkSrc": "/media/landing/screen-blog-dark.jpg",
-        "alt": "A blog entry called Camp above the lake with a sunset photo",
+        "alt": "A trip as a blog: Hokitika Gorge and Above the glacier, joined by a dotted route",
         "fade": false
       },
       "plugins": {
@@ -134,7 +134,7 @@
       "screenshot": {
         "src": "/media/landing/screen-sharing.jpg",
         "darkSrc": "/media/landing/screen-sharing-dark.jpg",
-        "alt": "The choice between a public, unlisted and private map",
+        "alt": "Three choices for who can see a map: private, anyone with the link, or public. Private is chosen, with three people on the map",
         "fade": false
       }
     },
@@ -145,9 +145,9 @@
       "title": "Every good meal has an address too.",
       "text": "A food map works the same way: one pin per table, a photo of the plate and a note on what to order. Tag pins as food, coffee or market, and show only what you are hungry for.",
       "screenshot": {
-        "src": "/media/landing/screen-food.jpg",
-        "darkSrc": "/media/landing/screen-food-dark.jpg",
-        "alt": "A pin called Dinner in Lucerne with a photo of a plate and a Food tag",
+        "src": "/media/landing/screen-food-map.jpg",
+        "darkSrc": "/media/landing/screen-food-map-dark.jpg",
+        "alt": "A map of Lucerne that shows only the pins tagged Food, with Dinner by the river open",
         "fade": false
       },
       "link": {
