@@ -126,9 +126,7 @@ map_search() {
 map_location() {
   adb emu geo fix 12.4964 41.9028 > /dev/null
   wait_for "native:My location" && tap "native:My location" || return 1
-  # Android's question slides in; a tap that comes while it still moves misses the button, so
-  # look again once it has settled.
-  wait_for "While using the app" && wait_for "While using the app" && tap "While using the app" || return 1
+  wait_for "While using the app" && tap "While using the app" || return 1
   # The emulator may need a moment before it has a position to give, so ask a few times.
   for _ in $(seq 1 6); do
     sleep 15
