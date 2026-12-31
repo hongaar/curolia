@@ -2,6 +2,7 @@ package com.curolia.app.ui.map
 
 import android.graphics.RectF
 import android.os.Bundle
+import android.os.SystemClock
 import android.util.Log
 import android.view.View
 import androidx.compose.runtime.Composable
@@ -52,6 +53,8 @@ private class Drawn {
     var zoom = Double.NaN
     var selectedId: String? = null
     var framedMap: String? = null
+    /** The map's source that holds [markers], to notice when a new style needs them again. */
+    var source: GeoJsonSource? = null
     val images = HashSet<String>()
 }
 
@@ -117,13 +120,22 @@ fun PinMapView(
         val zoom = ready.cameraPosition.zoom
         if (!force && abs(zoom - drawn.zoom) < REGROUP_ZOOM_STEP) return
         drawn.zoom = zoom
+        MapPerf.regroups++
         val markers = markersAt(drawn.pins, zoom, drawn.selectedId)
-        if (!force && markers == drawn.markers) return
+        // A forced regroup still skips the map when nothing it draws has changed.
+        if (markers == drawn.markers && target.getSourceAs<GeoJsonSource>(PINS) === drawn.source) return
         drawn.markers = markers
         for (look in markers.map { it.look }.distinct()) {
-            if (drawn.images.add(look.key)) target.addImage(look.key, markerBitmap(look, colorsNow, density))
+            if (drawn.images.add(look.key)) {
+                MapPerf.markerImages++
+                target.addImage(look.key, markerBitmap(look, colorsNow, density))
+            }
         }
-        target.getSourceAs<GeoJsonSource>(PINS)?.setGeoJson(markersGeoJson(markers))
+        val source = target.getSourceAs<GeoJsonSource>(PINS)
+        source?.setGeoJson(markersGeoJson(markers))
+        drawn.source = source
+        MapPerf.sourceUpdates++
+        Log.i(TAG, MapPerf.line())
     }
 
     LaunchedEffect(mapView) {
@@ -131,6 +143,8 @@ fun PinMapView(
             ready.uiSettings.isRotateGesturesEnabled = false
             ready.uiSettings.isTiltGesturesEnabled = false
             ready.addOnCameraMoveListener { ready.style?.let { regroup(ready, it) } }
+            // So that the counts in the log include the grouping done while the camera moved.
+            ready.addOnCameraIdleListener { Log.i(TAG, MapPerf.line()) }
             ready.addOnMapClickListener { point ->
                 val at = ready.projection.toScreenLocation(point)
                 val reach = MARKER_COLLISION_RADIUS.toFloat() * density
@@ -169,7 +183,11 @@ fun PinMapView(
             is MapStyle.Address -> Style.Builder().fromUri(style.url)
             is MapStyle.Json -> Style.Builder().fromJson(style.json)
         }
-        ready.setStyle(builder) { loadedStyle = it }
+        val asked = SystemClock.elapsedRealtime()
+        ready.setStyle(builder) {
+            Log.i(TAG, "Style ready in ${SystemClock.elapsedRealtime() - asked} ms")
+            loadedStyle = it
+        }
     }
 
     LaunchedEffect(loadedStyle, pins) {

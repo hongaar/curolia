@@ -1,0 +1,8 @@
+{
+  "journey": {
+    "regroups": 150,
+    "sourceUpdates": 4,
+    "markerImages": 3,
+    "collisionChecks": 10
+  }
+}

@@ -107,6 +107,7 @@ map_controls() {
   echo "Opened the list of maps and filtered the map by a tag."
   map_search || return 1
   map_location || return 1
+  map_speed || return 1
 }
 
 # Searches the native map for a seeded pin and opens it from the results.
@@ -120,6 +121,16 @@ map_search() {
   adb shell input keyevent BACK
   sleep 3
   echo "Found a pin with the search and opened it."
+}
+
+# Holds the work the native map did on this journey against apps/mobile/map-budgets.json.
+map_speed() {
+  adb logcat -d -s CuroliaMap > "$out/map.log"
+  echo "The native map's counters on this journey:"
+  python3 "$here/android-map-budgets.py" "$out/map.log" "$here/../map-budgets.json" || {
+    echo "The native map did more work than its limits allow."
+    return 1
+  }
 }
 
 # Asks the native map for the phone's position, which the emulator is told first.
