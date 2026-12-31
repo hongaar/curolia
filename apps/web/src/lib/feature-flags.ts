@@ -39,7 +39,7 @@ const definitions = {
   timelineView: {
     description:
       "On maps with dated pins, offer a panel below the map with the pins in order of date. It starts collapsed to a handle. Off: no handle.",
-    defaultValue: false,
+    defaultValue: true,
   },
   nativeMap: {
     description:

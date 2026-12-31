@@ -4,20 +4,19 @@ import { mapUrlWithCamera, seed } from "../fixtures/seed.ts";
 import { expect, test } from "../fixtures/test.ts";
 import { MapPage } from "../pages/map-page.ts";
 
-const FLAG_ON = "feature=timelineView:on";
-
 function handle(page: Page) {
   return page.getByRole("button", { name: "Timeline" });
 }
 
-test.describe("timeline panel below the map (experiment)", () => {
-  test("has no handle while the feature is off", async ({ page }) => {
-    await new MapPage(page).gotoMap();
+test.describe("timeline panel below the map", () => {
+  test("has no handle when the feature is turned off", async ({ page }) => {
+    await page.goto(`${mapUrlWithCamera()}&feature=timelineView:off`);
+    await new MapPage(page).waitForMapReady();
     await expect(handle(page)).toHaveCount(0);
   });
 
   test("has no handle on a map without dates", async ({ page }) => {
-    await page.goto(`${seed.secondaryMapUrl}?${FLAG_ON}`);
+    await page.goto(seed.secondaryMapUrl);
     await new MapPage(page).waitForMapReady();
     await expect(handle(page)).toHaveCount(0);
   });
@@ -26,7 +25,7 @@ test.describe("timeline panel below the map (experiment)", () => {
     page,
   }) => {
     const map = new MapPage(page);
-    await page.goto(`${mapUrlWithCamera()}&${FLAG_ON}`);
+    await page.goto(mapUrlWithCamera());
     await map.waitForMapReady();
 
     const timeline = page.getByRole("region", { name: "Timeline" });

@@ -54,7 +54,7 @@ describe("featureFlags", () => {
       homeRecentlyVisited: true,
       sideSheetPhotoGrid: true,
       bottomSheetPhotoGrid: true,
-      timelineView: false,
+      timelineView: true,
       nativeMap: false,
       nativeLists: false,
       nativePin: false,
