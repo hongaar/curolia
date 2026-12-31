@@ -13,5 +13,6 @@ ext {
     junitVersion = '4.13.2'
     androidxJunitVersion = '1.3.0'
     androidxEspressoCoreVersion = '3.7.0'
+    composeBomVersion = '2026.09.00'
     cordovaAndroidVersion = '15.1.0'
 }

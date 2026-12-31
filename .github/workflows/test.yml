@@ -114,9 +114,18 @@ jobs:
         run: npx turbo run sync --filter=@curolia/mobile
 
       # The unsigned release bundle is built too, so release-only failures show up before a deploy.
-      - name: Build Android debug APK and release bundle, and run unit tests
+      # verifyRoborazziDebug runs the unit tests and compares native screens with their pictures.
+      - name: Build Android debug APK and release bundle, and run the tests
         working-directory: apps/mobile/android
-        run: ./gradlew assembleDebug bundleRelease testDebugUnitTest
+        run: ./gradlew assembleDebug bundleRelease verifyRoborazziDebug
+
+      - name: Upload changed screen pictures
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-screenshot-differences
+          path: apps/mobile/android/app/build/outputs/roborazzi
+          if-no-files-found: ignore
 
       - name: Upload Android artifact
         uses: actions/upload-artifact@v7
