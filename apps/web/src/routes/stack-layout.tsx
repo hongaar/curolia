@@ -4,6 +4,7 @@ import {
   useHasVisitedBaseLocation,
 } from "@/hooks/use-frozen-base-location";
 import { useStackTransitions } from "@/hooks/use-stack-transitions";
+import { TopPathnameContext } from "@/hooks/use-top-pathname";
 import {
   getStackChain,
   orderStackPaths,
@@ -136,37 +137,39 @@ export function StackLayout() {
   ]);
 
   return (
-    <div className={styles.root}>
-      <div
-        className={`${styles.baseLayer}${stackActive ? ` ${styles.baseLayerCovered}` : ""}`}
-      >
-        {/* Cold load of a stack screen (e.g. `/:profileSlug`): don't mount a map the user never opened. */}
-        {stackActive ? (
-          hasVisitedBase ? (
-            <Routes location={baseLocation}>{appShellRouteElements}</Routes>
-          ) : null
-        ) : (
-          <Routes>{appShellRouteElements}</Routes>
-        )}
-      </div>
-      {pathsToRender.map((path, index) => (
-        <StackRouteLayer
-          key={path}
-          path={path}
-          leafLocation={location}
-          zIndex={10 + index}
-          className={layerClassName(
-            isStackLayerCovered(path, stackChain, exitingPath, enteringPath),
-            path === enteringPath
-              ? "push"
-              : path === exitingPath
-                ? "pop"
-                : null,
+    <TopPathnameContext value={location.pathname}>
+      <div className={styles.root}>
+        <div
+          className={`${styles.baseLayer}${stackActive ? ` ${styles.baseLayerCovered}` : ""}`}
+        >
+          {/* Cold load of a stack screen (e.g. `/:profileSlug`): don't mount a map the user never opened. */}
+          {stackActive ? (
+            hasVisitedBase ? (
+              <Routes location={baseLocation}>{appShellRouteElements}</Routes>
+            ) : null
+          ) : (
+            <Routes>{appShellRouteElements}</Routes>
           )}
-          onAnimationEnd={() => onStackAnimationEnd(path)}
-        />
-      ))}
-    </div>
+        </div>
+        {pathsToRender.map((path, index) => (
+          <StackRouteLayer
+            key={path}
+            path={path}
+            leafLocation={location}
+            zIndex={10 + index}
+            className={layerClassName(
+              isStackLayerCovered(path, stackChain, exitingPath, enteringPath),
+              path === enteringPath
+                ? "push"
+                : path === exitingPath
+                  ? "pop"
+                  : null,
+            )}
+            onAnimationEnd={() => onStackAnimationEnd(path)}
+          />
+        ))}
+      </div>
+    </TopPathnameContext>
   );
 }
 

@@ -31,7 +31,8 @@
       "android": "webview"
     },
     "notifications-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/notifications/NotificationsScreenshotTest.kt"
     },
     "open-source-licenses-page": {
       "android": "webview"
