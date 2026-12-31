@@ -120,4 +120,13 @@ class MapCollisionsTest {
         assertEquals(41.9, fitCamera(listOf(Spot("a", 12.5, 41.9)), 400.0, 800.0, Edges(), 10.0)!!.centerLat, 1e-6)
         assertNull(fitCamera(emptyList(), 400.0, 800.0, Edges(), 10.0))
     }
+
+    @Test
+    fun putsAPinAboveTheMiddleForASheet() {
+        val center = centerShowing(12.5, 41.9, zoom = 6.0, above = 200.0)
+        val camera = Camera(center.lng, center.lat, 6.0, 400.0, 800.0)
+        val (x, y) = project(12.5, 41.9, camera)
+        assertEquals(200.0, x, 1e-6)
+        assertEquals(200.0, y, 1e-6)
+    }
 }

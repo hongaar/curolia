@@ -1,6 +1,9 @@
 package com.curolia.app.ui.map
 
 import com.curolia.app.data.SupabaseRest
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -15,40 +18,87 @@ data class OpenMap(
     val path: String,
 )
 
+data class PinTag(val name: String, val emoji: String?, val color: Int?)
+
 data class MapPin(
     val id: String,
     val slug: String,
     val title: String?,
     val lat: Double,
     val lng: Double,
-    /** The first tag's emoji and color, which the marker shows. */
-    val emoji: String? = null,
-    val color: Int? = null,
+    val tags: List<PinTag> = emptyList(),
+    /** The day, or the first day, as `2026-03-04`. */
+    val date: String? = null,
+    val endDate: String? = null,
+    /** The pin's text, in Markdown. */
+    val description: String? = null,
 ) {
-    val look: MarkerLook get() = MarkerLook(emoji, color)
+    /** The marker shows the first tag's emoji and color. */
+    val look: MarkerLook get() = MarkerLook(tags.firstOrNull()?.emoji, tags.firstOrNull()?.color)
     val spot: Spot get() = Spot(id, lng, lat)
     val name: String get() = title ?: "Untitled place"
 }
 
 /** The columns and tags the map needs of each pin. */
-const val PIN_COLUMNS = "id,slug,title,lat,lng,pin_tags(tags(color,icon_emoji))"
+const val PIN_COLUMNS = "id,slug,title,lat,lng,date,end_date,description,pin_tags(tags(name,color,icon_emoji))"
+
+private fun JSONObject.text(name: String): String? =
+    if (isNull(name)) null else getString(name).trim().ifEmpty { null }
 
 /** The rows of the `pins` table, as the REST API returns them for [PIN_COLUMNS]. */
 fun parsePins(json: String): List<MapPin> {
     val rows = JSONArray(json)
     return (0 until rows.length()).map { index ->
         val row = rows.getJSONObject(index)
-        val tag = row.optJSONArray("pin_tags")?.optJSONObject(0)?.optJSONObject("tags")
+        val links = row.optJSONArray("pin_tags") ?: JSONArray()
         MapPin(
             id = row.getString("id"),
             slug = row.getString("slug"),
-            title = if (row.isNull("title")) null else row.getString("title").trim().ifEmpty { null },
+            title = row.text("title"),
             lat = row.getDouble("lat"),
             lng = row.getDouble("lng"),
-            emoji = tag?.takeUnless { it.isNull("icon_emoji") }?.getString("icon_emoji")?.trim()?.ifEmpty { null },
-            color = tag?.optString("color")?.let(::parseHexColor),
+            tags = (0 until links.length()).mapNotNull { links.getJSONObject(it).optJSONObject("tags") }.map { tag ->
+                PinTag(tag.optString("name"), tag.text("icon_emoji"), tag.optString("color").let(::parseHexColor))
+            },
+            date = row.text("date"),
+            endDate = row.text("end_date"),
+            description = row.text("description"),
         )
     }
+}
+
+/**
+ * A pin's day or days as the web app words them (`formatPinDateRange`): "4 March 2026",
+ * "4 – 9 March 2026", "28 March – 2 April 2026".
+ */
+fun pinDates(date: String?, endDate: String?, locale: Locale = Locale.getDefault()): String? {
+    val start = date?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
+    val end = endDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    fun format(pattern: String, day: LocalDate) = DateTimeFormatter.ofPattern(pattern, locale).format(day)
+    return when {
+        end == null || end == start -> format("d MMMM yyyy", start)
+        start.year == end.year && start.month == end.month -> "${format("d", start)} – ${format("d MMMM yyyy", end)}"
+        start.year == end.year -> "${format("d MMMM", start)} – ${format("d MMMM yyyy", end)}"
+        else -> "${format("d MMMM yyyy", start)} – ${format("d MMMM yyyy", end)}"
+    }
+}
+
+/** Markdown as plain reading text, for the short preview in the pin sheet. */
+fun plainText(markdown: String): String =
+    markdown
+        .replace(Regex("""!\[[^\]]*]\([^)]*\)"""), "")
+        .replace(Regex("""\[([^\]]*)]\([^)]*\)"""), "$1")
+        .replace(Regex("""(?m)^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+"""), "")
+        .replace(Regex("""(\*\*|__|\*|_|`)"""), "")
+        .replace(Regex("""\n{2,}"""), "\n")
+        .trim()
+
+/** Dark text on light colors and light text on dark ones, by the web's rule (`contrastingForeground`). */
+fun needsDarkText(color: Int): Boolean {
+    val red = color shr 16 and 0xFF
+    val green = color shr 8 and 0xFF
+    val blue = color and 0xFF
+    return (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255 > 0.62
 }
 
 /** `#rrggbb` as an ARGB number, or null for anything else. */
@@ -59,18 +109,20 @@ fun parseHexColor(text: String): Int? {
 }
 
 /** One marker on the map: a pin, or the pins whose markers would sit on top of each other. */
-data class Marker(val pins: List<MapPin>, val lng: Double, val lat: Double) {
+data class Marker(val pins: List<MapPin>, val lng: Double, val lat: Double, val selected: Boolean = false) {
     /** A group shows its first pin's marker with the number of pins. */
-    val look: MarkerLook get() = pins[0].look.copy(badge = pins.size.takeIf { it > 1 })
+    val look: MarkerLook get() = pins[0].look.copy(badge = pins.size.takeIf { it > 1 }, selected = selected)
     val key: String get() = pins[0].id
 }
 
-/** The markers to draw at [zoom], in a stable order. */
-fun markersAt(pins: List<MapPin>, zoom: Double): List<Marker> {
+/** The markers to draw at [zoom], in a stable order. The open pin's marker stands for its group. */
+fun markersAt(pins: List<MapPin>, zoom: Double, selectedId: String? = null): List<Marker> {
     val byId = pins.associateBy { it.id }
     return collisionGroups(pins.map { it.spot }, zoom).map { group ->
         val center = centroid(group)
-        Marker(group.map { byId.getValue(it.id) }, center.lng, center.lat)
+        val members = group.map { byId.getValue(it.id) }
+        val selected = members.any { it.id == selectedId }
+        Marker(if (selected) members.sortedByDescending { it.id == selectedId } else members, center.lng, center.lat, selected)
     }
 }
 

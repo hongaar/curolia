@@ -7,23 +7,61 @@ import org.junit.Test
 
 class MapDataTest {
     private val rows = """[
-      {"id":"b","slug":"rome","title":"Rome","lat":41.9,"lng":12.5,
-       "pin_tags":[{"tags":{"color":"#6366f1","icon_emoji":"🍝"}},{"tags":{"color":"#000000","icon_emoji":null}}]},
-      {"id":"a","slug":"vatican","title":" ","lat":41.9,"lng":12.45,"pin_tags":[{"tags":{"color":"teal","icon_emoji":" "}}]},
+      {"id":"b","slug":"rome","title":"Rome","lat":41.9,"lng":12.5,"date":"2026-03-04","end_date":"2026-03-09",
+       "description":"## Day one\n\nWe had **the best** [carbonara](https://example.com) here.",
+       "pin_tags":[{"tags":{"name":"Food","color":"#6366f1","icon_emoji":"🍝"}},{"tags":{"name":"Night","color":"#000000","icon_emoji":null}}]},
+      {"id":"a","slug":"vatican","title":" ","lat":41.9,"lng":12.45,"date":null,"end_date":null,"description":" ",
+       "pin_tags":[{"tags":{"name":"Odd","color":"teal","icon_emoji":" "}}]},
       {"id":"c","slug":"sydney","title":null,"lat":-33.86,"lng":151.2,"pin_tags":[]}
     ]"""
 
     @Test
-    fun `reads the rows the REST API returns, with the first tag's emoji and color`() {
+    fun `reads the rows the REST API returns, with their tags`() {
+        val pins = parsePins(rows)
         assertEquals(
-            listOf(
-                MapPin("b", "rome", "Rome", 41.9, 12.5, "🍝", 0xFF6366F1.toInt()),
-                MapPin("a", "vatican", null, 41.9, 12.45),
-                MapPin("c", "sydney", null, -33.86, 151.2),
+            MapPin(
+                "b", "rome", "Rome", 41.9, 12.5,
+                listOf(PinTag("Food", "🍝", 0xFF6366F1.toInt()), PinTag("Night", null, 0xFF000000.toInt())),
+                "2026-03-04", "2026-03-09",
+                "## Day one\n\nWe had **the best** [carbonara](https://example.com) here.",
             ),
-            parsePins(rows),
+            pins[0],
         )
-        assertEquals("Untitled place", parsePins(rows)[2].name)
+        assertEquals(MapPin("a", "vatican", null, 41.9, 12.45, listOf(PinTag("Odd", null, null))), pins[1])
+        assertEquals(MapPin("c", "sydney", null, -33.86, 151.2), pins[2])
+        assertEquals("Untitled place", pins[2].name)
+        assertEquals(MarkerLook("🍝", 0xFF6366F1.toInt()), pins[0].look)
+    }
+
+    @Test
+    fun `words a pin's days like the web app`() {
+        val english = java.util.Locale.ENGLISH
+        assertEquals("4 March 2026", pinDates("2026-03-04", null, english))
+        assertEquals("4 March 2026", pinDates("2026-03-04", "2026-03-04", english))
+        assertEquals("4 – 9 March 2026", pinDates("2026-03-04", "2026-03-09", english))
+        assertEquals("28 March – 2 April 2026", pinDates("2026-03-28", "2026-04-02", english))
+        assertEquals("30 December 2026 – 2 January 2027", pinDates("2026-12-30", "2027-01-02", english))
+        assertEquals(null, pinDates(null, "2026-03-09", english))
+    }
+
+    @Test
+    fun `reads Markdown as plain text for the preview`() {
+        assertEquals("Day one\nWe had the best carbonara here.", plainText(parsePins(rows)[0].description!!))
+        assertEquals("One\nTwo", plainText("- One\n- Two\n\n![photo](a.jpg)"))
+    }
+
+    @Test
+    fun `picks dark text for light tag colors`() {
+        assertTrue(needsDarkText(0xFFFDE68A.toInt()))
+        assertTrue(!needsDarkText(0xFF6366F1.toInt()))
+    }
+
+    @Test
+    fun `lets the open pin stand for its group, with a ring`() {
+        val markers = markersAt(parsePins(rows), zoom = 3.0, selectedId = "b")
+        assertEquals(listOf("b", "a"), markers[0].pins.map { it.id })
+        assertEquals(MarkerLook("🍝", 0xFF6366F1.toInt(), badge = 2, selected = true), markers[0].look)
+        assertEquals(false, markers[1].selected)
     }
 
     @Test
