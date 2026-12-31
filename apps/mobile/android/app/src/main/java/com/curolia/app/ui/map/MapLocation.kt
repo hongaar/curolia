@@ -104,7 +104,10 @@ fun LocateButton(onLocated: (LngLat) -> Unit) {
                     Log.i("CuroliaMap", "Showing the phone's own position")
                     onLocated(located.spot)
                 }
-                is Located.Failed -> tell(located.message)
+                is Located.Failed -> {
+                    Log.w("CuroliaMap", "No position: ${located.message}")
+                    tell(located.message)
+                }
             }
         }
     }
