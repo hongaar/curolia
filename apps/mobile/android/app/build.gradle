@@ -10,6 +10,12 @@ def ciVersionName = project.findProperty('versionName')?.toString()
 def keystorePath = System.getenv('ANDROID_KEYSTORE_FILE')
 def hasReleaseSigning = keystorePath != null && !keystorePath.isEmpty() && file(keystorePath).exists()
 
+// The web app's Supabase project, for native code: from the environment in CI, else from apps/web/.env.
+def webEnv = new Properties()
+def webEnvFile = file('../../../web/.env')
+if (webEnvFile.exists()) webEnvFile.withInputStream { webEnv.load(it) }
+def supabaseSetting = { String name -> System.getenv(name) ?: webEnv.getProperty(name, '') }
+
 android {
     namespace = "com.curolia.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -18,6 +24,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode ciVersionCode ?: localVersionCode
         versionName ciVersionName ?: localVersionName
+        buildConfigField 'String', 'SUPABASE_URL', "\"${supabaseSetting('VITE_SUPABASE_URL')}\""
+        buildConfigField 'String', 'SUPABASE_PUBLISHABLE_KEY', "\"${supabaseSetting('VITE_SUPABASE_PUBLISHABLE_KEY')}\""
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -42,6 +50,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     buildTypes {
         release {
@@ -71,6 +80,7 @@ dependencies {
     implementation "androidx.activity:activity-compose:$androidxActivityVersion"
     debugImplementation 'androidx.compose.ui:ui-tooling'
     testImplementation "junit:junit:$junitVersion"
+    testImplementation 'org.json:json:20250517'
     testImplementation 'org.robolectric:robolectric:4.18.1'
     testImplementation 'io.github.takahirom.roborazzi:roborazzi:1.85.0'
     testImplementation 'io.github.takahirom.roborazzi:roborazzi-compose:1.85.0'

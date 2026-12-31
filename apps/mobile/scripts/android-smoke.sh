@@ -4,39 +4,92 @@
 # log, so the result can be read without seeing the device.
 #
 #   apps/mobile/scripts/android-smoke.sh <apk> [output directory]
+#
+# With ANDROID_SMOKE_SIGN_UP=1 it also creates an account, checks that the session is kept in
+# native storage and that the app is still signed in after a restart. Only for builds that use the
+# staging database: every run leaves an account behind.
 set -euo pipefail
 
 apk=${1:?Usage: android-smoke.sh <apk> [output directory]}
 out=${2:-android-smoke}
 package=com.curolia.app
-# The app opens on the welcome page, which offers to log in.
-expected="Log in"
+here=$(cd "$(dirname "$0")" && pwd)
+status=0
 
 mkdir -p "$out"
+
+# Looks at the screen until one of its texts matches, for at most two minutes.
+wait_for() {
+  for _ in $(seq 1 30); do
+    sleep 4
+    adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1 || continue
+    adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+    if python3 "$here/android-screen.py" has "$out/screen.xml" "$1"; then return 0; fi
+  done
+  echo "\"$1\" did not appear on screen."
+  return 1
+}
+
+# Taps the middle of the first thing on screen with this text, or the nth text field ("field:1").
+tap() {
+  local point
+  point=$(python3 "$here/android-screen.py" point "$out/screen.xml" "$1") || {
+    echo "Nothing to tap for \"$1\"."
+    return 1
+  }
+  # shellcheck disable=SC2086
+  adb shell input tap $point
+}
+
+report() {
+  adb exec-out screencap -p > "$out/$1.png"
+  echo "Text on screen ($1):"
+  python3 "$here/android-screen.py" texts "$out/screen.xml" | sed 's/^/  /'
+}
+
+sign_up() {
+  # The title of the map a new account opens on.
+  local signed_in="My map — Curolia"
+  local email="android-check-$(date +%s)-$RANDOM@example.com"
+  tap "Sign up" && wait_for "Create account" || return 1
+  tap "field:1" && sleep 1 && adb shell input text "$email" || return 1
+  # The keyboard moves the page, so the next field is reached with Tab instead of a tap.
+  adb shell input keyevent TAB && sleep 1 && adb shell input text "Check-$RANDOM-$RANDOM" || return 1
+  adb shell input keyevent ENTER
+  wait_for "$signed_in" || return 1
+  report signed-in
+
+  if ! adb shell run-as "$package" cat shared_prefs/session.xml | grep -q refresh_token; then
+    echo "The session is not in native storage."
+    return 1
+  fi
+
+  adb shell am force-stop "$package"
+  adb shell am start -W -n "$package/.MainActivity" > /dev/null
+  wait_for "$signed_in" || return 1
+  echo "Signed up, and still signed in after a restart."
+}
+
 adb wait-for-device
 adb install -r "$apk"
 adb logcat -c
 adb shell am start -W -n "$package/.MainActivity"
 
-# The web view needs a moment to load the app; look at the screen until the text is there.
-found=false
-for _ in $(seq 1 30); do
-  sleep 4
-  adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1 || continue
-  adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
-  if grep -q "text=\"$expected\"" "$out/screen.xml"; then
-    found=true
-    break
+# The app opens on the welcome page, which offers to log in.
+if wait_for "Log in"; then
+  report first-screen
+  echo "The app started and shows its first screen."
+  if [ "${ANDROID_SMOKE_SIGN_UP:-}" = "1" ]; then
+    sign_up || status=1
   fi
-done
+else
+  status=1
+fi
 
-adb exec-out screencap -p > "$out/screen.png"
-adb logcat -d > "$out/logcat.txt"
+report screen
+# In debug builds Capacitor logs what plugins return, which includes the session.
+adb logcat -d | grep -v refresh_token > "$out/logcat.txt"
 
-echo "Text on screen:"
-grep -o 'text="[^"]\+"' "$out/screen.xml" | sort -u | sed 's/^/  /' || echo "  (none)"
-
-status=0
 if grep -q "FATAL EXCEPTION" "$out/logcat.txt"; then
   echo "The app crashed:"
   grep -A 25 "FATAL EXCEPTION" "$out/logcat.txt" | head -60
@@ -46,10 +99,8 @@ if ! adb shell pidof "$package" > /dev/null; then
   echo "The app is not running any more."
   status=1
 fi
-if [ "$found" != "true" ]; then
-  echo "\"$expected\" did not appear on screen. Messages from the web view:"
+if [ "$status" -ne 0 ]; then
+  echo "Messages from the web view:"
   grep "Capacitor/Console" "$out/logcat.txt" | tail -40 || true
-  status=1
 fi
-[ "$status" -eq 0 ] && echo "The app started and shows its first screen."
 exit "$status"
