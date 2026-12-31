@@ -1,0 +1,79 @@
+package com.curolia.app.ui.list
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
+import com.curolia.app.ui.map.MapView
+import com.curolia.app.ui.map.PinTag
+import com.curolia.app.ui.map.parseHexColor
+import com.curolia.app.ui.pin.PinPhoto
+import com.curolia.app.ui.theme.CuroliaTheme
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ListScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val map = ListMap("m", "Italy 2026", "Two weeks from Rome to the lakes.", "/anna/italy")
+    private val wide = PinPhoto("w", "", 4000, 3000)
+    private val tall = PinPhoto("t", "", 3000, 4000)
+    private val pins = listOf(
+        ListPin(
+            "1", "trastevere", "Dinner in Trastevere", "2026-03-04", description = "The **best** carbonara of the trip.",
+            tags = listOf(PinTag("t1", "Food", "🍝", parseHexColor("#6366f1"))), photos = listOf(wide, tall, wide), cover = wide,
+        ),
+        ListPin("2", "colosseum", "The Colosseum at sunrise", "2026-03-02", photos = listOf(tall), cover = tall),
+        ListPin("3", "lake", "A long walk along the lake to the next village", "2026-03-09", "2026-03-11", description = "Rain all day."),
+        ListPin("4", "market", null, photos = listOf(wide, wide), cover = wide),
+    )
+
+    @Test
+    fun gallery() = capture(MapView.Gallery, dark = false, ListState.Loaded(pins))
+
+    @Test
+    fun galleryDark() = capture(MapView.Gallery, dark = true, ListState.Loaded(pins))
+
+    @Test
+    fun blog() = capture(MapView.Blog, dark = false, ListState.Loaded(pins))
+
+    @Test
+    fun blogDark() = capture(MapView.Blog, dark = true, ListState.Loaded(pins))
+
+    @Test
+    fun empty() = capture(MapView.Gallery, dark = false, ListState.Loaded(emptyList()))
+
+    @Test
+    fun failed() = capture(MapView.Blog, dark = false, ListState.Failed)
+
+    private fun capture(view: MapView, dark: Boolean, state: ListState) {
+        compose.setContent {
+            CuroliaTheme(dark = dark) {
+                Box(Modifier.size(360.dp, 640.dp)) {
+                    ListScreen(
+                        view,
+                        map,
+                        state,
+                        onNavigate = {},
+                        onRetry = {},
+                        onLink = {},
+                        // A photo is its place in the page here, so the picture needs no network.
+                        photo = { _, modifier, _ -> Box(modifier.background(MaterialTheme.colorScheme.outlineVariant)) },
+                    )
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage()
+    }
+}

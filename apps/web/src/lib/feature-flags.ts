@@ -46,6 +46,11 @@ const definitions = {
       "In the Android app, draw the map with native code instead of in the web view. Unfinished: photo markers, hillshades and the welcome tour are missing. Off: the web map.",
     defaultValue: false,
   },
+  nativeLists: {
+    description:
+      "In the Android app, draw a map's blog and gallery with native code instead of in the web view. Unfinished: tag filters and the orders by name and by creation are missing. Off: the web pages.",
+    defaultValue: false,
+  },
   nativePin: {
     description:
       "In the Android app, draw a pin's page with native code instead of in the web view. Unfinished: the trip timeline's dots, weather, the linked place and plugin sections are missing. Off: the web page.",

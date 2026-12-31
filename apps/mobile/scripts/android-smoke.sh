@@ -111,6 +111,25 @@ map_controls() {
   if [ "${ANDROID_SMOKE_NATIVE_PIN:-}" = "1" ]; then
     pin_page || return 1
   fi
+  if [ "${ANDROID_SMOKE_NATIVE_LISTS:-}" = "1" ]; then
+    adb shell input keyevent BACK
+    sleep 3
+    map_lists || return 1
+  fi
+}
+
+# Switches to the gallery and the blog, which Android draws itself, and back to the map.
+map_lists() {
+  wait_for "native:Gallery" && tap "native:Gallery" && wait_for "native:Oldest first" || return 1
+  wait_for "native:4 March 2026 · 1 photo" || return 1
+  sleep 5
+  report gallery
+  tap "native:Oldest first" && wait_for "native:Newest first" || return 1
+  tap "native:Blog" && wait_for "native:The tram" || return 1
+  sleep 5
+  report blog
+  tap "native:Map" && wait_for "native:Tag filters" || return 1
+  echo "Looked at the gallery and the blog and went back to the map."
 }
 
 # Opens the seeded pin's own page, which Android draws itself, and waits for its photo.

@@ -30,6 +30,10 @@
     "map-settings-page": {
       "android": "webview"
     },
+    "native-list-page": {
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt"
+    },
     "native-map-page": {
       "android": "native",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/map/MapScreenshotTest.kt"

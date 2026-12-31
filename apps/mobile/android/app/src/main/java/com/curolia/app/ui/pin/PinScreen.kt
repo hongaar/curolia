@@ -327,7 +327,7 @@ private const val PHOTOS_IN_A_ROW = 3
 
 /** The first photo large, in its own shape, and the others as squares, three in a row. */
 @Composable
-private fun PhotoGrid(
+internal fun PhotoGrid(
     photos: List<PinPhoto>,
     photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
     onPhoto: (Int) -> Unit,

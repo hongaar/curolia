@@ -5,6 +5,7 @@ import { hasNativeScreens } from "@/lib/native-screen";
 import { BlogPage } from "@/pages/blog-page";
 import { GalleryPage } from "@/pages/gallery-page";
 import { MapPage } from "@/pages/map-page";
+import { NativeListPage } from "@/pages/native-list-page";
 import { NativeMapPage } from "@/pages/native-map-page";
 import { useLocation } from "react-router-dom";
 
@@ -21,8 +22,12 @@ export function MapViewRoute() {
     return <MapPage />;
   }
 
-  if (segment === "blog") return <BlogPage />;
-  if (segment === "gallery") return <GalleryPage />;
+  if (segment === "blog" || segment === "gallery") {
+    if (featureFlags.nativeLists && hasNativeScreens()) {
+      return <NativeListPage view={segment} />;
+    }
+    return segment === "blog" ? <BlogPage /> : <GalleryPage />;
+  }
   if (featureFlags.nativeMap && hasNativeScreens()) return <NativeMapPage />;
   return <MapPage />;
 }
