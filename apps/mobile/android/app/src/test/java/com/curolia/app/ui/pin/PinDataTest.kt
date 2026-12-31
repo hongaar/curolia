@@ -81,4 +81,59 @@ class PinDataTest {
         assertEquals(4f / 3f, shown[0].shape, 0.001f)
         assertEquals(4f / 3f, shown[1].shape, 0.001f)
     }
+
+    @Test
+    fun `a link is named by its title, or by the place in a map address`() {
+        assertEquals("Da Enzo", linkTitle(" Da Enzo ", "https://www.example.com/x"))
+        assertEquals("Caffè Greco", linkTitle("Google Maps", "https://www.google.com/maps/place/Caff%C3%A8+Greco/@41.9,12.4,17z"))
+        assertEquals("pizza near rome", linkTitle(null, "https://maps.google.com/?q=pizza+near+rome"))
+        assertEquals("Google Maps", linkTitle("Google Maps", "https://maps.google.com/?q=41.9,12.4"))
+        assertEquals("Villa Borghese", linkTitle("Maps", "https://maps.apple.com/?address=Villa%20Borghese"))
+        assertEquals("example.com", linkTitle(null, "https://www.example.com/a/b"))
+        assertEquals("example.com", linkDomain("https://WWW.example.com/a"))
+        assertEquals("not an address", linkDomain("not an address"))
+    }
+
+    @Test
+    fun `reads links and leaves out one without an address`() {
+        val links = parseLinks(
+            """[{"id":"1","url":"https://www.example.com/menu","title":null,"description":" Good food "},
+                {"id":"2","url":"","title":"Nothing","description":null}]""",
+        )
+        assertEquals(listOf(PinLink("1", "https://www.example.com/menu", "example.com", "example.com", "Good food")), links)
+    }
+
+    private val trip = """[{"id":"c","slug":"third","title":"Third","date":"2026-03-06"},
+        {"id":"b","slug":"second","title":null,"date":"2026-03-04"},
+        {"id":"a","slug":"first","title":"First","date":"2026-03-04"},
+        {"id":"d","slug":"undated","title":"No day","date":null}]"""
+
+    @Test
+    fun `a pin's place in the trip follows the days, then the ids`() {
+        assertEquals(TripPlace(1, 3, null, TripStop("second", "Untitled place")), tripPlace(trip, "a"))
+        assertEquals(TripPlace(2, 3, TripStop("first", "First"), TripStop("third", "Third")), tripPlace(trip, "b"))
+        assertEquals(TripPlace(3, 3, TripStop("second", "Untitled place"), null), tripPlace(trip, "c"))
+    }
+
+    @Test
+    fun `no place in the trip without a day or without another dated pin`() {
+        assertNull(tripPlace(trip, "d"))
+        assertNull(tripPlace("""[{"id":"a","slug":"first","title":"First","date":"2026-03-04"}]""", "a"))
+    }
+
+    @Test
+    fun `the footer names who made the pin, or who changed it last`() {
+        val zone = java.time.ZoneId.of("Europe/Rome")
+        val made = JSONObject(
+            """{"created_at":"2026-03-04T13:05:00+00:00","updated_at":"2026-03-04T13:05:00+00:00",
+                "creator":{"display_name":"Anna"},"modifier":{"display_name":"Ben"}}""",
+        )
+        assertEquals("Created 4 Mar 2026, 14:05 by Anna", pinFooter(made, zone, java.util.Locale.UK))
+        val changed = JSONObject(
+            """{"created_at":"2026-03-04T13:05:00+00:00","updated_at":"2026-03-06T20:14:00+00:00",
+                "creator":{"display_name":"Anna"},"modifier":null}""",
+        )
+        assertEquals("Modified 6 Mar 2026, 21:14", pinFooter(changed, zone, java.util.Locale.UK))
+        assertNull(pinFooter(JSONObject(), zone, java.util.Locale.UK))
+    }
 }

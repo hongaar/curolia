@@ -57,6 +57,30 @@ describe("openNativeScreen", () => {
     );
     expect(removed.sort()).toEqual(["back", "navigate"]);
   });
+
+  it("keeps a screen that was asked for again before the first one closed", async () => {
+    const { plugin, show, hide } = fakePlugin();
+    const handlers = { onBack() {}, onNavigate() {} };
+    const closeFirst = openNativeScreen("pin", handlers, { id: "1" }, plugin);
+    // React closes the covered page and opens the new one in the same step, in either order.
+    const closeSecond = openNativeScreen("pin", handlers, { id: "2" }, plugin);
+    closeFirst();
+    await new Promise((done) => setTimeout(done));
+    expect(show).toHaveBeenLastCalledWith({ name: "pin", params: { id: "2" } });
+    expect(hide).not.toHaveBeenCalled();
+    expect(isNativeScreenOpen()).toBe(true);
+
+    const closeThird = (() => {
+      closeSecond();
+      return openNativeScreen("pin", handlers, { id: "3" }, plugin);
+    })();
+    await new Promise((done) => setTimeout(done));
+    expect(hide).not.toHaveBeenCalled();
+
+    closeThird();
+    await vi.waitFor(() => expect(hide).toHaveBeenCalledWith({ name: "pin" }));
+    expect(isNativeScreenOpen()).toBe(false);
+  });
 });
 
 describe("hasNativeScreens", () => {

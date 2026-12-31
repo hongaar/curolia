@@ -47,6 +47,12 @@ class PinScreenshotTest {
             PinPhoto("d", ""),
             PinPhoto("e", ""),
         ),
+        links = listOf(
+            PinLink("l1", "https://example.com/menu", "Da Enzo al 29", "example.com", "A small trattoria with tables on the street."),
+            PinLink("l2", "https://maps.example/x", "Trastevere", "maps.example"),
+        ),
+        trip = TripPlace(3, 12, TripStop("colosseum", "The Colosseum at sunrise"), TripStop("vatican", "Vatican")),
+        footer = "Modified 6 Mar 2026, 21:14 by Anna",
     )
 
     @Test
@@ -57,6 +63,12 @@ class PinScreenshotTest {
 
     @Test
     fun photos() = capture(dark = false, PinState.Loaded(pin.copy(description = null, place = null)))
+
+    @Test
+    fun links() = capture(dark = false, PinState.Loaded(pin.copy(description = null, photos = emptyList(), tags = emptyList())))
+
+    @Test
+    fun linksDark() = capture(dark = true, PinState.Loaded(pin.copy(description = null, photos = emptyList(), tags = emptyList())))
 
     @Test
     fun viewer() = capture(dark = false, PinState.Loaded(pin), openPhoto = 1)
@@ -76,6 +88,7 @@ class PinScreenshotTest {
                         onBack = {},
                         onEdit = if (mayEdit) ({}) else null,
                         onRetry = {},
+                        onPin = {},
                         onLink = {},
                         // A photo is its place in the page here, so the picture needs no network.
                         photo = { photo, modifier, whole ->
