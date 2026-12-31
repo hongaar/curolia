@@ -1,5 +1,10 @@
 /* Parchment + atlas field-map design tokens */
-:root {
+/*
+ * `.light` brings the light colors back inside a dark page, for a part that
+ * stands on a surface that is always light (the sign in pages' map).
+ */
+:root,
+.light {
   /* ── Spacing scale ───────────────────────────────────────────── */
   --space-0: 0;
   --space-1: 0.25rem;

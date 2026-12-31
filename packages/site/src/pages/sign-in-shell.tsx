@@ -38,7 +38,7 @@ export function SignInShell({
             </div>
           ) : null}
         </div>
-        <div className="lx-sign-in-form">{children}</div>
+        <div className="lx-sign-in-form light">{children}</div>
       </main>
     </MarketingLayout>
   );
