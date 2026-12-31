@@ -45,8 +45,9 @@ pins = call(
     "POST",
     "pins",
     [
-        {"map_id": map_id, "title": "Rome", "lat": 41.9028, "lng": 12.4964},
-        {"map_id": map_id, "title": "Vatican", "lat": 41.9029, "lng": 12.4534},
+        # Rows added in one request need the same fields, so the others name theirs as empty.
+        {"map_id": map_id, "title": "Rome", "lat": 41.9028, "lng": 12.4964, "date": None, "description": None},
+        {"map_id": map_id, "title": "Vatican", "lat": 41.9029, "lng": 12.4534, "date": None, "description": None},
         {
             "map_id": map_id,
             "title": "Lisbon",
