@@ -46,7 +46,7 @@ pins = call(
     "pins",
     [
         # Rows added in one request need the same fields, so the others name theirs as empty.
-        {"map_id": map_id, "title": "Rome", "lat": 41.9028, "lng": 12.4964, "date": None, "description": None},
+        {"map_id": map_id, "title": "Rome", "lat": 41.9028, "lng": 12.4964, "date": "2026-03-02", "description": None},
         {"map_id": map_id, "title": "Vatican", "lat": 41.9029, "lng": 12.4534, "date": None, "description": None},
         {
             "map_id": map_id,
@@ -88,4 +88,9 @@ upload = urllib.request.Request(
 )
 urllib.request.urlopen(upload, timeout=30).close()
 call("POST", "photos", [{"map_id": map_id, "pin_id": lisbon["id"], "storage_path": path, "width": 160, "height": 120}])
-print("Added three pins: Rome and the Vatican, and Lisbon with a tag, a text and a photo.")
+call(
+    "POST",
+    "pin_links",
+    [{"map_id": map_id, "pin_id": lisbon["id"], "url": "https://www.example.com/tarts", "title": "Where to eat tarts"}],
+)
+print("Added three pins: Rome with a day, the Vatican, and Lisbon with a day, a tag, a text, a photo and a link.")

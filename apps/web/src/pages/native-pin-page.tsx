@@ -64,6 +64,7 @@ export function NativePinPage() {
       pin && route && !pin.redirected
         ? {
             id: pin.pinId,
+            pins: pinDetailHref(route, ""),
             edit: canEdit ? pinEditHref(route, pin.canonicalSlug) : null,
           }
         : null,

@@ -3,6 +3,13 @@ package com.curolia.app.ui.pin
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.map.parseTag
+import java.net.URI
+import java.net.URLDecoder
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -26,13 +33,22 @@ data class PinDetail(
     val place: String? = null,
     val tags: List<PinTag> = emptyList(),
     val photos: List<PinPhoto> = emptyList(),
+    val links: List<PinLink> = emptyList(),
+    /** The pins before and after this one in order of their days, when the map has such an order. */
+    val trip: TripPlace? = null,
+    /** Who made or last changed the pin and when, such as "Created 4 Mar 2026, 14:05 by Anna". */
+    val footer: String? = null,
+    val mapId: String? = null,
 ) {
     val name: String get() = title ?: "Untitled place"
 }
 
 /** The columns the pin's page needs. */
 const val PIN_DETAIL_COLUMNS =
-    "id,slug,title,date,end_date,description,geocode,location_label_detail,pin_tags(tags(id,name,color,icon_emoji))"
+    "id,slug,map_id,title,date,end_date,description,geocode,location_label_detail,created_at,updated_at," +
+        "pin_tags(tags(id,name,color,icon_emoji))," +
+        "creator:profiles!pins_created_by_user_id_fkey(display_name)," +
+        "modifier:profiles!pins_modified_by_user_id_fkey(display_name)"
 
 private fun JSONObject.text(name: String): String? =
     if (isNull(name)) null else optString(name).trim().ifEmpty { null }
@@ -77,6 +93,94 @@ fun placeLabel(geocode: JSONObject?, pattern: String?): String? {
     return build(chosen)
 }
 
+/** A link kept with a pin. */
+data class PinLink(val id: String, val url: String, val title: String, val domain: String, val description: String? = null)
+
+/** A link's host without "www.", as the web shows it (`linkDisplayDomain`). */
+fun linkDomain(url: String): String =
+    runCatching { URI(url).host }.getOrNull()?.replace(Regex("^www\\.", RegexOption.IGNORE_CASE), "") ?: url
+
+private val GENERIC_TITLES = listOf("google maps", "apple maps", "maps").map { Regex("^$it$", RegexOption.IGNORE_CASE) } +
+    Regex("""^maps\s*[-–—]?\s*google$""", RegexOption.IGNORE_CASE)
+private val COORDINATES = Regex("""^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$""")
+
+private fun decoded(part: String): String =
+    runCatching { URLDecoder.decode(part, "UTF-8") }.getOrDefault(part.replace("+", " ")).trim()
+
+private fun queryValues(uri: URI): Map<String, String> =
+    (uri.rawQuery ?: "").split("&").mapNotNull { pair ->
+        val at = pair.indexOf('=')
+        if (at <= 0) null else decoded(pair.substring(0, at)) to decoded(pair.substring(at + 1))
+    }.toMap()
+
+/** The place a map link names in its address (`linkTitleFromUrl` on the web). */
+fun linkTitleFromUrl(url: String): String? {
+    val uri = runCatching { URI(url) }.getOrNull() ?: return null
+    val host = uri.host?.replace(Regex("^www\\.", RegexOption.IGNORE_CASE), "") ?: return null
+    val path = uri.rawPath ?: ""
+    fun fromQuery(vararg keys: String) =
+        queryValues(uri).let { values -> keys.firstNotNullOfOrNull { key -> values[key]?.takeIf { it.isNotEmpty() && !COORDINATES.matches(it) } } }
+    if (host == "maps.google.com" || host == "maps.app.goo.gl" || path.startsWith("/maps")) {
+        Regex("""/maps/place/([^/@]+)""", RegexOption.IGNORE_CASE).find(path)?.let { return decoded(it.groupValues[1]).ifEmpty { null } }
+        Regex("""/maps/search/([^/@?]+)""", RegexOption.IGNORE_CASE).find(path)?.let { return decoded(it.groupValues[1]).ifEmpty { null } }
+        fromQuery("q", "query", "place")?.let { return it }
+    }
+    if (host.contains("maps.apple.com")) return fromQuery("q", "address", "name")
+    return null
+}
+
+/** The best name for a link: its own title unless that only names a map service (`linkDisplayTitle`). */
+fun linkTitle(title: String?, url: String): String {
+    val stored = title?.trim().orEmpty()
+    if (stored.isNotEmpty() && GENERIC_TITLES.none { it.matches(stored) }) return stored
+    return linkTitleFromUrl(url) ?: stored.ifEmpty { linkDomain(url) }
+}
+
+/** The rows of the `pin_links` table. */
+fun parseLinks(json: String): List<PinLink> {
+    val rows = JSONArray(json)
+    return (0 until rows.length()).map { rows.getJSONObject(it) }.mapNotNull { row ->
+        val url = row.text("url") ?: return@mapNotNull null
+        PinLink(row.getString("id"), url, linkTitle(row.text("title"), url), linkDomain(url), row.text("description"))
+    }
+}
+
+/** A pin's neighbor in the order of days. */
+data class TripStop(val slug: String, val name: String)
+
+/** Where a pin stands among the map's pins with a day: "3 of 12", with the pins before and after. */
+data class TripPlace(val number: Int, val count: Int, val previous: TripStop?, val next: TripStop?)
+
+/**
+ * The pin's place in the map's order of days (`orderedPinTravelSequence` on the web): pins with a
+ * day, oldest first. Null when fewer than two pins have a day or this pin has none.
+ * [json] is rows of `pins` with id, slug, title and date.
+ */
+fun tripPlace(json: String, pinId: String): TripPlace? {
+    val rows = JSONArray(json)
+    val dated = (0 until rows.length()).map { rows.getJSONObject(it) }
+        .filter { it.text("date") != null }
+        .sortedWith(compareBy({ it.getString("date") }, { it.getString("id") }))
+    val at = dated.indexOfFirst { it.getString("id") == pinId }
+    if (dated.size < 2 || at < 0) return null
+    fun stop(index: Int) = dated.getOrNull(index)?.let { TripStop(it.getString("slug"), it.text("title") ?: "Untitled place") }
+    return TripPlace(at + 1, dated.size, stop(at - 1), stop(at + 1))
+}
+
+/**
+ * "Created 4 Mar 2026, 14:05 by Anna", or "Modified …" once the pin was changed after it was made
+ * (`PinMetadataFooter` on the web).
+ */
+fun pinFooter(row: JSONObject, zone: ZoneId = ZoneId.systemDefault(), locale: Locale = Locale.getDefault()): String? {
+    val created = row.text("created_at")?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() } ?: return null
+    val updated = row.text("updated_at")?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() }
+    val modified = updated != null && updated.isAfter(created)
+    val who = row.optJSONObject(if (modified) "modifier" else "creator")?.text("display_name")
+    val format = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).withZone(zone)
+    val time = format.format(if (modified) updated else created)
+    return (if (modified) "Modified " else "Created ") + time + (who?.let { " by $it" } ?: "")
+}
+
 /** A row of the `pins` table for [PIN_DETAIL_COLUMNS], without its photos. */
 fun parsePinDetail(json: String): PinDetail? {
     val rows = JSONArray(json)
@@ -91,6 +195,8 @@ fun parsePinDetail(json: String): PinDetail? {
         endDate = row.text("end_date"),
         description = row.text("description"),
         place = placeLabel(row.optJSONObject("geocode"), row.text("location_label_detail")),
+        footer = pinFooter(row),
+        mapId = row.text("map_id"),
         tags = (0 until links.length()).mapNotNull { links.getJSONObject(it).optJSONObject("tags") }.map(::parseTag),
     )
 }
@@ -127,6 +233,10 @@ class PinSource(private val rest: SupabaseRest) {
             rest.get("photos?select=id,storage_path,external_ref,width,height,is_cover&pin_id=eq.$id&order=sort_order"),
         )
         val signed = rest.signedPhotoUrls(photos.mapNotNull { it.storagePath })
-        return pin.copy(photos = photosToShow(photos, signed))
+        val links = parseLinks(rest.get("pin_links?select=id,url,title,description&pin_id=eq.$id&order=sort_order,created_at"))
+        val trip = pin.mapId?.let { mapId ->
+            tripPlace(rest.get("pins?select=id,slug,title,date&map_id=eq.$mapId&date=not.is.null"), id)
+        }
+        return pin.copy(photos = photosToShow(photos, signed), links = links, trip = trip)
     }
 }

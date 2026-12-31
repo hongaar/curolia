@@ -5,6 +5,7 @@ import android.net.Uri
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +27,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,9 +48,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.curolia.app.ui.map.TagChip
@@ -68,6 +74,8 @@ fun PinRoute(
     id: String,
     /** The address of the web screen that changes this pin, or null when the person may not. */
     editPath: String?,
+    /** The start of every pin's address on this map, such as `/anna/italy/pin/`. */
+    pinsPath: String,
     source: PinSource,
     onBack: () -> Unit,
     onNavigate: (path: String) -> Unit,
@@ -88,6 +96,7 @@ fun PinRoute(
         onBack = onBack,
         onEdit = editPath?.let { path -> { onNavigate(path) } },
         onRetry = { attempt++ },
+        onPin = { slug -> onNavigate(pinsPath + slug) },
         onLink = { address ->
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) }
         },
@@ -113,6 +122,8 @@ fun PinScreen(
     /** Null when the person may not change the pin. */
     onEdit: (() -> Unit)?,
     onRetry: () -> Unit,
+    /** Opens another pin of the map, by its slug. */
+    onPin: (String) -> Unit,
     onLink: (String) -> Unit,
     /** Draws a photo, whole or cut to fill its place; the screen itself loads nothing. */
     photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
@@ -142,7 +153,7 @@ fun PinScreen(
                     Message("This pin could not be loaded.")
                     TextButton(onClick = onRetry, modifier = Modifier.padding(horizontal = 4.dp)) { Text("Try again") }
                 }
-                is PinState.Loaded -> PinBody(state.pin, onLink, photo, onPhoto = { viewing = it })
+                is PinState.Loaded -> PinBody(state.pin, onPin, onLink, photo, onPhoto = { viewing = it })
             }
         }
         val open = viewing
@@ -190,6 +201,7 @@ private fun PhotoViewer(
 @Composable
 private fun PinBody(
     pin: PinDetail,
+    onPin: (String) -> Unit,
     onLink: (String) -> Unit,
     photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
     onPhoto: (Int) -> Unit,
@@ -209,6 +221,7 @@ private fun PinBody(
                 Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        if (pin.trip != null) TripRow(pin.trip, onPin)
         if (pin.tags.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (tag in pin.tags) TagChip(tag)
@@ -216,6 +229,97 @@ private fun PinBody(
         }
         if (pin.description != null) MarkdownText(pin.description, onLink)
         if (pin.photos.isNotEmpty()) PhotoGrid(pin.photos, photo, onPhoto)
+        if (pin.links.isNotEmpty()) LinkList(pin.links, onLink)
+        if (pin.footer != null) {
+            Text(pin.footer, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** The pins before and after this one in order of their days, with this pin's number between them. */
+@Composable
+private fun TripRow(trip: TripPlace, onPin: (String) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TripStopButton(trip.previous, "Previous pin", Icons.AutoMirrored.Filled.KeyboardArrowLeft, before = true, onPin, Modifier.weight(1f))
+        Text(
+            "${trip.number} of ${trip.count}",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TripStopButton(trip.next, "Next pin", Icons.AutoMirrored.Filled.KeyboardArrowRight, before = false, onPin, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun TripStopButton(
+    stop: TripStop?,
+    label: String,
+    icon: ImageVector,
+    before: Boolean,
+    onPin: (String) -> Unit,
+    modifier: Modifier,
+) {
+    if (stop == null) return Box(modifier)
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier
+            .clip(shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .clickable(onClickLabel = label) { onPin(stop.slug) }
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (before) Arrangement.Start else Arrangement.End,
+    ) {
+        if (before) Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            stop.name,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (!before) Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** The pin's links: name, site and, when the page gave one, a short description. */
+@Composable
+private fun LinkList(links: List<PinLink>, onLink: (String) -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
+    ) {
+        for ((index, link) in links.withIndex()) {
+            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Column(
+                Modifier.fillMaxWidth().clickable(onClickLabel = "Open link") { onLink(link.url) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    link.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(link.domain, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                if (link.description != null) {
+                    Text(
+                        link.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
 }
 
