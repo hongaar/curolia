@@ -141,6 +141,21 @@ map_lists() {
   echo "Looked at the gallery and the blog, changed their tags and order, and went back to the map."
 }
 
+# Changes the open pin's title on the screen Android draws itself and sees the pin's page show it.
+pin_edit() {
+  tap "native:Edit" && wait_for "native:Edit pin" && wait_for "native:Place, photos and links" || return 1
+  report pin-edit
+  tap "native:Lisbon" || return 1
+  sleep 1
+  adb shell input keyevent KEYCODE_MOVE_END
+  adb shell input text "2"
+  sleep 1
+  # Save stays in view above the keyboard.
+  tap "native:Save" && wait_for "native:Lisbon2" && wait_for "native:Where to eat tarts" || return 1
+  report pin-edited
+  echo "Changed a pin's title on the native screen and saw the pin's page show it."
+}
+
 # Opens the seeded pin's own page, which Android draws itself, and waits for its photo.
 pin_page() {
   wait_for "native:Search" && tap "native:Search" && wait_for "native:Close search" || return 1
@@ -159,6 +174,9 @@ pin_page() {
     adb logcat -d -s CuroliaPin | tail -5 | sed 's/^/  /'
     echo "The pin's page did not show its photo."
     return 1
+  fi
+  if [ "${ANDROID_SMOKE_NATIVE_PIN_EDIT:-}" = "1" ]; then
+    pin_edit || return 1
   fi
   # The photo over the whole screen; the back button closes it before it leaves the pin.
   tap "native:Photo" && wait_for "native:Close photo" || return 1

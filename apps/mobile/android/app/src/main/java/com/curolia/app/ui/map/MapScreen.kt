@@ -82,6 +82,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.curolia.app.data.Changes
 import com.curolia.app.nav.LocalScreenInFront
 import com.curolia.app.ui.theme.CuroliaTheme
 import kotlinx.coroutines.Dispatchers
@@ -115,7 +116,8 @@ fun MapRoute(
         val found = withContext(Dispatchers.IO) { runCatching { places.search(query) }.getOrDefault(emptyList()) }
         search = search?.copy(places = found, looking = false)
     }
-    LaunchedEffect(open.id) {
+    // A pin changed on another screen is read again; the map keeps its place.
+    LaunchedEffect(open.id, Changes.pins) {
         pins = withContext(Dispatchers.IO) { runCatching { source.pins(open.id) }.getOrDefault(emptyList()) }
         tags = withContext(Dispatchers.IO) { runCatching { source.tags(open.id) }.getOrDefault(emptyList()) }
     }

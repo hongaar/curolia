@@ -38,6 +38,10 @@
       "android": "native",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/map/MapScreenshotTest.kt"
     },
+    "native-pin-edit-page": {
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/edit/PinEditScreenshotTest.kt"
+    },
     "native-pin-page": {
       "android": "native",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinScreenshotTest.kt"

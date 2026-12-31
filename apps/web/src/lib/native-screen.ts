@@ -23,6 +23,7 @@ export const nativeScreens = [
   "notifications",
   "map",
   "pin",
+  "pinEdit",
   "blog",
   "gallery",
 ] as const;
