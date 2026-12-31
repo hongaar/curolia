@@ -51,7 +51,8 @@ sign_up() {
   local email="android-check-$(date +%s)-$RANDOM@example.com"
   tap "Sign up" && wait_for "Create account" || return 1
   tap "field:1" && sleep 1 && adb shell input text "$email" || return 1
-  tap "field:2" && sleep 1 && adb shell input text "Check-$RANDOM-$RANDOM" || return 1
+  # The keyboard moves the page, so the next field is reached with Tab instead of a tap.
+  adb shell input keyevent TAB && sleep 1 && adb shell input text "Check-$RANDOM-$RANDOM" || return 1
   adb shell input keyevent ENTER
   wait_for "My map" || return 1
   report signed-in
