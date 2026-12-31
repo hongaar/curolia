@@ -4,5 +4,19 @@
   "description": "Questions about Curolia, your travel maps, or partnerships? Email the Curolia team.",
   "lead": "Questions, feedback, or partnership ideas? We would love to hear from you. Drop us a line and we will get back to you soon.",
   "email": "hello@curolia.com",
-  "note": "See our [Privacy Policy](/privacy) and [Terms and Conditions](/terms)."
+  "note": "See our [Privacy Policy](/privacy) and [Terms and Conditions](/terms).",
+  "prints": [
+    {
+      "src": "/media/audiences/harbour-sunset.jpg",
+      "alt": "A harbour at sunset",
+      "caption": "Send us a postcard",
+      "shape": "landscape"
+    },
+    {
+      "src": "/media/audiences/ferry.jpg",
+      "alt": "A ferry at the quay",
+      "caption": "Or come by boat",
+      "shape": "portrait"
+    }
+  ]
 }

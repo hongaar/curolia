@@ -3,8 +3,10 @@ import { Link } from "react-router-dom";
 
 import { cn } from "@curolia/ui/lib/utils";
 import { buttonClassName } from "@curolia/ui/button";
+import type { LandingPrint } from "../content/landing-types";
 import { siteContent } from "../content/site-content";
 import { LandingFooter, LandingHeader } from "../pages/landing-sections";
+import { TEXT_PRINTS_MAIN, TextPrints } from "../pages/text-prints";
 import landingStyles from "../styles/landing.module.css";
 import styles from "../styles/site.module.css";
 
@@ -62,16 +64,20 @@ export function MarketingFooter() {
 export function MarketingDocumentPage({
   title,
   logoSrc = "/icon.png",
+  prints,
   children,
 }: {
   title: string;
   logoSrc?: string;
+  /** Photos beside the text on wide screens. */
+  prints?: LandingPrint[];
   children: React.ReactNode;
 }) {
   return (
     <MarketingLayout>
       <MarketingHeader logoSrc={logoSrc} />
-      <main className={styles.legalPage}>
+      <main className={cn(styles.legalPage, TEXT_PRINTS_MAIN)}>
+        <TextPrints prints={prints} />
         <article className={styles.legalPanel}>
           <h1 className={styles.legalTitle}>{title}</h1>
           <div className={styles.legalBody}>{children}</div>

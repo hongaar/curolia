@@ -462,6 +462,13 @@ collections:
               label: Description for search engines,
               widget: text,
             }
+          - name: prints
+            label: Photos beside the text
+            widget: list
+            required: false
+            max: 2
+            hint: Shown on wide screens only, the first on the left and the second on the right.
+            fields: *print
           - name: body
             label: Text
             widget: markdown
@@ -497,6 +504,13 @@ collections:
               widget: text,
             }
           - { name: lead, label: Introduction, widget: text }
+          - name: prints
+            label: Photos beside the text
+            widget: list
+            required: false
+            max: 2
+            hint: Shown on wide screens only, the first on the left and the second on the right.
+            fields: *print
           - { name: email, label: Email address, widget: string }
           - name: note
             label: Small print
