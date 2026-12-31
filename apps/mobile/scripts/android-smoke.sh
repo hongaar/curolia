@@ -115,6 +115,9 @@ map_controls() {
     adb shell input keyevent BACK
     sleep 3
     map_lists || return 1
+    if [ "${ANDROID_SMOKE_NATIVE_PIN_EDIT:-}" = "1" ]; then
+      pin_delete || return 1
+    fi
   fi
 }
 
@@ -154,6 +157,30 @@ pin_edit() {
   tap "native:Save" && wait_for "native:Lisbon2" && wait_for "native:Where to eat tarts" || return 1
   report pin-edited
   echo "Changed a pin's title on the native screen and saw the pin's page show it."
+}
+
+# Deletes a seeded pin from the native form and sees that the gallery no longer has it.
+pin_delete() {
+  local size
+  tap "native:Gallery" && wait_for "native:Vatican" || return 1
+  tap "native:Vatican" && wait_for "native:Edit" || return 1
+  tap "native:Edit" && wait_for "native:Edit pin" || return 1
+  # The button is at the end of the form, which may be below the screen's edge.
+  size=$(adb shell wm size | tr -d '\r' | sed -n 's/.*: \([0-9]*\)x\([0-9]*\)$/\1 \2/p' | tail -1)
+  # shellcheck disable=SC2086
+  set -- $size
+  adb shell input swipe $(($1 / 2)) $(($2 * 3 / 4)) $(($1 / 2)) $(($2 / 4)) 300
+  wait_for "native:Delete pin" && tap "native:Delete pin" && wait_for "native:Delete pin?" || return 1
+  report pin-delete
+  tap "native:Delete pin" && wait_for "native:Tag filters" || return 1
+  tap "native:Gallery" && wait_for "native:Rome" || return 1
+  if python3 "$here/android-screen.py" has "$out/screen.xml" "native:Vatican"; then
+    echo "The deleted pin is still in the gallery."
+    return 1
+  fi
+  report pin-deleted
+  tap "native:Map" && wait_for "native:Tag filters" || return 1
+  echo "Deleted a pin on the native form and saw the gallery without it."
 }
 
 # Opens the seeded pin's own page, which Android draws itself, and waits for its photo.

@@ -14,6 +14,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -48,17 +49,26 @@ class PinEditScreenshotTest {
     @Test
     fun saving() = capture(dark = false, PinEditState.Editing(tags, draft, saving = true))
 
+    /** On a taller screen, so that the end of the form with its delete button is in the picture. */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun end() = capture(dark = false, PinEditState.Editing(tags, draft), height = 800)
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun deleting() = capture(dark = true, PinEditState.Editing(tags, draft, deleting = true), height = 800)
+
     @Test
     fun empty() = capture(dark = false, PinEditState.Editing(emptyList(), PinDraft()))
 
     @Test
     fun failed() = capture(dark = false, PinEditState.Failed)
 
-    private fun capture(dark: Boolean, state: PinEditState) {
+    private fun capture(dark: Boolean, state: PinEditState, height: Int = 720) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
-                Box(Modifier.size(360.dp, 720.dp)) {
-                    PinEditScreen(state, onDraft = {}, onBack = {}, onRetry = {}, onMore = {}, onSave = {})
+                Box(Modifier.size(360.dp, height.dp)) {
+                    PinEditScreen(state, onDraft = {}, onBack = {}, onRetry = {}, onMore = {}, onDelete = {}, onSave = {})
                 }
             }
         }

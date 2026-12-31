@@ -26,6 +26,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,13 +63,20 @@ sealed interface PinEditState {
     data object Loading : PinEditState
     data object Failed : PinEditState
 
-    /** [saving] while the draft is on its way; [problem] is why it could not be saved. */
+    /**
+     * [saving] while the draft is on its way and [deleting] while the pin is being removed;
+     * [problem] is why that could not be done.
+     */
     data class Editing(
         val tags: List<PinTag>,
         val draft: PinDraft,
         val saving: Boolean = false,
+        val deleting: Boolean = false,
         val problem: String? = null,
-    ) : PinEditState
+    ) : PinEditState {
+        /** Nothing can be changed while the pin is on its way to the database. */
+        val busy get() = saving || deleting
+    }
 }
 
 /** The screen that changes a pin, with its data. */
@@ -76,6 +85,8 @@ fun PinEditRoute(
     id: String,
     /** The address of the web's form, which also changes the place, photos and links. */
     fullPath: String,
+    /** Where to go once the pin is deleted: its map. */
+    mapPath: String,
     source: PinEditSource,
     onBack: () -> Unit,
     onNavigate: (path: String) -> Unit,
@@ -98,6 +109,19 @@ fun PinEditRoute(
         onBack = onBack,
         onRetry = { attempt++ },
         onMore = { onNavigate(fullPath) },
+        onDelete = {
+            val editing = state as? PinEditState.Editing ?: return@PinEditScreen
+            state = editing.copy(deleting = true, problem = null)
+            scope.launch {
+                val deleted = withContext(Dispatchers.IO) { runCatching { source.delete(id) }.isSuccess }
+                if (deleted) {
+                    Changes.pinsChanged()
+                    onNavigate(mapPath)
+                } else {
+                    state = editing.copy(deleting = false, problem = "Could not delete this pin.")
+                }
+            }
+        },
         onSave = {
             val editing = state as? PinEditState.Editing ?: return@PinEditScreen
             val problem = draftProblem(editing.draft)
@@ -121,8 +145,8 @@ fun PinEditRoute(
 
 /**
  * Android's version of the pin form in `apps/web/src/components/pins/pin-form-dialog.tsx`, for
- * a pin that exists: its title, days, text and tags. The place, photos and links are still
- * changed on the web's form, which [onMore] opens.
+ * a pin that exists: its title, days, text and tags, and deleting it. The place, photos and
+ * links are still changed on the web's form, which [onMore] opens.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -132,8 +156,10 @@ fun PinEditScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onMore: () -> Unit,
+    onDelete: () -> Unit,
     onSave: () -> Unit,
 ) {
+    var confirming by remember { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxSize()
@@ -153,7 +179,7 @@ fun PinEditScreen(
                 modifier = Modifier.weight(1f),
             )
             if (state is PinEditState.Editing) {
-                TextButton(onClick = onSave, enabled = !state.saving) { Text(if (state.saving) "Saving…" else "Save") }
+                TextButton(onClick = onSave, enabled = !state.busy) { Text(if (state.saving) "Saving…" else "Save") }
             }
         }
         when (state) {
@@ -176,7 +202,7 @@ fun PinEditScreen(
                         onValueChange = { onDraft(draft.copy(title = it)) },
                         label = { Text("Title") },
                         singleLine = true,
-                        enabled = !state.saving,
+                        enabled = !state.busy,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -189,7 +215,7 @@ fun PinEditScreen(
                         onValueChange = { onDraft(draft.copy(description = it)) },
                         label = { Text("Description") },
                         supportingText = { Text("Markdown: **bold**, *italic*, lists and links.") },
-                        enabled = !state.saving,
+                        enabled = !state.busy,
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp),
                     )
@@ -226,10 +252,40 @@ fun PinEditScreen(
                         }
                         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    TextButton(
+                        onClick = { confirming = true },
+                        enabled = !state.busy,
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) { Text(if (state.deleting) "Deleting…" else "Delete pin") }
                 }
             }
         }
     }
+    if (confirming) {
+        DeleteQuestion(
+            onDismiss = { confirming = false },
+            onDelete = {
+                confirming = false
+                onDelete()
+            },
+        )
+    }
+}
+
+/** Asks before a pin is deleted, in the web form's words. */
+@Composable
+private fun DeleteQuestion(onDismiss: () -> Unit, onDelete: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete pin?") },
+        text = { Text("This removes the pin from your map. This cannot be undone.") },
+        confirmButton = {
+            TextButton(onClick = onDelete, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                Text("Delete pin")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable

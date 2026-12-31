@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.curolia.app.data.Changes
 import com.curolia.app.nav.LocalScreenInFront
 import com.curolia.app.ui.map.ListSheet
 import com.curolia.app.ui.map.MapView
@@ -90,7 +91,7 @@ fun ListRoute(view: MapView, map: ListMap, source: ListSource, onNavigate: (path
     val kept = remember(context) { context.getSharedPreferences(SORTS, Context.MODE_PRIVATE) }
     var sort by remember(map.id) { mutableStateOf(parseListSort(kept.getString(map.id, null))) }
 
-    LaunchedEffect(map.id, attempt) {
+    LaunchedEffect(map.id, attempt, Changes.pins) {
         state = ListState.Loading
         state = withContext(Dispatchers.IO) {
             runCatching { ListState.Loaded(source.pins(map.id)) }.getOrDefault(ListState.Failed)

@@ -154,6 +154,7 @@ class NativeScreenPlugin : Plugin() {
             PinEditRoute(
                 id = params.getString("id")!!,
                 fullPath = params.getString("full")!!,
+                mapPath = params.getString("map")!!,
                 source = remember { PinEditSource(rest()) },
                 onBack = ::back,
                 onNavigate = ::navigate,
