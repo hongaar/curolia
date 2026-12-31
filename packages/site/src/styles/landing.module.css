@@ -676,12 +676,14 @@
   color: var(--gold);
 }
 
+/* Side by side, so the second print stays clear of the first one's caption. */
 .backdropStory .prints > :nth-child(1) {
-  grid-column: 5 / span 7;
+  grid-column: 6 / span 7;
 }
 
 .backdropStory .prints > :nth-child(2) {
-  grid-column: 1 / span 6;
+  grid-column: 1 / span 5;
+  margin-top: -30%;
 }
 
 @media (min-width: 56rem) {
