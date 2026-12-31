@@ -1,7 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { PhotoGrid, PhotoGridPickerTile, PhotoGridThumb } from "./photo-grid";
+import {
+  PhotoGrid,
+  PhotoGridPickerTile,
+  PhotoGridThumb,
+  PhotoGridUploadingTile,
+} from "./photo-grid";
 
 describe("photo-grid", () => {
   it("renders static children", () => {
@@ -26,7 +31,7 @@ describe("photo-grid", () => {
   });
 
   describe("reordering", () => {
-    /** Three 100px tiles in a row, with the handles jsdom needs to drag them. */
+    /** Three 100px tiles and an upload in a row, with the handles jsdom needs to drag them. */
     function setup() {
       const onReorder = vi.fn();
       const { container } = render(
@@ -37,6 +42,7 @@ describe("photo-grid", () => {
           renderItem={(id, { dragHandle }) => (
             <PhotoGridThumb dragHandle={dragHandle}>{id}</PhotoGridThumb>
           )}
+          trailing={<PhotoGridUploadingTile previewUrl="blob:x" />}
         />,
       );
       const tiles = container.querySelector(
@@ -66,6 +72,17 @@ describe("photo-grid", () => {
       fireEvent.pointerMove(handle, at(250));
       fireEvent.pointerUp(handle, at(250));
       expect(onReorder).toHaveBeenCalledExactlyOnceWith(["b", "c", "a"]);
+    });
+
+    it("does not move a photo onto one that is still uploading", () => {
+      const { onReorder, handle } = setup();
+      expect(screen.getByRole("status")).toHaveAccessibleName(
+        "Uploading photo",
+      );
+      fireEvent.pointerDown(handle, at(20));
+      fireEvent.pointerMove(handle, at(350));
+      fireEvent.pointerUp(handle, at(350));
+      expect(onReorder).not.toHaveBeenCalled();
     });
 
     it("changes nothing when dropped outside or cancelled", () => {

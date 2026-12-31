@@ -5,7 +5,6 @@ import { TagEntityLabelInput } from "@/components/pins/tag-entity-label-input";
 import { useMaxSm } from "@/hooks/use-max-sm";
 import { mapViewHref, pinDetailHref } from "@/lib/app-paths";
 import { invalidateHomeFeed } from "@/lib/home-feed";
-import { imageDimensionsFromFile } from "@/lib/image-dimensions";
 import { mapAnchorPanelMiddleware } from "@/lib/map-anchor-floating-ui";
 import { removeMapCover, setMapCoverFromPinPhoto } from "@/lib/map-cover";
 import { mapRouteForMap } from "@/lib/map-route";
@@ -25,6 +24,7 @@ import { randomPresetTagColor } from "@/lib/preset-pin-tag-colors";
 import { supabase } from "@/lib/supabase";
 import { useAddPinLink } from "@/lib/use-add-pin-link";
 import { useEnabledPlugins } from "@/lib/use-enabled-plugins";
+import { usePinPhotoUpload } from "@/lib/use-pin-photo-upload";
 import { usePinPhotosSignedUrls } from "@/lib/use-pin-photos";
 import { useAuth } from "@/providers/auth-provider";
 import { useMap } from "@/providers/map-context";
@@ -84,6 +84,7 @@ import {
   PhotoGridBadge,
   PhotoGridPlaceholder,
   PhotoGridThumb,
+  PhotoGridUploadingTile,
 } from "@curolia/ui/photo-grid";
 import { PhotoGridMenu } from "@curolia/ui/photo-grid-menu";
 import {
@@ -215,6 +216,8 @@ export function PinFormDialog({
   const editPinId = pin?.id;
   const addLinkMut = useAddPinLink(editPinId, mapId);
   const { photos, signedUrlByPhotoId } = usePinPhotosSignedUrls(editPinId);
+  const { uploads, uploadPhotos } = usePinPhotoUpload(editPinId, mapId);
+  const pendingUploads = uploads.filter((u) => !u.photoId);
   const lightboxItems = useMemo(
     () => photosToLightboxItems(photos, signedUrlByPhotoId),
     [photos, signedUrlByPhotoId],
@@ -882,41 +885,6 @@ export function PinFormDialog({
     }
   }
 
-  async function onUploadPhotos(files: FileList | File[] | null) {
-    if (!files?.length || !pin || !mapId) return;
-    let sort = photos.length;
-    for (const file of Array.from(files)) {
-      const path = `${mapId}/${pin.id}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]+/g, "_")}`;
-      const { error: upErr } = await supabase.storage
-        .from("pin-photos")
-        .upload(path, file, {
-          upsert: false,
-        });
-      if (upErr) {
-        console.error(upErr);
-        continue;
-      }
-      const dims = await imageDimensionsFromFile(file);
-      const { error: insErr } = await supabase.from("photos").insert({
-        map_id: mapId,
-        pin_id: pin.id,
-        storage_path: path,
-        sort_order: sort++,
-        ...(dims ? { width: dims.width, height: dims.height } : {}),
-      });
-      if (insErr) console.error(insErr);
-    }
-    await qc.invalidateQueries({ queryKey: ["photos", pin.id] });
-    await qc.invalidateQueries({ queryKey: ["photo-urls", pin.id] });
-    await qc.invalidateQueries({
-      queryKey: ["map-pin-photos", mapId],
-    });
-    await qc.invalidateQueries({
-      queryKey: ["photo-urls-batch", mapId],
-    });
-    await qc.invalidateQueries({ queryKey: ["pin-side-sheet", pin.id] });
-  }
-
   async function prefillFromPastedLink(url: string) {
     try {
       const meta = await fetchLinkMetadata(url);
@@ -945,7 +913,7 @@ export function PinFormDialog({
     if (imageFile) {
       if (!pin) return;
       e.preventDefault();
-      void onUploadPhotos([imageFile]);
+      void uploadPhotos([imageFile]);
       return;
     }
     if (isPinFormTextEntryPasteTarget(e.target)) return;
@@ -1086,7 +1054,7 @@ export function PinFormDialog({
                 you choose another one from its menu.
               </FieldDescription>
             ) : null}
-            {photos.length > 0 ? (
+            {photos.length > 0 || pendingUploads.length > 0 ? (
               <PhotoGrid
                 items={photos}
                 getItemId={(p) => p.id}
@@ -1094,8 +1062,15 @@ export function PinFormDialog({
                 onReorder={(next) => {
                   reorderPhotosMut.mutate(next.map((p) => p.id));
                 }}
+                trailing={pendingUploads.map((u) => (
+                  <PhotoGridUploadingTile
+                    key={u.id}
+                    previewUrl={u.previewUrl}
+                  />
+                ))}
                 renderItem={(p, { dragHandle }) => {
                   const url = signedUrlByPhotoId[p.id];
+                  const upload = uploads.find((u) => u.photoId === p.id);
                   const removing =
                     removePhotoMut.isPending &&
                     removePhotoMut.variables === p.id;
@@ -1172,6 +1147,10 @@ export function PinFormDialog({
                           size="square"
                           onOpen={() => setPhotoLightbox({ photoId: p.id })}
                         />
+                      ) : upload ? (
+                        <PhotoGridUploadingTile
+                          previewUrl={upload.previewUrl}
+                        />
                       ) : (
                         <PhotoGridPlaceholder>…</PhotoGridPlaceholder>
                       )}
@@ -1187,7 +1166,12 @@ export function PinFormDialog({
                     type="file"
                     accept="image/*"
                     multiple
-                    onChange={(e) => void onUploadPhotos(e.target.files)}
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files ?? []);
+                      // Lets the same photo be picked again after a failure.
+                      e.target.value = "";
+                      void uploadPhotos(files);
+                    }}
                   />
                 }
               >

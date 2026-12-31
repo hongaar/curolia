@@ -36,7 +36,10 @@ type Drag = {
  * Drag-to-reorder with pointer events, so it works with a mouse, a pen, and by
  * touch (HTML drag and drop does not start from a touch in mobile browsers).
  */
-export function usePhotoGridDrag(onMove: (from: number, to: number) => void) {
+export function usePhotoGridDrag(
+  itemCount: number,
+  onMove: (from: number, to: number) => void,
+) {
   const gridRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<Drag | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -51,7 +54,7 @@ export function usePhotoGridDrag(onMove: (from: number, to: number) => void) {
 
     const over = Array.from(gridRef.current?.children ?? []).findIndex(
       (el, index) => {
-        if (index === drag.from) return false;
+        if (index === drag.from || index >= itemCount) return false;
         const r = el.getBoundingClientRect();
         return (
           drag.x >= r.left &&

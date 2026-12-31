@@ -87,6 +87,27 @@ export const Sortable: Story = {
   },
 };
 
+export const Uploading: Story = {
+  parameters: storyDocs(
+    "Photos that are still uploading: a dimmed preview with a spinner. Pass them as `trailing` to a sortable grid. Without a usable preview only the spinner shows.",
+  ),
+  render: () => (
+    <StoryFrame width="md">
+      <PhotoGrid>
+        {["#f4a261", "#2a9d8f"].map((color) => (
+          <PhotoGridUploadingTile
+            key={color}
+            previewUrl={`data:image/svg+xml,${encodeURIComponent(
+              `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="${color}"/></svg>`,
+            )}`}
+          />
+        ))}
+        <PhotoGridUploadingTile previewUrl="data:," />
+      </PhotoGrid>
+    </StoryFrame>
+  ),
+};
+
 export const PickerTiles: Story = {
   parameters: storyDocs(
     "Selectable picker tiles — checkbox on hover, accent border by default, primary when selected.",
