@@ -37,6 +37,14 @@
 - A `native` entry names its Android test in **`test`**. A PR that changes such a page or plugin on the web makes the same change in the Android code and its test, or says in its description why Android needs none.
 - A feature that works in a browser but not in the web view (file downloads, pop-up sign-in, links that open a new tab) is not done until it works in the app.
 
+### Checking Android work without a phone
+
+- **Build and unit tests** run anywhere with Java 21, Node.js 24 and access to `dl.google.com`: `source <(apps/mobile/scripts/setup-android-sdk.sh)`, then `npx turbo run sync --filter=@curolia/mobile` (with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set; the staging values in `staging.yml` are public), then `./gradlew assembleDebug testDebugUnitTest` in `apps/mobile/android`. Revert what `cap sync` changes in the manifest and the iOS project before committing.
+- If Maven Central answers 429 in a shared container, add a Gradle init script in `~/.gradle/init.d` that points `repo.maven.apache.org` at Google's mirror, `https://maven-central.storage-download.googleapis.com/maven2/`. Do not commit that.
+- **An emulator** needs hardware virtualization (`/dev/kvm`), which cloud containers lack. The **Android** check starts the app on one for every pull request with **`apps/mobile/scripts/android-smoke.sh`**. Its log prints the text on screen and any crash; the `android-smoke` download has the screenshot, the screen's text and the device log. Extend that script when a change needs more than the first screen, and read the result from the run.
+- **Web screens** are checked in a phone-sized browser as before; the web view runs the same code.
+- What no check covers is how the app feels on a real phone: say so in the PR when a change depends on it.
+
 ## Database TypeScript types
 
 - **Do not hand-edit** `apps/web/src/lib/database.types.ts`. It is generated from the Supabase schema. Do **not** paste or invent table definitions here to “fix” TypeScript when codegen has not run yet—doing so drifts from the real DB, duplicates partial edits (other tables/columns change too), and violates this repo’s single source of truth.
@@ -76,7 +84,7 @@
 - Start `dockerd`, run `npx turbo run functions:sync codegen`, then start Supabase. If its images can't be pulled, set `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io`.
 - If Playwright's own Chromium can't be downloaded, temporarily point `executablePath` at the installed browser and turn video off, in the Playwright config and global setup. Do not commit that.
 - Blocked hosts (jsDelivr, Gravatar) cause console errors, "emojis is not iterable" and a failing `@curolia/ui` test run. A missing user id means `seed.json` is stale. CI is the real check for these.
-- Android can't be built where `dl.google.com` is blocked; rely on the Android check in CI.
+- Android builds need `dl.google.com`; see **Checking Android work without a phone**.
 
 ## Performance
 
