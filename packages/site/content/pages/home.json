@@ -40,7 +40,7 @@
       "text": "Open the map, tap the spot and add what you want to remember. Your pins line up into a route, in the order you travelled.",
       "screenshot": {
         "src": "/media/landing/screen-map.jpg",
-        "alt": "A map of Switzerland with photo pins joined by a route",
+        "alt": "A map of New Zealand's South Island with photo pins joined by a dotted route",
         "fade": false
       },
       "plugins": {
