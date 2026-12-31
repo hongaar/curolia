@@ -312,7 +312,7 @@ If a deploy fails, re-run the failed jobs in its Deploy run. Actions → Release
 - Search engines are told not to index it. Analytics, error reports, push and the mobile apps are production only.
 - Supabase pauses free projects after a week without activity. If the workflow says the project is paused, restore it in the Supabase dashboard and run the workflow again.
 
-The workflow uses the access tokens of the `production` GitHub environment, but only ever names the staging projects.
+The workflow runs in the `staging` GitHub environment; limit that to the `main` branch. It needs three secrets there: `SUPABASE_ACCESS_TOKEN`, `VERCEL_TOKEN` and `VERCEL_ORG_ID`. The workflow names the staging projects itself, so it needs no project ids or database password.
 
 ### Production: Supabase (GitHub Actions) + web (Vercel Git)
 
