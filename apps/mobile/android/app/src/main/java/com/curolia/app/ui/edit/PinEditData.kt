@@ -84,4 +84,7 @@ class PinEditSource(private val rest: SupabaseRest) {
             rest.insert("pin_tags", JSONArray(draft.tagIds.map { JSONObject().put("pin_id", id).put("tag_id", it) }))
         }
     }
+
+    /** Deletes the pin; the database takes its tags, photos and links with it. */
+    fun delete(id: String) = rest.delete("pins?id=eq.$id")
 }

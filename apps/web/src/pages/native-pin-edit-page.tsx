@@ -1,13 +1,14 @@
 import { useMapMemberRole } from "@/hooks/use-map-access";
 import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
 import { useNativeScreen } from "@/hooks/use-native-screen";
-import { pinEditHref } from "@/lib/app-paths";
+import { mapViewHref, pinEditHref } from "@/lib/app-paths";
 import { mapRouteForMap } from "@/lib/map-route";
 import { resolvePinByMapSlug } from "@/lib/resolve-pin-slug";
 import { PinEditPage } from "@/pages/pin-edit-page";
 import { useMap } from "@/providers/map-context";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect } from "react";
+import { useParams } from "react-router-dom";
 
 /** Added to the edit address to get the web's form, which changes everything about a pin. */
 export const FULL_PIN_FORM = "form=full";
@@ -23,7 +24,6 @@ export function NativePinEditPage() {
     mapSlug: string;
     pinSlug: string;
   }>();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { maps, loading } = useMap();
   useMapSlugRouteSync(profileSlug, mapSlug);
@@ -48,18 +48,18 @@ export function NativePinEditPage() {
   const waiting = map ? resolved.isPending || roleLoading : loading;
   const native = Boolean(pin && route && canEdit && !pin.redirected);
 
+  // The screen writes straight to the database, also when it leaves for the map after deleting
+  // the pin, so what the web app remembers is old whenever this page closes.
+  useEffect(() => () => void queryClient.invalidateQueries(), [queryClient]);
+
   useNativeScreen("pinEdit", {
     enabled: true,
-    onBack: () => {
-      // The screen saved straight to the database, so what the web app remembers is old.
-      void queryClient.invalidateQueries();
-      void navigate(-1);
-    },
     params:
       native && pin && route
         ? {
             id: pin.pinId,
             full: `${pinEditHref(route, pin.canonicalSlug)}?${FULL_PIN_FORM}`,
+            map: mapViewHref("map", route),
           }
         : null,
   });
