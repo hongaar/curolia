@@ -22,7 +22,6 @@ import kotlin.math.abs
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
-import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
@@ -174,8 +173,8 @@ fun PinMapView(
         }
         val moved = drawn.pins != pins
         drawn.pins = pins
-        // Fitting pins needs the map's size, which it does not have before its first layout.
-        if (moved) mapView.whenSized { frame(ready, pins) }
+        // Fitting pins needs the view's size, which it does not have before its first layout.
+        if (moved) mapView.whenSized { frame(ready, mapView, pins) }
         regroup(ready, target, force = true)
         Log.i(TAG, "Drawing ${pins.size} pins as ${drawn.markers.size} markers at zoom ${ready.cameraPosition.zoom}")
     }
@@ -193,17 +192,21 @@ private fun groupEdges(width: Double, height: Double): Edges {
     return Edges(top = CONTROLS + marginY, right = marginX, bottom = CONTROLS + marginY, left = marginX)
 }
 
-/** Moves the camera so that every pin is in view. */
-private fun frame(map: MapLibreMap, pins: List<MapPin>) {
-    when (pins.size) {
-        0 -> Unit
-        1 -> map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(pins[0].lat, pins[0].lng), 10.0))
-        else -> {
-            val bounds = LatLngBounds.Builder().apply { pins.forEach { include(LatLng(it.lat, it.lng)) } }.build()
-            map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, 160))
-        }
-    }
-    Log.i(TAG, "Framed ${pins.size} pins: ${map.cameraPosition}")
+/** How far in the map opens on a single pin (`SINGLE_PIN_ZOOM` on the web). */
+private const val SINGLE_PIN_ZOOM = 10.0
+
+/** Moves the camera so that every pin is in view, clear of the controls. */
+private fun frame(map: MapLibreMap, view: View, pins: List<MapPin>) {
+    val density = view.resources.displayMetrics.density.toDouble()
+    val fit = fitCamera(
+        pins.map { it.spot },
+        width = view.width / density,
+        height = view.height / density,
+        edges = Edges(top = CONTROLS + 24, right = 48.0, bottom = CONTROLS + 24, left = 48.0),
+        maxZoom = if (pins.size == 1) SINGLE_PIN_ZOOM else GROUP_MAX_ZOOM,
+    ) ?: return
+    map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(fit.centerLat, fit.centerLng), fit.zoom))
+    Log.i(TAG, "Framed ${pins.size} pins at zoom ${fit.zoom}")
 }
 
 /** Runs [block] once the view has a size, which is now if it has been laid out already. */
@@ -213,8 +216,7 @@ private fun View.whenSized(block: () -> Unit) {
         override fun onLayoutChange(view: View, l: Int, t: Int, r: Int, b: Int, ol: Int, ot: Int, or: Int, ob: Int) {
             if (r - l <= 0 || b - t <= 0) return
             removeOnLayoutChangeListener(this)
-            // The map learns its new size in the same pass, so move the camera just after it.
-            post(block)
+            block()
         }
     })
 }

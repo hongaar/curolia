@@ -2,7 +2,10 @@ package com.curolia.app.ui.map
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan
+import kotlin.math.exp
 import kotlin.math.ln
+import kotlin.math.log2
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -251,3 +254,26 @@ fun groupZoomTarget(
 /** Whether every spot is on the very same place, so that no zoom can pull them apart. */
 fun sameSpot(spots: List<Spot>): Boolean =
     spots.all { abs(it.lng - spots[0].lng) == 0.0 && abs(it.lat - spots[0].lat) == 0.0 }
+
+/**
+ * The camera that shows every spot inside the [edges], as far in as [maxZoom]. Worked out here
+ * and not by MapLibre, which cannot fit bounds before its first frame is drawn.
+ */
+fun fitCamera(spots: List<Spot>, width: Double, height: Double, edges: Edges, maxZoom: Double): ZoomTarget? {
+    if (spots.isEmpty()) return null
+    val freeWidth = width - edges.left - edges.right
+    val freeHeight = height - edges.top - edges.bottom
+    if (freeWidth <= 0 || freeHeight <= 0) return null
+    val xs = spots.map { worldX(it.lng, 0.0) }
+    val ys = spots.map { worldY(it.lat, 0.0) }
+    val spanX = xs.max() - xs.min()
+    val spanY = ys.max() - ys.min()
+    val zoom = min(
+        if (spanX > 0) log2(freeWidth / spanX) else maxZoom,
+        if (spanY > 0) log2(freeHeight / spanY) else maxZoom,
+    ).coerceIn(0.0, maxZoom)
+    val middleY = (ys.max() + ys.min()) / 2 / WORLD_SIZE
+    val centerLat = (2 * atan(exp((0.5 - middleY) * 2 * PI)) - PI / 2) * 180 / PI
+    val centerLng = (xs.max() + xs.min()) / 2 / WORLD_SIZE * 360 - 180
+    return ZoomTarget(centerLng, centerLat, zoom)
+}

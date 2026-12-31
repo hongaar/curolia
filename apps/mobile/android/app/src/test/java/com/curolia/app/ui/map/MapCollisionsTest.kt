@@ -103,4 +103,21 @@ class MapCollisionsTest {
         assertNotNull(found)
         assertTrue(found!!.zoom > 10)
     }
+
+    @Test
+    fun fitsEveryPinInsideTheEdges() {
+        val spots = listOf(Spot("rome", 12.4964, 41.9028), Spot("lisbon", -9.1393, 38.7223), Spot("oslo", 10.75, 59.91))
+        val edges = Edges(top = 76.0, right = 48.0, bottom = 76.0, left = 48.0)
+        val found = fitCamera(spots, 411.0, 914.0, edges, maxZoom = 16.0)!!
+        val camera = Camera(found.centerLng, found.centerLat, found.zoom, 411.0, 914.0, edges)
+        assertTrue(allFit(spots, camera, margin = -0.001))
+        assertTrue(!allFit(spots, camera.copy(zoom = found.zoom + 0.1)))
+    }
+
+    @Test
+    fun fitsOnePinAtTheFurthestZoomAllowed() {
+        assertEquals(ZoomTarget(12.5, 41.9, 10.0).zoom, fitCamera(listOf(Spot("a", 12.5, 41.9)), 400.0, 800.0, Edges(), 10.0)!!.zoom, 0.0)
+        assertEquals(41.9, fitCamera(listOf(Spot("a", 12.5, 41.9)), 400.0, 800.0, Edges(), 10.0)!!.centerLat, 1e-6)
+        assertNull(fitCamera(emptyList(), 400.0, 800.0, Edges(), 10.0))
+    }
 }
