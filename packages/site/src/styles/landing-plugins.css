@@ -1,0 +1,133 @@
+/*
+ * The plugins page: plugins in cards by what they do. A plain stylesheet of
+ * its own, linked by that page (see landing-steps.css).
+ */
+
+.lx-plugins {
+  max-width: 81rem;
+  margin: 0 auto;
+  padding: clamp(3rem, 7vw, 5.5rem) var(--gutter) clamp(4rem, 9vw, 7rem);
+}
+
+.lx-plugins-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 40rem;
+  margin-bottom: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.lx-plugins-intro h1 {
+  font-family: var(--serif);
+  font-size: clamp(2.5rem, 6vw, 4.25rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.lx-plugins-intro p {
+  color: var(--muted);
+  font-size: 1.25rem;
+}
+
+/* Columns of cards, so a short group does not leave a hole beside a long one. */
+.lx-plugin-groups {
+  columns: 20rem 3;
+  column-gap: 1.75rem;
+}
+
+.lx-plugin-group {
+  break-inside: avoid;
+  margin-bottom: 1.75rem;
+  gap: 1.1rem;
+  padding: 1.75rem;
+}
+
+.lx-plugin-group h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.lx-plugin-group h2::before {
+  content: "";
+  flex: none;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: 0 0 0 1px rgb(27 36 64 / 0.18);
+}
+
+.lx-plugin-group > p {
+  margin-top: -0.7rem;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.lx-plugin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.lx-plugin-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+.lx-plugin-list li > span {
+  flex: none;
+}
+
+.lx-plugin-list h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.lx-plugin-list p {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.lx-plugin-badge {
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--orange-dark);
+  border-radius: 999px;
+  color: var(--orange-dark);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.lx-plugin-own {
+  break-inside: avoid;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 0.5rem 2rem;
+}
+
+.lx-plugin-own h2 {
+  font-family: var(--serif);
+  font-size: 1.9rem;
+  font-weight: 400;
+}
+
+.lx-plugin-own a {
+  color: var(--ink);
+  text-underline-offset: 0.3em;
+}

@@ -3,21 +3,10 @@ import { Link } from "react-router-dom";
 
 import { cn } from "@curolia/ui/lib/utils";
 import { buttonClassName } from "@curolia/ui/button";
+import { siteContent } from "../content/site-content";
+import { LandingFooter, LandingHeader } from "../pages/landing-sections";
+import landingStyles from "../styles/landing.module.css";
 import styles from "../styles/site.module.css";
-
-type MarketingLinkProps = {
-  to: string;
-  children: React.ReactNode;
-  className?: string;
-};
-
-function MarketingLink({ to, children, className }: MarketingLinkProps) {
-  return (
-    <Link to={to} className={className}>
-      {children}
-    </Link>
-  );
-}
 
 export function MarketingButtonLink({
   to,
@@ -49,13 +38,9 @@ export function MarketingButtonLink({
   );
 }
 
+/** The contour map every static page sits on, as on the landing pages. */
 export function MarketingLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <div className={styles.page}>
-      <div className={styles.backdrop} aria-hidden />
-      <div className={styles.content}>{children}</div>
-    </div>
-  );
+  return <div className={cn(landingStyles.page, styles.page)}>{children}</div>;
 }
 
 export function MarketingHeader({
@@ -63,72 +48,14 @@ export function MarketingHeader({
 }: {
   logoSrc?: string;
 }) {
-  return (
-    <header className={styles.header}>
-      <div className={styles.headerInner}>
-        <div className={styles.headerStart}>
-          <MarketingLink to="/" className={styles.brand}>
-            <img
-              className={styles.brandLogo}
-              src={logoSrc}
-              alt=""
-              width={36}
-              height={36}
-              decoding="async"
-            />
-            <p className={styles.brandName}>Curolia</p>
-          </MarketingLink>
-        </div>
-
-        <div className={styles.headerActions}>
-          <MarketingButtonLink to="/login" variant="ghost">
-            Log in
-          </MarketingButtonLink>
-          <MarketingButtonLink to="/signup">Sign up</MarketingButtonLink>
-        </div>
-      </div>
-    </header>
-  );
+  return <LandingHeader logoSrc={logoSrc} header={siteContent.header} />;
 }
 
 export function MarketingFooter() {
   return (
-    <footer className={styles.footer}>
-      <div className={styles.footerInner}>
-        <div className={styles.footerLinks}>
-          <MarketingLink to="/privacy" className={styles.footerLink}>
-            Privacy
-          </MarketingLink>
-          <MarketingLink to="/terms" className={styles.footerLink}>
-            Terms
-          </MarketingLink>
-          <MarketingLink to="/contact" className={styles.footerLink}>
-            Contact
-          </MarketingLink>
-          <MarketingLink to="/plugins-overview" className={styles.footerLink}>
-            Plugins
-          </MarketingLink>
-          <MarketingLink to="/open-source" className={styles.footerLink}>
-            Open source
-          </MarketingLink>
-          <MarketingLink to="/developers" className={styles.footerLink}>
-            Developers
-          </MarketingLink>
-          <MarketingLink to="/licenses" className={styles.footerLink}>
-            Licenses
-          </MarketingLink>
-          <MarketingLink to="/login" className={styles.footerLink}>
-            Log in
-          </MarketingLink>
-          <MarketingLink to="/signup" className={styles.footerLink}>
-            Sign up
-          </MarketingLink>
-        </div>
-        <p className={styles.footerNote}>
-          Curolia — Remember every place you go
-        </p>
-      </div>
-    </footer>
+    <div className={cn(landingStyles.night, styles.footer)}>
+      <LandingFooter footer={siteContent.footer} />
+    </div>
   );
 }
 
