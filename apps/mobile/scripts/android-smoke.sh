@@ -45,7 +45,10 @@ tap() {
 # Agents can read a run's log but not its downloads, so a small copy of each screenshot goes into
 # the log. apps/mobile/scripts/android-log-pictures.sh saves them as files again.
 print_picture() {
-  command -v convert > /dev/null || return 0
+  if ! command -v convert > /dev/null; then
+    echo "No picture in the log: ImageMagick's convert is not installed."
+    return 0
+  fi
   echo "PICTURE $(basename "$1" .png) $(convert "$1" -resize 360x -quality 60 jpg:- | base64 -w 0)"
 }
 
