@@ -135,8 +135,6 @@ import {
   MapLayer,
   MapPageRoot,
   MapSidePanel,
-  MapTimelineDock,
-  MapTimelineHandle,
   MapVignette,
   useMapTimelinePhase,
 } from "@curolia/ui/map";
@@ -155,6 +153,17 @@ import {
 import { usePublishMapQuickSettings } from "@/lib/map-quick-settings-slot";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
+
+// Few maps show a timeline, so its handle and styles stay out of the map's first load.
+const loadMapTimeline = () => import("@curolia/ui/map-timeline");
+
+const MapTimelineHandle = lazy(() =>
+  loadMapTimeline().then((m) => ({ default: m.MapTimelineHandle })),
+);
+
+const MapTimelineDock = lazy(() =>
+  loadMapTimeline().then((m) => ({ default: m.MapTimelineDock })),
+);
 
 const loadMapTimelinePanel = () =>
   import("@/components/map/map-timeline-panel");
@@ -1637,10 +1646,12 @@ export function MapPage() {
           onSelectExploreCategory={selectExploreCategory}
         />
         {timelineAvailable ? (
-          <MapTimelineHandle
-            expanded={timelineExpanded}
-            onExpandedChange={setTimelineExpanded}
-          />
+          <Suspense fallback={null}>
+            <MapTimelineHandle
+              expanded={timelineExpanded}
+              onExpandedChange={setTimelineExpanded}
+            />
+          </Suspense>
         ) : null}
         {showContentSidePanel &&
         connectorPin &&
@@ -1736,21 +1747,23 @@ export function MapPage() {
       </MapLayer>
 
       {showTimeline ? (
-        <MapTimelineDock phase={timelinePhase}>
-          <Suspense fallback={null}>
-            <MapTimelinePanel
-              key={activeMapId}
-              pins={visiblePinsForFit}
-              hasPins={pins.length > 0}
-              loading={pinsQuery.isPending}
-              photoUrlByPinId={photoUrlByPinId}
-              activePinId={mapSelectedPinId ?? null}
-              onSelectPin={onSelectPin}
-              onPinHover={onPinHover}
-              onPinHoverEnd={onPinHoverEnd}
-            />
-          </Suspense>
-        </MapTimelineDock>
+        <Suspense fallback={null}>
+          <MapTimelineDock phase={timelinePhase}>
+            <Suspense fallback={null}>
+              <MapTimelinePanel
+                key={activeMapId}
+                pins={visiblePinsForFit}
+                hasPins={pins.length > 0}
+                loading={pinsQuery.isPending}
+                photoUrlByPinId={photoUrlByPinId}
+                activePinId={mapSelectedPinId ?? null}
+                onSelectPin={onSelectPin}
+                onPinHover={onPinHover}
+                onPinHoverEnd={onPinHoverEnd}
+              />
+            </Suspense>
+          </MapTimelineDock>
+        </Suspense>
       ) : null}
 
       {!isWideEnough &&
