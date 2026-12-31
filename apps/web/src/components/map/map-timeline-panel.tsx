@@ -4,7 +4,7 @@ import type { PinWithTags } from "@/lib/pin-with-tags";
 import { PinTimeline, PinTimelineEmpty } from "@curolia/ui/pin-timeline";
 import { useMemo } from "react";
 
-/** Experiment behind `featureFlags.timelineView`: the map's pins by date, below the map. */
+/** Experiment behind `featureFlags.timelineView`: the map's pins by date, in a panel below the map. */
 export function MapTimelinePanel({
   pins,
   hasPins,

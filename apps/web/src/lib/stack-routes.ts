@@ -5,7 +5,6 @@ const BASE_ROUTE_PATTERNS: readonly RegExp[] = [
   /^\/[^/]+\/[^/]+\/map\/?$/,
   /^\/[^/]+\/[^/]+\/blog\/?$/,
   /^\/[^/]+\/[^/]+\/gallery\/?$/,
-  /^\/[^/]+\/[^/]+\/timeline\/?$/,
 ];
 
 /** Screens stacked above the base (settings, pin detail, …). */

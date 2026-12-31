@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ChevronUp } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { cn } from "../../lib/utils";
@@ -11,16 +12,17 @@ export function MapPageRoot({ children }: { children: React.ReactNode }) {
 export function MapLayer({
   children,
   panelRightWidth,
-  timeline = false,
+  timeline,
 }: {
   children: React.ReactNode;
   panelRightWidth?: string;
-  /** Ends the map above a `MapTimelineDock`. */
-  timeline?: boolean;
+  /** From `useMapTimelinePhase`, for a map with a `MapTimelineHandle`. */
+  timeline?: MapTimelinePhase;
 }) {
   return (
     <div
-      className={cn(styles.mapLayer, timeline && styles.mapLayerAboveTimeline)}
+      className={styles.mapLayer}
+      data-timeline={timeline}
       data-curolia-map-layer
       style={
         panelRightWidth
@@ -33,9 +35,107 @@ export function MapLayer({
   );
 }
 
-/** Row below the map for the timeline view; pair with `<MapLayer timeline>`. */
-export function MapTimelineDock({ children }: { children: React.ReactNode }) {
-  return <div className={styles.timelineDock}>{children}</div>;
+export type MapTimelinePhase =
+  "collapsed" | "expanding" | "expanded" | "collapsing";
+
+const TIMELINE_DOCK_ID = "map-timeline";
+const TIMELINE_ANIMATION_MS = 240;
+const TIMELINE_SWIPE_PX = 16;
+
+/**
+ * Steps of opening and closing the timeline below the map. The map only gets
+ * smaller once the timeline has slid in, and larger again before it slides out:
+ * resizing the map on every frame is slow.
+ */
+export function useMapTimelinePhase(expanded: boolean): MapTimelinePhase {
+  const [phase, setPhase] = useState<MapTimelinePhase>(
+    expanded ? "expanded" : "collapsed",
+  );
+  const settled = expanded ? "expanded" : "collapsed";
+  const moving = expanded ? "expanding" : "collapsing";
+  if (phase !== settled && phase !== moving) setPhase(moving);
+
+  useLayoutEffect(() => {
+    if (phase !== moving) return;
+    const timer = window.setTimeout(
+      () => setPhase(settled),
+      prefersReducedPanelMotion() ? 0 : TIMELINE_ANIMATION_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [phase, moving, settled]);
+
+  return phase;
+}
+
+/** Row below the map; render it next to `<MapLayer timeline>`, unless collapsed. */
+export function MapTimelineDock({
+  children,
+  phase,
+}: {
+  children: React.ReactNode;
+  phase: MapTimelinePhase;
+}) {
+  return (
+    <div
+      id={TIMELINE_DOCK_ID}
+      className={styles.timelineDock}
+      data-timeline={phase}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Tab at the bottom center of the map that opens and closes the timeline by a tap or a swipe. */
+export function MapTimelineHandle({
+  expanded,
+  onExpandedChange,
+  label = "Timeline",
+}: {
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
+  label?: string;
+}) {
+  const startYRef = useRef<number | null>(null);
+  const swipedRef = useRef(false);
+
+  return (
+    <button
+      type="button"
+      className={styles.timelineHandle}
+      data-map-timeline-handle
+      aria-expanded={expanded}
+      aria-controls={expanded ? TIMELINE_DOCK_ID : undefined}
+      onPointerDown={(event) => {
+        startYRef.current = event.clientY;
+        swipedRef.current = false;
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        const startY = startYRef.current;
+        if (startY === null) return;
+        const deltaY = event.clientY - startY;
+        if (Math.abs(deltaY) < TIMELINE_SWIPE_PX) return;
+        startYRef.current = null;
+        swipedRef.current = true;
+        onExpandedChange(deltaY < 0);
+      }}
+      onPointerUp={() => {
+        startYRef.current = null;
+      }}
+      onPointerCancel={() => {
+        startYRef.current = null;
+      }}
+      onClick={(event) => {
+        // The click that ends a swipe; key presses have no `detail`.
+        if (swipedRef.current && event.detail > 0) return;
+        onExpandedChange(!expanded);
+      }}
+    >
+      <ChevronUp className={styles.timelineHandleIcon} aria-hidden />
+      {label}
+    </button>
+  );
 }
 
 const BLOG_SIDE_PANEL_SCRIM_MS = 220;

@@ -25,7 +25,6 @@ export const appShellRouteElements = (
       <Route path="map" />
       <Route path="blog" />
       <Route path="gallery" />
-      <Route path="timeline" />
     </Route>
     <Route
       path=":profileSlug/:mapSlug/pin/:pinSlug/edit"
