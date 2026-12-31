@@ -34,8 +34,8 @@
       "title": "Pin the table, not just the town.",
       "text": "The noodle stall with no name, the bakery that sells out by nine. Drop a pin where you ate and you will find it again, and so will your readers.",
       "screenshot": {
-        "src": "/media/landing/screen-map.jpg",
-        "alt": "A map of New Zealand's South Island with photo pins joined by a dotted route",
+        "src": "/media/landing/screen-food-map.jpg",
+        "alt": "A map of Lucerne that shows only the pins tagged Food, with Dinner by the river open",
         "fade": false
       },
       "plugins": {
@@ -58,7 +58,7 @@
       "text": "A pin holds everything you want to remember about a meal.",
       "screenshot": {
         "src": "/media/landing/screen-food.jpg",
-        "alt": "A pin called Dinner in Lucerne with a photo of a plate and a Food tag",
+        "alt": "A pin called Dinner by the river, with a Food tag, a note and photos of the dishes",
         "fade": false
       },
       "points": [
@@ -86,8 +86,8 @@
       "title": "Your list becomes a guide.",
       "text": "Publish a map and readers browse it by neighbourhood, or read it as a blog from first bite to last. Keep a private map for the places you have yet to try.",
       "screenshot": {
-        "src": "/media/landing/screen-blog.jpg",
-        "alt": "A blog entry called Camp above the lake with a sunset photo",
+        "src": "/media/landing/screen-food-blog.jpg",
+        "alt": "A food map as a blog: Dinner by the river and The morning market, joined by a dotted route",
         "fade": false
       },
       "plugins": {
@@ -106,8 +106,8 @@
       "text": "Maps start private. Invite the people who were there, or publish when you want others to follow along. Keep a separate map for every trip.",
       "screenshot": {
         "src": "/media/landing/screen-sharing.jpg",
-        "alt": "The choice between a public, unlisted and private map",
-        "fade": true
+        "alt": "Three choices for who can see a map: private, anyone with the link, or public. Private is chosen, with three people on the map",
+        "fade": false
       }
     }
   ],

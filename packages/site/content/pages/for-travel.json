@@ -55,7 +55,7 @@
       "screenshot": {
         "src": "/media/landing/screen-blog.jpg",
         "darkSrc": "/media/landing/screen-blog-dark.jpg",
-        "alt": "A blog entry called Camp above the lake with a sunset photo",
+        "alt": "A trip as a blog: Hokitika Gorge and Above the glacier, joined by a dotted route",
         "fade": false
       },
       "plugins": {
@@ -80,8 +80,8 @@
       "screenshot": {
         "src": "/media/landing/screen-sharing.jpg",
         "darkSrc": "/media/landing/screen-sharing-dark.jpg",
-        "alt": "The choice between a public, unlisted and private map",
-        "fade": true
+        "alt": "Three choices for who can see a map: private, anyone with the link, or public. Private is chosen, with three people on the map",
+        "fade": false
       }
     }
   ],

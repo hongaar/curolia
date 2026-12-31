@@ -51,7 +51,17 @@ class PinScreenshotTest {
             PinLink("l1", "https://example.com/menu", "Da Enzo al 29", "example.com", "A small trattoria with tables on the street."),
             PinLink("l2", "https://maps.example/x", "Trastevere", "maps.example"),
         ),
-        trip = TripPlace(3, 12, TripStop("colosseum", "The Colosseum at sunrise"), TripStop("vatican", "Vatican")),
+        trip = TripPlace(
+            3, 12, TripStop("colosseum", "The Colosseum at sunrise"), TripStop("vatican", "Vatican"),
+            // Two pins on the first day, the open pin two days later, then a longer way to the last.
+            stops = listOf(
+                TimelineStop("arrival", "Arrival", null, "2026-03-02"),
+                TimelineStop("colosseum", "The Colosseum at sunrise", parseHexColor("#f59e0b"), "2026-03-02"),
+                TimelineStop("trastevere", "Dinner in Trastevere", parseHexColor("#6366f1"), "2026-03-04"),
+                TimelineStop("vatican", "Vatican", parseHexColor("#10b981"), "2026-03-04"),
+                TimelineStop("lake", "The lake", null, "2026-03-09"),
+            ),
+        ),
         footer = "Modified 6 Mar 2026, 21:14 by Anna",
     )
 

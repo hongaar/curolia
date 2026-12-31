@@ -276,7 +276,12 @@ private fun PinBody(
                 Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (pin.trip != null) TripRow(pin.trip, onPin)
+        if (pin.trip != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TripRow(pin.trip, onPin)
+                TripTimeline(pin.trip.stops, pin.trip.number - 1, onPin)
+            }
+        }
         if (pin.tags.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (tag in pin.tags) TagChip(tag)
