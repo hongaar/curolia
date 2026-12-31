@@ -216,7 +216,7 @@ pin_page() {
   done
   report pin-page
   # Two seeded pins have a day, so the trip's line of dots is drawn.
-  wait_for "native:Trip timeline" && wait_for "native:The tram" || return 1
+  wait_for "native:Trip timeline" && wait_for "native:Where to eat tarts" || return 1
   if ! adb logcat -d -s CuroliaPin | grep -q "Photo shown"; then
     echo "Messages from the pin's page:"
     adb logcat -d -s CuroliaPin | tail -5 | sed 's/^/  /'
