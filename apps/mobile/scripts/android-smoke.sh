@@ -139,6 +139,11 @@ if grep -q "FATAL EXCEPTION" "$out/logcat.txt"; then
   grep -A 25 "FATAL EXCEPTION" "$out/logcat.txt" | head -60
   status=1
 fi
+# What the native map says about itself, and MapLibre's warnings.
+if grep -qE "CuroliaMap| [WE] Mbgl" "$out/logcat.txt"; then
+  echo "Messages from the native map:"
+  grep -E "CuroliaMap| [WE] Mbgl" "$out/logcat.txt" | grep -v access_token | tail -40
+fi
 if ! adb shell pidof "$package" > /dev/null; then
   echo "The app is not running any more."
   status=1

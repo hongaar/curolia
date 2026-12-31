@@ -1,5 +1,20 @@
 package com.curolia.app.ui.map
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,20 +59,36 @@ import kotlinx.coroutines.withContext
 @Composable
 fun MapRoute(open: OpenMap, source: MapPinsSource, onNavigate: (path: String) -> Unit) {
     var pins by remember(open.id) { mutableStateOf<List<MapPin>>(emptyList()) }
+    var group by remember(open.id) { mutableStateOf<List<MapPin>?>(null) }
     LaunchedEffect(open.id) {
         pins = withContext(Dispatchers.IO) { runCatching { source.pins(open.id) }.getOrDefault(emptyList()) }
     }
     val dark = isSystemInDarkTheme()
-    val pinColor = CuroliaTheme.colors.accentStrong
-    val pinEdge = CuroliaTheme.colors.card
+    val colors = MarkerColors(
+        fill = MaterialTheme.colorScheme.primary.toArgb(),
+        badge = MaterialTheme.colorScheme.onBackground.toArgb(),
+        onBadge = MaterialTheme.colorScheme.background.toArgb(),
+    )
+    val openPin = { pin: MapPin -> onNavigate("${open.path}/pin/${pin.slug}") }
+    BackHandler(enabled = group != null) { group = null }
 
-    MapScreen(open = open, onNavigate = onNavigate) {
+    MapScreen(
+        open = open,
+        onNavigate = onNavigate,
+        group = group,
+        colors = colors,
+        onPickPin = { pin ->
+            group = null
+            openPin(pin)
+        },
+        onCloseGroup = { group = null },
+    ) {
         PinMapView(
             style = mapStyle(open.style, dark),
             pins = pins,
-            pinColor = pinColor,
-            pinEdge = pinEdge,
-            onPin = { slug -> onNavigate("${open.path}/pin/$slug") },
+            colors = colors,
+            onPin = openPin,
+            onGroup = { group = it },
         )
     }
 }
@@ -65,9 +96,18 @@ fun MapRoute(open: OpenMap, source: MapPinsSource, onNavigate: (path: String) ->
 /**
  * Android's version of the map in `apps/web/src/pages/map-page.tsx`: the map with the controls
  * over it. The map itself is passed in, so pictures of this screen can use a stand-in.
+ * [group] is a tapped group of pins that zooming cannot pull apart; they are listed to pick from.
  */
 @Composable
-fun MapScreen(open: OpenMap, onNavigate: (path: String) -> Unit, map: @Composable () -> Unit) {
+fun MapScreen(
+    open: OpenMap,
+    onNavigate: (path: String) -> Unit,
+    group: List<MapPin>? = null,
+    colors: MarkerColors? = null,
+    onPickPin: (MapPin) -> Unit = {},
+    onCloseGroup: () -> Unit = {},
+    map: @Composable () -> Unit,
+) {
     Box(Modifier.fillMaxSize()) {
         map()
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp)) {
@@ -77,21 +117,21 @@ fun MapScreen(open: OpenMap, onNavigate: (path: String) -> Unit, map: @Composabl
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.weight(1f)) {
-                  Row(
-                    Modifier.floating(RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                  ) {
-                    if (open.emoji != null) Text(open.emoji)
-                    Text(
-                        open.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                  }
+                    Row(
+                        Modifier.floating(RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (open.emoji != null) Text(open.emoji)
+                        Text(
+                            open.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 RoundButton(Icons.Filled.Notifications, "Notifications") { onNavigate("/notifications") }
                 RoundButton(Icons.Filled.Person, "Profile") { onNavigate("/profile") }
@@ -100,6 +140,67 @@ fun MapScreen(open: OpenMap, onNavigate: (path: String) -> Unit, map: @Composabl
                 ViewTab("Map", selected = true) {}
                 ViewTab("Blog", selected = false) { onNavigate("${open.path}/blog") }
                 ViewTab("Gallery", selected = false) { onNavigate("${open.path}/gallery") }
+            }
+        }
+        if (group != null && colors != null) GroupSheet(group, colors, onPickPin, onCloseGroup)
+    }
+}
+
+/** The pins of a group that cannot be pulled apart, in a sheet over the bottom half at most. */
+@Composable
+private fun BoxScope.GroupSheet(
+    pins: List<MapPin>,
+    colors: MarkerColors,
+    onPick: (MapPin) -> Unit,
+    onClose: () -> Unit,
+) {
+    val density = LocalDensity.current.density
+    val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .clickable(interactionSource = null, indication = null, onClickLabel = "Close", onClick = onClose),
+    )
+    Column(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .fillMaxHeight(0.5f)
+            .wrapContentHeight(Alignment.Bottom)
+            .shadow(12.dp, shape)
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
+    ) {
+        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (pins.size == 1) "1 pin here" else "${pins.size} pins here",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onClose) {
+                Icon(Icons.Filled.Close, contentDescription = "Close", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        LazyColumn(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+            items(pins, key = { it.id }) { pin ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { onPick(pin) }.padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val face = remember(pin.look, colors, density) { markerBitmap(pin.look, colors, density).asImageBitmap() }
+                    Image(face, contentDescription = null, modifier = Modifier.size(MARKER_IMAGE_SIDE.dp))
+                    Text(
+                        pin.name,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
