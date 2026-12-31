@@ -16,6 +16,40 @@
   }
 }
 
+/* --- Timeline view: map on top, timeline row below --- */
+.root {
+  /* Phones: the view switcher floats over the bottom of the timeline. */
+  --map-timeline-nav: calc(1.5rem + var(--control-h-lg) + var(--space-2));
+  --map-timeline-h: calc(
+    min(12.5rem, 30dvh) + var(--map-timeline-nav) + var(--safe-bottom)
+  );
+}
+
+@media (min-width: 40rem) {
+  .root {
+    --map-timeline-nav: 0rem;
+    --map-timeline-h: calc(min(16rem, 40dvh) + var(--safe-bottom));
+  }
+}
+
+.mapLayerAboveTimeline {
+  bottom: var(--map-timeline-h);
+  /* The timeline clears the bottom edge of the screen, not the map. */
+  --safe-bottom: 0px;
+}
+
+.timelineDock {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  height: var(--map-timeline-h);
+  padding-bottom: calc(var(--map-timeline-nav) + var(--safe-bottom));
+  background: var(--panel-bg-solid);
+  border-top: 1px solid var(--border);
+}
+
 .vignette {
   pointer-events: none;
   position: absolute;

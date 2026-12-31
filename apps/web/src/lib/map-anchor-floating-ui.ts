@@ -103,6 +103,14 @@ function normalizePadding(padding: Padding): {
 /** Bottom view switcher on phones: its offset, height and some air above it. */
 const PHONE_BOTTOM_NAV_REM = 1.5 + 2.75 + 0.5;
 
+/** Screen height below the map, taken by the timeline when that view is open. */
+export function heightBelowMapLayer(): number {
+  if (typeof document === "undefined") return 0;
+  const layer = document.querySelector("[data-curolia-map-layer]");
+  if (!layer) return 0;
+  return Math.max(0, window.innerHeight - layer.getBoundingClientRect().bottom);
+}
+
 /**
  * How much of the map the app's floating menus cover, in pixels. Only phones
  * draw the map underneath them; elsewhere the map starts below the toolbar.
@@ -115,7 +123,12 @@ export function mapChromeInset(): { top: number; bottom: number } {
   const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
   return {
     top: readRootCssLength("--toolbar-offset"),
-    bottom: readRootCssLength("--safe-bottom") + PHONE_BOTTOM_NAV_REM * remPx,
+    bottom: Math.max(
+      0,
+      readRootCssLength("--safe-bottom") +
+        PHONE_BOTTOM_NAV_REM * remPx -
+        heightBelowMapLayer(),
+    ),
   };
 }
 

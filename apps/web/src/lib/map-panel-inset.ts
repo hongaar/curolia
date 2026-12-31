@@ -1,4 +1,7 @@
-import { mapChromeInset } from "@/lib/map-anchor-floating-ui";
+import {
+  heightBelowMapLayer,
+  mapChromeInset,
+} from "@/lib/map-anchor-floating-ui";
 import type { BottomSheetSnapPoint } from "@curolia/ui/bottom-sheet";
 
 /** Side panel vs bottom sheet — same map pan/restore behavior, different inset axis. */
@@ -30,6 +33,10 @@ export function measureMapPanelInset(
   const measured = element?.getBoundingClientRect().height ?? 0;
   return {
     top: mapChromeInset().top,
-    bottom: measured >= 48 ? Math.min(measured, halfHeight) : halfHeight,
+    bottom: Math.max(
+      0,
+      (measured >= 48 ? Math.min(measured, halfHeight) : halfHeight) -
+        heightBelowMapLayer(),
+    ),
   };
 }

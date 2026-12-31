@@ -11,13 +11,16 @@ export function MapPageRoot({ children }: { children: React.ReactNode }) {
 export function MapLayer({
   children,
   panelRightWidth,
+  timeline = false,
 }: {
   children: React.ReactNode;
   panelRightWidth?: string;
+  /** Ends the map above a `MapTimelineDock`. */
+  timeline?: boolean;
 }) {
   return (
     <div
-      className={styles.mapLayer}
+      className={cn(styles.mapLayer, timeline && styles.mapLayerAboveTimeline)}
       data-curolia-map-layer
       style={
         panelRightWidth
@@ -28,6 +31,11 @@ export function MapLayer({
       {children}
     </div>
   );
+}
+
+/** Row below the map for the timeline view; pair with `<MapLayer timeline>`. */
+export function MapTimelineDock({ children }: { children: React.ReactNode }) {
+  return <div className={styles.timelineDock}>{children}</div>;
 }
 
 const BLOG_SIDE_PANEL_SCRIM_MS = 220;

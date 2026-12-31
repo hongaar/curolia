@@ -1,0 +1,204 @@
+.root {
+  box-sizing: border-box;
+  height: 100%;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  color: var(--foreground);
+}
+
+.track {
+  box-sizing: border-box;
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: var(--space-2) calc(var(--space-4) + var(--safe-right))
+    var(--space-2) calc(var(--space-4) + var(--safe-left));
+  list-style: none;
+}
+
+.item {
+  --_color: var(--pin-timeline-color, var(--primary));
+  /* Same clamp as the lines on the map: keep the hue, stay readable. */
+  --_line-color: oklch(from var(--_color) clamp(0.42, l, 0.66) c h);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-height: 0;
+  margin-left: var(--pin-timeline-gap);
+}
+
+.itemOffLine {
+  margin-left: 0;
+}
+
+.period {
+  flex: none;
+  height: 1.25rem;
+  padding-inline: 0.375rem;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.card {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  width: 8.75rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0.25rem 0.375rem 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.media {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--_color) 16%, var(--card));
+  box-shadow: 0 0 0 1px var(--border);
+  transition: box-shadow 160ms ease;
+}
+
+.card:hover .media {
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--_line-color) 55%, transparent);
+}
+
+.item[data-active] .media {
+  box-shadow: 0 0 0 3px var(--_line-color);
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.title {
+  flex: none;
+  margin-top: 0.375rem;
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item[data-active] .title {
+  font-weight: var(--font-weight-bold);
+}
+
+.axis {
+  position: relative;
+  flex: none;
+  height: 1.125rem;
+  /* The line runs on into the next card. */
+  margin-inline: -0.375rem;
+}
+
+.axis::before,
+.gap {
+  position: absolute;
+  top: calc(50% - 1px);
+  border-top: 2px solid
+    color-mix(in oklch, var(--foreground) 22%, var(--border));
+  content: "";
+}
+
+.axis::before {
+  inset-inline: 0;
+}
+
+.gap {
+  right: 100%;
+  width: var(--pin-timeline-gap);
+}
+
+.gapShortened {
+  border-top-style: dashed;
+}
+
+/* The line starts at the first pin's dot. */
+.item:first-child .axis::before {
+  left: 50%;
+}
+
+.itemOffLine .axis {
+  visibility: hidden;
+}
+
+.dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 2px solid var(--panel-bg-solid);
+  border-radius: 999px;
+  background: var(--_line-color);
+  transform: translate(-50%, -50%);
+  transition: transform 160ms ease;
+}
+
+.item[data-active] .dot {
+  transform: translate(-50%, -50%) scale(1.35);
+}
+
+.date {
+  flex: none;
+  overflow: hidden;
+  height: 1rem;
+  color: var(--muted-foreground);
+  font-size: var(--font-size-xs);
+  line-height: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  margin: 0;
+  padding-inline: var(--space-4);
+  color: var(--muted-foreground);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media,
+  .dot {
+    transition: none;
+  }
+}

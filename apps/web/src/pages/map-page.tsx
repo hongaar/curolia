@@ -101,6 +101,7 @@ import {
 } from "@/lib/pin-form-clipboard";
 import { createPinFromLinkMetadata } from "@/lib/pin-from-link";
 import { fetchLinkMetadata } from "@/lib/pin-links";
+import { featureFlags } from "@/lib/feature-flags";
 import { EMPTY_EXPLORE_LAYER } from "@/lib/pin-map-explore-layer";
 import type { PlaceMapHighlight } from "@/lib/pin-map-place-highlight";
 import { pinRouteColor } from "@/lib/pin-map-route-colors";
@@ -134,6 +135,7 @@ import {
   MapLayer,
   MapPageRoot,
   MapSidePanel,
+  MapTimelineDock,
   MapVignette,
 } from "@curolia/ui/map";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -151,6 +153,12 @@ import {
 import { usePublishMapQuickSettings } from "@/lib/map-quick-settings-slot";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
+
+const MapTimelinePanel = lazy(() =>
+  import("@/components/map/map-timeline-panel").then((m) => ({
+    default: m.MapTimelinePanel,
+  })),
+);
 
 const PinFormDialog = lazy(() =>
   import("@/components/pins/pin-form-dialog").then((m) => ({
@@ -176,6 +184,9 @@ export function MapPage() {
   const isBlogView = mapViewSegmentFromPathname(location.pathname) === "blog";
   const isGalleryView =
     mapViewSegmentFromPathname(location.pathname) === "gallery";
+  const showTimeline =
+    featureFlags.timelineView &&
+    mapViewSegmentFromPathname(location.pathname) === "timeline";
   const showBlogPanel = isBlogView && isWideEnough;
   const showGalleryPanel = isGalleryView && isWideEnough;
   const showContentSidePanel = showBlogPanel || showGalleryPanel;
@@ -727,7 +738,7 @@ export function MapPage() {
   const { hoverPinId, onPinHover, onPinHoverEnd } = useMapPanelPinHoverSync({
     // A searched place or a new pin holds the camera; hovering must not pan off.
     enabled:
-      showContentSidePanel &&
+      (showContentSidePanel || showTimeline) &&
       !showSidePanel &&
       !globalSearchPlace &&
       !quickAddPin,
@@ -737,6 +748,7 @@ export function MapPage() {
     mapId: activeMapId ?? undefined,
     mapFitReady: !awaitingMapFit,
     suspendPanRef: suspendContentPanRef,
+    onlyPanOutsideView: showTimeline,
   });
 
   const contentPanelMode = showBlogPanel ? "blog" : "gallery";
@@ -1494,7 +1506,7 @@ export function MapPage() {
 
   return (
     <MapPageRoot>
-      <MapLayer panelRightWidth={mapPanelRightWidth}>
+      <MapLayer panelRightWidth={mapPanelRightWidth} timeline={showTimeline}>
         <MapVignette />
         <MapHost>
           <PinMap
@@ -1504,12 +1516,16 @@ export function MapPage() {
             selectedTagIds={filterTagIds}
             selectedPinId={mapSelectedPinId}
             scrollHoverPinId={
-              showContentSidePanel && !showSidePanel ? hoverPinId : null
+              (showContentSidePanel || showTimeline) && !showSidePanel
+                ? hoverPinId
+                : null
             }
             routeFocusPinId={
               showContentSidePanel && !stackCoversMap
                 ? (connectorPin?.id ?? null)
-                : null
+                : showTimeline
+                  ? hoverPinId
+                  : null
             }
             suspendBlogScrollPanRef={suspendContentPanRef}
             collisionFocus={
@@ -1687,6 +1703,24 @@ export function MapPage() {
           </MapSidePanel>
         ) : null}
       </MapLayer>
+
+      {showTimeline ? (
+        <MapTimelineDock>
+          <Suspense fallback={null}>
+            <MapTimelinePanel
+              key={activeMapId}
+              pins={visiblePinsForFit}
+              hasPins={pins.length > 0}
+              loading={pinsQuery.isPending}
+              photoUrlByPinId={photoUrlByPinId}
+              activePinId={mapSelectedPinId ?? null}
+              onSelectPin={onSelectPin}
+              onPinHover={onPinHover}
+              onPinHoverEnd={onPinHoverEnd}
+            />
+          </Suspense>
+        </MapTimelineDock>
+      ) : null}
 
       {!isWideEnough &&
       activeMap &&

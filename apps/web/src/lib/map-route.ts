@@ -6,14 +6,15 @@ export type MapRoute = {
 };
 
 export type ParsedMapRoutePath = MapRoute & {
-  view: "map" | "blog" | "gallery" | "settings";
+  view: "map" | "blog" | "gallery" | "timeline" | "settings";
 };
 
 export type ParsedPinRoutePath = MapRoute & {
   pinSlug: string;
 };
 
-const MAP_VIEW_PATH_RE = /^\/([^/]+)\/([^/]+)\/(map|blog|gallery|settings)\/?$/;
+const MAP_VIEW_PATH_RE =
+  /^\/([^/]+)\/([^/]+)\/(map|blog|gallery|timeline|settings)\/?$/;
 const PIN_PATH_RE = /^\/([^/]+)\/([^/]+)\/pin\/([^/]+)\/?$/;
 const PUBLIC_MAP_SHORTCUT_PATH_RE = /^\/([^/]+)\/([^/]+)\/?$/;
 
@@ -99,7 +100,8 @@ export function isPublicMapViewPathname(pathname: string): boolean {
     parsed &&
     (parsed.view === "map" ||
       parsed.view === "blog" ||
-      parsed.view === "gallery")
+      parsed.view === "gallery" ||
+      parsed.view === "timeline")
   )
     return true;
   if (parsePinRoutePathname(pathname)) return true;

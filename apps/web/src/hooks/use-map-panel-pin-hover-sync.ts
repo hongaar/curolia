@@ -19,9 +19,11 @@ type UseMapPanelPinHoverSyncOptions = {
   mapFitReady?: boolean;
   /** When true, skip panning (e.g. marker hover tooltip open). */
   suspendPanRef?: RefObject<boolean>;
+  /** Leave the map alone while the pin is in view (timeline, which covers none of the map). */
+  onlyPanOutsideView?: boolean;
 };
 
-/** Pans the map when the user hovers a pin in an embedded map side panel (blog or gallery). */
+/** Pans the map when the user hovers a pin in an embedded map side panel (blog or gallery) or the timeline. */
 export function useMapPanelPinHoverSync({
   enabled,
   sidePanelRef,
@@ -30,6 +32,7 @@ export function useMapPanelPinHoverSync({
   mapId,
   mapFitReady = true,
   suspendPanRef,
+  onlyPanOutsideView = false,
 }: UseMapPanelPinHoverSyncOptions) {
   const [hoverPinId, setHoverPinId] = useState<string | null>(null);
   const [hoverMapId, setHoverMapId] = useState<string | undefined>(mapId);
@@ -89,13 +92,17 @@ export function useMapPanelPinHoverSync({
           return;
         }
         lastPannedPinIdRef.current = nextId;
+        if (onlyPanOutsideView) {
+          mapRef.current?.panToLocationIfOutsideView(pin.lng, pin.lat);
+          return;
+        }
         const inset = measureMapPanelInset("side", sidePanelRef.current);
         mapRef.current?.panForPanel(pin.lng, pin.lat, {
           right: inset.right ?? BLOG_PANEL_FALLBACK_WIDTH_PX,
         });
       }, HOVER_PAN_DEBOUNCE_MS);
     },
-    [enabled, sidePanelRef, mapRef, suspendPanRef],
+    [enabled, sidePanelRef, mapRef, suspendPanRef, onlyPanOutsideView],
   );
 
   const onPinHover = useCallback(

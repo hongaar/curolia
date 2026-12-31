@@ -1,4 +1,4 @@
-import type { MapViewSegment, MapWithOwnerSlug } from "@/lib/app-paths";
+import type { MapViewPathSegment, MapWithOwnerSlug } from "@/lib/app-paths";
 import { mapSettingsHref, mapViewSwitchHref } from "@/lib/app-paths";
 import type { ExploreCategoryId } from "@/lib/explore-categories";
 import {
@@ -20,7 +20,7 @@ import { isPinDetailPagePathname } from "@/lib/pin-detail-back";
 import type { NavigateFunction } from "react-router-dom";
 
 export type GlobalSearchMapViewContext =
-  "map" | "blog" | "gallery" | "pin-detail";
+  "map" | "blog" | "gallery" | "timeline" | "pin-detail";
 
 export type GlobalSearchCommandSection = "actions" | "pages";
 
@@ -49,6 +49,7 @@ export function resolveGlobalSearchMapViewContext(
   const mapView = parseMapViewPathname(pathname);
   if (mapView?.view === "blog") return "blog";
   if (mapView?.view === "gallery") return "gallery";
+  if (mapView?.view === "timeline") return "timeline";
   if (mapView?.view === "map" || pathname === "/") return "map";
   return null;
 }
@@ -63,11 +64,12 @@ export function resolvePlaceSearchView({
   mapBesidePanel,
   activeMap,
 }: {
-  currentView: MapViewSegment | null;
+  currentView: MapViewPathSegment | null;
   mapBesidePanel: boolean;
   activeMap: Parameters<typeof normalizeMapViewSettings>[0];
-}): MapViewSegment | null {
-  if (!currentView || currentView === "map" || mapBesidePanel) {
+}): MapViewPathSegment | null {
+  const showsMap = currentView === "map" || currentView === "timeline";
+  if (!currentView || showsMap || mapBesidePanel) {
     return currentView;
   }
   return isMapViewEnabled(normalizeMapViewSettings(activeMap), "map")
@@ -82,6 +84,7 @@ export function canShowViewMapAction(ctx: GlobalSearchCommandContext): boolean {
     isMapViewEnabled(settings, "map") &&
     (ctx.mapViewContext === "blog" ||
       ctx.mapViewContext === "gallery" ||
+      ctx.mapViewContext === "timeline" ||
       ctx.mapViewContext === "pin-detail"),
   );
 }
@@ -95,6 +98,7 @@ export function canShowViewBlogAction(
     isMapViewEnabled(settings, "blog") &&
     (ctx.mapViewContext === "map" ||
       ctx.mapViewContext === "gallery" ||
+      ctx.mapViewContext === "timeline" ||
       ctx.mapViewContext === "pin-detail"),
   );
 }
@@ -108,6 +112,7 @@ export function canShowViewGalleryAction(
     isMapViewEnabled(settings, "gallery") &&
     (ctx.mapViewContext === "map" ||
       ctx.mapViewContext === "blog" ||
+      ctx.mapViewContext === "timeline" ||
       ctx.mapViewContext === "pin-detail"),
   );
 }
