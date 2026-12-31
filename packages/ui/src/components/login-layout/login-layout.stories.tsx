@@ -71,3 +71,17 @@ export const Default: Story = {
     </LoginLayout>
   ),
 };
+
+export const Embedded: Story = {
+  parameters: storyDocs(
+    "Only the card, for a page that brings its own background and header.",
+  ),
+  render: () => (
+    <LoginLayout embedded>
+      <LoginHeader />
+      <LoginActions>
+        <Button type="button">Sign in</Button>
+      </LoginActions>
+    </LoginLayout>
+  ),
+};

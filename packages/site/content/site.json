@@ -128,5 +128,18 @@
         "to": "/signup"
       }
     }
+  },
+  "signIn": {
+    "title": "Your map is waiting.",
+    "photo": {
+      "src": "/media/audiences/lake-shore.jpg",
+      "alt": "A mountain lake seen from its shore"
+    },
+    "print": {
+      "src": "/media/audiences/forest-path.jpg",
+      "alt": "A path through a forest",
+      "caption": "Pick up where you left off",
+      "shape": "portrait"
+    }
   }
 }
