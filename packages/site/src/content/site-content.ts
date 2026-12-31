@@ -53,6 +53,20 @@ export function storyNamed(name: string): StoryContent | undefined {
   return storyFiles[`../../content/stories/${name}.json`];
 }
 
+/** Addresses of the stories' own pages, such as `/stories/out-walking`. */
+export const storyPaths: string[] = Object.keys(storyFiles)
+  .map(
+    (file) =>
+      `/stories/${file.slice(file.lastIndexOf("/") + 1, -".json".length)}`,
+  )
+  .sort();
+
+/** The story at `/stories/<name>`, with the addresses of its photos. */
+export function storyAt(name: string): StoryContent | undefined {
+  const story = storyNamed(name);
+  return story ? withMediaUrls(story) : undefined;
+}
+
 /** Fills in the stories a page names. A story that is gone is left out. */
 export function withStories(page: LandingPageFile): LandingPageContent {
   return {
@@ -60,7 +74,14 @@ export function withStories(page: LandingPageFile): LandingPageContent {
     sections: (page.sections ?? []).flatMap((section): LandingSection[] => {
       if (section.kind !== "story") return [section];
       const story = storyNamed(section.story);
-      return story ? [{ ...story, kind: "story", id: section.id }] : [];
+      if (!story) return [];
+      // A story with a longer text invites to read on, on its own page.
+      const link =
+        story.link ??
+        (story.body
+          ? { label: "Read the whole story", to: `/stories/${section.story}` }
+          : undefined);
+      return [{ ...story, link, kind: "story", id: section.id }];
     }),
   };
 }

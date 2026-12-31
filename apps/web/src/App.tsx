@@ -9,9 +9,10 @@ import { DocumentTitle } from "@/routes/document-title";
 import { LazyAppArea } from "@/routes/lazy-app-area";
 import { ScrollToTop } from "@/routes/scroll-to-top";
 import { UmamiNavigation } from "@/routes/umami-navigation";
-import { audiencePaths } from "@curolia/site/content";
+import { audiencePaths, storyPaths } from "@curolia/site/content";
 import {
   AudiencePage,
+  StoryPage,
   ContactPageContent,
   OpenSourceMindsetPageContent,
   PluginsOverviewPageContent,
@@ -34,6 +35,13 @@ export default function App() {
             key={path}
             path={path}
             element={<AudiencePage id={path.slice("/for/".length)} />}
+          />
+        ))}
+        {storyPaths.map((path) => (
+          <Route
+            key={path}
+            path={path}
+            element={<StoryPage name={path.slice("/stories/".length)} />}
           />
         ))}
         <Route path="/contact" element={<ContactPageContent />} />

@@ -12,9 +12,22 @@ import styles from "./login-layout.module.css";
 export type LoginLayoutProps = {
   children: React.ReactNode;
   backdropStyle?: React.CSSProperties;
+  /** Only the panel, for a page that brings its own surroundings. */
+  embedded?: boolean;
 };
 
-export function LoginLayout({ children, backdropStyle }: LoginLayoutProps) {
+export function LoginLayout({
+  children,
+  backdropStyle,
+  embedded = false,
+}: LoginLayoutProps) {
+  if (embedded) {
+    return (
+      <FloatingPanel padding="lg" elevated className={styles.panel}>
+        {children}
+      </FloatingPanel>
+    );
+  }
   return (
     <div className={styles.page}>
       <div className={styles.backdrop} style={backdropStyle} aria-hidden />

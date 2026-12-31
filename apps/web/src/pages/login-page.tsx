@@ -6,6 +6,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@curolia/ui/button";
 import { Input } from "@curolia/ui/input";
 import { Label } from "@curolia/ui/label";
+import { SignInShell } from "@curolia/site/pages";
 import {
   LoginActions,
   LoginActionsSecondaryLink,
@@ -65,87 +66,89 @@ export function LoginPage() {
   }
 
   return (
-    <LoginLayout>
-      <LoginHeader />
-      <Tabs defaultValue={defaultTab}>
-        <TabsList variant="filled">
-          <TabsTrigger value="signin">Sign in</TabsTrigger>
-          <TabsTrigger value="signup">Sign up</TabsTrigger>
-        </TabsList>
-        <LoginTabPanel
-          value="signin"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void onSignIn();
-          }}
-        >
-          <LoginField>
-            <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </LoginField>
-          <LoginField>
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </LoginField>
-          {error ? <LoginError>{error}</LoginError> : null}
-          <LoginActions>
-            <Button type="submit" disabled={busy}>
-              Sign in
-            </Button>
-            <LoginActionsSecondaryLink to="/forgot-password">
-              Forgot password?
-            </LoginActionsSecondaryLink>
-          </LoginActions>
-        </LoginTabPanel>
-        <LoginTabPanel
-          value="signup"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void onSignUp();
-          }}
-        >
-          <LoginField>
-            <Label htmlFor="email2">Email</Label>
-            <Input
-              id="email2"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </LoginField>
-          <LoginField>
-            <Label htmlFor="password2">Password</Label>
-            <Input
-              id="password2"
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </LoginField>
-          {error ? <LoginError>{error}</LoginError> : null}
-          <LoginActions>
-            <Button type="submit" disabled={busy}>
-              Create account
-            </Button>
-          </LoginActions>
-        </LoginTabPanel>
-      </Tabs>
-      {captcha}
-      <LoginFooterLink />
-    </LoginLayout>
+    <SignInShell>
+      <LoginLayout embedded>
+        <LoginHeader title="Welcome" />
+        <Tabs defaultValue={defaultTab}>
+          <TabsList variant="filled">
+            <TabsTrigger value="signin">Sign in</TabsTrigger>
+            <TabsTrigger value="signup">Sign up</TabsTrigger>
+          </TabsList>
+          <LoginTabPanel
+            value="signin"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void onSignIn();
+            }}
+          >
+            <LoginField>
+              <Label htmlFor="email">Email</Label>
+              <Input
+                id="email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </LoginField>
+            <LoginField>
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </LoginField>
+            {error ? <LoginError>{error}</LoginError> : null}
+            <LoginActions>
+              <Button type="submit" disabled={busy}>
+                Sign in
+              </Button>
+              <LoginActionsSecondaryLink to="/forgot-password">
+                Forgot password?
+              </LoginActionsSecondaryLink>
+            </LoginActions>
+          </LoginTabPanel>
+          <LoginTabPanel
+            value="signup"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void onSignUp();
+            }}
+          >
+            <LoginField>
+              <Label htmlFor="email2">Email</Label>
+              <Input
+                id="email2"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </LoginField>
+            <LoginField>
+              <Label htmlFor="password2">Password</Label>
+              <Input
+                id="password2"
+                type="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </LoginField>
+            {error ? <LoginError>{error}</LoginError> : null}
+            <LoginActions>
+              <Button type="submit" disabled={busy}>
+                Create account
+              </Button>
+            </LoginActions>
+          </LoginTabPanel>
+        </Tabs>
+        {captcha}
+        <LoginFooterLink />
+      </LoginLayout>
+    </SignInShell>
   );
 }

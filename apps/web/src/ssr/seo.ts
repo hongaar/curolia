@@ -1,4 +1,4 @@
-import { audiencePaths } from "@curolia/site/content";
+import { audiencePaths, storyPaths } from "@curolia/site/content";
 
 import { SSR_STATIC_PATHNAMES } from "@/ssr/ssr-route-paths";
 
@@ -53,7 +53,7 @@ export function defaultOgImageUrl(origin: string): string {
 }
 
 export function marketingSitemapPaths(): string[] {
-  return [...SSR_STATIC_PATHNAMES, ...audiencePaths];
+  return [...SSR_STATIC_PATHNAMES, ...audiencePaths, ...storyPaths];
 }
 
 export function renderSitemapXml(

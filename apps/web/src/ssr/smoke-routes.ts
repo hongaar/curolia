@@ -15,7 +15,7 @@ export type SsrSmokeRoute = {
 };
 
 const SMOKE_BODY_BY_ID: Partial<
-  Record<Exclude<StaticSsrRouteId, "campaign">, string>
+  Record<Exclude<StaticSsrRouteId, "campaign" | "story">, string>
 > = {
   home: "map",
   openSource: "built in the open",
@@ -34,7 +34,12 @@ function staticTitleNeedle(id: StaticSsrRouteId): string {
 export function getStaticSsrSmokeRoutes(): SsrSmokeRoute[] {
   return SSR_STATIC_PATHNAMES.map((path) => {
     const match = matchSsrRoute(path);
-    if (!match || match.kind !== "static" || match.id === "campaign") {
+    if (
+      !match ||
+      match.kind !== "static" ||
+      match.id === "campaign" ||
+      match.id === "story"
+    ) {
       throw new Error(`expected static SSR path: ${path}`);
     }
     const titleIncludes = staticTitleNeedle(match.id);

@@ -61,5 +61,6 @@
         "to": "/signup"
       }
     }
-  }
+  },
+  "theme": "archive"
 }

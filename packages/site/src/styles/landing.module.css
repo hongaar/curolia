@@ -101,7 +101,7 @@
   padding: 0.8em 1.5em;
   border-radius: 999px;
   background: var(--green);
-  color: #fff;
+  color: var(--button-ink, #fff);
   font-size: 1.0625rem;
   font-weight: 500;
   line-height: 1.2;
@@ -115,7 +115,7 @@
 
 .buttonPaper {
   background: var(--cream);
-  color: var(--ink);
+  color: var(--print-ink, var(--ink));
 }
 
 .buttonPaper:hover {
@@ -282,7 +282,7 @@
 .contourPhotoHalo {
   position: absolute;
   inset: -2.5%;
-  background: rgb(255 251 242 / 0.8);
+  background: var(--glass, rgb(255 251 242 / 0.8));
 }
 
 .contourPhoto img {
@@ -298,7 +298,7 @@
   right: 0;
   padding: 0.15rem 0.7rem;
   border-radius: 1rem;
-  background: rgb(255 251 242 / 0.9);
+  background: var(--glass, rgb(255 251 242 / 0.9));
   color: var(--muted);
   font-size: 0.875rem;
 }
@@ -337,7 +337,7 @@
 .pin p {
   padding: 0.15rem 0.7rem;
   border-radius: 0.75rem;
-  background: rgb(255 251 242 / 0.9);
+  background: var(--glass, rgb(255 251 242 / 0.9));
 }
 
 .pin span {
@@ -352,7 +352,7 @@
 .print {
   padding: 0.6rem 0.6rem 0.75rem;
   background: #fff;
-  color: var(--ink);
+  color: var(--print-ink, var(--ink));
   box-shadow:
     0 1.1rem 2.25rem -1rem rgb(60 40 10 / 0.45),
     0 2px 4px rgb(60 40 10 / 0.12);
@@ -506,7 +506,7 @@
   padding: clamp(1.6rem, 3.5vw, 2.75rem);
   border: 1px solid rgb(27 36 64 / 0.16);
   border-radius: 1.75rem;
-  background: rgb(255 251 242 / 0.95);
+  background: var(--glass, rgb(255 251 242 / 0.95));
   box-shadow: 0 1.9rem 3.75rem -2.1rem rgb(27 36 64 / 0.45);
 }
 
@@ -676,8 +676,10 @@
   color: var(--gold);
 }
 
+/* The first print lies on top, so its caption stays readable. */
 .backdropStory .prints > :nth-child(1) {
   grid-column: 5 / span 7;
+  z-index: 3;
 }
 
 .backdropStory .prints > :nth-child(2) {

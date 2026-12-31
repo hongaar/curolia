@@ -1,0 +1,20 @@
+/*
+ * The "coast" look of a landing page: pale sea chart paper with teal ink, for the road and the water
+ * (see landing-theme-table.css).
+ */
+[data-theme="coast"][data-theme] {
+  --ink: #0f2a3a;
+  --muted: #44606c;
+  --paper: #e2eff0;
+  --card: #f6fbfb;
+  --green: #135a6e;
+  --green-dark: #0d4656;
+  --green-light: #2a8196;
+  --orange: #e0662a;
+  --orange-dark: #b8480f;
+  --night: #0f2a3a;
+  --night-ring: #24485a;
+  --map: url("../assets/terrain/map-coast.svg");
+  --night-map: url("../assets/terrain/map-coast-dark.svg");
+  --ground-filter: hue-rotate(40deg) saturate(0.8);
+}

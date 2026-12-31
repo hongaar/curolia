@@ -19,12 +19,15 @@ describe("appAreaPreloadScript", () => {
     window.history.replaceState(null, "", "/");
   });
 
-  it.each([...SSR_STATIC_PATHNAMES, "/for/travel", "/login", "/signup/"])(
-    "loads nothing extra on %s",
-    (pathname) => {
-      expect(preloadedHrefs(pathname)).toEqual([]);
-    },
-  );
+  it.each([
+    ...SSR_STATIC_PATHNAMES,
+    "/for/travel",
+    "/stories/safari-on-the-savannah",
+    "/login",
+    "/signup/",
+  ])("loads nothing extra on %s", (pathname) => {
+    expect(preloadedHrefs(pathname)).toEqual([]);
+  });
 
   it.each(["/joram/trip/map", "/joram", "/settings", "/developers/keys"])(
     "preloads the app on %s",

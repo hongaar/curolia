@@ -21,6 +21,6 @@ describe("LoginPage", () => {
         </AuthProvider>
       </QueryClientProvider>,
     );
-    expect(view.getByText("Curolia")).toBeInTheDocument();
+    expect(view.getByRole("heading", { name: "Welcome" })).toBeInTheDocument();
   });
 });

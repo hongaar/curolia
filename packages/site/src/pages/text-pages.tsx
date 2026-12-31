@@ -14,12 +14,14 @@ import {
   MarketingHeader,
   MarketingLayout,
 } from "../shell/marketing-shell";
+import { cn } from "../lib/utils";
+import { TEXT_PRINTS_MAIN, TextPrints } from "./text-prints";
 import styles from "../styles/site.module.css";
 
 /** A page from `content/texts/` that is a heading and a text. */
 export function TextPageContent({ page }: { page: TextPage }) {
   return (
-    <MarketingDocumentPage title={page.title}>
+    <MarketingDocumentPage title={page.title} prints={page.prints}>
       <MarkdownText text={page.body} />
     </MarketingDocumentPage>
   );
@@ -45,7 +47,8 @@ export function ContactPageContent({
   return (
     <MarketingLayout>
       <MarketingHeader />
-      <main className={styles.legalPage}>
+      <main className={cn(styles.legalPage, TEXT_PRINTS_MAIN)}>
+        <TextPrints prints={page.prints} />
         <div className={styles.contactPanel}>
           <h1 className={styles.contactTitle}>{page.title}</h1>
           <ContactContent page={page} />

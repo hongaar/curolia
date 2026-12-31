@@ -26,11 +26,27 @@
   flex: 1;
 }
 
+/* Above the clearing behind the text of a text page. */
+.page > header {
+  position: relative;
+  z-index: 1;
+}
+
 /* A text page reads as a page of the journal, not as small print in a dialog. */
 .page .legalPanel :is(p, li) {
   color: var(--ink);
-  font-size: 1.0625rem;
-  line-height: 1.65;
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+
+/* A clearing in the map, so its lines do not run through the text. */
+.page :is(.legalPanel, .contactPanel) {
+  margin: -1.5rem;
+  padding: 1.5rem;
+  border-radius: 2rem;
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  box-shadow: 0 0 2.5rem 2.5rem
+    color-mix(in srgb, var(--paper) 86%, transparent);
 }
 
 .page .legalPanel p + p {

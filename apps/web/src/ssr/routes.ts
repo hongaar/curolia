@@ -14,7 +14,7 @@ export {
 export type { StaticSsrRouteId };
 
 export type SsrRouteMatch =
-  | { kind: "static"; id: StaticSsrRouteId; campaignId?: string }
+  | { kind: "static"; id: StaticSsrRouteId; pageName?: string }
   | { kind: "profile"; profileSlug: string }
   | {
       kind: "blog";
@@ -29,6 +29,7 @@ export type SsrRouteMatch =
     };
 
 const CAMPAIGN_PATH_RE = /^\/for\/([^/]+)\/?$/;
+const STORY_PATH_RE = /^\/stories\/([^/]+)\/?$/;
 
 function normalizePathname(pathname: string): string {
   if (pathname.length > 1 && pathname.endsWith("/")) {
@@ -50,7 +51,16 @@ export function matchSsrRoute(pathname: string): SsrRouteMatch | null {
     return {
       kind: "static",
       id: "campaign",
-      campaignId: decodeURIComponent(campaignMatch[1]).trim(),
+      pageName: decodeURIComponent(campaignMatch[1]).trim(),
+    };
+  }
+
+  const storyMatch = STORY_PATH_RE.exec(path);
+  if (storyMatch?.[1]) {
+    return {
+      kind: "static",
+      id: "story",
+      pageName: decodeURIComponent(storyMatch[1]).trim(),
     };
   }
 

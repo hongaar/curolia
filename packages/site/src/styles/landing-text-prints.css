@@ -1,0 +1,33 @@
+/*
+ * Photos beside the text of a text page, on screens wide enough to have room
+ * beside it. A plain stylesheet of its own (see landing-steps.css).
+ */
+
+.lx-text-prints {
+  display: none;
+}
+
+@media (min-width: 82rem) {
+  /* Tall enough for the second photo, also when the text is short. */
+  .lx-text-main {
+    position: relative;
+    min-height: 58rem;
+  }
+
+  .lx-text-prints {
+    display: block;
+  }
+
+  .lx-text-prints > * {
+    position: absolute;
+    top: 17rem;
+    right: calc(100% + 2.5rem);
+    width: 13rem;
+  }
+
+  .lx-text-prints > :nth-child(2) {
+    top: 36rem;
+    right: auto;
+    left: calc(100% + 2.5rem);
+  }
+}

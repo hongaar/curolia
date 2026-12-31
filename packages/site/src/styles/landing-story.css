@@ -1,0 +1,120 @@
+/*
+ * A story on a page of its own. A plain stylesheet of its own, linked by that
+ * page (see landing-steps.css).
+ */
+
+.lx-story {
+  max-width: 81rem;
+  margin: 0 auto;
+  padding: clamp(2.5rem, 6vw, 5rem) var(--gutter) clamp(4rem, 9vw, 7rem);
+}
+
+.lx-story-head,
+.lx-story-photo,
+.lx-story-text,
+.lx-story-pin {
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+.lx-story .lx-story-head h1 {
+  margin-top: 0.4rem;
+  font-family: var(--serif);
+  font-size: clamp(2.75rem, 7vw, 5rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+}
+
+.lx-story-when {
+  color: var(--orange-dark);
+  font-family: var(--hand);
+  font-size: 1.6rem;
+}
+
+/* Two classes, to win from the page's own reset of figure margins. */
+.lx-story .lx-story-photo {
+  max-width: 56rem;
+  margin: clamp(1.75rem, 4vw, 3rem) auto;
+}
+
+.lx-story-photo img {
+  width: 100%;
+  border-radius: 1.5rem;
+  box-shadow: 0 1.9rem 3.75rem -2.1rem rgb(27 36 64 / 0.55);
+}
+
+/* The text in the middle, the prints beside it where there is room. */
+.lx-story-body {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.lx-story-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  font-size: 1.1875rem;
+  line-height: 1.65;
+}
+
+.lx-story .lx-story-text h2 {
+  margin-block: 0.75rem;
+  color: var(--green);
+  font-family: var(--serif);
+  font-size: clamp(1.75rem, 3.5vw, 2.25rem);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.lx-story-text ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.lx-story-prints {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2rem;
+}
+
+.lx-story-prints > * {
+  width: min(100%, 17rem);
+}
+
+.lx-story .lx-story-pin {
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+  align-items: flex-start;
+  gap: 0.9rem;
+}
+
+.lx-story-pin h2 {
+  font-family: var(--serif);
+  font-size: 1.75rem;
+  font-weight: 400;
+}
+
+.lx-story-pin p {
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+
+@media (min-width: 72rem) {
+  .lx-story-body {
+    grid-template-columns: minmax(0, 1fr) 44rem minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .lx-story-text {
+    grid-column: 2;
+  }
+
+  .lx-story-prints {
+    grid-column: 3;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 1rem;
+  }
+}

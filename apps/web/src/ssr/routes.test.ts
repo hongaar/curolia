@@ -20,7 +20,12 @@ describe("matchSsrRoute", () => {
     expect(matchSsrRoute("/for/travel/")).toEqual({
       kind: "static",
       id: "campaign",
-      campaignId: "travel",
+      pageName: "travel",
+    });
+    expect(matchSsrRoute("/stories/safari-on-the-savannah")).toEqual({
+      kind: "static",
+      id: "story",
+      pageName: "safari-on-the-savannah",
     });
   });
 

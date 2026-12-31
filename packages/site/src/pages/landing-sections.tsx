@@ -78,7 +78,13 @@ function TextLink({ link }: { link: LandingLink }) {
 }
 
 /** A photo as a tilted print with a handwritten caption. */
-function Print({ print, index }: { print: LandingPrint; index: number }) {
+export function Print({
+  print,
+  index,
+}: {
+  print: LandingPrint;
+  index: number;
+}) {
   return (
     <figure
       className={cn(
@@ -129,7 +135,7 @@ const HERO_ROUTE_STYLE: React.CSSProperties = {
 };
 
 /** A photo cut out along a contour line of the map. */
-function ContourPhoto({
+export function ContourPhoto({
   image,
   shape,
   eager = false,

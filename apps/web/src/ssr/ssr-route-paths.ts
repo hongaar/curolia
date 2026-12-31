@@ -7,7 +7,8 @@ export type StaticSsrRouteId =
   | "pluginsOverview"
   | "licenses"
   | "developers"
-  | "campaign";
+  | "campaign"
+  | "story";
 
 /** Fixed marketing/legal SSR paths — add new static pages here only. */
 export const SSR_STATIC_PATHS: Record<string, StaticSsrRouteId> = {
@@ -32,6 +33,7 @@ export const SSR_DYNAMIC_NAVIGATE_DENYLIST: readonly RegExp[] = Object.freeze([
   /^\/admin(\/|$)/,
   /^\/cms-preview(\/|$)/,
   /^\/for\/[^/]+\/?$/,
+  /^\/stories\/[^/]+\/?$/,
   /^\/[^/]+\/[^/]+\/blog\/?$/,
   /^\/[^/]+\/[^/]+\/pin\/[^/]+\/?$/,
 ]);

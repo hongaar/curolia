@@ -10,3 +10,5 @@ export {
   PrivacyPolicyPageContent,
   TermsPageContent,
 } from "./text-pages";
+export { StoryPage } from "./story-page";
+export { SignInShell } from "./sign-in-shell";

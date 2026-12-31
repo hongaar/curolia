@@ -63,6 +63,9 @@ collections:
         options:
           - { label: "Green map (as the home page)", value: map }
           - { label: "Gold and rust (food)", value: table }
+          - { label: "Sea chart: pale blue and teal", value: coast }
+          - { label: "Archive: stone grey and plum", value: archive }
+          - { label: "Night: dark blue and gold", value: night }
       - name: hero
         label: Top of the page
         widget: object
@@ -419,6 +422,22 @@ collections:
           required: false,
           fields: *image,
         }
+      - name: body
+        label: The whole story
+        widget: markdown
+        required: false
+        hint: Shown on the story's own page at /stories/<file name>. A heading becomes a large quote. Without it, that page shows the short text.
+        buttons: [heading-two, bulleted-list]
+        editor_components: []
+      - {
+          name: photo,
+          label: Large photo on the story's own page,
+          widget: object,
+          required: false,
+          hint: Without it,
+          the first photo of the story is used.,
+          fields: *image,
+        }
 
   - name: texts
     label: Text pages
@@ -443,6 +462,13 @@ collections:
               label: Description for search engines,
               widget: text,
             }
+          - name: prints
+            label: Photos beside the text
+            widget: list
+            required: false
+            max: 2
+            hint: Shown on wide screens only, the first on the left and the second on the right.
+            fields: *print
           - name: body
             label: Text
             widget: markdown
@@ -478,6 +504,13 @@ collections:
               widget: text,
             }
           - { name: lead, label: Introduction, widget: text }
+          - name: prints
+            label: Photos beside the text
+            widget: list
+            required: false
+            max: 2
+            hint: Shown on wide screens only, the first on the left and the second on the right.
+            fields: *print
           - { name: email, label: Email address, widget: string }
           - name: note
             label: Small print
@@ -533,6 +566,18 @@ collections:
                       widget: list,
                       fields: *link,
                     }
+          - name: signIn
+            label: Sign in pages
+            widget: object
+            hint: Shown beside the form on wide screens.
+            fields:
+              - { name: title, label: Title, widget: string }
+              - { name: photo, label: Photo, widget: object, fields: *image }
+              - name: print
+                label: Small print over the photo
+                widget: object
+                required: false
+                fields: *print
           - name: closing
             label: End of every page
             widget: object

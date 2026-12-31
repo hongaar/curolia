@@ -2,6 +2,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@curolia/ui/button";
 import { Input } from "@curolia/ui/input";
 import { Label } from "@curolia/ui/label";
+import { SignInShell } from "@curolia/site/pages";
 import {
   LoginActions,
   LoginError,
@@ -52,60 +53,65 @@ export function ResetPasswordPage() {
   const invalidLink = !loading && !user;
 
   return (
-    <LoginLayout>
-      <LoginHeader subtitle="Choose a new password for your account." />
-      <Stack gap="md">
-        {loading ? (
-          <Text variant="muted">Loading…</Text>
-        ) : invalidLink ? (
-          <>
-            <Text variant="muted">
-              This reset link is invalid or has expired. Request a new link to
-              try again.
-            </Text>
-            <LoginFooterLink to="/forgot-password">
-              Request a new link
-            </LoginFooterLink>
-          </>
-        ) : (
-          <LoginForm
-            onSubmit={(event) => {
-              event.preventDefault();
-              void onSubmit();
-            }}
-          >
-            <LoginField>
-              <Label htmlFor="new-password">New password</Label>
-              <Input
-                id="new-password"
-                type="password"
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </LoginField>
-            <LoginField>
-              <Label htmlFor="confirm-password">Confirm password</Label>
-              <Input
-                id="confirm-password"
-                type="password"
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
-            </LoginField>
-            {error ? <LoginError>{error}</LoginError> : null}
-            <LoginActions>
-              <Button type="submit" disabled={busy}>
-                Update password
-              </Button>
-            </LoginActions>
-          </LoginForm>
-        )}
-      </Stack>
-      {!invalidLink && !loading ? (
-        <LoginFooterLink to="/login">Back to sign in</LoginFooterLink>
-      ) : null}
-    </LoginLayout>
+    <SignInShell>
+      <LoginLayout embedded>
+        <LoginHeader
+          title="New password"
+          subtitle="Choose a new password for your account."
+        />
+        <Stack gap="md">
+          {loading ? (
+            <Text variant="muted">Loading…</Text>
+          ) : invalidLink ? (
+            <>
+              <Text variant="muted">
+                This reset link is invalid or has expired. Request a new link to
+                try again.
+              </Text>
+              <LoginFooterLink to="/forgot-password">
+                Request a new link
+              </LoginFooterLink>
+            </>
+          ) : (
+            <LoginForm
+              onSubmit={(event) => {
+                event.preventDefault();
+                void onSubmit();
+              }}
+            >
+              <LoginField>
+                <Label htmlFor="new-password">New password</Label>
+                <Input
+                  id="new-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </LoginField>
+              <LoginField>
+                <Label htmlFor="confirm-password">Confirm password</Label>
+                <Input
+                  id="confirm-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                />
+              </LoginField>
+              {error ? <LoginError>{error}</LoginError> : null}
+              <LoginActions>
+                <Button type="submit" disabled={busy}>
+                  Update password
+                </Button>
+              </LoginActions>
+            </LoginForm>
+          )}
+        </Stack>
+        {!invalidLink && !loading ? (
+          <LoginFooterLink to="/login">Back to sign in</LoginFooterLink>
+        ) : null}
+      </LoginLayout>
+    </SignInShell>
   );
 }

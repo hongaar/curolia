@@ -41,7 +41,7 @@ export async function renderSsrRoute(
   const canonicalUrl = joinOriginPath(origin, pathname);
 
   if (match.kind === "static") {
-    const page = renderStaticPage(match.id, match.campaignId);
+    const page = renderStaticPage(match.id, match.pageName);
     if (!page) {
       return {
         status: 404,
@@ -57,7 +57,7 @@ export async function renderSsrRoute(
       };
     }
 
-    const meta = staticPageMeta(match.id, match.campaignId);
+    const meta = staticPageMeta(match.id, match.pageName);
     const bodyHtml = renderToString(
       <StaticRouter location={pathname}>{page}</StaticRouter>,
     );

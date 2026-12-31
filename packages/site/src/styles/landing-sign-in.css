@@ -1,0 +1,57 @@
+/*
+ * The sign in pages: the form beside a photo, on the map. A plain stylesheet of
+ * its own, linked by those pages (see landing-steps.css).
+ */
+
+.lx-sign-in {
+  display: grid;
+  align-items: center;
+  gap: clamp(2rem, 6vw, 5rem);
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 3rem) var(--gutter) clamp(3rem, 8vw, 6rem);
+}
+
+.lx-sign-in-form {
+  /* The app's own soft surface color; the landing pages use the name for text. */
+  --muted: #efe5cf;
+
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+}
+
+/* On a phone the form comes first and the photo is left out. */
+.lx-sign-in-side {
+  display: none;
+}
+
+@media (min-width: 60rem) {
+  .lx-sign-in {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+  }
+
+  .lx-sign-in-side {
+    position: relative;
+    display: block;
+    max-width: 27rem;
+    margin-inline: auto;
+    padding-bottom: 2.5rem;
+  }
+
+  .lx-sign-in .lx-sign-in-title {
+    margin-bottom: 1.5rem;
+    font-family: var(--serif);
+    font-size: clamp(2.5rem, 4.5vw, 3.75rem);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .lx-sign-in-print {
+    position: absolute;
+    right: -1.5rem;
+    bottom: 0;
+    width: 11rem;
+  }
+}
