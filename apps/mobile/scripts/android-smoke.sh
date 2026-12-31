@@ -42,8 +42,16 @@ tap() {
   adb shell input tap $point
 }
 
+# Agents can read a run's log but not its downloads, so a small copy of each screenshot goes into
+# the log. apps/mobile/scripts/android-log-pictures.sh saves them as files again.
+print_picture() {
+  command -v convert > /dev/null || return 0
+  echo "PICTURE $(basename "$1" .png) $(convert "$1" -resize 360x -quality 60 jpg:- | base64 -w 0)"
+}
+
 report() {
   adb exec-out screencap -p > "$out/$1.png"
+  print_picture "$out/$1.png"
   echo "Text on screen ($1):"
   python3 "$here/android-screen.py" texts "$out/screen.xml" | sed 's/^/  /'
 }
