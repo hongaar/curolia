@@ -63,3 +63,18 @@ export const LightTagColors: Story = {
     "Inactive dots and the active ring use softened tag tints mixed with card so light colors stay distinguishable.",
   ),
 };
+
+export const SameDay: Story = {
+  args: {
+    items: [
+      TRIP[0]!,
+      { ...TRIP[1]!, id: "lyon-hike", title: "Hike" },
+      { ...TRIP[2]!, id: "lyon-food", title: "Dinner", date: TRIP[1]!.date },
+      TRIP[3]!,
+    ],
+    currentId: "lyon-hike",
+  },
+  parameters: storyDocs(
+    "Stops on the same date share a spot; the current one is drawn on top.",
+  ),
+};
