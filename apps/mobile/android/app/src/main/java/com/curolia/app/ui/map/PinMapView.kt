@@ -143,6 +143,8 @@ fun PinMapView(
             ready.uiSettings.isRotateGesturesEnabled = false
             ready.uiSettings.isTiltGesturesEnabled = false
             ready.addOnCameraMoveListener { ready.style?.let { regroup(ready, it) } }
+            // So that the counts in the log include the grouping done while the camera moved.
+            ready.addOnCameraIdleListener { Log.i(TAG, MapPerf.line()) }
             ready.addOnMapClickListener { point ->
                 val at = ready.projection.toScreenLocation(point)
                 val reach = MARKER_COLLISION_RADIUS.toFloat() * density
