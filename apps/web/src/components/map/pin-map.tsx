@@ -60,7 +60,6 @@ import {
   isMapStyleReady,
   scheduleWhenMapStyleReady,
   syncPinRouteLayers,
-  updatePinRouteAnimation,
 } from "@/lib/pin-map-route-layers";
 import { pinMarkerVisual, type PinMarkerVisual } from "@/lib/pin-marker-visual";
 import { filterPinsByTags, type PinWithTags } from "@/lib/pin-with-tags";
@@ -258,7 +257,7 @@ type PinMapProps = {
   mapStyle?: MapStylePreset;
   /** Per-map basemap overlays (hillshades, satellite labels). */
   mapStyleOptions?: MapStyleOptions;
-  /** Draw chronological route lines between dated pins. */
+  /** Draw a dotted route between dated pins, in order of days. */
   showPinRoute?: boolean;
   /** Circle overlay for a place picked from global search. */
   placeHighlight?: PlaceMapHighlight | null;
@@ -270,7 +269,7 @@ type PinMapProps = {
   photoUrlByPinId?: Record<string, string>;
   /** Blog scroll focus — marker hover styling without map tooltip. */
   scrollHoverPinId?: string | null;
-  /** Blog/gallery panel focus — animates route lines like a selected pin. */
+  /** Blog/gallery panel focus — enlarges its route dots like a selected pin. */
   routeFocusPinId?: string | null;
   /** When true, blog scroll sync should not pan the map (marker hover). */
   suspendBlogScrollPanRef?: MutableRefObject<boolean>;
@@ -697,7 +696,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
   const pinSelectGenerationRef = useRef(0);
   const markerPointerDownGenerationRef = useRef(0);
   const suppressNextMapClickRef = useRef(false);
-  const routeAnimationPhaseRef = useRef(0);
   const showPinRouteRef = useRef(showPinRoute);
   const placeHighlightRef = useRef(placeHighlight);
   const exploreLayerRef = useRef(exploreLayer);
@@ -1282,7 +1280,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
         show: showPinRouteRef.current,
         segments: routeSegmentsRef.current,
         selectedPinId: routeActivePinIdRef.current,
-        animationPhase: routeAnimationPhaseRef.current,
         darkBasemap: darkBasemapRef.current,
       });
       syncPlaceHighlightLayer(map, () => placeHighlightRef.current);
@@ -2298,29 +2295,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     observer.observe(container);
     return () => observer.disconnect();
   }, []);
-
-  useEffect(() => {
-    if (!showPinRoute || !routeActivePinId) return;
-
-    let raf = 0;
-    const tick = (now: number) => {
-      routeAnimationPhaseRef.current = (now / 2200) % 1;
-      const map = mapRef.current;
-      const activePinId = routeActivePinIdRef.current;
-      if (map && isMapStyleReady(map) && activePinId) {
-        updatePinRouteAnimation(
-          map,
-          routeSegmentsRef.current,
-          activePinId,
-          routeAnimationPhaseRef.current,
-          darkBasemapRef.current,
-        );
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [showPinRoute, routeActivePinId]);
 
   const staticDraftPin = useMemo((): PinMapPreviewPin | null => {
     if (previewPin) return previewPin;
