@@ -15,7 +15,7 @@ export function formatPageTitle(
 export function staticPageTitle(pathname: string): string | null {
   const ssrRoute = matchSsrRoute(pathname);
   if (ssrRoute?.kind === "static") {
-    return staticPageMeta(ssrRoute.id, ssrRoute.campaignId).title;
+    return staticPageMeta(ssrRoute.id, ssrRoute.pageName).title;
   }
   const title = matchSpaPageMeta(pathname)?.title ?? DEFAULT_TITLE;
   return title === DEFAULT_TITLE ? null : title;

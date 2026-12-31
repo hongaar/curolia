@@ -27,6 +27,7 @@ describe("SSR PWA navigateFallback denylist", () => {
   it("covers representative dynamic SSR pathnames", () => {
     for (const path of [
       "/for/travel",
+      "/stories/safari-on-the-savannah",
       "/joram/europe/blog",
       "/joram/europe/pin/paris",
     ]) {

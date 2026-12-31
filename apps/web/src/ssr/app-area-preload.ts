@@ -10,7 +10,7 @@ const AUTH_PATHNAMES = [
 
 const ENTRY_ONLY_PATH_SOURCE = `^(${[...SSR_STATIC_PATHNAMES, ...AUTH_PATHNAMES]
   .filter((pathname) => pathname !== "/")
-  .join("|")}|/for/[^/]+)/?$`;
+  .join("|")}|/for/[^/]+|/stories/[^/]+)/?$`;
 
 /**
  * Inline script for `index.html`. Pages behind the app shell need more code than

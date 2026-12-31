@@ -61,6 +61,10 @@ export type LandingStory = {
 export type StoryContent = Omit<LandingStory, "kind" | "id"> & {
   /** Address of the pin the story was pulled from. */
   pin?: string;
+  /** The whole story in Markdown, for its own page. Pages show `paragraphs`. */
+  body?: string;
+  /** The large photo on the story's own page; the first print when left out. */
+  photo?: LandingImage;
 };
 
 /** A place on a page for a story, named by its file in `content/stories/`. */

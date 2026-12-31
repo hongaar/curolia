@@ -2,6 +2,8 @@ import {
   audiencePaths,
   contactPage,
   landingPageAt,
+  storyAt,
+  storyPaths,
   openSourcePage,
   privacyPage,
   termsPage,
@@ -10,6 +12,7 @@ import {
 } from "@curolia/site/content";
 import {
   AudiencePage,
+  StoryPage,
   ContactPageContent,
   LandingPage,
   OpenSourceLicensesPageContent,
@@ -40,7 +43,10 @@ function textPageMeta(page: TextPage | ContactPage): PageMeta {
   };
 }
 
-const STATIC_META: Record<Exclude<StaticSsrRouteId, "campaign">, PageMeta> = {
+const STATIC_META: Record<
+  Exclude<StaticSsrRouteId, "campaign" | "story">,
+  PageMeta
+> = {
   home: {
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
@@ -70,10 +76,10 @@ const STATIC_META: Record<Exclude<StaticSsrRouteId, "campaign">, PageMeta> = {
 
 export function staticPageMeta(
   id: StaticSsrRouteId,
-  campaignId?: string,
+  pageName?: string,
 ): PageMeta {
   if (id === "campaign") {
-    const page = landingPageAt(`/for/${campaignId}`);
+    const page = landingPageAt(`/for/${pageName}`);
     if (page) {
       return {
         title: `${page.hero.title.replace(/\.$/, "")} — ${SITE_NAME}`,
@@ -88,12 +94,33 @@ export function staticPageMeta(
       robots: "noindex",
     };
   }
+  if (id === "story") {
+    const story = pageName ? storyAt(pageName) : undefined;
+    if (!story) {
+      return {
+        title: DEFAULT_TITLE,
+        description: DEFAULT_DESCRIPTION,
+        robots: "noindex",
+      };
+    }
+    const photo = story.photo?.src ? story.photo : story.prints?.[0];
+    return {
+      title: `${story.title} — ${SITE_NAME}`,
+      description: story.paragraphs?.[0] ?? DEFAULT_DESCRIPTION,
+      ...(photo
+        ? {
+            imageUrl: absoluteUrl(SITE_ORIGIN, photo.src),
+            imageAlt: photo.alt,
+          }
+        : {}),
+    };
+  }
   return STATIC_META[id];
 }
 
 export function renderStaticPage(
   id: StaticSsrRouteId,
-  campaignId?: string,
+  pageName?: string,
 ): ReactElement | null {
   switch (id) {
     case "home":
@@ -113,8 +140,13 @@ export function renderStaticPage(
     case "developers":
       return <DevelopersPage />;
     case "campaign": {
-      return campaignId && audiencePaths.includes(`/for/${campaignId}`) ? (
-        <AudiencePage id={campaignId} />
+      return pageName && audiencePaths.includes(`/for/${pageName}`) ? (
+        <AudiencePage id={pageName} />
+      ) : null;
+    }
+    case "story": {
+      return pageName && storyPaths.includes(`/stories/${pageName}`) ? (
+        <StoryPage name={pageName} />
       ) : null;
     }
     default:

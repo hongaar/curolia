@@ -10,3 +10,4 @@ export {
   PrivacyPolicyPageContent,
   TermsPageContent,
 } from "./text-pages";
+export { StoryPage } from "./story-page";

@@ -419,6 +419,22 @@ collections:
           required: false,
           fields: *image,
         }
+      - name: body
+        label: The whole story
+        widget: markdown
+        required: false
+        hint: Shown on the story's own page at /stories/<file name>. A heading becomes a large quote. Without it, that page shows the short text.
+        buttons: [heading-two, bulleted-list]
+        editor_components: []
+      - {
+          name: photo,
+          label: Large photo on the story's own page,
+          widget: object,
+          required: false,
+          hint: Without it,
+          the first photo of the story is used.,
+          fields: *image,
+        }
 
   - name: texts
     label: Text pages

@@ -1,6 +1,7 @@
 /** App routes that share `/:slug` shape but are not public profile pages. */
 const PUBLIC_PROFILE_SKIP_SLUGS = new Set([
   "for",
+  "stories",
   "profile",
   "settings",
   "plugins",

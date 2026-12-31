@@ -13,6 +13,7 @@ describe("seo", () => {
     expect(paths).toContain("/");
     expect(paths).toContain("/contact");
     expect(paths).toContain("/for/travel");
+    expect(paths).toContain("/stories/safari-on-the-savannah");
   });
 
   it("renders a valid sitemap with canonical URLs", () => {
