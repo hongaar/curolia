@@ -12,7 +12,11 @@ import androidx.compose.ui.platform.ComposeView
 import com.curolia.app.BuildConfig
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.sessionStore
+import com.curolia.app.ui.list.ListMap
+import com.curolia.app.ui.list.ListRoute
+import com.curolia.app.ui.list.ListSource
 import com.curolia.app.ui.map.MapSource
+import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.parseMapChoices
 import com.curolia.app.ui.map.MapRoute
 import com.curolia.app.ui.map.OpenMap
@@ -132,6 +136,8 @@ class NativeScreenPlugin : Plugin() {
             val places = remember { PlaceSource() }
             MapRoute(open, maps, source, places, onNavigate = ::navigate)
         },
+        "blog" to Screen { params -> ListRoute(MapView.Blog, listMap(params), remember { ListSource(rest()) }, onNavigate = ::navigate) },
+        "gallery" to Screen { params -> ListRoute(MapView.Gallery, listMap(params), remember { ListSource(rest()) }, onNavigate = ::navigate) },
         "pin" to Screen { params ->
             PinRoute(
                 id = params.getString("id")!!,
@@ -142,6 +148,13 @@ class NativeScreenPlugin : Plugin() {
                 onNavigate = ::navigate,
             )
         },
+    )
+
+    private fun listMap(params: JSObject) = ListMap(
+        id = params.getString("id")!!,
+        name = params.getString("name")!!,
+        description = params.getString("description")?.trim()?.ifEmpty { null },
+        path = params.getString("path")!!,
     )
 
     private fun rest() = SupabaseRest(

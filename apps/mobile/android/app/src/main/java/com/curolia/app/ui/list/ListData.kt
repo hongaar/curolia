@@ -1,0 +1,135 @@
+package com.curolia.app.ui.list
+
+import com.curolia.app.data.SupabaseRest
+import com.curolia.app.ui.map.PinTag
+import com.curolia.app.ui.map.parseTag
+import com.curolia.app.ui.pin.PinPhoto
+import com.curolia.app.ui.pin.StoredPhoto
+import com.curolia.app.ui.pin.parsePhotos
+import com.curolia.app.ui.pin.photosToShow
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** What the web app tells the blog and the gallery about the map that is open. */
+data class ListMap(
+    val id: String,
+    val name: String,
+    val description: String?,
+    /** The map's address in the app, such as `/anna/italy`. */
+    val path: String,
+)
+
+/** A pin as the blog and the gallery show it. */
+data class ListPin(
+    val id: String,
+    val slug: String,
+    val title: String?,
+    val date: String? = null,
+    val endDate: String? = null,
+    val description: String? = null,
+    val createdAt: String = "",
+    val tags: List<PinTag> = emptyList(),
+    /** The pin's photos in their order; the cover is [cover]. */
+    val photos: List<PinPhoto> = emptyList(),
+    val cover: PinPhoto? = null,
+) {
+    val name: String get() = title ?: "Untitled pin"
+}
+
+const val LIST_PIN_COLUMNS = "id,slug,title,date,end_date,description,created_at,pin_tags(tags(id,name,color,icon_emoji))"
+
+private fun JSONObject.text(name: String): String? =
+    if (isNull(name)) null else optString(name).trim().ifEmpty { null }
+
+/** The rows of the `pins` table for [LIST_PIN_COLUMNS], without their photos. */
+fun parseListPins(json: String): List<ListPin> {
+    val rows = JSONArray(json)
+    return (0 until rows.length()).map { rows.getJSONObject(it) }.map { row ->
+        val links = row.optJSONArray("pin_tags") ?: JSONArray()
+        ListPin(
+            id = row.getString("id"),
+            slug = row.getString("slug"),
+            title = row.text("title"),
+            date = row.text("date"),
+            endDate = row.text("end_date"),
+            description = row.text("description"),
+            createdAt = row.optString("created_at"),
+            tags = (0 until links.length()).mapNotNull { links.getJSONObject(it).optJSONObject("tags") }.map(::parseTag),
+        )
+    }
+}
+
+/** A pin's cover: the photo marked as cover, else its first (`pinCoverPhoto` on the web). */
+fun coverPhoto(photos: List<StoredPhoto>): StoredPhoto? = photos.firstOrNull { it.cover } ?: photos.firstOrNull()
+
+/** The ways to order the list, as on the web (`BlogPinListOrder`). */
+enum class ListOrder { Chronological, Alphabetical, Created }
+
+data class ListSort(val order: ListOrder = ListOrder.Chronological, val newestFirst: Boolean = false) {
+    /** The words for the direction, as on the web: "A–Z", "Newest first". */
+    val directionLabel: String
+        get() = when {
+            order == ListOrder.Alphabetical -> if (newestFirst) "Z–A" else "A–Z"
+            newestFirst -> "Newest first"
+            else -> "Oldest first"
+        }
+}
+
+/**
+ * The pins in the chosen order (`orderedBlogPinList` on the web). By day, pins without a day
+ * come last in either direction; equal pins keep the order of their ids.
+ */
+fun orderedPins(pins: List<ListPin>, sort: ListSort): List<ListPin> {
+    val sign = if (sort.newestFirst) -1 else 1
+    val byId = compareBy<ListPin> { it.id }
+    return when (sort.order) {
+        ListOrder.Chronological -> pins.sortedWith(
+            Comparator<ListPin> { a, b ->
+                when {
+                    a.date == null && b.date == null -> 0
+                    a.date == null -> 1
+                    b.date == null -> -1
+                    else -> a.date.compareTo(b.date) * sign
+                }
+            }.then(byId),
+        )
+        ListOrder.Alphabetical -> pins.sortedWith(
+            Comparator<ListPin> { a, b -> String.CASE_INSENSITIVE_ORDER.compare(a.name, b.name) * sign }.then(byId),
+        )
+        ListOrder.Created -> pins.sortedWith(Comparator<ListPin> { a, b -> a.createdAt.compareTo(b.createdAt) * sign }.then(byId))
+    }
+}
+
+/** "1 photo", "12 photos", or null for none. */
+fun photoCount(count: Int): String? = when (count) {
+    0 -> null
+    1 -> "1 photo"
+    else -> "$count photos"
+}
+
+/** The rows of the `photos` table for a whole map, by pin. */
+fun photosByPin(json: String): Map<String, List<StoredPhoto>> {
+    val rows = JSONArray(json)
+    val pinIds = (0 until rows.length()).map { rows.getJSONObject(it).getString("pin_id") }
+    return pinIds.zip(parsePhotos(json)).groupBy({ it.first }, { it.second })
+}
+
+/** Storage signs this many addresses in one request. */
+private const val SIGN_AT_ONCE = 100
+
+/** Reads a map's pins with their photos as the signed-in person. Calls block. */
+class ListSource(private val rest: SupabaseRest) {
+    fun pins(mapId: String): List<ListPin> {
+        val pins = parseListPins(rest.get("pins?select=$LIST_PIN_COLUMNS&map_id=eq.$mapId"))
+        val photos = photosByPin(
+            rest.get("photos?select=id,pin_id,storage_path,external_ref,width,height,is_cover&map_id=eq.$mapId&order=sort_order"),
+        )
+        val signed = photos.values.flatten().mapNotNull { it.storagePath }.chunked(SIGN_AT_ONCE)
+            .fold(emptyMap<String, String>()) { all, paths -> all + rest.signedPhotoUrls(paths) }
+        return pins.map { pin ->
+            val own = photos[pin.id].orEmpty()
+            val cover = coverPhoto(own)?.let { photosToShow(listOf(it), signed).firstOrNull() }
+            pin.copy(photos = photosToShow(own, signed), cover = cover)
+        }
+    }
+}

@@ -274,11 +274,7 @@ fun MapScreen(
             }
             // The keyboard would push the bottom controls up into the search results.
             if (search == null) {
-                Row(Modifier.align(Alignment.BottomCenter).floating(RoundedCornerShape(50)).padding(4.dp)) {
-                    ViewTab("Map", selected = true) {}
-                    ViewTab("Blog", selected = false) { onNavigate("${open.path}/blog") }
-                    ViewTab("Gallery", selected = false) { onNavigate("${open.path}/gallery") }
-                }
+                ViewTabs(MapView.Map, open.path, onNavigate, Modifier.align(Alignment.BottomCenter))
             }
         }
         if (pin == null && search == null) {
@@ -718,6 +714,23 @@ internal val ROUND_BUTTON_SIZE = 44.dp
 internal fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     Box(Modifier.floating(CircleShape).clickable(onClick = onClick).size(ROUND_BUTTON_SIZE), contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** The ways to look at a map, as the web's addresses name them. */
+enum class MapView(val label: String, val segment: String) {
+    Map("Map", ""),
+    Blog("Blog", "/blog"),
+    Gallery("Gallery", "/gallery"),
+}
+
+/** The switch between the map, its blog and its gallery, which floats at the bottom of each. */
+@Composable
+internal fun ViewTabs(selected: MapView, mapPath: String, onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.floating(RoundedCornerShape(50)).padding(4.dp)) {
+        for (view in MapView.entries) {
+            ViewTab(view.label, selected = view == selected) { if (view != selected) onNavigate(mapPath + view.segment) }
+        }
     }
 }
 
