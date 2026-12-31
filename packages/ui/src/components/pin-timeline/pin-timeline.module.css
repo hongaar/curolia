@@ -151,6 +151,12 @@
   left: 50%;
 }
 
+/* It ends at the last pin with a date; undated pins may follow it. */
+.item:last-child .axis::before,
+.item:has(+ .itemOffLine) .axis::before {
+  right: 50%;
+}
+
 .itemOffLine .axis {
   visibility: hidden;
 }

@@ -1,4 +1,4 @@
-import { Check, GripVertical, type LucideIcon } from "lucide-react";
+import { Check, GripVertical, Loader2, type LucideIcon } from "lucide-react";
 import type * as React from "react";
 
 import { cn } from "../../lib/utils";
@@ -28,6 +28,7 @@ type PhotoGridStaticProps = React.ComponentProps<"div"> & {
   disabled?: never;
   sortable?: never;
   renderItem?: never;
+  trailing?: never;
 };
 
 type PhotoGridSortableProps<T> = Omit<
@@ -38,6 +39,8 @@ type PhotoGridSortableProps<T> = Omit<
   getItemId: (item: T) => string;
   onReorder: (items: T[]) => void;
   renderItem: (item: T, ctx: PhotoGridSortableRenderContext) => React.ReactNode;
+  /** Tiles after the items that cannot be reordered, such as uploads. */
+  trailing?: React.ReactNode;
   sortable?: boolean;
   disabled?: boolean;
   children?: never;
@@ -62,9 +65,11 @@ function SortablePhotoGrid<T>({
   disabled = false,
   sortable = items.length > 1,
   renderItem,
+  trailing,
   ...rest
 }: PhotoGridSortableProps<T>) {
   const { gridRef, dragIndex, overIndex, handleProps } = usePhotoGridDrag(
+    items.length,
     (from, to) => onReorder(reorderItems(items, from, to)),
   );
 
@@ -104,6 +109,7 @@ function SortablePhotoGrid<T>({
           </div>
         );
       })}
+      {trailing}
     </div>
   );
 }
@@ -196,6 +202,26 @@ export function PhotoGridPlaceholder({
   className?: string;
 }) {
   return <div className={cn(styles.placeholder, className)}>{children}</div>;
+}
+
+/** A photo that is still uploading: a dimmed preview with a spinner. */
+export function PhotoGridUploadingTile({
+  previewUrl,
+  label = "Uploading photo",
+}: {
+  previewUrl: string;
+  label?: string;
+}) {
+  return (
+    <div className={styles.uploadingTile} role="status" aria-label={label}>
+      {/* A background, so a format the browser cannot show leaves no broken image. */}
+      <div
+        className={styles.uploadingPreview}
+        style={{ backgroundImage: `url("${previewUrl}")` }}
+      />
+      <Loader2 className={cn(styles.uploadingSpinner, "spin")} aria-hidden />
+    </div>
+  );
 }
 
 export type PhotoGridPickerTileProps = {
