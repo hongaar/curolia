@@ -54,6 +54,7 @@ describe("featureFlags", () => {
       homeRecentlyVisited: true,
       sideSheetPhotoGrid: true,
       bottomSheetPhotoGrid: true,
+      timelineView: false,
     });
     expect(localStorage.length).toBe(1);
   });

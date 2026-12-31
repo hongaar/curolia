@@ -23,7 +23,7 @@ export function staticPageTitle(pathname: string): string | null {
 
 /** Matches the server-rendered titles for blog and pin pages. */
 export function mapViewPageTitle(
-  view: "map" | "blog" | "gallery",
+  view: "map" | "blog" | "gallery" | "timeline",
   mapName: string,
   pinTitle?: string | null,
 ): string {

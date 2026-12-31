@@ -36,6 +36,11 @@ const definitions = {
       "Show all photos of a pin in a grid in the bottom sheet on phones, like the pin page. Off: a strip that scrolls sideways.",
     defaultValue: true,
   },
+  timelineView: {
+    description:
+      "Offer a fourth map view, Timeline: the map on top and its pins in order of date in a row below. Off: the view does not exist.",
+    defaultValue: false,
+  },
 } satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlag = keyof typeof definitions;

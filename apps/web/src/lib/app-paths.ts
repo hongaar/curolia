@@ -7,11 +7,15 @@ import {
 import { normalizeMapViewSettings } from "@/lib/map-view-settings";
 import type { CuroliaMap } from "@/types/database";
 
+/** Views a map's owner can turn on and off and pick as the default. */
 export type MapViewSegment = "map" | "blog" | "gallery";
+
+/** Every view with an address; `timeline` is an experiment (`featureFlags.timelineView`). */
+export type MapViewPathSegment = MapViewSegment | "timeline";
 
 export type MapWithOwnerSlug = CuroliaMap & { owner_profile_slug: string };
 
-export function mapViewHref(view: MapViewSegment, route: MapRoute): string {
+export function mapViewHref(view: MapViewPathSegment, route: MapRoute): string {
   return `/${route.profileSlug.trim()}/${route.mapSlug.trim()}/${view}`;
 }
 
@@ -63,10 +67,13 @@ export function resolveMapFromSettingsParam(
 
 /** Map uses fullscreen chrome (floating toolbar, no page chrome). */
 export function isMapFullscreenPathname(pathname: string): boolean {
-  return /^\/[^/]+\/[^/]+\/(map|blog|gallery)\/?$/.test(pathname);
+  return /^\/[^/]+\/[^/]+\/(map|blog|gallery|timeline)\/?$/.test(pathname);
 }
 
-export function mapViewSegmentFromPathname(pathname: string): MapViewSegment {
+export function mapViewSegmentFromPathname(
+  pathname: string,
+): MapViewPathSegment {
+  if (/^\/[^/]+\/[^/]+\/timeline\/?$/.test(pathname)) return "timeline";
   if (pathname.includes("/blog")) return "blog";
   if (pathname.includes("/gallery")) return "gallery";
   return "map";
@@ -74,7 +81,7 @@ export function mapViewSegmentFromPathname(pathname: string): MapViewSegment {
 
 /** Switch between map, blog, and gallery for the same map, keeping tag filters. */
 export function mapViewSwitchHref(
-  view: MapViewSegment,
+  view: MapViewPathSegment,
   route: MapRoute,
   currentSearch: string = "",
 ): string {
@@ -127,7 +134,7 @@ export function mapHrefWithSearch(
 }
 
 export function mapViewHrefWithSearch(
-  view: MapViewSegment,
+  view: MapViewPathSegment,
   route: MapRoute,
   searchParamsStr: string,
   hash: string = "",

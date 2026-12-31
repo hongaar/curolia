@@ -1,15 +1,16 @@
 import {
   mapViewHref,
   mapViewSegmentFromPathname,
-  type MapViewSegment,
+  type MapViewPathSegment,
 } from "@/lib/app-paths";
 import { isBaseRoute } from "@/lib/stack-routes";
 import type { Location } from "react-router-dom";
 
 export type PinDetailBackTarget = {
   href: string;
-  label: "Back to map" | "Back to blog" | "Back to gallery";
-  view: MapViewSegment;
+  label:
+    "Back to map" | "Back to blog" | "Back to gallery" | "Back to timeline";
+  view: MapViewPathSegment;
 };
 
 function normalizePathname(pathname: string): string {
@@ -31,10 +32,11 @@ export function locationHref(
 }
 
 export function pinDetailBackLabel(
-  view: MapViewSegment,
+  view: MapViewPathSegment,
 ): PinDetailBackTarget["label"] {
   if (view === "blog") return "Back to blog";
   if (view === "gallery") return "Back to gallery";
+  if (view === "timeline") return "Back to timeline";
   return "Back to map";
 }
 

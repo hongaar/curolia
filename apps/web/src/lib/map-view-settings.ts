@@ -1,4 +1,5 @@
-import type { MapViewSegment } from "@/lib/app-paths";
+import type { MapViewPathSegment, MapViewSegment } from "@/lib/app-paths";
+import { featureFlags } from "@/lib/feature-flags";
 import type { CuroliaMap } from "@/types/database";
 
 export const MAP_VIEW_SEGMENTS: readonly MapViewSegment[] = [
@@ -86,10 +87,18 @@ export function isMapViewEnabled(
   return settings.enabled[view];
 }
 
+/** The timeline shows the map too, so it follows the owner's choice for the map view. */
+export function isTimelineViewAvailable(settings: MapViewSettings): boolean {
+  return featureFlags.timelineView && settings.enabled.map;
+}
+
 export function resolveAccessibleMapView(
   settings: MapViewSettings,
-  requested: MapViewSegment,
-): MapViewSegment {
+  requested: MapViewPathSegment,
+): MapViewPathSegment {
+  if (requested === "timeline") {
+    return isTimelineViewAvailable(settings) ? requested : settings.defaultView;
+  }
   if (settings.enabled[requested]) return requested;
   return settings.defaultView;
 }
