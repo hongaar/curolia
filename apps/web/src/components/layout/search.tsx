@@ -7,6 +7,7 @@ import { useMinMd } from "@/hooks/use-min-md";
 import type { MapWithOwnerSlug } from "@/lib/app-paths";
 import {
   isMapFullscreenPathname,
+  mapHrefWithSearch,
   mapSwitchHref,
   mapViewHrefWithSearch,
   pinDetailHref,
@@ -727,7 +728,7 @@ export function Search() {
           ),
         );
         requestPanelPinFocus(t.id);
-      } else if (isMapRoute || mapViewContext === "timeline") {
+      } else if (isMapRoute) {
         const withPin = applySelectedPinToSearchParams(
           new URLSearchParams(),
           t.slug,
@@ -740,8 +741,7 @@ export function Search() {
             zoom: PIN_FOCUS_ZOOM,
           }),
         );
-        const view = mapViewContext === "timeline" ? "timeline" : "map";
-        navigate(mapViewHrefWithSearch(view, route, `?${params.toString()}`));
+        navigate(mapHrefWithSearch(route, `?${params.toString()}`));
       } else {
         navigate(pinDetailHref(route, t.slug));
       }

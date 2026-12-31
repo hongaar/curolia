@@ -1,7 +1,7 @@
-import { mapViewSwitchHref, type MapViewPathSegment } from "@/lib/app-paths";
+import { mapViewSwitchHref } from "@/lib/app-paths";
 import { mapRouteForMap } from "@/lib/map-route";
 import {
-  isTimelineViewAvailable,
+  countEnabledMapViews,
   MAP_VIEW_SEGMENTS,
   normalizeMapViewSettings,
 } from "@/lib/map-view-settings";
@@ -11,26 +11,19 @@ import {
   SegmentedSwitcher,
   SegmentedSwitcherLink,
 } from "@curolia/ui/segmented-switcher";
-import {
-  BookOpen,
-  CalendarRange,
-  LayoutGrid,
-  Map as MapIcon,
-} from "lucide-react";
+import { BookOpen, LayoutGrid, Map as MapIcon } from "lucide-react";
 import { useLocation } from "react-router-dom";
 
 const VIEW_ICONS = {
   map: <MapIcon />,
   blog: <BookOpen />,
   gallery: <LayoutGrid />,
-  timeline: <CalendarRange />,
 } as const;
 
 const VIEW_LABELS = {
   map: "Map",
   blog: "Blog",
   gallery: "Gallery",
-  timeline: "Timeline",
 } as const;
 
 export function MapViewSwitcher({
@@ -52,11 +45,10 @@ export function MapViewSwitcher({
   }
 
   const settings = normalizeMapViewSettings(activeMap);
-  const enabledViews: MapViewPathSegment[] = MAP_VIEW_SEGMENTS.filter(
+  const enabledViews = MAP_VIEW_SEGMENTS.filter(
     (view) => settings.enabled[view],
   );
-  if (isTimelineViewAvailable(settings)) enabledViews.push("timeline");
-  if (enabledViews.length <= 1) {
+  if (countEnabledMapViews(settings.enabled) <= 1) {
     return null;
   }
 

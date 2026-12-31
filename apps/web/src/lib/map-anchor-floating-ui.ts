@@ -103,7 +103,7 @@ function normalizePadding(padding: Padding): {
 /** Bottom view switcher on phones: its offset, height and some air above it. */
 const PHONE_BOTTOM_NAV_REM = 1.5 + 2.75 + 0.5;
 
-/** Screen height below the map, taken by the timeline when that view is open. */
+/** Screen height below the map, taken by the timeline when it is expanded. */
 export function heightBelowMapLayer(): number {
   if (typeof document === "undefined") return 0;
   const layer = document.querySelector("[data-curolia-map-layer]");
@@ -120,11 +120,16 @@ export function mapChromeInset(): { top: number; bottom: number } {
   if (typeof document === "undefined") return none;
   const layer = document.querySelector("[data-curolia-map-layer]");
   if (!layer || layer.getBoundingClientRect().top > 0) return none;
+  // The timeline's handle sits on the map, above the view switcher.
+  const handle = layer.querySelector("[data-map-timeline-handle]");
+  const handleInset = handle
+    ? layer.getBoundingClientRect().bottom - handle.getBoundingClientRect().top
+    : 0;
   const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize);
   return {
     top: readRootCssLength("--toolbar-offset"),
     bottom: Math.max(
-      0,
+      handleInset,
       readRootCssLength("--safe-bottom") +
         PHONE_BOTTOM_NAV_REM * remPx -
         heightBelowMapLayer(),
