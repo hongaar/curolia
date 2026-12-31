@@ -33,6 +33,18 @@ class MapScreenshotTest {
     val compose = createComposeRule()
 
     @Test
+    fun canAdd() = capture(dark = false, name = "Italy 2026", canAdd = true)
+
+    @Test
+    fun addingLight() = capture(dark = false, name = "Italy 2026", canAdd = true, adding = AddingPin())
+
+    @Test
+    fun addingDark() = capture(dark = true, name = "Italy 2026", canAdd = true, adding = AddingPin(sending = true))
+
+    @Test
+    fun addingFailed() = capture(dark = false, name = "Italy 2026", canAdd = true, adding = AddingPin(problem = "Could not add a pin here."))
+
+    @Test
     fun light() = capture(dark = false, name = "Italy 2026")
 
     @Test
@@ -166,6 +178,8 @@ class MapScreenshotTest {
         menu: MapMenu? = null,
         maps: List<MapChoice> = this.maps,
         search: SearchState? = null,
+        canAdd: Boolean = false,
+        adding: AddingPin? = null,
     ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
@@ -173,6 +187,8 @@ class MapScreenshotTest {
                     MapScreen(
                         OpenMap("1", name, "🍝", "auto", "/anna/italy"),
                         onNavigate = {},
+                        canAdd = canAdd,
+                        adding = adding,
                         group = group,
                         colors = markerColors(),
                         pin = pin,

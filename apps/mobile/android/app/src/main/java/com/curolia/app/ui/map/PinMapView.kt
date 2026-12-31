@@ -111,11 +111,14 @@ fun PinMapView(
     framing: Framing? = null,
     /** Where the phone is, drawn as a dot once the person asked for it. */
     own: LngLat? = null,
+    /** Hears where the middle of the map is and how far in, each time the map comes to rest. */
+    onRest: (center: LngLat, zoom: Double) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val density = context.resources.displayMetrics.density
     val onPinNow by rememberUpdatedState(onPin)
     val onGroupNow by rememberUpdatedState(onGroup)
+    val onRestNow by rememberUpdatedState(onRest)
     val colorsNow by rememberUpdatedState(colors)
     val drawn = remember { Drawn() }
     val mapView = rememberMapLibreView()
@@ -152,7 +155,11 @@ fun PinMapView(
             ready.uiSettings.isTiltGesturesEnabled = false
             ready.addOnCameraMoveListener { ready.style?.let { regroup(ready, it) } }
             // So that the counts in the log include the grouping done while the camera moved.
-            ready.addOnCameraIdleListener { Log.i(TAG, MapPerf.line()) }
+            ready.addOnCameraIdleListener {
+                Log.i(TAG, MapPerf.line())
+                val at = ready.cameraPosition
+                at.target?.let { onRestNow(LngLat(it.longitude, it.latitude), at.zoom) }
+            }
             ready.addOnMapClickListener { point ->
                 val at = ready.projection.toScreenLocation(point)
                 val reach = MARKER_COLLISION_RADIUS.toFloat() * density

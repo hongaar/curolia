@@ -83,7 +83,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.curolia.app.data.Changes
+import android.util.Log
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import com.curolia.app.nav.LocalScreenInFront
+import org.json.JSONObject
 import com.curolia.app.ui.theme.CuroliaTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -95,6 +100,10 @@ fun MapRoute(
     maps: List<MapChoice>,
     source: MapSource,
     places: PlaceSource,
+    /** Whether the person may add pins to this map. */
+    canAdd: Boolean = false,
+    /** Leaves work to the web app, here making a pin and naming its place. */
+    onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
     onNavigate: (path: String) -> Unit,
 ) {
     var pins by remember(open.id) { mutableStateOf<List<MapPin>>(emptyList()) }
@@ -107,6 +116,9 @@ fun MapRoute(
     var search by remember(open.id) { mutableStateOf<SearchState?>(null) }
     var framing by remember(open.id) { mutableStateOf<Framing?>(null) }
     var own by remember { mutableStateOf<LngLat?>(null) }
+    var adding by remember(open.id) { mutableStateOf<AddingPin?>(null) }
+    // Where the map rests. Not state: nothing is drawn from it.
+    val rest = remember { arrayOfNulls<Pair<LngLat, Double>>(1) }
     val query = search?.query
     LaunchedEffect(query, pins) {
         if (query == null) return@LaunchedEffect
@@ -130,8 +142,9 @@ fun MapRoute(
         onBadge = MaterialTheme.colorScheme.background.toArgb(),
     )
     // While the pin's page covers the map, the back button is that page's.
-    BackHandler(enabled = LocalScreenInFront.current && (search != null || menu != null || group != null || pin != null)) {
+    BackHandler(enabled = LocalScreenInFront.current && (adding != null || search != null || menu != null || group != null || pin != null)) {
         when {
+            adding != null -> if (adding?.sending != true) adding = null
             search != null -> search = null
             menu != null -> menu = null
             group != null -> group = null
@@ -142,6 +155,29 @@ fun MapRoute(
     MapScreen(
         open = open,
         onNavigate = onNavigate,
+        canAdd = canAdd,
+        adding = adding,
+        onAdding = { start ->
+            pinId = null
+            adding = if (start) AddingPin() else null
+        },
+        onAddHere = {
+            val (center, zoom) = rest[0] ?: run {
+                adding = AddingPin(problem = "The map is still loading. Try again in a moment.")
+                return@MapScreen
+            }
+            adding = AddingPin(sending = true)
+            // The web app makes the pin, names its place and opens the form to fill it in.
+            onAsk("addPin", JSONObject().put("lat", center.lat).put("lng", center.lng).put("zoom", zoom)) { added ->
+                if (added) {
+                    Log.i("CuroliaMap", "Pin added")
+                    Changes.pinsChanged()
+                    adding = null
+                } else {
+                    adding = AddingPin(problem = "Could not add a pin here.")
+                }
+            }
+        },
         group = group,
         colors = colors,
         onPickPin = { picked ->
@@ -188,6 +224,7 @@ fun MapRoute(
             mapId = open.id,
             framing = framing,
             own = own,
+            onRest = { center, zoom -> rest[0] = center to zoom },
         )
     }
 }
@@ -197,6 +234,9 @@ private const val SEARCH_PAUSE_MILLIS = 320L
 
 /** How far in the map goes for the phone's own position. */
 private const val OWN_POSITION_ZOOM = 14.0
+
+/** A new pin's place is being chosen; [sending] while it is made, [problem] when that failed. */
+data class AddingPin(val sending: Boolean = false, val problem: String? = null)
 
 /** The lists that open from the map's controls. */
 enum class MapMenu { Maps, Tags }
@@ -209,11 +249,16 @@ enum class MapMenu { Maps, Tags }
  * button, opens the pin's own page, which is the sheet's full height until that page is native.
  * The name of the map opens the list of [maps] to switch to; [tags] can be chosen as [filter].
  * The button at the bottom left opens [search] in a bar over the top, as on the web's phone layout.
+ * With [canAdd], "Add pin" puts a marker in the middle ([adding]); the map moves under it.
  */
 @Composable
 fun MapScreen(
     open: OpenMap,
     onNavigate: (path: String) -> Unit,
+    canAdd: Boolean = false,
+    adding: AddingPin? = null,
+    onAdding: (start: Boolean) -> Unit = {},
+    onAddHere: () -> Unit = {},
     group: List<MapPin>? = null,
     colors: MarkerColors? = null,
     onPickPin: (MapPin) -> Unit = {},
@@ -275,11 +320,12 @@ fun MapScreen(
                 RoundButton(Icons.Filled.Person, "Profile") { onNavigate("/profile") }
             }
             // The keyboard would push the bottom controls up into the search results.
-            if (search == null) {
+            if (search == null && adding == null) {
                 ViewTabs(MapView.Map, open.path, onNavigate, Modifier.align(Alignment.BottomCenter))
             }
         }
-        if (pin == null && search == null) {
+        if (adding != null) AddPinHere(adding, onCancel = { onAdding(false) }, onAddHere = onAddHere)
+        if (pin == null && search == null && adding == null) {
             Box(
                 Modifier
                     .align(Alignment.BottomStart)
@@ -296,6 +342,7 @@ fun MapScreen(
                     .padding(end = 12.dp, bottom = 72.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (canAdd) RoundButton(Icons.Filled.Add, "Add pin") { onAdding(true) }
                 if (tags.isNotEmpty()) {
                     Box {
                         RoundButton(TagIcon, "Tag filters") { onMenu(MapMenu.Tags) }
@@ -330,6 +377,42 @@ fun MapScreen(
             null -> Unit
         }
         if (search != null && colors != null) SearchPanel(search, colors, onSearch, onFoundPin, onFoundPlace)
+    }
+}
+
+/**
+ * A marker over the middle of the map and, at the bottom, the button that puts a new pin there.
+ */
+@Composable
+private fun BoxScope.AddPinHere(adding: AddingPin, onCancel: () -> Unit, onAddHere: () -> Unit) {
+    // The marker's tip, not its middle, is on the spot.
+    Icon(
+        Icons.Filled.Place,
+        contentDescription = "The new pin's place",
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.align(Alignment.Center).size(44.dp).offset(y = (-20).dp),
+    )
+    Column(
+        Modifier
+            .align(Alignment.BottomCenter)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(12.dp)
+            .fillMaxWidth()
+            .floating(RoundedCornerShape(20.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            adding.problem ?: "Move the map until the marker is on the right place.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (adding.problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onCancel, enabled = !adding.sending) { Text("Cancel") }
+            Button(onClick = onAddHere, enabled = !adding.sending, modifier = Modifier.weight(1f)) {
+                Text(if (adding.sending) "Adding…" else "Add pin here", maxLines = 1)
+            }
+        }
     }
 }
 

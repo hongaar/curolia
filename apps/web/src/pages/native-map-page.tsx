@@ -1,11 +1,15 @@
 import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
 import { useMapViewAccess } from "@/hooks/use-map-view-access";
 import { useNativeScreen } from "@/hooks/use-native-screen";
-import { mapSwitchHref } from "@/lib/app-paths";
+import { useMapMemberRole } from "@/hooks/use-map-access";
+import { mapSwitchHref, pinEditHref } from "@/lib/app-paths";
+import { createPinAtLocation } from "@/lib/create-pin-at-location";
+import { invalidateHomeFeed } from "@/lib/home-feed";
 import { defaultMapIcon } from "@/lib/map-display-icon";
 import { mapRouteForMap } from "@/lib/map-route";
 import { useMap } from "@/providers/map-context";
-import { useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useParams } from "react-router-dom";
 
 /**
  * The map as the Android app draws it itself (feature flag `nativeMap`). The web app still
@@ -30,8 +34,32 @@ export function NativeMapPage() {
   );
   const route = activeMap ? mapRouteForMap(activeMap) : null;
 
+  const { canEdit } = useMapMemberRole(activeMap?.id);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
   useNativeScreen("map", {
     enabled: true,
+    // A new pin is made here, where its place is named, and then opened to be filled in.
+    onAsk: async (what, data) => {
+      if (what !== "addPin" || !activeMap || !route || !canEdit) {
+        throw new Error(`Cannot do "${what}"`);
+      }
+      const { lat, lng, zoom } = data as {
+        lat: number;
+        lng: number;
+        zoom: number;
+      };
+      const pin = await createPinAtLocation({
+        mapId: activeMap.id,
+        lat,
+        lng,
+        zoom,
+      });
+      await queryClient.invalidateQueries({ queryKey: ["pins", activeMap.id] });
+      invalidateHomeFeed(queryClient);
+      void navigate(pinEditHref(route, pin.slug));
+    },
     params:
       activeMap && route
         ? {
@@ -41,6 +69,7 @@ export function NativeMapPage() {
             style: activeMap.style,
             path: `/${route.profileSlug}/${route.mapSlug}`,
             maps,
+            canAdd: canEdit ? "1" : null,
           }
         : null,
   });
