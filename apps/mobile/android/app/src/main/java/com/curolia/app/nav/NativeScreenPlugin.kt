@@ -33,6 +33,7 @@ import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+import org.json.JSONObject
 
 /**
  * Whether this screen is the one the person sees. A screen that is kept while another covers it
@@ -110,6 +111,29 @@ class NativeScreenPlugin : Plugin() {
 
     private fun navigate(path: String) = notifyListeners("navigate", JSObject().put("path", path))
 
+    private val asked = mutableMapOf<String, (Boolean) -> Unit>()
+    private var asks = 0
+
+    /**
+     * Leaves work to the web app that it already knows how to do, such as naming a place. [done]
+     * hears on the main thread whether it worked.
+     */
+    private fun ask(what: String, data: JSONObject, done: (Boolean) -> Unit) {
+        val id = (++asks).toString()
+        asked[id] = done
+        notifyListeners("ask", JSObject().put("id", id).put("what", what).put("data", data.toString()))
+    }
+
+    @PluginMethod
+    fun answer(call: PluginCall) {
+        val id = call.getString("id") ?: return call.reject("id is missing")
+        val ok = call.getBoolean("ok", false) == true
+        activity.runOnUiThread {
+            asked.remove(id)?.invoke(ok)
+            call.resolve()
+        }
+    }
+
     /**
      * @param keep Keep the screen as it is while another screen covers it, instead of building it
      *   again when the person comes back. For the map, which would lose its place.
@@ -155,6 +179,8 @@ class NativeScreenPlugin : Plugin() {
                 id = params.getString("id")!!,
                 fullPath = params.getString("full")!!,
                 mapPath = params.getString("map")!!,
+                style = params.getString("style") ?: "",
+                onAsk = ::ask,
                 source = remember { PinEditSource(rest()) },
                 onBack = ::back,
                 onNavigate = ::navigate,

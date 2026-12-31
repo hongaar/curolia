@@ -13,7 +13,15 @@ export type NativeScreenPlugin = {
     event: "navigate",
     listener: (data: { path: string }) => void,
   ): Promise<Listener>;
+  addListener(
+    event: "ask",
+    listener: (data: NativeScreenAsk) => void,
+  ): Promise<Listener>;
+  answer(options: { id: string; ok: boolean }): Promise<void>;
 };
+
+/** Work a native screen leaves to the web app; `data` is what it needs, as JSON. */
+type NativeScreenAsk = { id: string; what: string; data: string };
 
 /**
  * Screens the Android app draws itself, by the name its `NativeScreenPlugin.kt` knows.
@@ -53,17 +61,35 @@ export function isNativeScreenOpen(): boolean {
 
 /**
  * Shows a native screen for as long as its route is open. The router stays in charge: the
- * screen's back arrow and links arrive as `onBack` and `onNavigate`. Returns how to close it.
+ * screen's back arrow and links arrive as `onBack` and `onNavigate`. Work the screen leaves to
+ * the web app, such as naming a place, arrives as `onAsk`; the screen hears whether it worked.
+ * Returns how to close it.
  */
 export function openNativeScreen(
   name: NativeScreenName,
-  handlers: { onBack(): void; onNavigate(path: string): void },
+  handlers: {
+    onBack(): void;
+    onNavigate(path: string): void;
+    onAsk?(what: string, data: unknown): Promise<void>;
+  },
   params: NativeScreenParams = {},
   plugin: NativeScreenPlugin = nativeScreenPlugin,
 ): () => void {
   const listeners = [
     plugin.addListener("back", handlers.onBack),
     plugin.addListener("navigate", ({ path }) => handlers.onNavigate(path)),
+    plugin.addListener("ask", ({ id, what, data }) => {
+      const asked = handlers.onAsk
+        ? handlers.onAsk(what, JSON.parse(data))
+        : Promise.reject(new Error(`Nothing answers "${what}"`));
+      asked.then(
+        () => void plugin.answer({ id, ok: true }),
+        (error: unknown) => {
+          console.error(error);
+          void plugin.answer({ id, ok: false });
+        },
+      );
+    }),
   ];
   const shown = plugin.show({ name, params });
   const mine = ++opened;

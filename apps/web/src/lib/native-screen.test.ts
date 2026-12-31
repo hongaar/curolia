@@ -12,6 +12,7 @@ function fakePlugin() {
   const plugin = {
     show: vi.fn(async () => {}),
     hide: vi.fn(async () => {}),
+    answer: vi.fn(async () => {}),
     addListener: vi.fn(async (event: string, listener: () => void) => {
       listeners.set(event, listener);
       return { remove: async () => void removed.push(event) };
@@ -21,6 +22,7 @@ function fakePlugin() {
     plugin: plugin as unknown as NativeScreenPlugin,
     show: plugin.show,
     hide: plugin.hide,
+    answer: plugin.answer,
     emit: (event: string, data?: unknown) =>
       listeners.get(event)?.(data as never),
     removed,
@@ -41,6 +43,27 @@ describe("openNativeScreen", () => {
     expect(onNavigate).toHaveBeenCalledWith("/settings");
   });
 
+  it("does the work a screen asks for and tells it whether that worked", async () => {
+    const { plugin, answer, emit } = fakePlugin();
+    const onAsk = vi.fn(async (what: string) => {
+      if (what !== "movePin") throw new Error("unknown");
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const close = openNativeScreen(
+      "pinEdit",
+      { onBack: vi.fn(), onNavigate: vi.fn(), onAsk },
+      {},
+      plugin,
+    );
+    emit("ask", { id: "1", what: "movePin", data: '{"lat":1,"lng":2}' });
+    emit("ask", { id: "2", what: "other", data: "{}" });
+    await vi.waitFor(() => expect(answer).toHaveBeenCalledTimes(2));
+    expect(onAsk).toHaveBeenCalledWith("movePin", { lat: 1, lng: 2 });
+    expect(answer).toHaveBeenCalledWith({ id: "1", ok: true });
+    expect(answer).toHaveBeenCalledWith({ id: "2", ok: false });
+    close();
+  });
+
   it("hides the screen and stops listening when the route closes", async () => {
     const { plugin, hide, removed } = fakePlugin();
     const close = openNativeScreen(
@@ -55,7 +78,7 @@ describe("openNativeScreen", () => {
     await vi.waitFor(() =>
       expect(hide).toHaveBeenCalledWith({ name: "notifications" }),
     );
-    expect(removed.sort()).toEqual(["back", "navigate"]);
+    expect(removed.sort()).toEqual(["ask", "back", "navigate"]);
   });
 
   it("keeps a screen that was asked for again before the first one closed", async () => {

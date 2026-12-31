@@ -1,6 +1,9 @@
 package com.curolia.app.ui.edit
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -59,6 +62,15 @@ class PinEditScreenshotTest {
     fun deleting() = capture(dark = true, PinEditState.Editing(tags, draft, deleting = true), height = 800)
 
     @Test
+    fun placing() = capture(dark = false, PinEditState.Editing(tags, draft, placing = true))
+
+    @Test
+    fun placingDark() = capture(dark = true, PinEditState.Editing(tags, draft, placing = true, moving = true))
+
+    @Test
+    fun placingFailed() = capture(dark = false, PinEditState.Editing(tags, draft, placing = true, problem = "Could not move the pin."))
+
+    @Test
     fun empty() = capture(dark = false, PinEditState.Editing(emptyList(), PinDraft()))
 
     @Test
@@ -68,7 +80,12 @@ class PinEditScreenshotTest {
         compose.setContent {
             CuroliaTheme(dark = dark) {
                 Box(Modifier.size(360.dp, height.dp)) {
-                    PinEditScreen(state, onDraft = {}, onBack = {}, onRetry = {}, onMore = {}, onDelete = {}, onSave = {})
+                    PinEditScreen(
+                        state,
+                        // Where the map would be; a picture of the screen needs no tiles.
+                        placeMap = { _, _ -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) },
+                        onPlacing = {}, onMove = {}, onDraft = {}, onBack = {}, onRetry = {}, onMore = {}, onDelete = {}, onSave = {},
+                    )
                 }
             }
         }

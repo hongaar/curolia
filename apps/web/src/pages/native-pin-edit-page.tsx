@@ -3,6 +3,7 @@ import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
 import { useNativeScreen } from "@/hooks/use-native-screen";
 import { mapViewHref, pinEditHref } from "@/lib/app-paths";
 import { mapRouteForMap } from "@/lib/map-route";
+import { relocatePinAtLocation } from "@/lib/relocate-pin-at-location";
 import { resolvePinByMapSlug } from "@/lib/resolve-pin-slug";
 import { PinEditPage } from "@/pages/pin-edit-page";
 import { useMap } from "@/providers/map-context";
@@ -54,12 +55,19 @@ export function NativePinEditPage() {
 
   useNativeScreen("pinEdit", {
     enabled: true,
+    // Naming a place is the web app's work: the screen only knows where the pin should go.
+    onAsk: async (what, data) => {
+      if (what !== "movePin" || !pin) throw new Error(`Cannot do "${what}"`);
+      const { lat, lng } = data as { lat: number; lng: number };
+      await relocatePinAtLocation({ pinId: pin.pinId, lat, lng });
+    },
     params:
       native && pin && route
         ? {
             id: pin.pinId,
             full: `${pinEditHref(route, pin.canonicalSlug)}?${FULL_PIN_FORM}`,
             map: mapViewHref("map", route),
+            style: map?.style ?? null,
           }
         : null,
   });

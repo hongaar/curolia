@@ -1,6 +1,7 @@
 package com.curolia.app.ui.edit
 
 import com.curolia.app.data.SupabaseRest
+import com.curolia.app.ui.map.LngLat
 import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.map.parseTags
 import java.time.Instant
@@ -20,13 +21,16 @@ data class PinDraft(
 )
 
 /** A pin as it was loaded for changing, with the tags its map offers. */
-data class EditablePin(val id: String, val draft: PinDraft, val tags: List<PinTag>)
+data class EditablePin(val id: String, val draft: PinDraft, val tags: List<PinTag>, val at: LngLat)
+
+/** A row of `pins` as the form reads it: its map, what can be typed, and where it is. */
+data class PinRow(val mapId: String, val draft: PinDraft, val at: LngLat)
 
 private fun JSONObject.text(name: String): String? =
     if (isNull(name)) null else optString(name).trim().ifEmpty { null }
 
 /** The row of `pins` for [PIN_EDIT_COLUMNS] as a draft, or null when there is no such pin. */
-fun parsePinDraft(json: String): Pair<String, PinDraft>? {
+fun parsePinDraft(json: String): PinRow? {
     val row = JSONArray(json).optJSONObject(0) ?: return null
     val links = row.optJSONArray("pin_tags") ?: JSONArray()
     val draft = PinDraft(
@@ -37,10 +41,10 @@ fun parsePinDraft(json: String): Pair<String, PinDraft>? {
         description = if (row.isNull("description")) "" else row.optString("description"),
         tagIds = (0 until links.length()).map { links.getJSONObject(it).getString("tag_id") }.toSet(),
     )
-    return row.getString("map_id") to draft
+    return PinRow(row.getString("map_id"), draft, LngLat(row.optDouble("lng", 0.0), row.optDouble("lat", 0.0)))
 }
 
-const val PIN_EDIT_COLUMNS = "id,map_id,title,date,end_date,description,pin_tags(tag_id)"
+const val PIN_EDIT_COLUMNS = "id,map_id,title,date,end_date,description,lat,lng,pin_tags(tag_id)"
 
 /**
  * What is wrong with the days, in the web form's words, or null when the draft can be saved.
@@ -71,9 +75,9 @@ fun shortDay(day: String?, locale: Locale = Locale.getDefault()): String? =
 /** Reads a pin for changing and saves it, as the signed-in person. Calls block. */
 class PinEditSource(private val rest: SupabaseRest) {
     fun load(id: String): EditablePin? {
-        val (mapId, draft) = parsePinDraft(rest.get("pins?select=$PIN_EDIT_COLUMNS&id=eq.$id")) ?: return null
+        val (mapId, draft, at) = parsePinDraft(rest.get("pins?select=$PIN_EDIT_COLUMNS&id=eq.$id")) ?: return null
         val tags = parseTags(rest.get("tags?select=id,name,color,icon_emoji&map_id=eq.$mapId&order=name"))
-        return EditablePin(id, draft, tags)
+        return EditablePin(id, draft, tags, at)
     }
 
     /** Saves the pin's fields, then its tags, in the web form's order. */

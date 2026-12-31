@@ -144,17 +144,38 @@ map_lists() {
   echo "Looked at the gallery and the blog, changed their tags and order, and went back to the map."
 }
 
+# Moves the pin of the open form a little on the map and waits for the web app to name the place.
+pin_move() {
+  local size
+  tap "native:Move pin" && wait_for "native:Move pin here" || return 1
+  sleep 5
+  size=$(adb shell wm size | tr -d '\r' | sed -n 's/.*: \([0-9]*\)x\([0-9]*\)$/\1 \2/p' | tail -1)
+  # shellcheck disable=SC2086
+  set -- $size
+  adb shell input swipe $(($1 / 2)) $(($2 / 2)) $(($1 / 3)) $(($2 / 3)) 400
+  sleep 3
+  report pin-move
+  tap "native:Move pin here" && wait_for "native:Edit pin" || return 1
+  if ! adb logcat -d -s CuroliaEdit | grep -q "Pin moved"; then
+    echo "The pin was not moved."
+    return 1
+  fi
+  echo "Moved a pin on the native map and had the web app name its new place."
+}
+
 # Changes the open pin's title on the screen Android draws itself and sees the pin's page show it.
 pin_edit() {
-  tap "native:Edit" && wait_for "native:Edit pin" && wait_for "native:Place, photos and links" || return 1
+  tap "native:Edit" && wait_for "native:Edit pin" && wait_for "native:Photos, links and place name" || return 1
   report pin-edit
+  pin_move || return 1
   tap "native:Lisbon" || return 1
   sleep 1
   adb shell input keyevent KEYCODE_MOVE_END
   adb shell input text "2"
   sleep 1
   # Save stays in view above the keyboard.
-  tap "native:Save" && wait_for "native:Lisbon2" && wait_for "native:Where to eat tarts" || return 1
+  # The moved pin has a place under its title, which pushes the link off the screen's end.
+  tap "native:Save" && wait_for "native:Lisbon2" && wait_for "native:The tram" || return 1
   report pin-edited
   echo "Changed a pin's title on the native screen and saw the pin's page show it."
 }
@@ -195,7 +216,7 @@ pin_page() {
   done
   report pin-page
   # Two seeded pins have a day, so the trip's line of dots is drawn.
-  wait_for "native:Trip timeline" || return 1
+  wait_for "native:Trip timeline" && wait_for "native:Where to eat tarts" || return 1
   if ! adb logcat -d -s CuroliaPin | grep -q "Photo shown"; then
     echo "Messages from the pin's page:"
     adb logcat -d -s CuroliaPin | tail -5 | sed 's/^/  /'
@@ -209,13 +230,13 @@ pin_page() {
   tap "native:Photo" && wait_for "native:Close photo" || return 1
   report photo-viewer
   adb shell input keyevent BACK
-  wait_for "native:Where to eat tarts" || return 1
+  wait_for "native:The tram" || return 1
   # Rome is the pin before Lisbon in the order of days.
   tap "native:Rome" && wait_for "native:2 March 2026" || return 1
   report pin-neighbor
   # Back leads through the pins that were opened, then to the map.
   adb shell input keyevent BACK
-  wait_for "native:Where to eat tarts" || return 1
+  wait_for "native:The tram" || return 1
   adb shell input keyevent BACK
   wait_for "native:Open pin" || return 1
   echo "Opened a pin's page with its text, photo and link, looked at the photo, went to the pin before it, and back to the map."
