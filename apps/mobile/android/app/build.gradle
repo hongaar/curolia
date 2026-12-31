@@ -80,6 +80,10 @@ dependencies {
     implementation "org.maplibre.gl:android-sdk:$maplibreVersion"
     // Android 17's own location button. The geolocation plugin brings the same version for the web screens.
     implementation 'androidx.core.locationbutton:locationbutton-compose:1.0.0-alpha01'
+    // Loads and caches photos for native screens. Coil 3.7 needs a newer Kotlin than $kotlinVersion;
+    // raise it together with Kotlin.
+    implementation 'io.coil-kt.coil3:coil-compose:3.3.0'
+    implementation 'io.coil-kt.coil3:coil-network-okhttp:3.3.0'
     implementation 'androidx.compose.ui:ui-tooling-preview'
     implementation "androidx.activity:activity-compose:$androidxActivityVersion"
     debugImplementation 'androidx.compose.ui:ui-tooling'

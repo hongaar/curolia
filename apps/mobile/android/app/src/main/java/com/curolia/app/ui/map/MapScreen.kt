@@ -82,6 +82,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.curolia.app.nav.LocalScreenInFront
 import com.curolia.app.ui.theme.CuroliaTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -126,7 +127,8 @@ fun MapRoute(
         badge = MaterialTheme.colorScheme.onBackground.toArgb(),
         onBadge = MaterialTheme.colorScheme.background.toArgb(),
     )
-    BackHandler(enabled = search != null || menu != null || group != null || pin != null) {
+    // While the pin's page covers the map, the back button is that page's.
+    BackHandler(enabled = LocalScreenInFront.current && (search != null || menu != null || group != null || pin != null)) {
         when {
             search != null -> search = null
             menu != null -> menu = null
@@ -684,7 +686,7 @@ private fun BoxScope.PinSheet(pin: MapPin, onOpen: () -> Unit, onClose: () -> Un
 
 /** A tag in its own color, as on the web's pin. */
 @Composable
-private fun TagChip(tag: PinTag) {
+internal fun TagChip(tag: PinTag) {
     val fill = tag.color?.let { Color(it) } ?: MaterialTheme.colorScheme.secondary
     // Like the web: dark text on light tag colors, light text on dark ones.
     val ink = when {

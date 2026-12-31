@@ -94,8 +94,9 @@ jobs:
     env:
       VITE_SUPABASE_URL: https://wtezvgcnjfubjrsvjlmb.supabase.co
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_NnujzpSLpVI3rcO8UgzhQg_QTBfza2s
-      # The check's app draws the native map, which is still switched off for everyone else.
+      # The check's app draws the native map and pin page, which are still switched off for everyone else.
       VITE_FEATURE_NATIVE_MAP: "true"
+      VITE_FEATURE_NATIVE_PIN: "true"
     steps:
       - uses: actions/checkout@v7
 
@@ -154,6 +155,7 @@ jobs:
         env:
           ANDROID_SMOKE_SIGN_UP: "1"
           ANDROID_SMOKE_NATIVE_MAP: "1"
+          ANDROID_SMOKE_NATIVE_PIN: "1"
         with:
           api-level: 36
           target: google_apis

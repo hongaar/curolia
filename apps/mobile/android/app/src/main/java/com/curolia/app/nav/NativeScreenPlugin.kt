@@ -3,6 +3,8 @@ package com.curolia.app.nav
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,12 +19,20 @@ import com.curolia.app.ui.map.OpenMap
 import com.curolia.app.ui.map.PlaceSource
 import com.curolia.app.ui.notifications.NotificationsRoute
 import com.curolia.app.ui.notifications.NotificationsSource
+import com.curolia.app.ui.pin.PinRoute
+import com.curolia.app.ui.pin.PinSource
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
+
+/**
+ * Whether this screen is the one the person sees. A screen that is kept while another covers it
+ * is still there, so it must not take Android's back button then.
+ */
+val LocalScreenInFront = compositionLocalOf { true }
 
 /**
  * Draws a native screen over the web view while the web app is on that screen's route.
@@ -33,7 +43,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
  */
 @CapacitorPlugin(name = "NativeScreen")
 class NativeScreenPlugin : Plugin() {
-    private class Shown(val params: MutableState<JSObject>, val view: ComposeView)
+    private class Shown(val params: MutableState<JSObject>, val view: ComposeView, val inFront: MutableState<Boolean>)
 
     private val shown = mutableMapOf<String, Shown>()
 
@@ -48,15 +58,23 @@ class NativeScreenPlugin : Plugin() {
                 // The screen takes new params as it stands, so the map keeps its place.
                 if (existing.params.value.toString() != params.toString()) existing.params.value = params
                 existing.view.visibility = View.VISIBLE
+                existing.inFront.value = true
                 existing.view.bringToFront()
             } else {
                 val state = mutableStateOf(params)
-                val view = ComposeView(activity).also { it.setContent { CuroliaTheme { screen.content(state.value) } } }
+                val inFront = mutableStateOf(true)
+                val view = ComposeView(activity).also {
+                    it.setContent {
+                        CompositionLocalProvider(LocalScreenInFront provides inFront.value) {
+                            CuroliaTheme { screen.content(state.value) }
+                        }
+                    }
+                }
                 activity.addContentView(
                     view,
                     ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
                 )
-                shown[name!!] = Shown(state, view)
+                shown[name!!] = Shown(state, view, inFront)
             }
             call.resolve()
         }
@@ -66,7 +84,14 @@ class NativeScreenPlugin : Plugin() {
     fun hide(call: PluginCall) {
         val name = call.getString("name") ?: return call.reject("name is missing")
         activity.runOnUiThread {
-            if (screens[name]?.keep == true) shown[name]?.view?.visibility = View.GONE else remove(name)
+            if (screens[name]?.keep == true) {
+                shown[name]?.let {
+                    it.view.visibility = View.GONE
+                    it.inFront.value = false
+                }
+            } else {
+                remove(name)
+            }
             call.resolve()
         }
     }
@@ -106,6 +131,15 @@ class NativeScreenPlugin : Plugin() {
             val source = remember { MapSource(rest()) }
             val places = remember { PlaceSource() }
             MapRoute(open, maps, source, places, onNavigate = ::navigate)
+        },
+        "pin" to Screen { params ->
+            PinRoute(
+                id = params.getString("id")!!,
+                editPath = params.getString("edit"),
+                source = remember { PinSource(rest()) },
+                onBack = ::back,
+                onNavigate = ::navigate,
+            )
         },
     )
 

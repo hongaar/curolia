@@ -108,6 +108,36 @@ map_controls() {
   map_search || return 1
   map_location || return 1
   map_speed || return 1
+  if [ "${ANDROID_SMOKE_NATIVE_PIN:-}" = "1" ]; then
+    pin_page || return 1
+  fi
+}
+
+# Opens the seeded pin's own page, which Android draws itself, and waits for its photo.
+pin_page() {
+  wait_for "native:Search" && tap "native:Search" && wait_for "native:Close search" || return 1
+  adb shell input text "Lisb"
+  wait_for "native:Pins" && tap "native:Lisbon" && wait_for "native:Open pin" || return 1
+  tap "native:Open pin" && wait_for "native:Edit" || return 1
+  for _ in $(seq 1 6); do
+    sleep 5
+    adb logcat -d -s CuroliaPin | grep -q "Photo shown" && break
+  done
+  report pin-page
+  if ! adb logcat -d -s CuroliaPin | grep -q "Photo shown"; then
+    echo "Messages from the pin's page:"
+    adb logcat -d -s CuroliaPin | tail -5 | sed 's/^/  /'
+    echo "The pin's page did not show its photo."
+    return 1
+  fi
+  # The photo over the whole screen; the back button closes it before it leaves the pin.
+  tap "native:Photo" && wait_for "native:Close photo" || return 1
+  report photo-viewer
+  adb shell input keyevent BACK
+  wait_for "native:Edit" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Open pin" || return 1
+  echo "Opened a pin's page with its text and photo, looked at the photo, and went back to the map."
 }
 
 # Searches the native map for a seeded pin and opens it from the results.

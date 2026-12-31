@@ -19,7 +19,7 @@ export type NativeScreenPlugin = {
  * Screens the Android app draws itself, by the name its `NativeScreenPlugin.kt` knows.
  * Keep in step with `apps/mobile/parity.json`.
  */
-export const nativeScreens = ["notifications", "map"] as const;
+export const nativeScreens = ["notifications", "map", "pin"] as const;
 
 export type NativeScreenName = (typeof nativeScreens)[number];
 
