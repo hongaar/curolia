@@ -35,7 +35,7 @@
       "text": "The noodle stall with no name, the bakery that sells out by nine. Drop a pin where you ate and you will find it again, and so will your readers.",
       "screenshot": {
         "src": "/media/landing/screen-map.jpg",
-        "alt": "A map of Switzerland with photo pins joined by a route",
+        "alt": "A map of New Zealand's South Island with photo pins joined by a dotted route",
         "fade": false
       },
       "plugins": {

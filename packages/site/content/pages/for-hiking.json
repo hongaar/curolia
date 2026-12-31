@@ -82,6 +82,7 @@
       "text": "Each place becomes a page of its own, not just a dot.",
       "screenshot": {
         "src": "/media/landing/screen-pin.jpg",
+        "darkSrc": "/media/landing/screen-pin-dark.jpg",
         "alt": "A pin called Above the clouds with a date, a note and two photos",
         "fade": false
       },

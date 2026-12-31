@@ -31,7 +31,11 @@ export type LandingFeature = {
   title: string;
   text: string;
   /** A cropped part of the app. */
-  screenshot: LandingImage & { fade?: boolean };
+  screenshot: LandingImage & {
+    fade?: boolean;
+    /** The same picture from the app in dark mode, for the dark page. */
+    darkSrc?: string;
+  };
   /** Short rows; when present the text is shown as a card. */
   points?: {
     symbol: "photo" | "notes" | "route";

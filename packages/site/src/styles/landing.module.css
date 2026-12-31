@@ -33,6 +33,29 @@
   line-height: 1.55;
 }
 
+/*
+ * The green map look after dark, when the app's theme is dark. Pages with a
+ * look of their own (`data-theme`) keep it.
+ */
+:global(.dark) .page:where(:not([data-theme]), [data-theme="map"]) {
+  --ink: #eef1e6;
+  --muted: #aab4cc;
+  --paper: #141d3a;
+  --card: #1e2a52;
+  --green: #58b98c;
+  --green-dark: #74cba1;
+  --green-light: #58b98c;
+  --orange: #f0803c;
+  --orange-dark: #f6a56e;
+  --night: #0a1024;
+  --map: url("../assets/terrain/map-night.svg");
+  --night-map: url("../assets/terrain/map-night-dark.svg");
+  --button-ink: #10192f;
+  --print-ink: #1b2440;
+  --glass: rgb(30 42 82 / 0.92);
+  --ground-filter: invert(1) hue-rotate(180deg) brightness(1.2);
+}
+
 .page h1,
 .page h2,
 .page p,
@@ -77,6 +100,18 @@
   font-size: 1.6rem;
   line-height: 1;
   text-decoration: none;
+}
+
+/* A light and a dark version of one picture: the logo, a picture of the app. */
+.page .markDark,
+.page[data-theme="night"] .markLight,
+:global(.dark) .page:where(:not([data-theme]), [data-theme="map"]) .markLight {
+  display: none;
+}
+
+.page[data-theme="night"] .markDark,
+:global(.dark) .page:where(:not([data-theme]), [data-theme="map"]) .markDark {
+  display: block;
 }
 
 .nav {

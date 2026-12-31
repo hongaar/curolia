@@ -203,6 +203,34 @@ function Route({ from }: { from: Side }) {
   );
 }
 
+/**
+ * The logo, with its lighter colors where the page is dark. Both are in the
+ * page; the stylesheet shows one.
+ */
+export function BrandMark({ logoSrc }: { logoSrc: string }) {
+  return (
+    <>
+      <img
+        className={styles.markLight}
+        src={logoSrc}
+        alt=""
+        width={36}
+        height={36}
+        decoding="async"
+      />
+      <img
+        className={styles.markDark}
+        src="/logo-dark.svg"
+        alt=""
+        width={36}
+        height={36}
+        loading="lazy"
+        decoding="async"
+      />
+    </>
+  );
+}
+
 export function LandingHeader({
   logoSrc,
   header,
@@ -214,7 +242,7 @@ export function LandingHeader({
   return (
     <header className={styles.header}>
       <Link to="/" className={styles.brand}>
-        <img src={logoSrc} alt="" width={36} height={36} decoding="async" />
+        <BrandMark logoSrc={logoSrc} />
         Curolia
       </Link>
       <nav className={styles.nav} aria-label="Main">
@@ -363,10 +391,25 @@ function FeatureSection({
           <img
             src={feature.screenshot.src}
             alt={feature.screenshot.alt}
-            className={feature.screenshot.fade ? styles.fade : undefined}
+            className={cn(
+              feature.screenshot.fade && styles.fade,
+              feature.screenshot.darkSrc && styles.markLight,
+            )}
             loading="lazy"
             decoding="async"
           />
+          {feature.screenshot.darkSrc ? (
+            <img
+              src={feature.screenshot.darkSrc}
+              alt={feature.screenshot.alt}
+              className={cn(
+                styles.markDark,
+                feature.screenshot.fade && styles.fade,
+              )}
+              loading="lazy"
+              decoding="async"
+            />
+          ) : null}
         </div>
       </div>
       {feature.points?.length ? (

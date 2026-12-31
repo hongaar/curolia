@@ -54,6 +54,7 @@
       "text": "Publish any map and readers follow your route pin by pin. The same pins also make a photo gallery, so you choose how to look back.",
       "screenshot": {
         "src": "/media/landing/screen-blog.jpg",
+        "darkSrc": "/media/landing/screen-blog-dark.jpg",
         "alt": "A blog entry called Camp above the lake with a sunset photo",
         "fade": false
       },
@@ -78,6 +79,7 @@
       "text": "Maps start private. Invite the people who were there, or publish when you want others to follow along. Keep a separate map for every trip.",
       "screenshot": {
         "src": "/media/landing/screen-sharing.jpg",
+        "darkSrc": "/media/landing/screen-sharing-dark.jpg",
         "alt": "The choice between a public, unlisted and private map",
         "fade": true
       }
