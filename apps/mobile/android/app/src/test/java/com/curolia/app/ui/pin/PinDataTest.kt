@@ -1,6 +1,7 @@
 package com.curolia.app.ui.pin
 
 import com.curolia.app.data.parseSignedUrls
+import com.curolia.app.ui.map.parseHexColor
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -105,14 +106,19 @@ class PinDataTest {
 
     private val trip = """[{"id":"c","slug":"third","title":"Third","date":"2026-03-06"},
         {"id":"b","slug":"second","title":null,"date":"2026-03-04"},
-        {"id":"a","slug":"first","title":"First","date":"2026-03-04"},
+        {"id":"a","slug":"first","title":"First","date":"2026-03-04","pin_tags":[{"tags":{"color":"#6366f1"}}]},
         {"id":"d","slug":"undated","title":"No day","date":null}]"""
 
     @Test
     fun `a pin's place in the trip follows the days, then the ids`() {
-        assertEquals(TripPlace(1, 3, null, TripStop("second", "Untitled place")), tripPlace(trip, "a"))
-        assertEquals(TripPlace(2, 3, TripStop("first", "First"), TripStop("third", "Third")), tripPlace(trip, "b"))
-        assertEquals(TripPlace(3, 3, TripStop("second", "Untitled place"), null), tripPlace(trip, "c"))
+        val stops = listOf(
+            TimelineStop("first", "First", parseHexColor("#6366f1"), "2026-03-04"),
+            TimelineStop("second", "Untitled place", null, "2026-03-04"),
+            TimelineStop("third", "Third", null, "2026-03-06"),
+        )
+        assertEquals(TripPlace(1, 3, null, TripStop("second", "Untitled place"), stops), tripPlace(trip, "a"))
+        assertEquals(TripPlace(2, 3, TripStop("first", "First"), TripStop("third", "Third"), stops), tripPlace(trip, "b"))
+        assertEquals(TripPlace(3, 3, TripStop("second", "Untitled place"), null, stops), tripPlace(trip, "c"))
     }
 
     @Test
