@@ -1,24 +1,24 @@
-import {
-  animatedRouteLineGradient,
-  pinRouteColor,
-  staticRouteLineGradient,
-} from "@/lib/pin-map-route-colors";
-import {
-  orderedPinTravelSequence,
-  pinSequenceTagColor,
-} from "@/lib/pin-sequence";
+import { orderedPinTravelSequence } from "@/lib/pin-sequence";
 import type { PinWithTags } from "@/lib/pin-with-tags";
-import type { GeoJSONSource, Map as MaplibreMap } from "maplibre-gl";
+import type {
+  GeoJSONSource,
+  LineLayerSpecification,
+  Map as MaplibreMap,
+} from "maplibre-gl";
 
 export const PIN_ROUTE_SOURCE_ID = "curolia-pin-route";
-const PIN_ROUTE_LAYER_PREFIX = "curolia-pin-route-seg-";
+export const PIN_ROUTE_LAYER_ID = "curolia-pin-route-dots";
+
+/** The orange of the dotted route on the public pages (`--orange` in `packages/site`). */
+const ROUTE_COLOR = "#e0662a";
+const ROUTE_COLOR_ON_DARK = "#f0803c";
+const ROUTE_DOT_SIZE = 4;
+const ROUTE_ACTIVE_DOT_SIZE = 6;
 
 export type PinRouteSegment = {
   fromId: string;
   toId: string;
   coordinates: [number, number][];
-  colorFrom: string;
-  colorTo: string;
 };
 
 export function buildPinRouteSegments(pins: PinWithTags[]): PinRouteSegment[] {
@@ -34,8 +34,6 @@ export function buildPinRouteSegments(pins: PinWithTags[]): PinRouteSegment[] {
         [from.lng, from.lat],
         [to.lng, to.lat],
       ],
-      colorFrom: pinRouteColor(pinSequenceTagColor(from)),
-      colorTo: pinRouteColor(pinSequenceTagColor(to)),
     });
   }
   return segments;
@@ -50,11 +48,8 @@ function segmentsGeoJson(
       type: "Feature",
       id: index,
       properties: {
-        segmentIndex: index,
         fromId: segment.fromId,
         toId: segment.toId,
-        colorFrom: segment.colorFrom,
-        colorTo: segment.colorTo,
       },
       geometry: {
         type: "LineString",
@@ -120,147 +115,66 @@ function ensureGeoJsonSource(
   map.addSource(sourceId, {
     type: "geojson",
     data,
-    lineMetrics: true,
   });
 }
 
-function segmentLayerIds(prefix: string, map: MaplibreMap): string[] {
-  return (map.getStyle()?.layers ?? [])
-    .map((layer) => layer.id)
-    .filter((id) => id.startsWith(prefix));
-}
-
-function removeSegmentLayers(map: MaplibreMap, prefix: string): void {
-  for (const layerId of segmentLayerIds(prefix, map)) {
-    if (map.getLayer(layerId)) map.removeLayer(layerId);
-  }
-}
-
-function removeRouteLayers(map: MaplibreMap): void {
-  removeSegmentLayers(map, PIN_ROUTE_LAYER_PREFIX);
+function removeRouteLayer(map: MaplibreMap): void {
+  if (map.getLayer(PIN_ROUTE_LAYER_ID)) map.removeLayer(PIN_ROUTE_LAYER_ID);
   if (map.getSource(PIN_ROUTE_SOURCE_ID)) {
     map.removeSource(PIN_ROUTE_SOURCE_ID);
   }
 }
 
-function ensureSegmentLayer(
+/** Dots are the round caps of dashes without length; the open pin's are larger. */
+export function pinRoutePaint(
+  selectedPinId: string | null,
+  darkBasemap: boolean,
+): NonNullable<LineLayerSpecification["paint"]> {
+  return {
+    "line-color": darkBasemap ? ROUTE_COLOR_ON_DARK : ROUTE_COLOR,
+    "line-dasharray": [0, 2.25],
+    "line-width": selectedPinId
+      ? [
+          "case",
+          [
+            "any",
+            ["==", ["get", "fromId"], selectedPinId],
+            ["==", ["get", "toId"], selectedPinId],
+          ],
+          ROUTE_ACTIVE_DOT_SIZE,
+          ROUTE_DOT_SIZE,
+        ]
+      : ROUTE_DOT_SIZE,
+  };
+}
+
+function ensureRouteLayer(
   map: MaplibreMap,
-  layerId: string,
-  segmentIndex: number,
-  paint: Record<string, unknown>,
+  selectedPinId: string | null,
+  darkBasemap: boolean,
 ): void {
-  if (!map.getLayer(layerId)) {
+  const paint = pinRoutePaint(selectedPinId, darkBasemap);
+  if (!map.getLayer(PIN_ROUTE_LAYER_ID)) {
     // Above the full basemap stack — inserting before the first symbol layer
     // buries routes under later road/line layers on vector styles (Liberty, etc.).
     map.addLayer({
-      id: layerId,
+      id: PIN_ROUTE_LAYER_ID,
       type: "line",
       source: PIN_ROUTE_SOURCE_ID,
-      filter: ["==", ["get", "segmentIndex"], segmentIndex],
-      layout: {
-        "line-cap": "round",
-        "line-join": "round",
-      },
+      layout: { "line-cap": "round", "line-join": "round" },
       paint,
     });
     return;
   }
-  // Re-stack existing layers after setStyle or older builds that inserted too low.
-  map.moveLayer(layerId);
-}
-
-function segmentInvolvesPin(
-  segment: PinRouteSegment,
-  pinId: string | null,
-): boolean {
-  return Boolean(pinId && (segment.fromId === pinId || segment.toId === pinId));
-}
-
-function paintForSegment(
-  segment: PinRouteSegment,
-  selectedPinId: string | null,
-  animationPhase: number | undefined,
-  darkBasemap: boolean,
-): Record<string, unknown> {
-  const gradientOptions = { darkBasemap };
-  const selected = segmentInvolvesPin(segment, selectedPinId);
-  if (selected && animationPhase != null) {
-    return {
-      "line-gradient": animatedRouteLineGradient(
-        segment.colorFrom,
-        segment.colorTo,
-        animationPhase,
-        gradientOptions,
-      ),
-      "line-width": darkBasemap ? 5 : 4.5,
-      "line-opacity": 1,
-    };
-  }
-
-  return {
-    "line-gradient": staticRouteLineGradient(
-      segment.colorFrom,
-      segment.colorTo,
-      gradientOptions,
-    ),
-    "line-width": darkBasemap ? 3.5 : 3,
-    "line-opacity": darkBasemap ? 1 : 0.88,
-  };
-}
-
-function applySegmentPaint(
-  map: MaplibreMap,
-  layerId: string,
-  paint: Record<string, unknown>,
-): void {
-  if (!map.getLayer(layerId)) return;
-  if ("line-gradient" in paint) {
-    map.setPaintProperty(layerId, "line-color", undefined);
-  }
-  for (const [key, value] of Object.entries(paint)) {
-    map.setPaintProperty(
-      layerId,
-      key as Parameters<MaplibreMap["setPaintProperty"]>[1],
-      value as Parameters<MaplibreMap["setPaintProperty"]>[2],
-    );
-  }
-}
-
-function syncSegmentLayers(
-  map: MaplibreMap,
-  segments: PinRouteSegment[],
-  selectedPinId: string | null,
-  animationPhase: number | undefined,
-  darkBasemap: boolean,
-): void {
-  const wanted = segments.map(
-    (_, index) => `${PIN_ROUTE_LAYER_PREFIX}${index}`,
-  );
-  const existing = segmentLayerIds(PIN_ROUTE_LAYER_PREFIX, map);
-  for (const layerId of existing) {
-    if (!wanted.includes(layerId) && map.getLayer(layerId)) {
-      map.removeLayer(layerId);
-    }
-  }
-
-  segments.forEach((segment, index) => {
-    const layerId = `${PIN_ROUTE_LAYER_PREFIX}${index}`;
-    const paint = paintForSegment(
-      segment,
-      selectedPinId,
-      animationPhase,
-      darkBasemap,
-    );
-    ensureSegmentLayer(map, layerId, index, paint);
-    applySegmentPaint(map, layerId, paint);
-  });
+  map.moveLayer(PIN_ROUTE_LAYER_ID);
+  map.setPaintProperty(PIN_ROUTE_LAYER_ID, "line-color", paint["line-color"]);
+  map.setPaintProperty(PIN_ROUTE_LAYER_ID, "line-width", paint["line-width"]);
 }
 
 export type PinRouteSyncOptions = {
   show: boolean;
   segments: PinRouteSegment[];
   selectedPinId: string | null;
-  animationPhase?: number;
   darkBasemap?: boolean;
 };
 
@@ -271,7 +185,7 @@ export function syncPinRouteLayers(
   if (!isMapStyleReady(map)) return false;
 
   if (!options.show || options.segments.length === 0) {
-    removeRouteLayers(map);
+    removeRouteLayer(map);
     return true;
   }
 
@@ -280,13 +194,7 @@ export function syncPinRouteLayers(
     PIN_ROUTE_SOURCE_ID,
     segmentsGeoJson(options.segments),
   );
-  syncSegmentLayers(
-    map,
-    options.segments,
-    options.selectedPinId,
-    options.selectedPinId != null ? options.animationPhase : undefined,
-    options.darkBasemap === true,
-  );
+  ensureRouteLayer(map, options.selectedPinId, options.darkBasemap === true);
   map.triggerRepaint();
   return true;
 }
@@ -299,32 +207,4 @@ export function schedulePinRouteSync(
   const trySync = (): boolean => syncPinRouteLayers(map, getOptions());
 
   scheduleWhenMapStyleReady(map, trySync);
-}
-
-export function updatePinRouteAnimation(
-  map: MaplibreMap,
-  segments: PinRouteSegment[],
-  selectedPinId: string,
-  animationPhase: number,
-  darkBasemap = false,
-): void {
-  if (!isMapStyleReady(map)) return;
-
-  let updated = false;
-  segments.forEach((segment, index) => {
-    if (!segmentInvolvesPin(segment, selectedPinId)) return;
-
-    const layerId = `${PIN_ROUTE_LAYER_PREFIX}${index}`;
-    const paint = paintForSegment(
-      segment,
-      selectedPinId,
-      animationPhase,
-      darkBasemap,
-    );
-    if (!map.getLayer(layerId)) return;
-    applySegmentPaint(map, layerId, paint);
-    updated = true;
-  });
-
-  if (updated) map.triggerRepaint();
 }
