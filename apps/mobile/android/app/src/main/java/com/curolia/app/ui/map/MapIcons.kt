@@ -41,3 +41,13 @@ val FitIcon: ImageVector = lucide(
     "M21 17v2a2 2 0 0 1-2 2h-2",
     "M7 21H5a2 2 0 0 1-2-2v-2",
 )
+
+/** Lucide's `locate`, the web map's "My location". */
+val LocateIcon: ImageVector = lucide(
+    "Locate",
+    "M2 12h3",
+    "M19 12h3",
+    "M12 2v3",
+    "M12 19v3",
+    "M5 12a7 7 0 1 0 14 0a7 7 0 1 0-14 0",
+)

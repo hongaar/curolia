@@ -181,6 +181,8 @@ class MapScreenshotTest {
                         filter = setOf("t1", "t2"),
                         menu = menu,
                         search = search,
+                        // The real button asks Android for the position; this is how it looks up to Android 16.
+                        locate = { RoundButton(LocateIcon, "My location") {} },
                     ) {
                         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
                     }

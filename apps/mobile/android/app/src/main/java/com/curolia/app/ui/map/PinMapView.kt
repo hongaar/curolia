@@ -26,11 +26,14 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.geojson.Point
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 
 private const val PINS = "curolia-pins"
+private const val OWN = "curolia-own-position"
 private const val TAG = "CuroliaMap"
 
 /** How far the zoom must change before the markers are grouped again. */
@@ -73,6 +76,8 @@ fun PinMapView(
     mapId: String = "",
     /** Somewhere else to go, such as a place picked in the search. */
     framing: Framing? = null,
+    /** Where the phone is, drawn as a dot once the person asked for it. */
+    own: LngLat? = null,
 ) {
     val context = LocalContext.current
     val density = context.resources.displayMetrics.density
@@ -213,6 +218,25 @@ fun PinMapView(
         if (fits > 0) {
             frame(ready, mapView, all.map { it.spot }, if (all.size == 1) SINGLE_PIN_ZOOM else GROUP_MAX_ZOOM, animate = true)
         }
+    }
+
+    LaunchedEffect(loadedStyle, own) {
+        val target = loadedStyle ?: return@LaunchedEffect
+        if (own == null) return@LaunchedEffect
+        if (target.getSourceAs<GeoJsonSource>(OWN) == null) {
+            target.addSource(GeoJsonSource(OWN))
+            // Under the pins, so that a pin where the person stands can still be tapped.
+            target.addLayerBelow(
+                CircleLayer(OWN, OWN).withProperties(
+                    PropertyFactory.circleRadius(7f),
+                    PropertyFactory.circleColor(colorsNow.fill),
+                    PropertyFactory.circleStrokeColor(colorsNow.onBadge),
+                    PropertyFactory.circleStrokeWidth(3f),
+                ),
+                PINS,
+            )
+        }
+        target.getSourceAs<GeoJsonSource>(OWN)?.setGeoJson(Point.fromLngLat(own.lng, own.lat))
     }
 
     LaunchedEffect(map, framing) {
