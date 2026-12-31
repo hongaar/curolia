@@ -2,6 +2,7 @@ package com.curolia.app.ui.map
 
 import android.graphics.RectF
 import android.os.Bundle
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +31,7 @@ import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 
 private const val PINS = "curolia-pins"
+private const val TAG = "CuroliaMap"
 
 /** How far the zoom must change before the markers are grouped again. */
 private const val REGROUP_ZOOM_STEP = 0.02
@@ -171,8 +173,10 @@ fun PinMapView(
         }
         val moved = drawn.pins != pins
         drawn.pins = pins
-        if (moved) frame(ready, pins)
+        // Fitting pins needs the map's size, which it does not have before its first layout.
+        if (moved) mapView.post { frame(ready, pins) }
         regroup(ready, target, force = true)
+        Log.i(TAG, "Drawing ${pins.size} pins as ${drawn.markers.size} markers at zoom ${ready.cameraPosition.zoom}")
     }
 
     AndroidView(factory = { mapView }, modifier = modifier)
@@ -198,4 +202,5 @@ private fun frame(map: MapLibreMap, pins: List<MapPin>) {
             map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, 160))
         }
     }
+    Log.i(TAG, "Framed ${pins.size} pins: ${map.cameraPosition}")
 }
