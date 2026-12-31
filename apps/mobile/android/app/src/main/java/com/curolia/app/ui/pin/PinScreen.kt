@@ -1,5 +1,15 @@
 package com.curolia.app.ui.pin
 
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
@@ -177,8 +187,14 @@ private fun PhotoViewer(
     BackHandler(onBack = onClose)
     val pager = rememberPagerState(initialPage = start) { photos.size }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        HorizontalPager(pager, Modifier.fillMaxSize(), pageSpacing = 16.dp) { page ->
-            photo(photos[page], Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), true)
+        // A photo that is zoomed into takes the swipes, so the pager waits until it is whole again.
+        var zoomedIn by remember { mutableStateOf(false) }
+        HorizontalPager(pager, Modifier.fillMaxSize(), pageSpacing = 16.dp, userScrollEnabled = !zoomedIn) { page ->
+            Zoomable(
+                shown = pager.settledPage == page,
+                onZoomed = { if (pager.settledPage == page) zoomedIn = it },
+                modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+            ) { photo(photos[page], Modifier.fillMaxSize(), true) }
         }
         Row(
             Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).padding(4.dp),
@@ -196,6 +212,45 @@ private fun PhotoViewer(
             }
         }
     }
+}
+
+/**
+ * Lets two fingers zoom into what it holds, one finger move it around once it is zoomed, and a
+ * double tap zoom in and out again. A page that is swiped away ([shown] false) becomes whole again.
+ */
+@Composable
+private fun Zoomable(shown: Boolean, onZoomed: (Boolean) -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
+    var zoom by remember { mutableStateOf(PhotoZoom()) }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    LaunchedEffect(shown) { if (!shown) zoom = PhotoZoom() }
+    LaunchedEffect(zoom.zoomedIn) { onZoomed(zoom.zoomedIn) }
+    Box(
+        modifier
+            .onSizeChanged { size = it }
+            .pointerInput(Unit) {
+                detectTapGestures(onDoubleTap = { zoom = if (zoom.zoomedIn) PhotoZoom() else PhotoZoom(DOUBLE_TAP_ZOOM) })
+            }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val event = awaitPointerEvent()
+                        // One finger on a whole photo is a swipe to the next, which the pager takes.
+                        if (event.changes.count { it.pressed } > 1 || zoom.zoomedIn) {
+                            val pan = event.calculatePan()
+                            zoom = zoom.changed(event.calculateZoom(), pan.x, pan.y, size.width.toFloat(), size.height.toFloat())
+                            event.changes.forEach { if (it.positionChanged()) it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
+                }
+            }
+            .graphicsLayer {
+                scaleX = zoom.scale
+                scaleY = zoom.scale
+                translationX = zoom.x
+                translationY = zoom.y
+            },
+    ) { content() }
 }
 
 @Composable
