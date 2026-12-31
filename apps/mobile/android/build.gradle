@@ -4,6 +4,8 @@ buildscript {
     ext.kotlinVersion = '2.2.10'
     repositories {
         google()
+        // Google's copy of Maven Central first: Maven Central itself often refuses shared machines (429).
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         mavenCentral()
     }
     dependencies {
@@ -22,6 +24,8 @@ apply from: "variables.gradle"
 allprojects {
     repositories {
         google()
+        // Google's copy of Maven Central first: Maven Central itself often refuses shared machines (429).
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         mavenCentral()
     }
 }

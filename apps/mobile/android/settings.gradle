@@ -1,6 +1,8 @@
 pluginManagement {
     repositories {
         google()
+        // Google's copy of Maven Central first: Maven Central itself often refuses shared machines (429).
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         mavenCentral()
         gradlePluginPortal()
     }
