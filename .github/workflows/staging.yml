@@ -27,10 +27,9 @@ jobs:
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
-    # The access tokens live in this environment. It is not a production deployment.
     environment:
-      name: production
-      deployment: false
+      name: staging
+      url: https://next.curolia.com
     concurrency:
       group: staging
       cancel-in-progress: false
