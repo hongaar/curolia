@@ -29,6 +29,7 @@
       "text": "Keep the working map to the people who need it, and publish the other one for everyone.",
       "screenshot": {
         "src": "/media/landing/screen-sharing.jpg",
+        "darkSrc": "/media/landing/screen-sharing-dark.jpg",
         "alt": "Three choices for who can see a map: private, anyone with the link, public",
         "fade": false
       },

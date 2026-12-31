@@ -98,7 +98,7 @@ fun MapRoute(
 ) {
     var pins by remember(open.id) { mutableStateOf<List<MapPin>>(emptyList()) }
     var tags by remember(open.id) { mutableStateOf<List<PinTag>>(emptyList()) }
-    var filter by remember(open.id) { mutableStateOf<Set<String>>(emptySet()) }
+    val filter = TagFilters.of(open.id)
     var group by remember(open.id) { mutableStateOf<List<MapPin>?>(null) }
     var pinId by remember(open.id) { mutableStateOf<String?>(null) }
     var menu by remember(open.id) { mutableStateOf<MapMenu?>(null) }
@@ -152,7 +152,7 @@ fun MapRoute(
         maps = maps,
         tags = tags,
         filter = filter,
-        onFilter = { filter = it },
+        onFilter = { TagFilters.choose(open.id, it) },
         menu = menu,
         onMenu = { menu = it },
         onFit = { fits += 1 },
@@ -161,7 +161,7 @@ fun MapRoute(
         onFoundPin = { found ->
             search = null
             // A tag filter may be hiding the pin that was searched for.
-            if (shown.none { it.id == found.id }) filter = emptySet()
+            if (shown.none { it.id == found.id }) TagFilters.choose(open.id, emptySet())
             pinId = found.id
         },
         onFoundPlace = { place ->
@@ -440,7 +440,7 @@ private fun SearchHeading(text: String) {
 
 /** A list to pick from, in a sheet over the bottom half at most. A tap beside it closes it. */
 @Composable
-private fun BoxScope.ListSheet(title: String, onClose: () -> Unit, rows: LazyListScope.() -> Unit) {
+internal fun BoxScope.ListSheet(title: String, onClose: () -> Unit, rows: LazyListScope.() -> Unit) {
     val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     Box(
         Modifier
@@ -476,7 +476,7 @@ private fun BoxScope.ListSheet(title: String, onClose: () -> Unit, rows: LazyLis
 
 /** One row of a [ListSheet]: something in front, a name, and a check mark when it is the chosen one. */
 @Composable
-private fun SheetRow(
+internal fun SheetRow(
     name: String,
     onClick: () -> Unit,
     checked: Boolean = false,
@@ -565,7 +565,7 @@ private fun BoxScope.MapsSheet(open: OpenMap, maps: List<MapChoice>, onNavigate:
 
 /** The map's tags. Pins with any of the chosen tags stay on the map. */
 @Composable
-private fun BoxScope.TagsSheet(tags: List<PinTag>, filter: Set<String>, onFilter: (Set<String>) -> Unit, onClose: () -> Unit) {
+internal fun BoxScope.TagsSheet(tags: List<PinTag>, filter: Set<String>, onFilter: (Set<String>) -> Unit, onClose: () -> Unit) {
     ListSheet("Filter by tag", onClose) {
         items(tags, key = { it.id }) { tag ->
             val chosen = tag.id in filter

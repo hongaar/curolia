@@ -331,6 +331,9 @@
 .blogSidePanelScroll {
   height: 100%;
   overflow-y: auto;
+  /* Keeps room for the scrollbar: photos are sized to the width, so a bar that
+     comes and goes with their height would make them flicker. */
+  scrollbar-gutter: stable;
   overflow-x: hidden;
   overscroll-behavior: contain;
   --map-panel-pin-highlight-bleed: calc(var(--space-4) - 2px);
@@ -458,6 +461,9 @@
   width: clamp(24rem, 35%, 40rem);
   z-index: 25;
   overflow-y: auto;
+  /* Keeps room for the scrollbar: photos are sized to the width, so a bar that
+     comes and goes with their height would make them flicker. */
+  scrollbar-gutter: stable;
   overflow-x: hidden;
   overscroll-behavior: contain;
   background: var(--panel-bg-solid);
@@ -472,6 +478,7 @@
 
 .sidePanelContain {
   overflow-y: hidden;
+  scrollbar-gutter: auto;
   padding-bottom: 0;
 }
 

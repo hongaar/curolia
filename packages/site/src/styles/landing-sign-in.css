@@ -55,3 +55,7 @@
     width: 11rem;
   }
 }
+
+.dark .lx-sign-in-form {
+  --muted: oklch(0.28 0.035 260);
+}

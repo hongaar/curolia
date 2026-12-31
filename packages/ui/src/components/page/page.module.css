@@ -12,12 +12,15 @@
   height: 100%;
   min-height: 0;
   overflow-y: auto;
+  /* Photos sized to the width would flicker if the scrollbar came and went. */
+  scrollbar-gutter: stable;
 }
 
 .scrollUnderNav {
   height: 100%;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding-top: calc(var(--page-chrome-top) + var(--space-3));
   padding-right: calc(var(--page-pad-x) + var(--safe-right));
   padding-bottom: calc(2.5rem + var(--safe-bottom));
@@ -28,6 +31,7 @@
   height: 100%;
   min-height: 0;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   padding-top: calc(var(--page-chrome-top) + var(--space-3));
   padding-right: calc(var(--page-pad-x) + var(--safe-right));
   padding-bottom: calc(2.5rem + var(--safe-bottom));

@@ -26,6 +26,9 @@
 .scroll {
   height: 100%;
   overflow-y: auto;
+  /* Keeps room for the scrollbar: photos are sized to the width, so a bar that
+     comes and goes with their height would make them flicker. */
+  scrollbar-gutter: stable;
   padding: calc(var(--app-chrome-top) + var(--space-6))
     calc(0.75rem + var(--safe-right)) calc(5rem + var(--safe-bottom))
     calc(0.75rem + var(--safe-left));
