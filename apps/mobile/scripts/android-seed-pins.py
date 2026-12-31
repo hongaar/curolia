@@ -1,4 +1,4 @@
-"""Adds two pins to the signed-in test account's map, for android-smoke.sh.
+"""Adds a few pins to the signed-in test account's map, for android-smoke.sh.
 
 Reads the app's session (the contents of shared_prefs/session.xml) on standard input and calls
 Supabase's REST API as that account.
@@ -28,6 +28,7 @@ def call(method, path, body=None):
             "apikey": key,
             "Authorization": f"Bearer {session['access_token']}",
             "Content-Type": "application/json",
+            "Prefer": "return=representation",
         },
     )
     with urllib.request.urlopen(request, timeout=30) as response:
@@ -36,12 +37,18 @@ def call(method, path, body=None):
 
 
 maps = call("GET", f"maps?select=id&created_by_user_id=eq.{session['user']['id']}&limit=1")
-call(
+map_id = maps[0]["id"]
+# Rome and the Vatican are close enough to be drawn as one marker with a "2" until zoomed in.
+pins = call(
     "POST",
     "pins",
     [
-        {"map_id": maps[0]["id"], "title": "Rome", "lat": 41.9028, "lng": 12.4964},
-        {"map_id": maps[0]["id"], "title": "Lisbon", "lat": 38.7223, "lng": -9.1393},
+        {"map_id": map_id, "title": "Rome", "lat": 41.9028, "lng": 12.4964},
+        {"map_id": map_id, "title": "Vatican", "lat": 41.9029, "lng": 12.4534},
+        {"map_id": map_id, "title": "Lisbon", "lat": 38.7223, "lng": -9.1393},
     ],
 )
-print("Added two pins, Rome and Lisbon.")
+tags = call("POST", "tags", [{"map_id": map_id, "name": "Food", "color": "#6366f1", "icon_emoji": "🍝"}])
+lisbon = next(pin for pin in pins if pin["title"] == "Lisbon")
+call("POST", "pin_tags", [{"pin_id": lisbon["id"], "tag_id": tags[0]["id"]}])
+print("Added three pins: Rome and the Vatican, and Lisbon with a tag.")

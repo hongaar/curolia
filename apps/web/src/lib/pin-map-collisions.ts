@@ -1,3 +1,8 @@
+/*
+ * The Android app has the same rules in Kotlin (`apps/mobile/android/.../ui/map/MapCollisions.kt`).
+ * Change both together.
+ */
+
 /** Half of map marker face (`--control-h-md` / 2). Centers within this distance collide. */
 export const PIN_MARKER_COLLISION_RADIUS_PX = 18;
 

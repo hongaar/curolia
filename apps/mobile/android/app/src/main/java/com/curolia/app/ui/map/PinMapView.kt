@@ -1,5 +1,6 @@
 package com.curolia.app.ui.map
 
+import android.graphics.RectF
 import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -10,13 +11,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlin.math.abs
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -24,24 +24,50 @@ import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
-import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 
 private const val PINS = "curolia-pins"
 
-/** The MapLibre map with a map's pins on it. A tap on a pin calls [onPin] with its slug. */
+/** How far the zoom must change before the markers are grouped again. */
+private const val REGROUP_ZOOM_STEP = 0.02
+
+/** The space the controls take at the top and bottom of the map, in dp. */
+private const val CONTROLS = 76.0
+
+/** A tapped group keeps this share of the free map around it, as on the web. */
+private const val GROUP_MARGIN = 0.25
+
+/** What the map currently draws, kept outside Compose because the map's listeners read it. */
+private class Drawn {
+    var pins: List<MapPin> = emptyList()
+    var markers: List<Marker> = emptyList()
+    var zoom = Double.NaN
+    val images = HashSet<String>()
+}
+
+/**
+ * The MapLibre map with a map's pins on it. Pins whose markers would overlap are drawn as one
+ * marker with a number. A tap on a pin calls [onPin]; a tap on a group zooms in until it comes
+ * apart, or calls [onGroup] when zooming cannot pull it apart.
+ */
 @Composable
 fun PinMapView(
     style: MapStyle,
     pins: List<MapPin>,
-    pinColor: Color,
-    pinEdge: Color,
-    onPin: (slug: String) -> Unit,
+    colors: MarkerColors,
+    onPin: (MapPin) -> Unit,
+    onGroup: (List<MapPin>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val density = context.resources.displayMetrics.density
     val onPinNow by rememberUpdatedState(onPin)
+    val onGroupNow by rememberUpdatedState(onGroup)
+    val colorsNow by rememberUpdatedState(colors)
+    val drawn = remember { Drawn() }
     val mapView = remember {
         MapLibre.getInstance(context)
         MapView(context).apply { onCreate(Bundle()) }
@@ -69,14 +95,51 @@ fun PinMapView(
         }
     }
 
+    /** Groups the pins for the current zoom and hands the map what changed. */
+    fun regroup(ready: MapLibreMap, target: Style, force: Boolean = false) {
+        val zoom = ready.cameraPosition.zoom
+        if (!force && abs(zoom - drawn.zoom) < REGROUP_ZOOM_STEP) return
+        drawn.zoom = zoom
+        val markers = markersAt(drawn.pins, zoom)
+        if (!force && markers == drawn.markers) return
+        drawn.markers = markers
+        for (look in markers.map { it.look }.distinct()) {
+            if (drawn.images.add(look.key)) target.addImage(look.key, markerBitmap(look, colorsNow, density))
+        }
+        target.getSourceAs<GeoJsonSource>(PINS)?.setGeoJson(markersGeoJson(markers))
+    }
+
     LaunchedEffect(mapView) {
         mapView.getMapAsync { ready ->
             ready.uiSettings.isRotateGesturesEnabled = false
+            ready.uiSettings.isTiltGesturesEnabled = false
+            ready.addOnCameraMoveListener { ready.style?.let { regroup(ready, it) } }
             ready.addOnMapClickListener { point ->
-                val touched = ready.queryRenderedFeatures(ready.projection.toScreenLocation(point), PINS)
-                val slug = touched.firstOrNull()?.getStringProperty("slug")
-                if (slug != null) onPinNow(slug)
-                slug != null
+                val at = ready.projection.toScreenLocation(point)
+                val reach = MARKER_COLLISION_RADIUS.toFloat() * density
+                val touched = ready.queryRenderedFeatures(RectF(at.x - reach, at.y - reach, at.x + reach, at.y + reach), PINS)
+                val key = touched.firstOrNull()?.getStringProperty("key")
+                val marker = drawn.markers.firstOrNull { it.key == key } ?: return@addOnMapClickListener false
+                if (marker.pins.size == 1) {
+                    onPinNow(marker.pins[0])
+                } else {
+                    val zoomTo = groupZoomTarget(
+                        marker.pins.map { it.spot },
+                        width = mapView.width / density.toDouble(),
+                        height = mapView.height / density.toDouble(),
+                        currentZoom = ready.cameraPosition.zoom,
+                        edges = groupEdges(mapView.width / density.toDouble(), mapView.height / density.toDouble()),
+                    )
+                    if (zoomTo == null) {
+                        onGroupNow(marker.pins)
+                    } else {
+                        ready.animateCamera(
+                            CameraUpdateFactory.newLatLngZoom(LatLng(zoomTo.centerLat, zoomTo.centerLng), zoomTo.zoom),
+                            400,
+                        )
+                    }
+                }
+                true
             }
             map = ready
         }
@@ -95,31 +158,41 @@ fun PinMapView(
     LaunchedEffect(loadedStyle, pins) {
         val ready = map ?: return@LaunchedEffect
         val target = loadedStyle ?: return@LaunchedEffect
-        val existing = target.getSourceAs<GeoJsonSource>(PINS)
-        if (existing != null) {
-            existing.setGeoJson(pinsGeoJson(pins))
-        } else {
-            target.addSource(GeoJsonSource(PINS, pinsGeoJson(pins)))
+        if (target.getSourceAs<GeoJsonSource>(PINS) == null) {
+            drawn.images.clear()
+            target.addSource(GeoJsonSource(PINS))
             target.addLayer(
-                CircleLayer(PINS, PINS).withProperties(
-                    PropertyFactory.circleColor(pinColor.toArgb()),
-                    PropertyFactory.circleRadius(8f),
-                    PropertyFactory.circleStrokeColor(pinEdge.toArgb()),
-                    PropertyFactory.circleStrokeWidth(2.5f),
+                SymbolLayer(PINS, PINS).withProperties(
+                    PropertyFactory.iconImage(Expression.get("image")),
+                    PropertyFactory.iconAllowOverlap(true),
+                    PropertyFactory.iconIgnorePlacement(true),
                 ),
             )
         }
-        frame(ready, pins)
+        val moved = drawn.pins != pins
+        drawn.pins = pins
+        if (moved) frame(ready, pins)
+        regroup(ready, target, force = true)
     }
 
     AndroidView(factory = { mapView }, modifier = modifier)
+}
+
+/**
+ * The edges a tapped group stays clear of: the controls, plus a quarter of what is left. They are
+ * the same on opposite sides, so the middle of the free map is the middle of the screen.
+ */
+private fun groupEdges(width: Double, height: Double): Edges {
+    val marginX = width * GROUP_MARGIN
+    val marginY = (height - 2 * CONTROLS) * GROUP_MARGIN
+    return Edges(top = CONTROLS + marginY, right = marginX, bottom = CONTROLS + marginY, left = marginX)
 }
 
 /** Moves the camera so that every pin is in view. */
 private fun frame(map: MapLibreMap, pins: List<MapPin>) {
     when (pins.size) {
         0 -> Unit
-        1 -> map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(pins[0].lat, pins[0].lng), 11.0))
+        1 -> map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(pins[0].lat, pins[0].lng), 10.0))
         else -> {
             val bounds = LatLngBounds.Builder().apply { pins.forEach { include(LatLng(it.lat, it.lng)) } }.build()
             map.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, 160))
