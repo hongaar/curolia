@@ -24,6 +24,8 @@ import androidx.core.location.LocationManagerCompat
 import androidx.core.locationbutton.compose.LocationButton
 import androidx.core.locationbutton.compose.LocationButtonTextType
 import kotlin.coroutines.resume
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
@@ -47,24 +49,36 @@ sealed interface Located {
     data class Failed(val message: String) : Located
 }
 
-/** The provider to ask, best first: Android's mix of all of them, then the network, then GPS. */
-fun locationProvider(enabled: List<String>, sdk: Int = Build.VERSION.SDK_INT): String? =
+/**
+ * The providers to ask, best first: Android's mix of all of them, then the network, then GPS.
+ * They are all asked at once, because a phone without Google's services answers on GPS only.
+ */
+fun locationProviders(enabled: List<String>, sdk: Int = Build.VERSION.SDK_INT): List<String> =
     listOfNotNull(
         LocationManager.FUSED_PROVIDER.takeIf { sdk >= Build.VERSION_CODES.S },
         LocationManager.NETWORK_PROVIDER,
         LocationManager.GPS_PROVIDER,
-    ).firstOrNull { it in enabled }
+    ).filter { it in enabled }
 
 /** Asks Android where the phone is. The person must have allowed it already. */
 suspend fun ownPosition(context: Context): Located {
     val manager = context.getSystemService(LocationManager::class.java)
     if (manager == null || !LocationManagerCompat.isLocationEnabled(manager)) return Located.Failed(LOCATION_OFF)
-    val provider = locationProvider(manager.getProviders(true)) ?: return Located.Failed(LOCATION_OFF)
+    val providers = locationProviders(manager.getProviders(true))
+    if (providers.isEmpty()) return Located.Failed(LOCATION_OFF)
     return try {
-        val known = manager.getLastKnownLocation(provider)?.takeIf {
-            SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos < LOCATE_MAX_AGE_MILLIS * 1_000_000
+        val known = providers.firstNotNullOfOrNull { provider ->
+            manager.getLastKnownLocation(provider)?.takeIf {
+                SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos < LOCATE_MAX_AGE_MILLIS * 1_000_000
+            }
         }
-        val found = known ?: withTimeoutOrNull(LOCATE_TIMEOUT_MILLIS) { current(context, manager, provider) }
+        val found = known
+            ?: withTimeoutOrNull(LOCATE_TIMEOUT_MILLIS) {
+                // The first provider with an answer wins; the others are told to stop.
+                channelFlow {
+                    for (provider in providers) launch { current(context, manager, provider)?.let { send(it) } }
+                }.first()
+            }
             ?: return Located.Failed(LOCATION_TIMED_OUT)
         Located.At(LngLat(found.longitude, found.latitude))
     } catch (denied: SecurityException) {
