@@ -22,3 +22,4 @@ export {
   termsPage,
 } from "./text-pages";
 export type { ContactPage, TextPage } from "./text-pages";
+export { audiencePaths, landingPageAt } from "./site-content";

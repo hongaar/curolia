@@ -1,6 +1,8 @@
 import {
+  audiencePaths,
   campaigns,
   contactPage,
+  landingPageAt,
   openSourcePage,
   privacyPage,
   termsPage,
@@ -8,21 +10,14 @@ import {
   type TextPage,
 } from "@curolia/site/content";
 import {
+  AudiencePage,
   ContactPageContent,
-  EventsLandingPage,
-  FamiliesLandingPage,
-  FoodLandingPage,
-  GeocachingLandingPage,
-  HeritageLandingPage,
-  HikingLandingPage,
   LandingPage,
   OpenSourceLicensesPageContent,
   OpenSourceMindsetPageContent,
   PluginsOverviewPageContent,
   PrivacyPolicyPageContent,
   TermsPageContent,
-  TravelLandingPage,
-  VanlifeLandingPage,
 } from "@curolia/site/pages";
 import type { ReactElement } from "react";
 
@@ -30,11 +25,13 @@ import { DevelopersPage } from "@/pages/developers-page";
 import type { PageMeta } from "@/ssr/render-document";
 import type { StaticSsrRouteId } from "@/ssr/routes";
 import {
+  absoluteUrl,
   DEFAULT_DESCRIPTION,
   DEFAULT_OG_IMAGE,
   DEFAULT_TITLE,
   homePageJsonLd,
   SITE_NAME,
+  SITE_ORIGIN,
 } from "@/ssr/seo";
 
 function textPageMeta(page: TextPage | ContactPage): PageMeta {
@@ -72,22 +69,20 @@ const STATIC_META: Record<Exclude<StaticSsrRouteId, "campaign">, PageMeta> = {
   },
 };
 
-const CAMPAIGN_PAGES: Record<string, () => ReactElement> = {
-  travel: () => <TravelLandingPage />,
-  food: () => <FoodLandingPage />,
-  geocaching: () => <GeocachingLandingPage />,
-  families: () => <FamiliesLandingPage />,
-  hiking: () => <HikingLandingPage />,
-  vanlife: () => <VanlifeLandingPage />,
-  heritage: () => <HeritageLandingPage />,
-  events: () => <EventsLandingPage />,
-};
-
 export function staticPageMeta(
   id: StaticSsrRouteId,
   campaignId?: string,
 ): PageMeta {
   if (id === "campaign") {
+    const page = landingPageAt(`/for/${campaignId}`);
+    if (page) {
+      return {
+        title: `${page.hero.title.replace(/\.$/, "")} — ${SITE_NAME}`,
+        description: page.hero.lead,
+        imageUrl: absoluteUrl(SITE_ORIGIN, page.hero.photo.src),
+        imageAlt: page.hero.photo.alt,
+      };
+    }
     const campaign = campaigns.find((entry) => entry.id === campaignId);
     if (!campaign) {
       return {
@@ -128,8 +123,9 @@ export function renderStaticPage(
     case "developers":
       return <DevelopersPage />;
     case "campaign": {
-      const render = campaignId ? CAMPAIGN_PAGES[campaignId] : undefined;
-      return render ? render() : null;
+      return campaignId && audiencePaths.includes(`/for/${campaignId}`) ? (
+        <AudiencePage id={campaignId} />
+      ) : null;
     }
     default:
       return null;

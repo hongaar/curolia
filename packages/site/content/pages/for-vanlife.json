@@ -1,0 +1,86 @@
+{
+  "title": "Van life",
+  "path": "/for/vanlife",
+  "hero": {
+    "title": "Remember where you slept so well.",
+    "lead": "The quiet pull-off, the tap that worked, the garage that fixed it the same day. Pin each one on the road, and find it again next season.",
+    "action": {
+      "label": "Start your road map",
+      "to": "/signup"
+    },
+    "note": "Free to start. Private until you choose to share.",
+    "photo": {
+      "src": "/media/audiences/gravel-road.jpg",
+      "alt": "A gravel road leading into the mountains"
+    },
+    "print": {
+      "src": "/media/audiences/ferry.jpg",
+      "alt": "The open bow of a car ferry",
+      "caption": "First on, first off",
+      "shape": "portrait"
+    }
+  },
+  "sections": [
+    {
+      "kind": "feature",
+      "id": "each-stop",
+      "label": "At every stop",
+      "title": "Everything about a spot, in one pin.",
+      "text": "Add a photo and a line when you arrive. Tag it, so you can find all the good overnight spots later.",
+      "screenshot": {
+        "src": "/media/landing/screen-pin.jpg",
+        "alt": "A pin called Above the clouds with a date, a note and two photos",
+        "fade": false
+      },
+      "points": [
+        {
+          "symbol": "photo",
+          "title": "Photos",
+          "text": "So you recognise the turn-off next time."
+        },
+        {
+          "symbol": "notes",
+          "title": "Notes and tags",
+          "text": "Water, signal, noise, and whether the road was any good."
+        },
+        {
+          "symbol": "route",
+          "title": "A map per trip",
+          "text": "Keep it to yourself on the road, publish the route when you are home."
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "photo": {
+      "src": "/media/landing/campfire.jpg",
+      "alt": "Sitting by a campfire on a lake shore at sunset"
+    },
+    "photoCaption": "Last light, fire going",
+    "openSource": {
+      "title": [
+        "Built in the open.",
+        "Kept private."
+      ],
+      "text": "Curolia is open source. Browse the code, open an issue or write a plugin. Your data is stored in the European Union. We never sell it, track you for ads or train AI on it.",
+      "links": [
+        {
+          "label": "Open source at Curolia",
+          "to": "/open-source"
+        },
+        {
+          "label": "API for developers",
+          "to": "/developers"
+        }
+      ]
+    },
+    "cta": {
+      "title": "Where did you sleep best?",
+      "text": "Create a free account and pin it. Your map is private until you share it.",
+      "action": {
+        "label": "Start your own map",
+        "to": "/signup"
+      }
+    }
+  }
+}

@@ -1,10 +1,11 @@
-import { campaigns } from "@curolia/site/content";
+import { audiencePaths } from "@curolia/site/content";
 
 import {
   matchSsrRoute,
   SSR_STATIC_PATHNAMES,
   type StaticSsrRouteId,
 } from "@/ssr/routes";
+import { escapeHtml } from "@/ssr/escape-html";
 import { staticPageMeta } from "@/ssr/static-pages";
 
 export type SsrSmokeRoute = {
@@ -45,20 +46,17 @@ export function getStaticSsrSmokeRoutes(): SsrSmokeRoute[] {
   });
 }
 
-/** One campaign landing path — pattern covers all `/for/:id` SSR routes. */
-export function getCampaignSsrSmokeRoute(): SsrSmokeRoute {
-  const campaign =
-    campaigns.find((entry) => entry.id === "travel") ?? campaigns[0];
-  if (!campaign) {
-    throw new Error("no campaign defined for SSR smoke");
-  }
-  return {
-    path: `/for/${campaign.id}`,
-    titleIncludes: campaign.title,
+/** Every page for one kind of visitor, such as `/for/travel`. */
+export function getAudienceSsrSmokeRoutes(): SsrSmokeRoute[] {
+  return audiencePaths.map((path) => ({
+    path,
+    titleIncludes: escapeHtml(
+      staticPageMeta("campaign", path.slice("/for/".length)).title,
+    ),
     bodyIncludes: "map",
-  };
+  }));
 }
 
 export function getSsrSmokeRoutes(): SsrSmokeRoute[] {
-  return [...getStaticSsrSmokeRoutes(), getCampaignSsrSmokeRoute()];
+  return [...getStaticSsrSmokeRoutes(), ...getAudienceSsrSmokeRoutes()];
 }

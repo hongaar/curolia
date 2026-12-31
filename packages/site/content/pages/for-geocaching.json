@@ -1,0 +1,86 @@
+{
+  "title": "Geocachers",
+  "path": "/for/geocaching",
+  "hero": {
+    "title": "Every find, on one shared map.",
+    "lead": "The one behind the waterfall, the one that took three tries, the one you still have not found. Keep them on a map the whole group can add to.",
+    "action": {
+      "label": "Start a group map",
+      "to": "/signup"
+    },
+    "note": "Free to start. Private until you choose to share.",
+    "photo": {
+      "src": "/media/audiences/forest-path.jpg",
+      "alt": "Two people walking a path through a pine forest"
+    },
+    "print": {
+      "src": "/media/audiences/cairn.jpg",
+      "alt": "A stack of stones on a hilltop",
+      "caption": "Not under this one",
+      "shape": "portrait"
+    }
+  },
+  "sections": [
+    {
+      "kind": "feature",
+      "id": "the-group",
+      "label": "For your group",
+      "title": "One map, everyone's finds.",
+      "text": "Invite the group and choose who can add pins and who can only look.",
+      "screenshot": {
+        "src": "/media/landing/screen-sharing.jpg",
+        "alt": "Three choices for who can see a map: private, anyone with the link, public",
+        "fade": false
+      },
+      "points": [
+        {
+          "symbol": "photo",
+          "title": "Photos of the spot",
+          "text": "Kept with the find, without giving it away to outsiders."
+        },
+        {
+          "symbol": "notes",
+          "title": "Field notes",
+          "text": "What the hint meant, and what you should have brought."
+        },
+        {
+          "symbol": "route",
+          "title": "A map per series or event",
+          "text": "Keep the club's caches apart from your own list."
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "photo": {
+      "src": "/media/landing/campfire.jpg",
+      "alt": "Sitting by a campfire on a lake shore at sunset"
+    },
+    "photoCaption": "Last light, fire going",
+    "openSource": {
+      "title": [
+        "Built in the open.",
+        "Kept private."
+      ],
+      "text": "Curolia is open source. Browse the code, open an issue or write a plugin. Your data is stored in the European Union. We never sell it, track you for ads or train AI on it.",
+      "links": [
+        {
+          "label": "Open source at Curolia",
+          "to": "/open-source"
+        },
+        {
+          "label": "API for developers",
+          "to": "/developers"
+        }
+      ]
+    },
+    "cta": {
+      "title": "Which find do you still talk about?",
+      "text": "Create a free account and pin it. Your map is private until you share it.",
+      "action": {
+        "label": "Start your own map",
+        "to": "/signup"
+      }
+    }
+  }
+}
