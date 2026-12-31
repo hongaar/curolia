@@ -6,7 +6,8 @@
 #   apps/mobile/scripts/android-smoke.sh <apk> [output directory]
 #
 # With ANDROID_SMOKE_SIGN_UP=1 it also creates an account, checks that the session is kept in
-# native storage and that the app is still signed in after a restart. Only for builds that use the
+# native storage, opens a native screen with it, and checks that the app is still signed in after
+# a restart. Only for builds that use the
 # staging database: every run leaves an account behind.
 set -euo pipefail
 
@@ -64,10 +65,30 @@ sign_up() {
     return 1
   fi
 
+  native_screen || return 1
+
   adb shell am force-stop "$package"
   adb shell am start -W -n "$package/.MainActivity" > /dev/null
   wait_for "$signed_in" || return 1
   echo "Signed up, and still signed in after a restart."
+}
+
+# Opens notifications, which Android draws itself, and goes back to the web view's map.
+native_screen() {
+  local native="native:Nothing here yet."
+  tap "Skip" && wait_for "Notifications" || return 1
+  tap "Notifications" && wait_for "See all" || return 1
+  tap "See all" && wait_for "$native" || return 1
+  report native-screen
+  adb shell input keyevent BACK
+  sleep 3
+  adb shell uiautomator dump /sdcard/screen.xml > /dev/null
+  adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+  if python3 "$here/android-screen.py" has "$out/screen.xml" "$native"; then
+    echo "The native screen is still there after going back."
+    return 1
+  fi
+  echo "Opened the native notifications screen with the shared sign-in, and went back."
 }
 
 adb wait-for-device

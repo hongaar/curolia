@@ -9,6 +9,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import com.curolia.app.nav.NativeScreenPlugin;
 import com.curolia.app.session.SessionPlugin;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
@@ -28,6 +29,7 @@ public class MainActivity extends BridgeActivity {
 
         registerPlugin(TestDevicePlugin.class);
         registerPlugin(SessionPlugin.class);
+        registerPlugin(NativeScreenPlugin.class);
         super.onCreate(savedInstanceState);
         installSafeAreaInsetsBridge();
         handleShareIntent(getIntent());

@@ -10,6 +10,7 @@ import { ProfilePage } from "@/pages/profile-page";
 import { PublicProfilePage } from "@/pages/public-profile-page";
 import { WhatsNewPage } from "@/pages/whats-new-page";
 import { MapViewRoute } from "@/routes/map-view-route";
+import { NativeScreenRoute } from "@/routes/native-screen-route";
 import { PublicMapShortcutRedirect } from "@/routes/public-map-shortcut-redirect";
 import { Navigate, Route } from "react-router-dom";
 
@@ -49,7 +50,14 @@ export const appShellRouteElements = (
       path="settings/connectors"
       element={<Navigate to="/plugins" replace />}
     />
-    <Route path="notifications" element={<NotificationsPage />} />
+    <Route
+      path="notifications"
+      element={
+        <NativeScreenRoute name="notifications">
+          <NotificationsPage />
+        </NativeScreenRoute>
+      }
+    />
     <Route path="invitations" element={<InvitationsPage />} />
     <Route path="whats-new" element={<WhatsNewPage />} />
     <Route path="developers/keys" element={<ApiKeysPage />} />

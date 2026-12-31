@@ -4,6 +4,7 @@
   android-screen.py has <screen.xml> <text>     exit 0 when the text is on screen
   android-screen.py point <screen.xml> <text>   "x y" of the middle of the first match;
                                                 "field:2" is the second text field
+A text that starts with "native:" only matches outside the web view, on a native screen.
 """
 
 import re
@@ -11,8 +12,19 @@ import sys
 import xml.etree.ElementTree as ET
 
 
-def nodes(path):
-    return list(ET.parse(path).getroot().iter("node"))
+def nodes(path, native=False):
+    """Everything on screen; with native, only what is drawn outside the web view."""
+    found = []
+
+    def walk(node, in_web_view):
+        in_web_view = in_web_view or node.get("class") == "android.webkit.WebView"
+        if node.tag == "node" and not (native and in_web_view):
+            found.append(node)
+        for child in node:
+            walk(child, in_web_view)
+
+    walk(ET.parse(path).getroot(), False)
+    return found
 
 
 def label(node):
@@ -24,7 +36,9 @@ def find(path, wanted):
         fields = [n for n in nodes(path) if n.get("class") == "android.widget.EditText"]
         index = int(wanted.split(":")[1]) - 1
         return fields[index] if index < len(fields) else None
-    return next((n for n in nodes(path) if label(n) == wanted), None)
+    native = wanted.startswith("native:")
+    wanted = wanted.removeprefix("native:")
+    return next((n for n in nodes(path, native) if label(n) == wanted), None)
 
 
 def main(command, path, wanted=None):
