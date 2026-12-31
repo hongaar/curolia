@@ -3,11 +3,15 @@ package com.curolia.app.nav
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
 import com.curolia.app.BuildConfig
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.sessionStore
-import com.curolia.app.ui.map.MapPinsSource
+import com.curolia.app.ui.map.MapSource
+import com.curolia.app.ui.map.parseMapChoices
 import com.curolia.app.ui.map.MapRoute
 import com.curolia.app.ui.map.OpenMap
 import com.curolia.app.ui.notifications.NotificationsRoute
@@ -28,7 +32,7 @@ import com.getcapacitor.annotation.CapacitorPlugin
  */
 @CapacitorPlugin(name = "NativeScreen")
 class NativeScreenPlugin : Plugin() {
-    private class Shown(val key: String, val view: ComposeView)
+    private class Shown(val params: MutableState<JSObject>, val view: ComposeView)
 
     private val shown = mutableMapOf<String, Shown>()
 
@@ -37,21 +41,21 @@ class NativeScreenPlugin : Plugin() {
         val name = call.getString("name")
         val screen = screens[name] ?: return call.reject("There is no native screen named $name")
         val params = call.getObject("params") ?: JSObject()
-        val key = params.toString()
         activity.runOnUiThread {
             val existing = shown[name]
-            if (existing != null && existing.key == key) {
+            if (existing != null) {
+                // The screen takes new params as it stands, so the map keeps its place.
+                if (existing.params.value.toString() != params.toString()) existing.params.value = params
                 existing.view.visibility = View.VISIBLE
                 existing.view.bringToFront()
             } else {
-                remove(name!!)
-                val content = screen.content(params)
-                val view = ComposeView(activity).also { it.setContent { CuroliaTheme { content() } } }
+                val state = mutableStateOf(params)
+                val view = ComposeView(activity).also { it.setContent { CuroliaTheme { screen.content(state.value) } } }
                 activity.addContentView(
                     view,
                     ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
                 )
-                shown[name] = Shown(key, view)
+                shown[name!!] = Shown(state, view)
             }
             call.resolve()
         }
@@ -78,18 +82,16 @@ class NativeScreenPlugin : Plugin() {
      * @param keep Keep the screen as it is while another screen covers it, instead of building it
      *   again when the person comes back. For the map, which would lose its place.
      */
-    private class Screen(val keep: Boolean = false, val content: (params: JSObject) -> @Composable () -> Unit)
+    private class Screen(val keep: Boolean = false, val content: @Composable (params: JSObject) -> Unit)
 
     /** Every native screen, by the name the web route asks for. Keep in step with `apps/mobile/parity.json`. */
     private val screens: Map<String, Screen> = mapOf(
         "notifications" to Screen {
-            {
-                NotificationsRoute(
-                    source = NotificationsSource(rest()),
-                    onBack = ::back,
-                    onNavigate = ::navigate,
-                )
-            }
+            NotificationsRoute(
+                source = NotificationsSource(rest()),
+                onBack = ::back,
+                onNavigate = ::navigate,
+            )
         },
         "map" to Screen(keep = true) { params ->
             val open = OpenMap(
@@ -98,8 +100,10 @@ class NativeScreenPlugin : Plugin() {
                 emoji = params.getString("emoji"),
                 style = params.getString("style")!!,
                 path = params.getString("path")!!,
-            );
-            { MapRoute(open, MapPinsSource(rest()), onNavigate = ::navigate) }
+            )
+            val maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }
+            val source = remember { MapSource(rest()) }
+            MapRoute(open, maps, source, onNavigate = ::navigate)
         },
     )
 

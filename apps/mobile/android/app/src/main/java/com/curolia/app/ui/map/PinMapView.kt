@@ -48,6 +48,7 @@ private class Drawn {
     var markers: List<Marker> = emptyList()
     var zoom = Double.NaN
     var selectedId: String? = null
+    var framedMap: String? = null
     val images = HashSet<String>()
 }
 
@@ -66,6 +67,10 @@ fun PinMapView(
     modifier: Modifier = Modifier,
     /** The pin whose sheet is open: its marker gets a ring and moves into view above the sheet. */
     selected: MapPin? = null,
+    /** Counts the taps on "Fit pins"; each one brings every pin back into view. */
+    fits: Int = 0,
+    /** Which map the pins belong to. The camera moves to the pins once for each map. */
+    mapId: String = "",
 ) {
     val context = LocalContext.current
     val density = context.resources.displayMetrics.density
@@ -174,10 +179,13 @@ fun PinMapView(
                 ),
             )
         }
-        val moved = drawn.pins != pins
         drawn.pins = pins
-        // Fitting pins needs the view's size, which it does not have before its first layout.
-        if (moved) mapView.whenSized { frame(ready, mapView, pins) }
+        // Once for each map, and not again when a tag filter changes which pins show.
+        if (drawn.framedMap != mapId && pins.isNotEmpty()) {
+            drawn.framedMap = mapId
+            // Fitting pins needs the view's size, which it does not have before its first layout.
+            mapView.whenSized { frame(ready, mapView, pins) }
+        }
         regroup(ready, target, force = true)
         Log.i(TAG, "Drawing ${pins.size} pins as ${drawn.markers.size} markers at zoom ${ready.cameraPosition.zoom}")
     }
@@ -193,6 +201,11 @@ fun PinMapView(
             val center = centerShowing(selected.lng, selected.lat, zoom, above = mapView.height / density / 4.0)
             ready.animateCamera(CameraUpdateFactory.newLatLng(LatLng(center.lat, center.lng)), 300)
         }
+    }
+
+    LaunchedEffect(fits) {
+        val ready = map ?: return@LaunchedEffect
+        if (fits > 0) frame(ready, mapView, drawn.pins, animate = true)
     }
 
     AndroidView(factory = { mapView }, modifier = modifier)
@@ -212,7 +225,7 @@ private fun groupEdges(width: Double, height: Double): Edges {
 private const val SINGLE_PIN_ZOOM = 10.0
 
 /** Moves the camera so that every pin is in view, clear of the controls. */
-private fun frame(map: MapLibreMap, view: View, pins: List<MapPin>) {
+private fun frame(map: MapLibreMap, view: View, pins: List<MapPin>, animate: Boolean = false) {
     val density = view.resources.displayMetrics.density.toDouble()
     val fit = fitCamera(
         pins.map { it.spot },
@@ -221,7 +234,8 @@ private fun frame(map: MapLibreMap, view: View, pins: List<MapPin>) {
         edges = Edges(top = CONTROLS + 24, right = 48.0, bottom = CONTROLS + 24, left = 48.0),
         maxZoom = if (pins.size == 1) SINGLE_PIN_ZOOM else GROUP_MAX_ZOOM,
     ) ?: return
-    map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(fit.centerLat, fit.centerLng), fit.zoom))
+    val update = CameraUpdateFactory.newLatLngZoom(LatLng(fit.centerLat, fit.centerLng), fit.zoom)
+    if (animate) map.animateCamera(update, 400) else map.moveCamera(update)
     Log.i(TAG, "Framed ${pins.size} pins at zoom ${fit.zoom}")
 }
 

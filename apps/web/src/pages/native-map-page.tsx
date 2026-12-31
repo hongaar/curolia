@@ -1,6 +1,8 @@
 import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
 import { useMapViewAccess } from "@/hooks/use-map-view-access";
 import { useNativeScreen } from "@/hooks/use-native-screen";
+import { mapSwitchHref } from "@/lib/app-paths";
+import { defaultMapIcon } from "@/lib/map-display-icon";
 import { mapRouteForMap } from "@/lib/map-route";
 import { useMap } from "@/providers/map-context";
 import { useParams } from "react-router-dom";
@@ -16,7 +18,16 @@ export function NativeMapPage() {
   }>();
   useMapSlugRouteSync(profileSlug, mapSlug);
   useMapViewAccess();
-  const { activeMap } = useMap();
+  const { activeMap, memberMaps } = useMap();
+  // The maps to switch to. Someone else's map is not among them, so the list then leads home.
+  const maps = JSON.stringify(
+    memberMaps.map((map) => ({
+      id: map.id,
+      name: map.name,
+      emoji: map.icon_emoji ?? defaultMapIcon(),
+      path: mapSwitchHref(map, ""),
+    })),
+  );
   const route = activeMap ? mapRouteForMap(activeMap) : null;
 
   useNativeScreen("map", {
@@ -29,6 +40,7 @@ export function NativeMapPage() {
             emoji: activeMap.icon_emoji,
             style: activeMap.style,
             path: `/${route.profileSlug}/${route.mapSlug}`,
+            maps,
           }
         : null,
   });

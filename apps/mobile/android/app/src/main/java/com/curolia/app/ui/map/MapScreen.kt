@@ -26,6 +26,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,24 +75,34 @@ import com.curolia.app.ui.theme.CuroliaTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The map screen with its data: loads the open map's pins and draws them with MapLibre. */
+/** The map screen with its data: loads the open map's pins and tags and draws them with MapLibre. */
 @Composable
-fun MapRoute(open: OpenMap, source: MapPinsSource, onNavigate: (path: String) -> Unit) {
+fun MapRoute(open: OpenMap, maps: List<MapChoice>, source: MapSource, onNavigate: (path: String) -> Unit) {
     var pins by remember(open.id) { mutableStateOf<List<MapPin>>(emptyList()) }
+    var tags by remember(open.id) { mutableStateOf<List<PinTag>>(emptyList()) }
+    var filter by remember(open.id) { mutableStateOf<Set<String>>(emptySet()) }
     var group by remember(open.id) { mutableStateOf<List<MapPin>?>(null) }
     var pinId by remember(open.id) { mutableStateOf<String?>(null) }
+    var menu by remember(open.id) { mutableStateOf<MapMenu?>(null) }
+    var fits by remember(open.id) { mutableIntStateOf(0) }
     LaunchedEffect(open.id) {
         pins = withContext(Dispatchers.IO) { runCatching { source.pins(open.id) }.getOrDefault(emptyList()) }
+        tags = withContext(Dispatchers.IO) { runCatching { source.tags(open.id) }.getOrDefault(emptyList()) }
     }
-    val pin = pins.firstOrNull { it.id == pinId }
+    val shown = remember(pins, filter) { filterByTags(pins, filter) }
+    val pin = shown.firstOrNull { it.id == pinId }
     val dark = isSystemInDarkTheme()
     val colors = MarkerColors(
         fill = MaterialTheme.colorScheme.primary.toArgb(),
         badge = MaterialTheme.colorScheme.onBackground.toArgb(),
         onBadge = MaterialTheme.colorScheme.background.toArgb(),
     )
-    BackHandler(enabled = group != null || pin != null) {
-        if (group != null) group = null else pinId = null
+    BackHandler(enabled = menu != null || group != null || pin != null) {
+        when {
+            menu != null -> menu = null
+            group != null -> group = null
+            else -> pinId = null
+        }
     }
 
     MapScreen(
@@ -98,17 +117,29 @@ fun MapRoute(open: OpenMap, source: MapPinsSource, onNavigate: (path: String) ->
         onCloseGroup = { group = null },
         pin = pin,
         onClosePin = { pinId = null },
+        maps = maps,
+        tags = tags,
+        filter = filter,
+        onFilter = { filter = it },
+        menu = menu,
+        onMenu = { menu = it },
+        onFit = { fits += 1 },
     ) {
         PinMapView(
             style = mapStyle(open.style, dark),
-            pins = pins,
+            pins = shown,
             colors = colors,
             onPin = { pinId = it.id },
             onGroup = { group = it },
             selected = pin,
+            fits = fits,
+            mapId = open.id,
         )
     }
 }
+
+/** The lists that open from the map's controls. */
+enum class MapMenu { Maps, Tags }
 
 /**
  * Android's version of the map in `apps/web/src/pages/map-page.tsx`: the map with the controls
@@ -116,6 +147,7 @@ fun MapRoute(open: OpenMap, source: MapPinsSource, onNavigate: (path: String) ->
  * [group] is a tapped group of pins that zooming cannot pull apart; they are listed to pick from.
  * [pin] is the open pin, shown in a sheet over the lower half. Dragging the sheet up, or its
  * button, opens the pin's own page, which is the sheet's full height until that page is native.
+ * The name of the map opens the list of [maps] to switch to; [tags] can be chosen as [filter].
  */
 @Composable
 fun MapScreen(
@@ -127,6 +159,13 @@ fun MapScreen(
     onCloseGroup: () -> Unit = {},
     pin: MapPin? = null,
     onClosePin: () -> Unit = {},
+    maps: List<MapChoice> = emptyList(),
+    tags: List<PinTag> = emptyList(),
+    filter: Set<String> = emptySet(),
+    onFilter: (Set<String>) -> Unit = {},
+    menu: MapMenu? = null,
+    onMenu: (MapMenu?) -> Unit = {},
+    onFit: () -> Unit = {},
     map: @Composable () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -139,7 +178,10 @@ fun MapScreen(
             ) {
                 Box(Modifier.weight(1f)) {
                     Row(
-                        Modifier.floating(RoundedCornerShape(50)).padding(horizontal = 16.dp, vertical = 10.dp),
+                        Modifier
+                            .floating(RoundedCornerShape(50))
+                            .clickable(onClickLabel = "Select map") { onMenu(MapMenu.Maps) }
+                            .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -151,6 +193,13 @@ fun MapScreen(
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Icon(
+                            Icons.Filled.KeyboardArrowDown,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -163,22 +212,53 @@ fun MapScreen(
                 ViewTab("Gallery", selected = false) { onNavigate("${open.path}/gallery") }
             }
         }
+        if (pin == null) {
+            // Above the view tabs, so that the two never touch on a narrow phone.
+            Column(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(end = 12.dp, bottom = 72.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (tags.isNotEmpty()) {
+                    Box {
+                        RoundButton(TagIcon, "Tag filters") { onMenu(MapMenu.Tags) }
+                        if (filter.isNotEmpty()) {
+                            Text(
+                                filter.size.toString(),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 4.dp, y = (-4).dp)
+                                    .defaultMinSize(minWidth = 18.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.primary)
+                                    .padding(horizontal = 4.dp, vertical = 1.dp),
+                            )
+                        }
+                    }
+                }
+                RoundButton(FitIcon, "Fit pins", onFit)
+            }
+        }
         if (pin != null) {
             PinSheet(pin, onOpen = { onNavigate("${open.path}/pin/${pin.slug}") }, onClose = onClosePin)
         }
         if (group != null && colors != null) GroupSheet(group, colors, onPickPin, onCloseGroup)
+        when (menu) {
+            MapMenu.Maps -> MapsSheet(open, maps, onNavigate) { onMenu(null) }
+            MapMenu.Tags -> TagsSheet(tags, filter, onFilter) { onMenu(null) }
+            null -> Unit
+        }
     }
 }
 
-/** The pins of a group that cannot be pulled apart, in a sheet over the bottom half at most. */
+/** A list to pick from, in a sheet over the bottom half at most. A tap beside it closes it. */
 @Composable
-private fun BoxScope.GroupSheet(
-    pins: List<MapPin>,
-    colors: MarkerColors,
-    onPick: (MapPin) -> Unit,
-    onClose: () -> Unit,
-) {
-    val density = LocalDensity.current.density
+private fun BoxScope.ListSheet(title: String, onClose: () -> Unit, rows: LazyListScope.() -> Unit) {
     val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     Box(
         Modifier
@@ -198,7 +278,7 @@ private fun BoxScope.GroupSheet(
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (pins.size == 1) "1 pin here" else "${pins.size} pins here",
+                title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -208,22 +288,101 @@ private fun BoxScope.GroupSheet(
                 Icon(Icons.Filled.Close, contentDescription = "Close", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        LazyColumn(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-            items(pins, key = { it.id }) { pin ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { onPick(pin) }.padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+        LazyColumn(Modifier.fillMaxWidth().padding(bottom = 8.dp), content = rows)
+    }
+}
+
+/** One row of a [ListSheet]: something in front, a name, and a check mark when it is the chosen one. */
+@Composable
+private fun SheetRow(name: String, onClick: () -> Unit, checked: Boolean = false, lead: @Composable () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 52.dp).padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        lead()
+        Text(
+            name,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (checked) Icon(Icons.Filled.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
+    }
+}
+
+/** The pins of a group that cannot be pulled apart. */
+@Composable
+private fun BoxScope.GroupSheet(
+    pins: List<MapPin>,
+    colors: MarkerColors,
+    onPick: (MapPin) -> Unit,
+    onClose: () -> Unit,
+) {
+    val density = LocalDensity.current.density
+    ListSheet(if (pins.size == 1) "1 pin here" else "${pins.size} pins here", onClose) {
+        items(pins, key = { it.id }) { pin ->
+            SheetRow(pin.name, onClick = { onPick(pin) }) {
+                val face = remember(pin.look, colors, density) { markerBitmap(pin.look, colors, density).asImageBitmap() }
+                // The picture has room for a badge around the face; pull the rows together again.
+                Image(face, contentDescription = null, modifier = Modifier.requiredSize(MARKER_IMAGE_SIDE.dp).size(40.dp))
+            }
+        }
+    }
+}
+
+/** The maps to switch to, as in the web app's map picker. On someone else's map it only leads home. */
+@Composable
+private fun BoxScope.MapsSheet(open: OpenMap, maps: List<MapChoice>, onNavigate: (String) -> Unit, onClose: () -> Unit) {
+    val go = { path: String ->
+        onClose()
+        onNavigate(path)
+    }
+    val own = maps.any { it.id == open.id }
+    ListSheet(if (own) "Maps" else open.name, onClose) {
+        if (own) {
+            items(maps, key = { it.id }) { map ->
+                SheetRow(map.name, checked = map.id == open.id, onClick = { if (map.id == open.id) onClose() else go(map.path) }) {
+                    Text(map.emoji, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            item {
+                SheetRow("Map settings", onClick = { go("${open.path}/settings") }) {
+                    Icon(Icons.Filled.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else {
+            item {
+                SheetRow("Back to my maps", onClick = { go(maps.firstOrNull()?.path ?: "/") }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+/** The map's tags. Pins with any of the chosen tags stay on the map. */
+@Composable
+private fun BoxScope.TagsSheet(tags: List<PinTag>, filter: Set<String>, onFilter: (Set<String>) -> Unit, onClose: () -> Unit) {
+    ListSheet("Filter by tag", onClose) {
+        items(tags, key = { it.id }) { tag ->
+            val chosen = tag.id in filter
+            SheetRow(tag.name, checked = chosen, onClick = { onFilter(if (chosen) filter - tag.id else filter + tag.id) }) {
+                Box(
+                    Modifier.size(28.dp).clip(CircleShape).background(tag.color?.let { Color(it) } ?: MaterialTheme.colorScheme.secondary),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    val face = remember(pin.look, colors, density) { markerBitmap(pin.look, colors, density).asImageBitmap() }
-                    Image(face, contentDescription = null, modifier = Modifier.size(MARKER_IMAGE_SIDE.dp))
-                    Text(
-                        pin.name,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    if (tag.emoji != null) Text(tag.emoji, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+        if (filter.isNotEmpty()) {
+            item {
+                SheetRow("Show all pins", onClick = { onFilter(emptySet()) }) {
+                    Icon(Icons.Filled.Close, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
