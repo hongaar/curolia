@@ -1,7 +1,8 @@
 name: Staging
 
-# Deploys the newest commit whose Test run passed on main to https://next.curolia.com.
-# See Staging in README.md. This workflow never touches production.
+# Deploys the newest commit whose Test run passed on main to https://next.curolia.com, then sends
+# the Android app built from that commit to Google Play's internal testing track.
+# See Staging in README.md. This workflow never touches the production database or website.
 on:
   workflow_run:
     workflows: [Test]
@@ -33,6 +34,8 @@ jobs:
     concurrency:
       group: staging
       cancel-in-progress: false
+    outputs:
+      commit: ${{ steps.tested.outputs.commit }}
     steps:
       # Test runs can finish out of order, so look up the newest one that passed.
       - name: Find the newest tested commit
@@ -115,3 +118,56 @@ jobs:
           npx vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
           npx vercel build --prod --token="$VERCEL_TOKEN"
           npx vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+
+  # The same commit as an Android app that uses the staging database, for internal testers.
+  # Off until the repository variable ENABLE_PLAY_STORE_DEPLOY is true.
+  android:
+    name: Google Play internal testing
+    needs: staging
+    if: vars.ENABLE_PLAY_STORE_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    # Only for the upload key and the Google Play account, which are kept there.
+    environment: production
+    concurrency:
+      group: staging-play-store
+      cancel-in-progress: false
+    env:
+      APP_VERSION: next-${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.staging.outputs.commit }}
+
+      - uses: ./.github/actions/turbo-cache
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Point the app at staging
+        run: |
+          echo "VITE_SUPABASE_URL=https://$STAGING_SUPABASE_REF.supabase.co" >> "$GITHUB_ENV"
+          echo "VITE_SUPABASE_PUBLISHABLE_KEY=$STAGING_SUPABASE_PUBLISHABLE_KEY" >> "$GITHUB_ENV"
+
+      # Releases count from 1, so these numbers stay clear of them.
+      - name: Number the build
+        id: number
+        run: echo "code=$((1000000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+
+      - uses: ./.github/actions/android-bundle
+        with:
+          version-code: ${{ steps.number.outputs.code }}
+          version-name: next-${{ github.run_number }}
+          keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
+          key-password: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          google-services-json-base64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+          publish: "true"
+          service-account-json: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          track: internal
+          status: ${{ vars.PLAY_STORE_RELEASE_STATUS || 'completed' }}
