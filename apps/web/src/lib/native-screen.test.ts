@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   hasNativeScreens,
+  isNativeScreenOpen,
   openNativeScreen,
   type NativeScreenPlugin,
 } from "./native-screen";
@@ -48,7 +49,9 @@ describe("openNativeScreen", () => {
       { id: "1" },
       plugin,
     );
+    expect(isNativeScreenOpen()).toBe(true);
     close();
+    expect(isNativeScreenOpen()).toBe(false);
     await vi.waitFor(() =>
       expect(hide).toHaveBeenCalledWith({ name: "notifications" }),
     );

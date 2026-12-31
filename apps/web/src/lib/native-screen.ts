@@ -32,6 +32,16 @@ export function hasNativeScreens(
 export const nativeScreenPlugin =
   registerPlugin<NativeScreenPlugin>("NativeScreen");
 
+const open = new Set<NativeScreenName>();
+
+/**
+ * Whether a native screen is in front of the web view. Web dialogs underneath it cannot be
+ * seen, so Android's back button must not close one of those first.
+ */
+export function isNativeScreenOpen(): boolean {
+  return open.size > 0;
+}
+
 /**
  * Shows a native screen for as long as its route is open. The router stays in charge: the
  * screen's back arrow and links arrive as `onBack` and `onNavigate`. Returns how to close it.
@@ -47,7 +57,9 @@ export function openNativeScreen(
     plugin.addListener("navigate", ({ path }) => handlers.onNavigate(path)),
   ];
   const shown = plugin.show({ name, params });
+  open.add(name);
   return () => {
+    open.delete(name);
     for (const listener of listeners) void listener.then((l) => l.remove());
     void shown.then(() => plugin.hide({ name }));
   };
