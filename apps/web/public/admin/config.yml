@@ -63,6 +63,9 @@ collections:
         options:
           - { label: "Green map (as the home page)", value: map }
           - { label: "Gold and rust (food)", value: table }
+          - { label: "Sea chart: pale blue and teal", value: coast }
+          - { label: "Archive: stone grey and plum", value: archive }
+          - { label: "Night: dark blue and gold", value: night }
       - name: hero
         label: Top of the page
         widget: object
@@ -549,6 +552,18 @@ collections:
                       widget: list,
                       fields: *link,
                     }
+          - name: signIn
+            label: Sign in pages
+            widget: object
+            hint: Shown beside the form on wide screens.
+            fields:
+              - { name: title, label: Title, widget: string }
+              - { name: photo, label: Photo, widget: object, fields: *image }
+              - name: print
+                label: Small print over the photo
+                widget: object
+                required: false
+                fields: *print
           - name: closing
             label: End of every page
             widget: object

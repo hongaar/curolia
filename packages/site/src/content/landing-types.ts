@@ -131,7 +131,7 @@ export type LandingPageContent = {
   /** Address of the page, such as `/` or `/for/travel`. */
   path: string;
   /** Colours of the page: the green map, or the logo's gold and orange. */
-  theme?: "map" | "table";
+  theme?: "map" | "table" | "coast" | "archive" | "night";
   hero: LandingHero;
   /** Shown in this order, with the text alternating between right and left. */
   sections: LandingSection[];
@@ -150,4 +150,6 @@ export type SiteContent = {
   };
   /** The end of every page; a page can replace parts of it. */
   closing: LandingClosing;
+  /** What stands beside the form on the sign in and sign up pages. */
+  signIn: { title: string; photo: LandingImage; print?: LandingPrint };
 };

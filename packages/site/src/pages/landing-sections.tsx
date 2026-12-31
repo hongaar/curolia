@@ -135,7 +135,7 @@ const HERO_ROUTE_STYLE: React.CSSProperties = {
 };
 
 /** A photo cut out along a contour line of the map. */
-function ContourPhoto({
+export function ContourPhoto({
   image,
   shape,
   eager = false,

@@ -1,0 +1,20 @@
+/*
+ * The "archive" look of a landing page: cool stone paper with engraved grey
+ * lines and plum ink, for old places (see landing-theme-table.css).
+ */
+[data-theme="archive"][data-theme] {
+  --ink: #251a2b;
+  --muted: #5e5566;
+  --paper: #e8e4dc;
+  --card: #f6f3ee;
+  --green: #5b2a55;
+  --green-dark: #47203f;
+  --green-light: #814a79;
+  --orange: #b07a1e;
+  --orange-dark: #8a5a0c;
+  --night: #251a2b;
+  --night-ring: #44314d;
+  --map: url("../assets/terrain/map-archive.svg");
+  --night-map: url("../assets/terrain/map-archive-dark.svg");
+  --ground-filter: grayscale(1) contrast(0.9);
+}

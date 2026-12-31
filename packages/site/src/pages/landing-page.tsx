@@ -7,6 +7,9 @@ import type {
 import { homePage, siteContent } from "../content/site-content";
 import landingStyles from "../styles/landing.module.css";
 import tableThemeHref from "../styles/landing-theme-table.css?url";
+import coastThemeHref from "../styles/landing-theme-coast.css?url";
+import archiveThemeHref from "../styles/landing-theme-archive.css?url";
+import nightThemeHref from "../styles/landing-theme-night.css?url";
 import {
   LandingClosing as LandingClosingSection,
   LandingExplorers,
@@ -35,7 +38,12 @@ export function pageClosing(
 }
 
 /** The stylesheet of each look other than the main map's. */
-const themeHrefs = { table: tableThemeHref };
+const themeHrefs = {
+  table: tableThemeHref,
+  coast: coastThemeHref,
+  archive: archiveThemeHref,
+  night: nightThemeHref,
+};
 
 export function LandingPage({
   logoSrc = "/icon.png",

@@ -1,0 +1,23 @@
+/*
+ * The "night" look of a landing page: the map after dark, with the logo's gold for the buttons
+ * (see landing-theme-table.css).
+ */
+[data-theme="night"][data-theme] {
+  --ink: #eef1e6;
+  --muted: #aab4cc;
+  --paper: #141d3a;
+  --card: #1e2a52;
+  --green: #e0a93b;
+  --green-dark: #c48f24;
+  --green-light: #f0c468;
+  --orange: #f0803c;
+  --orange-dark: #f6a56e;
+  --night: #0a1024;
+  --night-ring: #2a3558;
+  --map: url("../assets/terrain/map-night.svg");
+  --night-map: url("../assets/terrain/map-night-dark.svg");
+  --button-ink: #141d3a;
+  --print-ink: #1b2440;
+  --glass: rgb(30 42 82 / 0.92);
+  --ground-filter: invert(1) hue-rotate(180deg) brightness(1.2);
+}
