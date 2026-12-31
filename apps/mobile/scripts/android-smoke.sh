@@ -124,7 +124,9 @@ map_lists() {
   wait_for "native:4 March 2026 · 1 photo" || return 1
   # The tag chosen on the map still filters here; its button shows how many are chosen.
   tap "native:1" && wait_for "native:Filter by tag" || return 1
-  tap "native:Show all pins" && wait_for "native:Tags" || return 1
+  # The open sheet hides the list from the screen's text, so the pins are looked for once it is closed.
+  tap "native:Show all pins" || return 1
+  sleep 2
   adb shell input keyevent BACK
   wait_for "native:2 March 2026" || return 1
   sleep 5
