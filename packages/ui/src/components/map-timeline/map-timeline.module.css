@@ -1,0 +1,198 @@
+/*
+ * A panel below the map, opened with a handle. These styles load only on maps
+ * that have a timeline, so the parts of the map they move (`MapPageRoot`,
+ * `MapLayer`, …) are found by data attributes instead of class names.
+ */
+[data-map-root] {
+  /* Phones: the view switcher floats over the bottom of the map and timeline. */
+  --map-timeline-nav: calc(1.5rem + var(--control-h-lg) + var(--space-2));
+  --map-timeline-h: calc(
+    min(12.5rem, 30dvh) + var(--map-timeline-nav) + var(--safe-bottom)
+  );
+  --map-timeline-handle-h: 1.875rem;
+  /* Where the handle rests while collapsed. */
+  --map-timeline-rest: calc(var(--map-timeline-nav) + var(--safe-bottom));
+  --map-timeline-screen-bottom: var(--safe-bottom);
+}
+
+@media (min-width: 40rem) {
+  [data-map-root] {
+    --map-timeline-nav: 0rem;
+    --map-timeline-h: calc(min(16rem, 40dvh) + var(--safe-bottom));
+    --map-timeline-rest: 0rem;
+  }
+}
+
+[data-curolia-map-layer][data-timeline="expanded"] {
+  bottom: var(--map-timeline-h);
+  --map-timeline-rest: 0rem;
+  /* The timeline clears the bottom edge of the screen, not the map. */
+  --safe-bottom: 0px;
+}
+
+.dock {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  height: var(--map-timeline-h);
+  padding-bottom: calc(var(--map-timeline-nav) + var(--safe-bottom));
+  background: var(--panel-bg-solid);
+  border-top: 1px solid var(--border);
+}
+
+.handle {
+  position: absolute;
+  z-index: 8;
+  bottom: var(--map-timeline-rest);
+  left: calc(50% - var(--map-panel-right, 0rem) / 2);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: var(--map-timeline-handle-h);
+  margin: 0;
+  padding: 0 0.875rem 0 0.625rem;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--panel-bg-solid);
+  box-shadow: 0 -2px 10px color-mix(in oklch, black 8%, transparent);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  transform: translateX(-50%);
+  transition: left 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* A finger needs more than the handle shows. */
+.handle::after {
+  position: absolute;
+  inset: -0.5rem -0.75rem 0;
+  content: "";
+}
+
+.handle:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.handleIcon {
+  width: 1rem;
+  height: 1rem;
+  transition: transform 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.handle[aria-expanded="true"] .handleIcon {
+  transform: rotate(180deg);
+}
+
+/* Phones: while collapsed the handle floats above the view switcher. */
+@media (max-width: 39.99rem) {
+  [data-curolia-map-layer]:is(
+      [data-timeline="collapsed"],
+      [data-timeline="collapsing"]
+    )
+    .handle {
+    border-bottom: 1px solid var(--border);
+    border-radius: var(--radius-full);
+  }
+}
+
+/*
+ * While the timeline slides, the map keeps its full size and moves up by half
+ * the timeline's height. That is where its center ends up once it is resized,
+ * so nothing jumps.
+ */
+.dock,
+[data-curolia-map-layer] {
+  --_timeline-motion: 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.dock[data-timeline="expanding"] {
+  --_timeline-from: var(--map-timeline-h);
+  animation: mapTimelineIn var(--_timeline-motion);
+}
+
+.dock[data-timeline="collapsing"] {
+  animation: mapTimelineIn var(--_timeline-motion) reverse;
+  --_timeline-from: var(--map-timeline-h);
+}
+
+[data-curolia-map-layer]:is(
+  [data-timeline="expanding"],
+  [data-timeline="collapsing"]
+) {
+  [data-map-part="host"] {
+    --_timeline-lift: calc(var(--map-timeline-h) / -2);
+    animation: mapTimelineLift var(--_timeline-motion);
+  }
+
+  [data-map-part="bottom-stack"],
+  [data-map-part="bottom-center"] {
+    --_timeline-lift: calc(
+      var(--map-timeline-screen-bottom) - var(--map-timeline-h)
+    );
+    animation: mapTimelineLift var(--_timeline-motion);
+  }
+
+  .handle {
+    --_timeline-lift: calc(var(--map-timeline-rest) - var(--map-timeline-h));
+    animation: mapTimelineLift var(--_timeline-motion);
+  }
+}
+
+[data-curolia-map-layer][data-timeline="collapsing"] {
+  [data-map-part="host"],
+  [data-map-part="bottom-stack"],
+  [data-map-part="bottom-center"],
+  .handle {
+    animation-direction: reverse;
+  }
+}
+
+/* `translate`, because some of these already use `transform`. */
+@keyframes mapTimelineIn {
+  from {
+    translate: 0 var(--_timeline-from);
+  }
+  to {
+    translate: 0 0;
+  }
+}
+
+@keyframes mapTimelineLift {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 var(--_timeline-lift);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handle,
+  .handleIcon {
+    transition: none;
+  }
+
+  .dock[data-timeline],
+  [data-curolia-map-layer][data-timeline]
+    :is([data-map-part="host"], [data-map-part="bottom-stack"]),
+  [data-curolia-map-layer][data-timeline]
+    :is([data-map-part="bottom-center"], .handle) {
+    animation: none;
+  }
+}
+
+/* The hint for moving a pin goes above the handle. */
+[data-curolia-map-layer][data-timeline] [data-map-part="bottom-center"] {
+  margin-bottom: calc(var(--map-timeline-handle-h) + var(--space-1));
+}
