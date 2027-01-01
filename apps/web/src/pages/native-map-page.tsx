@@ -1,7 +1,10 @@
 import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
 import { useMapViewAccess } from "@/hooks/use-map-view-access";
 import { useNativeScreen } from "@/hooks/use-native-screen";
-import { useMapMemberRole } from "@/hooks/use-map-access";
+import {
+  useMapMemberRole,
+  useUnreadNotificationsCount,
+} from "@/hooks/use-map-access";
 import { useNativeAccount } from "@/hooks/use-native-account";
 import { pinEditHref } from "@/lib/app-paths";
 import { createPinAtLocation } from "@/lib/create-pin-at-location";
@@ -28,6 +31,7 @@ export function NativeMapPage() {
   const { activeMap, memberMaps } = useMap();
   const { user, signOut } = useAuth();
   const account = useNativeAccount();
+  const unread = useUnreadNotificationsCount(user?.id).data ?? 0;
   // The maps to switch to. Someone else's map is not among them, so the list then leads home.
   const maps = nativeMapChoices(memberMaps);
   const route = activeMap ? mapRouteForMap(activeMap) : null;
@@ -73,6 +77,7 @@ export function NativeMapPage() {
             signedIn: user ? "1" : null,
             person: account.name,
             avatar: account.avatar,
+            unread: unread > 0 ? String(unread) : null,
             timeline: featureFlags.timelineView ? "1" : null,
           }
         : null,

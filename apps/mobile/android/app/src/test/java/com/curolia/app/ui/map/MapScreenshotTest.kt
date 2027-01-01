@@ -107,6 +107,15 @@ class MapScreenshotTest {
     fun accountDark() = capture(dark = true, name = "Italy 2026", menu = MapMenu.Account)
 
     @Test
+    fun unreadLight() = capture(dark = false, name = "Italy 2026", avatar = "a", unread = 3)
+
+    @Test
+    fun unreadMenuLight() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Account, person = "Anna", avatar = "a", unread = 3)
+
+    @Test
+    fun unreadMenuDark() = capture(dark = true, name = "Italy 2026", menu = MapMenu.Account, person = "Anna", unread = 12)
+
+    @Test
     fun accountOfAPerson() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Account, person = "Anna", avatar = "a")
 
     @Test
@@ -264,6 +273,7 @@ class MapScreenshotTest {
         menu: MapMenu? = null,
         person: String? = null,
         avatar: String? = null,
+        unread: Int = 0,
         maps: List<MapChoice> = this.maps,
         search: SearchState? = null,
         canAdd: Boolean = false,
@@ -290,6 +300,7 @@ class MapScreenshotTest {
                         menu = menu,
                         person = person,
                         avatar = avatar,
+                        unread = unread,
                         search = search,
                         // The real button asks Android for the position; this is how it looks up to Android 16.
                         locate = { RoundButton(LocateIcon, "My location") {} },

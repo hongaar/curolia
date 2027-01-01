@@ -139,7 +139,7 @@ map_controls() {
     return 1
   fi
   report photo-marker
-  tap "native:My map" && wait_for "native:Map settings" || return 1
+  tap "native:My map" && wait_for "native:Maps" || return 1
   report map-picker
   adb shell input keyevent BACK
   wait_for "native:Tag filters" && tap "native:Tag filters" && wait_for "native:Filter by tag" || return 1
@@ -278,8 +278,7 @@ pin_reaction() {
 # What a plugin does on the map, at the end of the native map settings: lets visitors who are not
 # signed in react to pins.
 map_plugins() {
-  wait_for "native:My map" && tap "native:My map" && wait_for "native:Map settings" || return 1
-  tap "native:Map settings" && wait_for "native:Manage your map settings." || return 1
+  wait_for "native:Map settings" && tap "native:Map settings" && wait_for "native:Manage your map settings." || return 1
   # In steps, because one scroll_to gives up before it reaches the end of this long form.
   scroll_to "native:Save" 8 3 && scroll_to "native:Delete map*" 8 3 || return 1
   scroll_to "native:Allow signed-out visitors to react*" 8 3 && tap "native:Allow signed-out visitors to react*" || return 1
@@ -301,11 +300,10 @@ whats_new() {
   echo "Opened the native What's new from the account menu."
 }
 
-# Opens the map's settings Android draws itself from the list of maps, turns on the route lines
+# Opens the map's settings Android draws itself from the map, turns on the route lines
 # and saves.
 map_settings() {
-  wait_for "native:My map" && tap "native:My map" && wait_for "native:Map settings" || return 1
-  tap "native:Map settings" && wait_for "native:Manage your map settings." || return 1
+  wait_for "native:Map settings" && tap "native:Map settings" && wait_for "native:Manage your map settings." || return 1
   report map-settings
   scroll_to "native:Connect dated pins*" 8 4 && tap "native:Connect dated pins*" || return 1
   scroll_to "native:Save" 7 4 && tap "native:Save" || return 1
@@ -739,6 +737,7 @@ map_location() {
 native_screen() {
   local native="native:Nothing here yet."
   if [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ]; then
+    tap "native:Account" && wait_for "native:Notifications" || return 1
     tap "native:Notifications" && wait_for "$native" || return 1
   else
     tap "Skip" && wait_for "Notifications" || return 1

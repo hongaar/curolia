@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import com.curolia.app.ui.map.MapChoice
 import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.map.parseHexColor
@@ -51,6 +52,10 @@ class ListScreenshotTest {
     @Test
     fun blogDark() = capture(MapView.Blog, dark = true, ListState.Loaded(pins))
 
+    /** Someone else's map has no settings button. */
+    @Test
+    fun ofSomeoneElse() = capture(MapView.Gallery, dark = false, ListState.Loaded(pins), maps = emptyList())
+
     @Test
     fun empty() = capture(MapView.Gallery, dark = false, ListState.Loaded(emptyList()))
 
@@ -73,6 +78,7 @@ class ListScreenshotTest {
         sort: ListSort = ListSort(),
         filter: Set<String> = emptySet(),
         opened: ListMenu? = null,
+        maps: List<MapChoice> = listOf(MapChoice("m", "Italy 2026", "🍝", "/anna/italy")),
     ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
@@ -89,6 +95,7 @@ class ListScreenshotTest {
                         sort = sort,
                         filter = filter,
                         opened = opened,
+                        maps = maps,
                     )
                 }
             }
