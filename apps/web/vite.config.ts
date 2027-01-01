@@ -144,6 +144,11 @@ export default defineConfig(({ isSsrBuild }) => ({
         repoRoot,
         "packages/plugins/google-photos/src/index.ts",
       ),
+      // Before the package itself, whose alias would take this address too.
+      "@curolia/plugin-commons/logo-mark": path.resolve(
+        repoRoot,
+        "packages/plugins/commons/src/commons-logo-mark.tsx",
+      ),
       "@curolia/plugin-commons": path.resolve(
         repoRoot,
         "packages/plugins/commons/src/index.ts",

@@ -7,6 +7,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./logo-mark": {
+      "types": "./src/commons-logo-mark.tsx",
+      "default": "./src/commons-logo-mark.tsx"
     }
   },
   "dependencies": {

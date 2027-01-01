@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { homePage, mediaUrl } from "./site-content";
+import { audiencePaths, homePage, mediaUrl, siteContent } from "./site-content";
 
 const contentDir = resolve(process.cwd(), "content");
 
@@ -54,5 +54,15 @@ describe("content files", () => {
     expect(mediaUrl("https://example.com/a.jpg")).toBe(
       "https://example.com/a.jpg",
     );
+  });
+});
+
+describe("audience pages", () => {
+  // A page nobody links to is found only through the sitemap.
+  it("are all linked in the footer", () => {
+    const linked = siteContent.footer.columns.flatMap((column) =>
+      column.links.map((link) => link.to),
+    );
+    expect(audiencePaths.filter((path) => !linked.includes(path))).toEqual([]);
   });
 });

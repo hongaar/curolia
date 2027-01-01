@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.ComposeView
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import com.curolia.app.BuildConfig
+import com.curolia.app.MainActivity
 import com.curolia.app.data.ResizedImages
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.sessionStore
@@ -156,6 +157,16 @@ class NativeScreenPlugin : Plugin() {
                 )
                 shown[name!!] = Shown(state, view, inFront)
             }
+            (activity as? MainActivity)?.opened("the native screen $name")
+            call.resolve()
+        }
+    }
+
+    /** The web app shows its first screen and no longer its logo, so Android's can go. */
+    @PluginMethod
+    fun ready(call: PluginCall) {
+        activity.runOnUiThread {
+            (activity as? MainActivity)?.opened("the web app")
             call.resolve()
         }
     }

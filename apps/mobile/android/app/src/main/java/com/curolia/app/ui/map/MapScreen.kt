@@ -121,8 +121,13 @@ import coil3.compose.AsyncImage
 import androidx.compose.material.icons.filled.Add
 import com.curolia.app.nav.LocalScreenInFront
 import org.json.JSONObject
-import com.curolia.app.ui.theme.CuroliaTheme
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material.icons.outlined.Info
+import com.curolia.app.R
 import com.curolia.app.ui.theme.AppAppearance
+import com.curolia.app.ui.theme.CuroliaTheme
 import com.curolia.app.ui.theme.DarkColors
 import com.curolia.app.ui.theme.LightColors
 import kotlinx.coroutines.Dispatchers
@@ -330,8 +335,8 @@ fun MapRoute(
             search = null
             framing = place.framing((framing?.serial ?: 0) + 1)
         },
-        locate = {
-            LocateButton { spot ->
+        locate = { covered ->
+            LocateButton(covered) { spot ->
                 own = spot
                 framing = Framing(listOf(Spot("own", spot.lng, spot.lat)), OWN_POSITION_ZOOM, (framing?.serial ?: 0) + 1)
             }
@@ -367,6 +372,21 @@ data class MapTimeline(val expanded: Boolean = false, val items: List<TimelineIt
 /** The room at the bottom that the view switch takes, which the other controls stay clear of. */
 internal val VIEW_TABS_ROOM = 72.dp
 
+/**
+ * How far above the bottom the lowest round button in a corner of the map, blog or gallery sits:
+ * in line with the middle of the view switch, whose lower edge is [tabsBottom] above the bottom.
+ * On a screen of this [width] without room for both beside each other, it sits above the switch.
+ */
+@Composable
+internal fun cornerButtonBottom(width: Dp, tabsBottom: Dp = 12.dp): Dp {
+    // The switch is its text, which grows with the phone's text size, and the room around that.
+    val text = LocalDensity.current.fontScale
+    val tabsWidth = 104.dp + 106.dp * text
+    val tabsHeight = 28.dp + 20.dp * text
+    val beside = (width - tabsWidth) / 2 >= 12.dp + ROUND_BUTTON_SIZE + 4.dp
+    return tabsBottom + if (beside) (tabsHeight - ROUND_BUTTON_SIZE) / 2 else tabsHeight + 12.dp
+}
+
 /** The timeline's panel is this high at most, and never more than this part of the screen. */
 private val TIMELINE_MOST = 200.dp
 private const val TIMELINE_PART = 0.3f
@@ -375,7 +395,7 @@ private const val TIMELINE_PART = 0.3f
 data class AddingPin(val sending: Boolean = false, val problem: String? = null)
 
 /** The lists that open from the map's controls. */
-enum class MapMenu { Maps, Tags, Account, About }
+enum class MapMenu { Maps, Tags, Account, About, Credits }
 
 /**
  * Android's version of the map in `apps/web/src/pages/map-page.tsx`: the map with the controls
@@ -432,8 +452,8 @@ fun MapScreen(
     onSearch: (String?) -> Unit = {},
     onFoundPin: (MapPin) -> Unit = {},
     onFoundPlace: (Place) -> Unit = {},
-    /** The "My location" button, which is Android's own on newer phones (see [LocateButton]). */
-    locate: @Composable () -> Unit = {},
+    /** The "My location" button, which needs to know when a sheet covers it (see [LocateButton]). */
+    locate: @Composable (covered: Boolean) -> Unit = {},
     /** Draws the map; [covered] is how much of its lower part the open pin's sheet hides. */
     map: @Composable (covered: Dp) -> Unit,
 ) {
@@ -469,6 +489,12 @@ fun MapScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // Straight on the map, as on the web's phone map, in the colors that suit the map below it.
+                Image(
+                    painterResource(if (darkMap(open.style)) R.drawable.logo_dark else R.drawable.logo),
+                    contentDescription = "Curolia",
+                    modifier = Modifier.padding(horizontal = 2.dp).size(32.dp),
+                )
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Row(
                         Modifier
@@ -536,20 +562,22 @@ fun MapScreen(
             )
         }
         if (pin == null && search == null && adding == null) {
-            Box(
+            // In line with the view switch, or above the timeline when that is open.
+            val bottom = if (expanded) VIEW_TABS_ROOM + lift + 12.dp else cornerButtonBottom(maxWidth)
+            Column(
                 Modifier
                     .align(Alignment.BottomStart)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(start = 12.dp, bottom = VIEW_TABS_ROOM + lift + if (expanded) 12.dp else 0.dp),
+                    .padding(start = 12.dp, bottom = bottom),
             ) {
+                CreditsButton(open.style) { onMenu(MapMenu.Credits) }
                 RoundButton(Icons.Filled.Search, "Search") { onSearch("") }
             }
-            // Above the view tabs, so that the two never touch on a narrow phone.
             Column(
                 Modifier
                     .align(Alignment.BottomEnd)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(end = 12.dp, bottom = VIEW_TABS_ROOM + lift + if (expanded) 12.dp else 0.dp),
+                    .padding(end = 12.dp, bottom = bottom),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (canAdd) RoundButton(Icons.Filled.Add, "Add pin") { onAdding(true) }
@@ -557,7 +585,7 @@ fun MapScreen(
                     TagFilterButton("Tag filters", filter.size) { onMenu(MapMenu.Tags) }
                 }
                 RoundButton(FitIcon, "Fit pins", onFit)
-                locate()
+                locate(menu != null || group != null)
             }
         }
         // Over the timeline too, when that is open.
@@ -581,6 +609,7 @@ fun MapScreen(
             MapMenu.Tags -> TagsSheet(tags, filter, onFilter) { onMenu(null) }
             MapMenu.Account -> AccountSheet(person, unread, onNavigate, onAbout = { onMenu(MapMenu.About) }, onSignOut) { onMenu(null) }
             MapMenu.About -> AboutSheet(BuildConfig.VERSION_NAME, onNavigate) { onMenu(null) }
+            MapMenu.Credits -> CreditsSheet(open.style) { onMenu(null) }
             }
         }
         if (search != null && colors != null) SearchPanel(search, colors, onSearch, onFoundPin, onFoundPlace)
@@ -874,6 +903,53 @@ internal fun BoxScope.MapsSheet(openId: String, openName: String, maps: List<Map
     }
 }
 
+/** Whether the map drawn in [style] is dark, whatever the theme: satellite always is, the street map never. */
+@Composable
+private fun darkMap(style: String): Boolean = when (style) {
+    "satellite" -> true
+    "street" -> false
+    else -> MaterialTheme.colorScheme.background.luminance() < 0.5f
+}
+
+/** Where the map comes from, in place of MapLibre's own logo and button. */
+@Composable
+private fun CreditsButton(style: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val dark = darkMap(style)
+    // As wide as the search button below it, so that the two line up; the icon itself stays small.
+    Box(modifier.size(ROUND_BUTTON_SIZE).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(20.dp).background((if (dark) Color.Black else Color.White).copy(alpha = 0.5f), CircleShape))
+        Icon(
+            Icons.Outlined.Info,
+            contentDescription = "Map credits",
+            tint = (if (dark) Color.White else Color.Black).copy(alpha = 0.75f),
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/** Who the map is from and the address that says more, as in the web's About dialog. */
+internal data class MapCredit(val name: String, val detail: String, val address: String)
+
+internal fun mapCredits(style: String): List<MapCredit> = listOfNotNull(
+    MapCredit("Esri", "Satellite imagery © Esri", "https://www.esri.com/en-us/legal/terms/full-master-agreement").takeIf { style == "satellite" },
+    MapCredit("OpenStreetMap", "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright").takeIf { style != "satellite" },
+    MapCredit("OpenFreeMap", "Map tiles and styles", "https://openfreemap.org").takeIf { style != "satellite" },
+    MapCredit("OpenMapTiles", "Map design © OpenMapTiles", "https://www.openmaptiles.org/").takeIf { style != "satellite" },
+    MapCredit("MapLibre", "Draws the map", "https://maplibre.org"),
+)
+
+@Composable
+private fun BoxScope.CreditsSheet(style: String, onClose: () -> Unit) {
+    val browser = LocalUriHandler.current
+    ListSheet("About this map", onClose) {
+        items(mapCredits(style), key = { it.name }) { credit ->
+            SheetRow(credit.name, detail = credit.detail, onClick = { browser.openUri(credit.address) }) {
+                Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
 /** The web app's account menu. */
 @Composable
 private fun BoxScope.AccountSheet(person: String?, unread: Int, onNavigate: (String) -> Unit, onAbout: () -> Unit, onSignOut: () -> Unit, onClose: () -> Unit) {
@@ -1076,7 +1152,7 @@ internal fun TagChip(tag: PinTag) {
 }
 
 @Composable
-private fun Modifier.floating(shape: androidx.compose.ui.graphics.Shape): Modifier =
+internal fun Modifier.floating(shape: androidx.compose.ui.graphics.Shape): Modifier =
     shadow(6.dp, shape)
         .clip(shape)
         .background(MaterialTheme.colorScheme.surface)
@@ -1125,11 +1201,7 @@ internal fun MapSettingsButton(ink: Color = MaterialTheme.colorScheme.onSurface,
 
 /** What is drawn right on the map is dark or light as the map asks: only its automatic style follows the theme. */
 @Composable
-private fun inkOnMap(style: String): Color = when (style) {
-    "street" -> LightColors.cardForeground
-    "satellite" -> DarkColors.cardForeground
-    else -> MaterialTheme.colorScheme.onSurface
-}
+private fun inkOnMap(style: String): Color = (if (darkMap(style)) DarkColors else LightColors).cardForeground
 
 /** Opens the tags to filter by, with the number of chosen ones on its corner; the map's and the lists'. */
 @Composable

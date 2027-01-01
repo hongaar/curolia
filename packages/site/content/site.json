@@ -56,8 +56,24 @@
             "to": "/for/hiking"
           },
           {
+            "label": "Van life",
+            "to": "/for/vanlife"
+          },
+          {
             "label": "Food",
             "to": "/for/food"
+          },
+          {
+            "label": "Geocaching",
+            "to": "/for/geocaching"
+          },
+          {
+            "label": "Heritage walks",
+            "to": "/for/heritage"
+          },
+          {
+            "label": "Events",
+            "to": "/for/events"
           }
         ]
       },
