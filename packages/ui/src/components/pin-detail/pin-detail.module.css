@@ -8,7 +8,7 @@
 .detailHeaderMain {
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
 }
@@ -18,31 +18,16 @@
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-normal);
   letter-spacing: -0.025em;
+  line-height: 1.1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .detailSubtitleStack {
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
-}
-
-.subtitleNavRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.subtitleNavRowMain {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.subtitleNavRowTrailing {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
 }
 
 .detailSubtitle {
@@ -66,23 +51,9 @@
 .detailActions {
   display: flex;
   flex-shrink: 0;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-2);
-}
-
-.detailActionRow {
-  display: flex;
-  flex-wrap: wrap;
+  flex-direction: row;
   align-items: center;
   gap: var(--space-2);
-}
-
-@media (min-width: 40rem) {
-  .detailActions {
-    flex-direction: row;
-    align-items: flex-start;
-  }
 }
 
 .detailContent {

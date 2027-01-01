@@ -5,6 +5,7 @@ import {
   readOnlyFetch,
   without,
   withoutSecrets,
+  withRetries,
 } from "./copy-maps.mts";
 
 describe("readOnlyFetch", () => {
@@ -65,5 +66,18 @@ describe("movedCover", () => {
   it("leaves covers from elsewhere alone", () => {
     expect(movedCover("https://else.test/cover.jpg", from, to)).toBeNull();
     expect(movedCover("not an address", from, to)).toBeNull();
+  });
+});
+
+describe("withRetries", () => {
+  it("tries again after a failure, and gives up with the last error", async () => {
+    const once = vi.fn().mockRejectedValueOnce(new Error("520"));
+    once.mockResolvedValue("done");
+    expect(await withRetries(once, [0, 0])).toBe("done");
+    expect(once).toHaveBeenCalledTimes(2);
+
+    const never = vi.fn().mockRejectedValue(new Error("520"));
+    await expect(withRetries(never, [0, 0])).rejects.toThrow("520");
+    expect(never).toHaveBeenCalledTimes(3);
   });
 });

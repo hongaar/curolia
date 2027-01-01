@@ -60,38 +60,8 @@ export function PinDetailActions({ children }: { children: React.ReactNode }) {
   return <div className={styles.detailActions}>{children}</div>;
 }
 
-/** Plugin and edit actions below the title when the header is crowded. */
-export function PinDetailActionRow({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return <div className={styles.detailActionRow}>{children}</div>;
-}
-
 export function PinDetailContent({ children }: { children: React.ReactNode }) {
   return <CardContent className={styles.detailContent}>{children}</CardContent>;
-}
-
-/** Subtitle row with optional trailing controls (e.g. compact trip nav). */
-export function PinDetailSubtitleNavRow({
-  children,
-  trailing,
-}: {
-  children: React.ReactNode;
-  trailing?: React.ReactNode;
-}) {
-  if (!children && !trailing) return null;
-  return (
-    <div className={styles.subtitleNavRow}>
-      {children ? (
-        <div className={styles.subtitleNavRowMain}>{children}</div>
-      ) : null}
-      {trailing ? (
-        <div className={styles.subtitleNavRowTrailing}>{trailing}</div>
-      ) : null}
-    </div>
-  );
 }
 
 export function PinDetailPhotoRow({ children }: { children: React.ReactNode }) {

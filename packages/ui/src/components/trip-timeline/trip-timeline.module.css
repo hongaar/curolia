@@ -10,7 +10,7 @@
   justify-content: center;
   /* Leaves room for the ring of a current stop at either end. */
   margin-inline: 0.5rem;
-  height: 1.25rem;
+  height: 1.5rem;
 }
 
 /*
@@ -20,13 +20,13 @@
  */
 .stopSlot {
   position: relative;
-  flex: 0 1 0.6875rem;
+  flex: 0 1 0.875rem;
   min-width: 0;
 }
 
 /* Room for the ring next to stops on the same date. */
 .stopSlotActive {
-  flex-basis: 1.0625rem;
+  flex-basis: 1.375rem;
 }
 
 .dayGap {
@@ -41,9 +41,15 @@
   position: absolute;
   inset-inline: 0;
   top: 50%;
-  height: 2px;
-  margin-top: -1px;
-  background: color-mix(in oklch, var(--foreground) 14%, var(--border));
+  height: 3px;
+  margin-top: -1.5px;
+  /* The dotted orange route of the map. */
+  background: radial-gradient(
+      circle closest-side,
+      var(--orange) 90%,
+      transparent
+    )
+    center / 6px 3px repeat-x;
   pointer-events: none;
 }
 
@@ -101,8 +107,8 @@
   flex-shrink: 0;
   /* Overlapping dots must not catch a neighbor's taps. */
   pointer-events: none;
-  width: 0.625rem;
-  height: 0.625rem;
+  width: 0.75rem;
+  height: 0.75rem;
   border-radius: 999px;
   box-sizing: border-box;
   border: 2px solid var(--card);
@@ -117,6 +123,28 @@
 }
 
 .dotActive {
-  width: 0.75rem;
-  height: 0.75rem;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* A long trip shows the stops around the current one and fades where it goes on. */
+.moreBefore,
+.moreAfter {
+  --trip-fade-start: black;
+  --trip-fade-end: black;
+  mask-image: linear-gradient(
+    to right,
+    var(--trip-fade-start),
+    black 3rem,
+    black calc(100% - 3rem),
+    var(--trip-fade-end)
+  );
+}
+
+.moreBefore {
+  --trip-fade-start: transparent;
+}
+
+.moreAfter {
+  --trip-fade-end: transparent;
 }

@@ -2,11 +2,13 @@
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 0.125rem;
+  gap: var(--space-2);
 }
 
 .roundButton {
+  border: 1px solid var(--border);
   border-radius: 999px;
+  background: var(--secondary);
 }
 
 .tooltipTrigger {

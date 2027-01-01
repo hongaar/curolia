@@ -115,6 +115,21 @@ async function insert({ client }: Project, table: string, rows: Row[]) {
   }
 }
 
+/** Runs something again when it fails: among hundreds of files, one now and then does. */
+export async function withRetries<T>(
+  run: () => Promise<T>,
+  waits = [1000, 4000, 10_000],
+): Promise<T> {
+  for (const wait of waits) {
+    try {
+      return await run();
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+  return run();
+}
+
 async function copyFile(
   from: Project,
   to: Project,
@@ -262,7 +277,7 @@ async function copyMap(
           summary.filesKept += 1;
           return;
         }
-        await copyFile(from, to, "pin-photos", path);
+        await withRetries(() => copyFile(from, to, "pin-photos", path));
         summary.filesCopied += 1;
       }),
     );
@@ -276,7 +291,8 @@ async function copyMap(
     check("Remove old photos", (await files.remove(batch)).error);
     summary.filesRemoved += batch.length;
   }
-  if (cover) await copyFile(from, to, "map-covers", cover.path);
+  if (cover)
+    await withRetries(() => copyFile(from, to, "map-covers", cover.path));
 
   // Writing pins counts as changing the map, so its own date goes back last.
   const { error } = await to.client

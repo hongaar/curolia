@@ -57,24 +57,3 @@ export function buildPinSubtitleRows({
     (row) => row != null && row !== "" && row !== false,
   );
 }
-
-/** Compact detail: date, location + weather, then enrichment; trip nav is separate. */
-export function buildCompactPinSubtitleRows({
-  date,
-  endDate,
-  locationLabel,
-  weather,
-  enrichment,
-}: PinSubtitleRowArgs): {
-  dateRow: ReactNode | null;
-  locationWeatherRow: ReactNode | null;
-  enrichmentRow: ReactNode | null;
-} {
-  const dateRow = formatPinDateRange(date, endDate) || null;
-  const locationWeatherRow = composePinDetailSubtitleParts(
-    locationLabel?.trim() || null,
-    weather ?? null,
-  );
-  const enrichmentRow = enrichment ?? null;
-  return { dateRow, locationWeatherRow, enrichmentRow };
-}

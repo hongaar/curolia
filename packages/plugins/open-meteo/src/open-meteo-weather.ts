@@ -126,6 +126,11 @@ export function weatherCodeEmoji(code: number): string {
 export type OpenMeteoPinSubtitle = {
   text: string;
   kind: OpenMeteoWeatherKind;
+  /** WMO weather code, to pick an icon. */
+  weatherCode: number;
+  /** Short form for a badge, such as "Cloudy" and "18°C". */
+  label: string;
+  temperature: string;
 };
 
 function subtitleTempC(payload: {
@@ -159,9 +164,13 @@ export function openMeteoPinSubtitleFromPayload(payload: {
   const kind = payload.weatherKind ?? "historical";
   const emoji = weatherCodeEmoji(payload.weatherCode);
   const label = weatherCodeLabel(payload.weatherCode);
+  const temperature = `${Math.round(temp)}°C`;
   return {
     kind,
-    text: `${emoji} ${label} · ${Math.round(temp)}°C`,
+    text: `${emoji} ${label} · ${temperature}`,
+    weatherCode: payload.weatherCode,
+    label,
+    temperature,
   };
 }
 
