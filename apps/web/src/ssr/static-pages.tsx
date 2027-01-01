@@ -15,7 +15,6 @@ import {
   StoryPage,
   ContactPageContent,
   LandingPage,
-  OpenSourceLicensesPageContent,
   OpenSourceMindsetPageContent,
   PluginsOverviewPageContent,
   PrivacyPolicyPageContent,
@@ -24,6 +23,7 @@ import {
 import type { ReactElement } from "react";
 
 import { DevelopersPage } from "@/pages/developers-page";
+import { OpenSourceLicensesPage } from "@/pages/open-source-licenses-page";
 import type { PageMeta } from "@/ssr/render-document";
 import type { StaticSsrRouteId } from "@/ssr/routes";
 import {
@@ -136,7 +136,7 @@ export function renderStaticPage(
     case "pluginsOverview":
       return <PluginsOverviewPageContent />;
     case "licenses":
-      return <OpenSourceLicensesPageContent />;
+      return <OpenSourceLicensesPage />;
     case "developers":
       return <DevelopersPage />;
     case "campaign": {

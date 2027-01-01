@@ -9,10 +9,10 @@ import { AboutLinkList } from "./about-link-list";
 import { AboutMapAttributionSection } from "./about-map-attribution-section";
 import { AboutVersionMeta } from "./about-version-meta";
 import { MapAttributionInline } from "./map-attribution";
-import type { NpmLicenseEntry } from "./npm-licenses-list";
-import { NpmLicensesList } from "./npm-licenses-list";
+import type { LicenseEntry } from "./licenses-list";
+import { LicensesList } from "./licenses-list";
 
-const mockLicenses: NpmLicenseEntry[] = [
+const mockLicenses: LicenseEntry[] = [
   {
     name: "react",
     version: "19.2.5",
@@ -78,7 +78,7 @@ export const ShellMain: Story = {
         }
         panel={
           panel ? (
-            <p className={styles.npmEmpty}>Placeholder panel: {panel}</p>
+            <p className={styles.mapAttribution}>Placeholder panel: {panel}</p>
           ) : undefined
         }
       />
@@ -98,7 +98,7 @@ export const MapAttribution: Story = {
   render: () => <MapAttributionInline />,
 };
 
-export const NpmLicenses: Story = {
+export const Licenses: Story = {
   parameters: storyDocs("Scrollable dependency licence list panel."),
-  render: () => <NpmLicensesList entries={mockLicenses} />,
+  render: () => <LicensesList entries={mockLicenses} />,
 };

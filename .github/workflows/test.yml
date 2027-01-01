@@ -130,10 +130,11 @@ jobs:
         run: npx turbo run sync --filter=@curolia/mobile
 
       # The unsigned release bundle is built too, so release-only failures show up before a deploy.
+      # checkLicenses compares the list of libraries on the licenses page with what the app is built with.
       # verifyRoborazziDebug runs the unit tests and compares native screens with their pictures.
       - name: Build Android debug APK and release bundle, and run the tests
         working-directory: apps/mobile/android
-        run: ./gradlew assembleDebug bundleRelease verifyRoborazziDebug
+        run: ./gradlew checkLicenses assembleDebug bundleRelease verifyRoborazziDebug
 
       - name: Upload changed screen pictures
         if: failure()

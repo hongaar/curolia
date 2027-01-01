@@ -1,4 +1,4 @@
-import { NpmLicensesFullList } from "@/components/about/npm-licenses-full-list";
+import { licenseLists } from "@/components/about/license-lists";
 import {
   ContactContent,
   LegalEmbed,
@@ -13,7 +13,7 @@ import {
   AboutMapAttributionSection,
   AboutVersionMeta,
 } from "@curolia/ui/about-dialog";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 export type AboutView = "main" | "contact" | "privacy" | "terms" | "licenses";
@@ -38,15 +38,9 @@ export type AboutDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   version: string;
-  npmLicensesContent?: ReactNode;
 };
 
-export function AboutDialog({
-  open,
-  onOpenChange,
-  version,
-  npmLicensesContent = <NpmLicensesFullList />,
-}: AboutDialogProps) {
+export function AboutDialog({ open, onOpenChange, version }: AboutDialogProps) {
   const navigate = useNavigate();
   const [view, setView] = useState<AboutView>("main");
 
@@ -98,7 +92,7 @@ export function AboutDialog({
         {view === "licenses" ? (
           <OpenSourceLicensesSummaryContent
             {...legalProps}
-            npmLicenses={npmLicensesContent}
+            licenseLists={licenseLists}
           />
         ) : null}
       </LegalEmbed>

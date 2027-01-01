@@ -1,14 +1,17 @@
 package com.curolia.app.ui.about
 
+import android.content.Context
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.test.core.app.ApplicationProvider
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -49,6 +52,17 @@ class AboutScreenshotTest {
         ),
     )
 
+    private val software = listOf(
+        Software("Geist", "OFL-1.1", "https://github.com/vercel/geist-font", null),
+        Software("com.squareup.okhttp3:okhttp", "Apache-2.0", "https://github.com/square/okhttp", null),
+    )
+
+    @Test
+    fun readsTheListGradleWrote() {
+        val names = androidSoftware(ApplicationProvider.getApplicationContext<Context>().assets)
+        for (one in software) assertTrue(one.name, one in names)
+    }
+
     @Test
     fun textLight() = text(dark = false)
 
@@ -78,7 +92,7 @@ class AboutScreenshotTest {
     }
 
     private fun licenses(dark: Boolean) {
-        show(dark) { LicensesScreen(packages, onBack = {}, onLink = {}, showPackagesAtStart = true) }
+        show(dark) { LicensesScreen(software, packages, onBack = {}, onLink = {}, showPackagesAtStart = true) }
         compose.onRoot().captureRoboImage()
     }
 

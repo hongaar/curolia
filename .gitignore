@@ -26,8 +26,9 @@ apps/mobile/android/app/src/main/res/**/splash.png
 apps/mobile/android/app/src/main/res/mipmap-*/*.png
 apps/mobile/ios/App/App/Assets.xcassets/**/*.png
 
-# Generated npm licence list (apps/web/scripts/generate-npm-licenses.mjs)
+# Generated license lists and texts (apps/web/scripts/generate-licenses.mjs)
 apps/web/src/generated/
+apps/web/public/licenses.txt
 
 # Generated web plugin registry (apps/web/scripts/generate-plugin-registry.mjs)
 apps/web/src/plugins/generated-manifests.ts

@@ -15,9 +15,20 @@ export type LegalNavTarget =
 export type LegalContentProps = {
   embedded?: boolean;
   onNavigate?: (target: LegalNavTarget) => void;
-  /** Generated npm dependency licence list (injected by apps/web). */
-  npmLicenses?: React.ReactNode;
 };
+
+/** The generated lists of what each part of Curolia is built with (from apps/web). */
+export type LicenseLists = Record<
+  "website" | "android" | "ios" | "server",
+  React.ReactNode
+>;
+
+const LICENSE_LIST_TITLES: [part: keyof LicenseLists, title: string][] = [
+  ["website", "Website, also shown in the apps"],
+  ["android", "Android app"],
+  ["ios", "iOS app"],
+  ["server", "Server"],
+];
 
 const LEGAL_PATHS: Record<LegalNavTarget, string> = {
   contact: "/contact",
@@ -130,13 +141,14 @@ export function LegalInlineLink({
 export function OpenSourceLicensesSummaryContent({
   embedded,
   onNavigate,
-  npmLicenses,
-}: LegalContentProps) {
+  licenseLists,
+}: LegalContentProps & { licenseLists: LicenseLists }) {
   return (
     <>
       <LegalParagraph>
-        Curolia is built with open source software. The summary below covers map
-        data and 3rd party dependency licences shipped with the web app.
+        Curolia is built with open source software. Below are the sources of the
+        map data, and the packages and fonts that the website, the Android and
+        iOS apps and our server code use, with their licenses.
       </LegalParagraph>
 
       <LegalSection title="Map tiles and data">
@@ -192,39 +204,26 @@ export function OpenSourceLicensesSummaryContent({
         </LegalParagraph>
       </LegalSection>
 
-      <LegalSection title="App dependencies">
-        {npmLicenses ? (
-          <>
-            <LegalParagraph>
-              The website and app uses various 3rd party dependencies.
-            </LegalParagraph>
-            <details className={styles.legalDetails}>
-              <summary className={styles.legalSummary}>
-                View complete list
-              </summary>
-              <div className={styles.legalDetailsPanel}>{npmLicenses}</div>
-            </details>
-          </>
-        ) : (
-          <LegalParagraph>
-            The complete dependency licence list for all production packages
-            used by the web app is available on the{" "}
-            {embedded && onNavigate ? (
-              <button
-                type="button"
-                className={`${styles.legalInlineLink} ${styles.legalInlineButton}`}
-                onClick={() => onNavigate("licenses")}
-              >
-                open source licenses
-              </button>
-            ) : (
-              <Link className={styles.legalInlineLink} to="/licenses">
-                open source licenses
-              </Link>
-            )}{" "}
-            page.
-          </LegalParagraph>
-        )}
+      <LegalSection title="Packages and fonts">
+        {LICENSE_LIST_TITLES.map(([part, title]) => (
+          <details key={part} className={styles.legalDetails}>
+            <summary className={styles.legalSummary}>{title}</summary>
+            <div className={styles.legalDetailsPanel}>{licenseLists[part]}</div>
+          </details>
+        ))}
+        <LegalParagraph>
+          A few of Google&apos;s libraries in the Android app are not open
+          source; they come under the Android SDK License. The{" "}
+          <a
+            className={styles.legalInlineLink}
+            href="https://curolia.com/licenses.txt"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            full license texts
+          </a>{" "}
+          are in one file.
+        </LegalParagraph>
       </LegalSection>
 
       <LegalSection title="Related">

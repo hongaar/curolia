@@ -1,8 +1,10 @@
 import { nativePageParams } from "@/lib/native-pages";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/generated/npm-licenses.gen", () => ({
-  NPM_LICENSE_ENTRIES: [{ name: "react", version: "19", licenses: "MIT" }],
+vi.mock("@/generated/licenses.gen", () => ({
+  LICENSES: {
+    website: [{ name: "react", version: "19", licenses: "MIT" }],
+  },
 }));
 
 describe("nativePageParams", () => {

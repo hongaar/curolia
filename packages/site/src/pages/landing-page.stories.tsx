@@ -114,7 +114,16 @@ export const Plugins: Story = {
 
 export const Licenses: Story = {
   parameters: storyDocs(
-    "Open source summary at `/licenses`; full npm list is injected by the web app.",
+    "Open source summary at `/licenses`; the lists of packages are injected by the web app.",
   ),
-  render: () => <OpenSourceLicensesPageContent />,
+  render: () => (
+    <OpenSourceLicensesPageContent
+      licenseLists={{
+        website: "react@19.3.1",
+        android: "com.squareup.okhttp3:okhttp",
+        ios: "Capacitor",
+        server: "postgres",
+      }}
+    />
+  ),
 };

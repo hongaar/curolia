@@ -10,6 +10,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalContext
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import com.curolia.app.BuildConfig
@@ -17,6 +18,7 @@ import com.curolia.app.data.ResizedImages
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.sessionStore
 import com.curolia.app.ui.about.LicensesScreen
+import com.curolia.app.ui.about.androidSoftware
 import com.curolia.app.ui.about.TextRoute
 import com.curolia.app.ui.about.parsePackages
 import com.curolia.app.ui.about.rememberOpenLink
@@ -280,7 +282,13 @@ class NativeScreenPlugin : Plugin() {
         },
         "text" to Screen { params -> TextRoute(params.getString("title") ?: "", params.getString("body") ?: "", onBack = ::back, onNavigate = ::navigate) },
         "licenses" to Screen { params ->
-            LicensesScreen(remember(params.getString("packages")) { parsePackages(params.getString("packages") ?: "[]") }, onBack = ::back, onLink = rememberOpenLink(::navigate))
+            val assets = LocalContext.current.assets
+            LicensesScreen(
+                software = remember { androidSoftware(assets) },
+                packages = remember(params.getString("packages")) { parsePackages(params.getString("packages") ?: "[]") },
+                onBack = ::back,
+                onLink = rememberOpenLink(::navigate),
+            )
         },
         "developers" to Screen { params ->
             DevelopersScreen(
