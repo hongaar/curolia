@@ -9,6 +9,7 @@
     "generate:native": "node scripts/generate-native.mjs"
   },
   "devDependencies": {
-    "@capacitor/assets": "4.0.0"
+    "@capacitor/assets": "4.0.0",
+    "sharp": "0.35.6"
   }
 }

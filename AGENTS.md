@@ -9,7 +9,7 @@
 
 ## Monorepo scripts (root `package.json`)
 
-- The **root** `package.json` should only expose **`turbo run …`** for build/lint/typecheck/test/dev (plus **`prettier`** **`format`** / **`format:check`**, since Prettier is a direct root devDependency). Do **not** add thin wrappers that chain **`npm run -w`** or other workspaces from root (e.g. avoid **`codegen && turbo build`**).
+- The **root** `package.json` should only expose **`turbo run …`** for build/lint/typecheck/test/dev (plus **`prettier`** **`format`** / **`format:check`** and Knip's **`packages:check`**, since both are direct root devDependencies). Do **not** add thin wrappers that chain **`npm run -w`** or other workspaces from root (e.g. avoid **`codegen && turbo build`**).
 - **CI/CD** and **developers** orchestrate codegen and checks via **Turbo** (e.g. `npx turbo run lint typecheck test build`). Prefer Turbo **`codegen`**: **`@curolia/brand`** (`generate:web`) then **`@curolia/web`** (`plugins:sync`), wired with package-scoped task dependencies in the root **`turbo.json`**. Do **not** add root **`package.json`** chains of **`npm run -w …`**. Underlying scripts stay on each workspace **`package.json`**; each participating package exposes its own local script for Turbo to run.
 - Keep task orchestration in the root **`turbo.json`**. Avoid per-package **`turbo.json`** files unless a package has a genuinely local, package-specific graph that cannot be expressed clearly from the root.
 
@@ -30,6 +30,7 @@
 - **iOS** has no automatic check, because GitHub has too few Xcode 27 machines. After a change to the native project or Capacitor packages, start **Actions → iOS** by hand. A run cancelled after 15 minutes with "not acquired by Runner" says nothing about the build; start it again.
 - Commits merged with the workflow token (Dependabot auto-merge) start no Test run on `main`. They reach the release PR with the next merge made by a user account.
 - Dependabot branches often fail because their lockfile nests duplicate copies of `vitest`, `vite` or `react-router`. Combine the updates and re-resolve those lockfile entries.
+- **Unused and undeclared npm packages** fail the **Validate** check. **`npx turbo run packages:check`** runs it locally: **Knip**, set up in **`knip.config.ts`**. A package belongs in the `package.json` of the workspace that imports it. Before you remove one, search for its name in scripts, stylesheets and native projects. If Knip is wrong, add an exception there with the reason; an exception that is no longer needed fails the check too. It does not see peer dependencies that nothing uses, or the Android app's Gradle libraries.
 - **`tsc`** is **TypeScript 7** (`@typescript/native` in the root `package.json`). The package named **`typescript`** is an alias of TypeScript 6 (`@typescript/typescript6`), because `typescript-eslint`, Storybook and the Vercel CLI still use its JavaScript API. Drop the alias once they support 7. Keep **`@types/node`** on the Node.js major in `engines`. Dependabot skips the `typescript` and `@types/node` majors (`.github/dependabot.yml`).
 - Import **`@capacitor/geolocation`** lazily and only in the native apps; it loads about 70 KB on import.
 
