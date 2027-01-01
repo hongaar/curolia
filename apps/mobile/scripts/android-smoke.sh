@@ -198,7 +198,8 @@ pin_edit() {
   report pin-edit
   pin_move || return 1
   pin_links || return 1
-  # Back to the start of the form, where the title is.
+  # Back to the start of the form, where the title is. With photos it is more than one screen up.
+  drag 3 8
   drag 3 8
   wait_for "native:Lisbon" || return 1
   tap "native:Lisbon" || return 1
