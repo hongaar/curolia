@@ -48,7 +48,7 @@ class PinScreenshotTest {
             PinPhoto("e", ""),
         ),
         links = listOf(
-            PinLink("l1", "https://example.com/menu", "Da Enzo al 29", "example.com", "A small trattoria with tables on the street."),
+            PinLink("l1", "https://example.com/menu", "Da Enzo al 29", "example.com", "A small trattoria with tables on the street.", "https://example.com/menu.jpg"),
             PinLink("l2", "https://maps.example/x", "Trastevere", "maps.example"),
         ),
         trip = TripPlace(

@@ -105,7 +105,21 @@ fun placeLabel(geocode: JSONObject?, pattern: String?): String? {
 }
 
 /** A link kept with a pin. */
-data class PinLink(val id: String, val url: String, val title: String, val domain: String, val description: String? = null)
+data class PinLink(
+    val id: String,
+    val url: String,
+    val title: String,
+    val domain: String,
+    val description: String? = null,
+    /** The address of the picture the linked page gives for itself, when it has one. */
+    val image: String? = null,
+) {
+    /** The link's picture in the shape the screens draw photos in. */
+    val picture: PinPhoto? get() = image?.let { PinPhoto(LINK_PICTURE + id, it) }
+}
+
+/** How the id of a link's picture starts, which tells it from the pin's own photos. */
+const val LINK_PICTURE = "link-"
 
 /** A link's host without "www.", as the web shows it (`linkDisplayDomain`). */
 fun linkDomain(url: String): String =
@@ -152,7 +166,7 @@ fun parseLinks(json: String): List<PinLink> {
     val rows = JSONArray(json)
     return (0 until rows.length()).map { rows.getJSONObject(it) }.mapNotNull { row ->
         val url = row.text("url") ?: return@mapNotNull null
-        PinLink(row.getString("id"), url, linkTitle(row.text("title"), url), linkDomain(url), row.text("description"))
+        PinLink(row.getString("id"), url, linkTitle(row.text("title"), url), linkDomain(url), row.text("description"), row.text("image_url"))
     }
 }
 
@@ -265,7 +279,7 @@ class PinSource(
             rest.get("photos?select=id,storage_path,external_ref,width,height,is_cover&pin_id=eq.$id&order=sort_order"),
         )
         val signed = rest.signedPhotoUrls(photos.mapNotNull { it.storagePath })
-        val links = parseLinks(rest.get("pin_links?select=id,url,title,description&pin_id=eq.$id&order=sort_order,created_at"))
+        val links = parseLinks(rest.get("pin_links?select=id,url,title,description,image_url&pin_id=eq.$id&order=sort_order,created_at"))
         val trip = pin.mapId?.let { mapId ->
             tripPlace(rest.get("pins?select=$TRIP_COLUMNS&map_id=eq.$mapId&date=not.is.null"), id)
         }

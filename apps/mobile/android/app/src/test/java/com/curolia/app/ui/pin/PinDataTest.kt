@@ -98,10 +98,11 @@ class PinDataTest {
     @Test
     fun `reads links and leaves out one without an address`() {
         val links = parseLinks(
-            """[{"id":"1","url":"https://www.example.com/menu","title":null,"description":" Good food "},
+            """[{"id":"1","url":"https://www.example.com/menu","title":null,"description":" Good food ","image_url":"https://www.example.com/menu.jpg"},
                 {"id":"2","url":"","title":"Nothing","description":null}]""",
         )
-        assertEquals(listOf(PinLink("1", "https://www.example.com/menu", "example.com", "example.com", "Good food")), links)
+        assertEquals(listOf(PinLink("1", "https://www.example.com/menu", "example.com", "example.com", "Good food", "https://www.example.com/menu.jpg")), links)
+        assertEquals(PinPhoto("link-1", "https://www.example.com/menu.jpg"), links.single().picture)
     }
 
     private val trip = """[{"id":"c","slug":"third","title":"Third","date":"2026-03-06"},

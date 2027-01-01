@@ -125,7 +125,7 @@ fun PinRoute(
                 contentScale = if (whole) ContentScale.Fit else ContentScale.Crop,
                 modifier = modifier,
                 // The Android check reads these lines to see that a photo arrived.
-                onSuccess = { Log.i(LOG_TAG, "Photo shown") },
+                onSuccess = { if (!photo.id.startsWith(LINK_PICTURE)) Log.i(LOG_TAG, "Photo shown") },
                 onError = { Log.w(LOG_TAG, "Photo not shown: ${it.result.throwable.message}") },
             )
         },

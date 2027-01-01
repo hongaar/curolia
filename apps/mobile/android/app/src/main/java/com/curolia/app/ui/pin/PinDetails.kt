@@ -180,7 +180,7 @@ internal fun PinDetails(
             }
             val others = pin.photos.filter { it.id != cover?.id }
             if (others.isNotEmpty()) OtherPhotos(others, photo) { onPhoto(pin.photos.indexOf(it)) }
-            if (pin.links.isNotEmpty()) LinkList(pin.links, onLink)
+            if (pin.links.isNotEmpty()) LinkList(pin.links, onLink, photo)
             if (pin.footer != null) {
                 Text(pin.footer, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -308,7 +308,7 @@ private fun OtherPhotos(
 
 /** The pin's links: name, site and, when the page gave one, a short description. */
 @Composable
-private fun LinkList(links: List<PinLink>, onLink: (String) -> Unit) {
+private fun LinkList(links: List<PinLink>, onLink: (String) -> Unit, photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Column(
         Modifier
@@ -319,29 +319,42 @@ private fun LinkList(links: List<PinLink>, onLink: (String) -> Unit) {
     ) {
         for ((index, link) in links.withIndex()) {
             if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Column(
+            Row(
                 Modifier.fillMaxWidth().clickable(onClickLabel = "Open link") { onLink(link.url) }.padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    link.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(link.domain, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
-                if (link.description != null) {
+                // The linked page's own picture, as the web shows it beside the text.
+                link.picture?.let { picture ->
+                    photo(
+                        picture,
+                        Modifier.size(LINK_PICTURE_SIZE).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+                        false,
+                    )
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        link.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        link.title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Text(link.domain, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                    if (link.description != null) {
+                        Text(
+                            link.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+/** The side of a link's picture, as on the web. */
+private val LINK_PICTURE_SIZE = 80.dp
