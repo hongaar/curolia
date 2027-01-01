@@ -5,6 +5,7 @@ import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.map.parseTag
 import java.net.URI
 import java.net.URLDecoder
+import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -40,6 +41,10 @@ data class PinDetail(
     /** Who made or last changed the pin and when, such as "Created 4 Mar 2026, 14:05 by Anna". */
     val footer: String? = null,
     val mapId: String? = null,
+    val lat: Double? = null,
+    val lng: Double? = null,
+    /** The weather at the pin, when the map shows weather and it is known. */
+    val weather: PinWeather? = null,
     /** The photo chosen as the pin's cover, when one is. */
     val coverId: String? = null,
 ) {
@@ -51,7 +56,7 @@ data class PinDetail(
 
 /** The columns the pin's page needs. */
 const val PIN_DETAIL_COLUMNS =
-    "id,slug,map_id,title,date,end_date,description,geocode,location_label_detail,created_at,updated_at," +
+    "id,slug,map_id,title,lat,lng,date,end_date,description,geocode,location_label_detail,created_at,updated_at," +
         "pin_tags(tags(id,name,color,icon_emoji))," +
         "creator:profiles!pins_created_by_user_id_fkey(display_name)," +
         "modifier:profiles!pins_modified_by_user_id_fkey(display_name)"
@@ -218,6 +223,8 @@ fun parsePinDetail(json: String): PinDetail? {
         place = placeLabel(row.optJSONObject("geocode"), row.text("location_label_detail")),
         footer = pinFooter(row),
         mapId = row.text("map_id"),
+        lat = row.coordinate("lat"),
+        lng = row.coordinate("lng"),
         tags = (0 until links.length()).mapNotNull { links.getJSONObject(it).optJSONObject("tags") }.map(::parseTag),
     )
 }
@@ -258,6 +265,24 @@ class PinSource(private val rest: SupabaseRest) {
         val trip = pin.mapId?.let { mapId ->
             tripPlace(rest.get("pins?select=$TRIP_COLUMNS&map_id=eq.$mapId&date=not.is.null"), id)
         }
-        return pin.copy(photos = photosToShow(photos, signed), links = links, trip = trip, coverId = photos.firstOrNull { it.cover }?.id)
+        return pin.copy(
+            photos = photosToShow(photos, signed),
+            links = links,
+            trip = trip,
+            coverId = photos.firstOrNull { it.cover }?.id,
+            // The pin is worth showing without its weather.
+            weather = runCatching { weather(pin) }.getOrNull(),
+        )
+    }
+
+    /** The weather the web app stored for the pin; the app does not ask the weather service itself yet. */
+    private fun weather(pin: PinDetail): PinWeather? {
+        val mapId = pin.mapId ?: return null
+        val lat = pin.lat ?: return null
+        val lng = pin.lng ?: return null
+        val request = weatherRequest(pin.date, pin.endDate, LocalDate.now()) ?: return null
+        if (!weatherIsOn(rest.get("map_plugins?select=enabled&map_id=eq.$mapId&plugin_type_id=eq.open-meteo"))) return null
+        val stored = rest.get("plugin_entity_data?select=data&entity_type=eq.pin&entity_id=eq.${pin.id}&plugin_type_id=eq.open-meteo")
+        return storedWeather(stored, request, lat, lng)
     }
 }

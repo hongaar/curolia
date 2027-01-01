@@ -63,6 +63,7 @@ class PinScreenshotTest {
             ),
         ),
         footer = "Modified 6 Mar 2026, 21:14 by Anna",
+        weather = PinWeather("⛅", "Cloudy", "18°C"),
     )
 
     @Test
