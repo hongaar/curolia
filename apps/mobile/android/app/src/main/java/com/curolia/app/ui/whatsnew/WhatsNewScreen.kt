@@ -131,7 +131,7 @@ fun WhatsNewScreen(
                         Note("Follow public profiles or explore public maps to fill this feed.", padded = false)
                     }
                 }
-                items(feed.maps, key = { it.id }) { map -> MapCard(map, now, picture, onClick = { onNavigate(map.path) }) }
+                items(feed.maps, key = { it.id }) { map -> FeedMapCard(map, now, picture, onClick = { onNavigate(map.path) }) }
             }
         }
     }
@@ -218,8 +218,15 @@ private fun News(entries: List<NewsEntry>, picture: @Composable (String, Modifie
     }
 }
 
+/** A map as a card: cover, icon, name, description and a line with its pins and last change. */
 @Composable
-private fun MapCard(map: FeedMap, now: Instant, picture: @Composable (String, Modifier) -> Unit, onClick: () -> Unit) {
+internal fun FeedMapCard(
+    map: FeedMap,
+    now: Instant,
+    picture: @Composable (String, Modifier) -> Unit,
+    showOwner: Boolean = true,
+    onClick: () -> Unit,
+) {
     Column(Modifier.card().clickable(onClick = onClick)) {
         if (map.coverUrl != null) {
             picture(map.coverUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
@@ -246,7 +253,7 @@ private fun MapCard(map: FeedMap, now: Instant, picture: @Composable (String, Mo
                 )
             }
             Text(
-                "${map.owner} · ${pinCount(map.pins)} · Updated ${timeAgo(map.updatedAt, now)}",
+                (if (showOwner) "${map.owner} · " else "") + "${pinCount(map.pins)} · Updated ${timeAgo(map.updatedAt, now)}",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
