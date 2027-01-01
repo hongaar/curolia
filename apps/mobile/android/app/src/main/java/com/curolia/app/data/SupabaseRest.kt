@@ -100,6 +100,10 @@ class SupabaseRest(
     /** The address of an Edge Function. */
     fun functionUrl(slug: String): String = "$supabaseUrl/functions/v1/$slug"
 
+    /** Calls an Edge Function, which may ask another service before it answers, and gives its answer. */
+    fun callFunction(slug: String, body: JSONObject): String =
+        send("POST", "/functions/v1/$slug", body.toString().toByteArray(), "application/json", FUNCTION_TIMEOUT_MILLIS)
+
     private fun request(method: String, path: String, body: String?): String =
         send(method, path, body?.toByteArray(), "application/json", TIMEOUT_MILLIS)
 
@@ -144,6 +148,7 @@ class SupabaseRest(
     private companion object {
         const val TIMEOUT_MILLIS = 15_000
         const val UPLOAD_TIMEOUT_MILLIS = 120_000
+        const val FUNCTION_TIMEOUT_MILLIS = 60_000
         const val PHOTO_URL_SECONDS = 7 * 24 * 60 * 60
     }
 }

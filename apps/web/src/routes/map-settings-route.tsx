@@ -26,7 +26,8 @@ export const FULL_MAP_SETTINGS = "form=full";
  * A map's settings: the Android app's own screen behind the flag `nativeMapSettings`, else the
  * web page. The web app works out which map the address means and whether the person owns it.
  * The screen saves by itself and then says so: after `mapChanged` a renamed map is followed to
- * its new address, after `mapDeleted` another map opens.
+ * its new address, after `mapDeleted` another map opens, and after `pinsImported` its pins are
+ * read again.
  */
 export function MapSettingsRoute() {
   const { profileSlug, mapSlug } = useParams<{
@@ -121,6 +122,11 @@ export function MapSettingsRoute() {
         ]) {
           void queryClient.invalidateQueries({ queryKey: [key, map.id] });
         }
+      } else if (what === "pinsImported") {
+        for (const key of ["pins", "tags"]) {
+          await queryClient.invalidateQueries({ queryKey: [key, map.id] });
+        }
+        return;
       } else {
         throw new Error(`Cannot do "${what}"`);
       }

@@ -44,6 +44,17 @@ class MapPluginsScreenshotTest {
         notice = "Copied feed URL",
     )
 
+    private val polarsteps = PolarstepsState(
+        PolarstepsStatus(
+            trips = listOf(
+                PolarstepsTrip("1", "https://www.polarsteps.com/anna/1-japan", "Japan by train", 24, 130),
+                PolarstepsTrip("2", "https://www.polarsteps.com/anna/2-norway", "Norway", 1, 0),
+            ),
+            imported = setOf("2"),
+        ),
+        selected = setOf("1"),
+    )
+
     @Test
     fun light() = capture(state)
 
@@ -56,6 +67,26 @@ class MapPluginsScreenshotTest {
     @Test
     fun failed() = capture(MapPluginsState(failed = true), height = 160)
 
+    @Test
+    fun polarsteps() = captureImport(polarsteps.copy(open = true, notice = "Trip added"), height = 620)
+
+    @Test
+    fun polarstepsRunning() = captureImport(
+        polarsteps.copy(status = polarsteps.status!!.copy(job = ImportJob("j", ImportStage.Running, "Importing steps…", 9, 24))),
+        height = 260,
+    )
+
+    private fun captureImport(state: PolarstepsState, height: Int) {
+        compose.setContent {
+            CuroliaTheme(dark = false) {
+                Box(Modifier.size(360.dp, height.dp).background(MaterialTheme.colorScheme.background).padding(16.dp)) {
+                    PolarstepsSection(state, {}, {}, {}, { _, _ -> }, {}, {})
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage()
+    }
+
     private fun capture(state: MapPluginsState, plugins: List<MapPlugin> = this.plugins, dark: Boolean = false, height: Int = 1700) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
@@ -66,8 +97,8 @@ class MapPluginsScreenshotTest {
                         feed = { row -> if (row == null) null else "https://example.com/functions/v1/ical-feed?token=0c2f0f7e" },
                         onTurn = { _, _, _ -> },
                         onCopy = { _, _ -> },
-                        onMore = {},
                         onRetry = {},
+                        more = { PolarstepsSection(polarsteps, {}, {}, {}, { _, _ -> }, {}, {}) },
                     )
                 }
             }

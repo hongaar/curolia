@@ -54,8 +54,9 @@ fun MapPluginsRoute(
     mapId: String,
     plugins: List<MapPlugin>?,
     source: MapPluginsSource,
+    polarsteps: PolarstepsSource,
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit,
-    /** Opens the web's page, for plugins whose settings are more than switches. */
+    /** Opens the web's page, for the plugins this screen does not know. */
     onMore: () -> Unit,
 ) {
     var state by remember(mapId) { mutableStateOf(MapPluginsState()) }
@@ -97,7 +98,16 @@ fun MapPluginsRoute(
             copyText(context, "Curolia calendar feed", text)
             state = state.copy(told = plugin, notice = "Copied feed URL", problem = null)
         },
-        onMore = onMore,
+        more = { plugin ->
+            if (plugin.id == "polarsteps") {
+                PolarstepsRoute(mapId, polarsteps) {
+                    onAsk("pinsImported", JSONObject()) {}
+                    Changes.pinsChanged()
+                }
+            } else {
+                OutlinedButton(onClick = onMore) { Text("Set up ${plugin.title}") }
+            }
+        },
         onRetry = { attempt++ },
     )
 }
@@ -111,8 +121,9 @@ fun MapPluginsSection(
     feed: (MapPluginRow?) -> String?,
     onTurn: (plugin: String, PluginSwitch, Boolean) -> Unit,
     onCopy: (plugin: String, text: String) -> Unit,
-    onMore: () -> Unit,
     onRetry: () -> Unit,
+    /** What a plugin that is more than switches shows. */
+    more: @Composable (MapPlugin) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionTitle("Plugins")
@@ -150,7 +161,7 @@ fun MapPluginsSection(
                     )
                     Hint(plugin.description)
                 }
-                if (switches == null) OutlinedButton(onClick = onMore) { Text("Set up ${plugin.title}") }
+                if (switches == null) more(plugin)
                 switches?.forEach { SwitchRow(it, state.changing == null) { on -> onTurn(plugin.id, it.switch, on) } }
                 val address = if (plugin.id == "ical") feed(row) else null
                 if (address != null) {

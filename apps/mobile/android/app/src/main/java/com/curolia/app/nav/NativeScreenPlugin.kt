@@ -28,6 +28,7 @@ import com.curolia.app.ui.mapsettings.MapPluginsSource
 import com.curolia.app.ui.mapsettings.MapSettingsRoute
 import com.curolia.app.ui.mapsettings.MapSettingsSource
 import com.curolia.app.ui.mapsettings.MapSharingSource
+import com.curolia.app.ui.mapsettings.PolarstepsSource
 import com.curolia.app.ui.mapsettings.parseMapPlugins
 import com.curolia.app.ui.map.MapRoute
 import com.curolia.app.ui.map.OpenMap
@@ -279,6 +280,7 @@ class NativeScreenPlugin : Plugin() {
                 coverSource = remember { MapCoverSource(rest()) },
                 sharingSource = remember { MapSharingSource(rest()) },
                 pluginsSource = remember { MapPluginsSource(rest()) },
+                polarsteps = remember { PolarstepsSource(rest()) },
                 onAsk = ::ask,
                 onBack = ::back,
                 onNavigate = ::navigate,
