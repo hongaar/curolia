@@ -54,9 +54,9 @@ export function reportAppError(
   }
 }
 
-export function bugsinkReactErrorHandler(): (
-  error: unknown,
-  errorInfo: ErrorInfo,
-) => void {
+/** Undefined without Bugsink, so that React writes the error to the console. */
+export function bugsinkReactErrorHandler():
+  ((error: unknown, errorInfo: ErrorInfo) => void) | undefined {
+  if (!dsn) return undefined;
   return Sentry.reactErrorHandler();
 }
