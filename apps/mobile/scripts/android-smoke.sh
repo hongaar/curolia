@@ -210,6 +210,12 @@ plugins() {
   # Comments and reactions, so that the pin's page has something of a plugin to show afterwards.
   scroll_to "native:Enable Comments" 7 4 && tap "native:Enable Comments" || return 1
   sleep 3
+  # A plugin with a choice of its own, which opens inside its card and is saved at once.
+  scroll_to "native:Enable Directions" 7 4 && tap "native:Enable Directions" || return 1
+  scroll_to "native:Set up Directions" 7 5 && tap "native:Set up Directions" || return 1
+  scroll_to "native:Navigation app: Google Maps" 7 5 && tap "native:Navigation app: Google Maps" || return 1
+  wait_for "native:Waze" && tap "native:Waze" && wait_for "native:Navigation app: Waze" || return 1
+  sleep 3
   # Its row may be only half above the screen's edge, where a tap misses the switch.
   scroll_to "native:Enable Reactions" 7 4 && drag 7 5 && wait_for "native:Enable Reactions" || return 1
   tap "native:Enable Reactions" || return 1
@@ -221,12 +227,6 @@ plugins() {
     echo "The plugin was not turned on."
     return 1
   fi
-  # A plugin with a choice of its own, which opens inside its card and is saved at once.
-  scroll_to "native:Enable Directions" 7 4 && tap "native:Enable Directions" || return 1
-  scroll_to "native:Set up Directions" 7 5 && tap "native:Set up Directions" || return 1
-  scroll_to "native:Navigation app: Google Maps" 7 5 && tap "native:Navigation app: Google Maps" || return 1
-  wait_for "native:Waze" && tap "native:Waze" && wait_for "native:Navigation app: Waze" || return 1
-  sleep 3
   report plugins-on
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
