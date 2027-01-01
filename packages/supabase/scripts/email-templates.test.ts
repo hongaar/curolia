@@ -23,7 +23,7 @@ describe.each(["confirmation", "recovery"])("the %s email", (name) => {
 
   it("shows pictures that the web app serves", () => {
     const pictures = [
-      ...html.matchAll(/src="https:\/\/www\.curolia\.com\/([^"]+)"/g),
+      ...html.matchAll(/src(?:set)?="https:\/\/www\.curolia\.com\/([^"]+)"/g),
     ].map((match) => match[1]);
     expect(pictures).toHaveLength(2);
     for (const picture of pictures)

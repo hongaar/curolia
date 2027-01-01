@@ -382,6 +382,8 @@ Both are settings of the production Supabase project, so no password or secret k
 
 The app sends two emails: confirm your email address, and reset your password. Their text and design are in **`packages/supabase/supabase/templates`**, with the `<title>` as the subject, and each deploy copies them to production, so do not edit them in Supabase. The pictures at the top are in **`apps/web/public/email`**, drawn by **`npm run generate:email -w @curolia/site`**. Staging sends no emails.
 
+Mail apps support only part of HTML and CSS; look up each feature on [caniemail.com](https://www.caniemail.com/). Put every style that must work in `style` attributes, use tables, give colored cells a `bgcolor`, and keep the `<style>` blocks for phone widths and dark mode. Classic Outlook ignores padding on links, so the button repeats it as `mso-padding-alt` on its cell. HTML comments, and so Outlook's conditional comments, do not survive Supabase's templates.
+
 ### Plugin OAuth + Edge config (production)
 
 Put **OAuth and plugin secrets in the Supabase project** (Dashboard → Edge Functions secrets or `supabase secrets set`), not in Vercel. Browser/build vars stay `**VITE_SUPABASE_*`\*\* only.
