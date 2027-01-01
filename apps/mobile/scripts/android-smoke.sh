@@ -392,23 +392,31 @@ settings() {
 
 # Switches to the gallery and the blog, which Android draws itself, and back to the map.
 map_lists() {
-  wait_for "native:Gallery" && tap "native:Gallery" && wait_for "native:Oldest first" || return 1
-  wait_for "native:4 March 2026 · 1 photo" || return 1
+  wait_for "native:Gallery" && tap "native:Gallery" && wait_for "native:oldest first" || return 1
+  wait_for "native:4 Mar 2026" && wait_for "native:1 photo" || return 1
   # The tag chosen on the map still filters here; its button shows how many are chosen.
-  tap "native:1" && wait_for "native:Filter by tag" || return 1
+  wait_for "native:1" && tap "native:Filter by tag" && wait_for "native:Show all pins" || return 1
   # The open sheet hides the list from the screen's text, so the pins are looked for once it is closed.
   tap "native:Show all pins" || return 1
   sleep 2
   adb shell input keyevent BACK
-  wait_for "native:2 March 2026" || return 1
+  wait_for "native:2 Mar 2026" || return 1
   sleep 5
   report gallery
-  tap "native:Chronological" && wait_for "native:Order" || return 1
-  tap "native:Created" && wait_for "native:Newest first" || return 1
+  tap "native:chronological" && wait_for "native:Order" || return 1
+  tap "native:Created" && wait_for "native:newest first" || return 1
   # The blog is a screen of its own, so it shows the order only if the phone kept it.
-  tap "native:Blog" && wait_for "native:The tram" && wait_for "native:Created" || return 1
+  tap "native:Blog" && wait_for "native:The tram" && wait_for "native:created" || return 1
   sleep 5
   report blog
+  # A photo opens over the whole screen, and Android's back button leads back to the blog.
+  scroll_to "native:Photo" 7 4 || return 1
+  # Off the screen's end, where the switch between the views could take the tap.
+  drag 6 4
+  wait_for "native:Photo" && tap "native:Photo" && wait_for "native:Close photo" || return 1
+  report blog-photo
+  adb shell input keyevent BACK
+  wait_for "native:Pin details" || return 1
   tap "native:Map" && wait_for "native:Tag filters" || return 1
   echo "Looked at the gallery and the blog, changed their tags and order, and went back to the map."
 }
@@ -495,14 +503,14 @@ pin_edit() {
 
 # Deletes a seeded pin from the native form and sees that the gallery no longer has it.
 pin_delete() {
-  tap "native:Gallery" && wait_for "native:Vatican" || return 1
+  tap "native:Gallery" && scroll_to "native:Vatican" 7 4 || return 1
   tap "native:Vatican" && wait_for "native:Edit" || return 1
   tap "native:Edit" && wait_for "native:Edit pin" || return 1
   # The button is at the end of the form, which may be below the screen's edge.
   scroll_to "native:Delete pin" 7 4 && tap "native:Delete pin" && wait_for "native:Delete pin?" || return 1
   report pin-delete
   tap "native:Delete pin" && wait_for "native:Tag filters" || return 1
-  tap "native:Gallery" && wait_for "native:Rome" || return 1
+  tap "native:Gallery" && wait_for "native:Gallery" && scroll_to "native:Rome" 4 7 || return 1
   if python3 "$here/android-screen.py" has "$out/screen.xml" "native:Vatican"; then
     echo "The deleted pin is still in the gallery."
     return 1
