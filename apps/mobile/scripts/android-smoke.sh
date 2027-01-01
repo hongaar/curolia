@@ -192,6 +192,25 @@ map_controls() {
   if [ "${ANDROID_SMOKE_NATIVE_PUBLIC_PROFILE:-}" = "1" ]; then
     public_profile || return 1
   fi
+  if [ "${ANDROID_SMOKE_NATIVE_SETTINGS:-}" = "1" ] && [ "${ANDROID_SMOKE_NATIVE_SIGN_IN:-}" = "1" ]; then
+    sign_out || return 1
+  fi
+}
+
+# Signs out from the account menu, which ends on the native welcome. Android's back button
+# then leaves the app instead of going back into the pages of the account.
+sign_out() {
+  wait_for "native:Account" && tap "native:Account" && wait_for "native:Sign out" || return 1
+  tap "native:Sign out" && wait_for "native:Log in" || return 1
+  report signed-out
+  adb shell input keyevent BACK
+  sleep 5
+  reread_screen || return 1
+  if python3 "$here/android-screen.py" has "$out/screen.xml" "Log in"; then
+    echo "The app is still open after the back button on the welcome."
+    return 1
+  fi
+  echo "Signed out to the native welcome, and the back button left the app."
 }
 
 # Opens the person's own public profile, which Android draws itself, from What's new.
