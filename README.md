@@ -258,6 +258,21 @@ where key = 'plugin_sync_functions_base';
 
 Replace `<project-ref>` with your Supabase project ref and use the same secret as step 1. The deploy workflow does **not** run this automatically.
 
+### Cleaning up unused images
+
+Deleting a pin or a map removes its photos from the database, not their files from the storage. A daily job in the database (`private.run_storage_cleanup()`, on `pg_cron`) finds stored files that nothing uses, keeps them on a list for seven days and then has the **`storage-cleanup`** Edge Function delete them. It uses the address and secret of the plugin sync jobs above.
+
+- **What counts as used** is the view `private.used_files`. Files stored less than a day ago are left alone.
+- **Deleting is off** until `unused_files_delete` in `private.worker_config` is `on`. Until then the job only keeps the list.
+- **Nothing is deleted** when more than a quarter of all files (and more than 20) would go at once.
+
+To see the list and what the last runs did, in the SQL editor:
+
+```sql
+select * from private.unused_files order by found_at desc;
+select * from private.storage_cleanup_runs order by id desc limit 10;
+```
+
 ### Plugin OAuth + Edge config (local)
 
 Plugin OAuth is handled by the `**plugin-oauth**` Edge Function; encrypted tokens live in `**user_plugin_oauth_tokens**`. Provider client IDs/secrets and dashboard steps are **per plugin** — see:

@@ -1703,6 +1703,13 @@ export type Database = {
         Args: { p_invitation_token: string };
         Returns: undefined;
       };
+      next_unused_files: {
+        Args: { p_limit?: number; p_min_age?: string };
+        Returns: {
+          bucket_id: string;
+          path: string;
+        }[];
+      };
       pin_claim_slug: {
         Args: { p_desired: string; p_map_id: string; p_pin_id: string };
         Returns: string;
@@ -1789,6 +1796,10 @@ export type Database = {
       recompute_place_prominence: {
         Args: { p_place_id: string };
         Returns: undefined;
+      };
+      record_deleted_files: {
+        Args: { p_bucket_id: string; p_paths: string[] };
+        Returns: number;
       };
       record_map_visit: { Args: { p_map_id: string }; Returns: undefined };
       register_push_token: {

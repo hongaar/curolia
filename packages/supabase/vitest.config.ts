@@ -6,6 +6,7 @@ export default defineConfig({
       "../plugins/*/supabase/functions/**/*.test.ts",
       "scripts/**/*.test.ts",
       "supabase/functions/link-metadata/**/*.test.ts",
+      "supabase/functions/storage-cleanup/**/*.test.ts",
     ],
   },
 });
