@@ -1,4 +1,3 @@
-import { AppRoot } from "@/app-root";
 import { bugsinkReactErrorHandler, initBugsink } from "@/lib/bugsink";
 import { HYDRATE_ATTRIBUTE } from "@/lib/hydrate-attribute";
 import { syncMapRouteDocumentClass } from "@/lib/map-chrome";
@@ -13,6 +12,9 @@ import { QueryClient } from "@tanstack/react-query";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { registerSW } from "virtual:pwa-register";
+// Last, after the global styles: earlier, the build splits the first load into
+// more files and puts the styles of components ahead of the global ones.
+import { AppRoot } from "./app-root.tsx";
 
 if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add("native-app");
