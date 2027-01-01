@@ -206,7 +206,9 @@ plugins() {
   wait_for "native:Account" && tap "native:Account" && wait_for "native:Plugins" || return 1
   tap "native:Plugins" && wait_for "native:Enable *" || return 1
   report plugins
-  # Reactions, so that the pin's page has something of a plugin to show afterwards.
+  # Comments and reactions, so that the pin's page has something of a plugin to show afterwards.
+  scroll_to "native:Enable Comments" 7 4 && tap "native:Enable Comments" || return 1
+  sleep 3
   scroll_to "native:Enable Reactions" 7 4 && tap "native:Enable Reactions" || return 1
   for _ in 1 2 3 4 5; do
     sleep 2
@@ -241,11 +243,27 @@ pin_reaction() {
     return 1
   fi
   report pin-reaction
+  # A comment: the field is below the reactions, and the keyboard is put away before posting.
+  scroll_to "native:Post comment" 7 4 && tap "native:field:1" && sleep 1 || return 1
+  adb shell input text "Lovely"
+  sleep 1
+  adb shell input keyevent BACK
+  wait_for "native:Post comment" && tap "native:Post comment" || return 1
+  for _ in 1 2 3 4 5; do
+    sleep 2
+    adb logcat -d -s CuroliaPin | grep -q "Comment stored" && break
+  done
+  if ! adb logcat -d -s CuroliaPin | grep -q "Comment stored"; then
+    echo "The comment was not stored."
+    return 1
+  fi
+  wait_for "native:Delete your comment" || return 1
+  report pin-comment
   adb shell input keyevent BACK
   wait_for "native:Open pin" || return 1
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
-  echo "Reacted to a pin on its native page."
+  echo "Reacted to a pin and wrote a comment on its native page."
 }
 
 # Opens What's new, which Android draws itself, from the account menu.

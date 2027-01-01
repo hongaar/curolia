@@ -247,7 +247,6 @@ fun ProfileScreen(
                 Text(
                     "Profile",
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Hint("Update how you appear in the app. Email is managed by your account provider.")

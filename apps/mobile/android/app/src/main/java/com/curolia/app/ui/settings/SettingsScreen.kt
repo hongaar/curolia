@@ -139,7 +139,6 @@ fun SettingsScreen(
                 Text(
                     "Settings",
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Hint("Appearance and other preferences.")

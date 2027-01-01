@@ -141,7 +141,6 @@ fun PluginsScreen(
                     Text(
                         "Plugins",
                         style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(

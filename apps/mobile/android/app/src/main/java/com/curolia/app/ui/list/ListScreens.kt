@@ -236,7 +236,6 @@ private fun ListHeader(
             Text(
                 map.name,
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f, fill = false),
             )
@@ -374,7 +373,6 @@ private fun Blog(
                     Text(
                         pin.name,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     pinDates(pin.date, pin.endDate)?.let {

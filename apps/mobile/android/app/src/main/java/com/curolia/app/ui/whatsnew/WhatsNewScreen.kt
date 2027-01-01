@@ -142,7 +142,6 @@ private fun Heading(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.padding(top = 12.dp),
     )

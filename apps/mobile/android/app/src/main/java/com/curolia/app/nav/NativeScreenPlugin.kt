@@ -60,6 +60,9 @@ import org.json.JSONObject
  */
 val LocalScreenInFront = compositionLocalOf { true }
 
+/** How long a kept screen stays drawn after it was covered, until the screen over it has drawn. */
+private const val COVERED_MILLIS = 300L
+
 /**
  * Lets a screen that moves aside, such as the pin's page while it is pulled down, have the kept
  * screen it covers drawn below it (true), and hidden again when it is back in place (false).
@@ -82,7 +85,11 @@ class NativeScreenPlugin : Plugin() {
     /** The kept screen that was covered last, which is what lies below the screen in front. */
     private var covered: String? = null
 
+    /** Whether the screen in front has moved aside and shows the kept screen below it. */
+    private var peeking = false
+
     private fun peekBelow(show: Boolean) {
+        peeking = show
         val below = shown[covered] ?: return
         if (!below.inFront.value) below.view.visibility = if (show) View.VISIBLE else View.GONE
     }
@@ -127,9 +134,11 @@ class NativeScreenPlugin : Plugin() {
         activity.runOnUiThread {
             if (screens[name]?.keep == true) {
                 shown[name]?.let {
-                    it.view.visibility = View.GONE
                     it.inFront.value = false
                     covered = name
+                    // The web app hides this screen before it shows the next one. Drawn a moment
+                    // longer, it is what shows between the two, not the web view underneath.
+                    it.view.postDelayed({ if (!it.inFront.value && !peeking) it.view.visibility = View.GONE }, COVERED_MILLIS)
                 }
             } else {
                 remove(name)

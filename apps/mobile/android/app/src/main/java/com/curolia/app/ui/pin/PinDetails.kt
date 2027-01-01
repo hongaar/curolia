@@ -5,6 +5,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -77,7 +80,14 @@ internal fun PinDetails(
     ground: Color = MaterialTheme.colorScheme.background,
     /** A tapped reaction, by its emoji; null where reactions cannot be changed. */
     onReact: ((String) -> Unit)? = null,
+    /** Writes a comment; null where the pin is only read, as on the map's sheet. */
+    onComment: ((String) -> Unit)? = null,
+    /** Removes a comment, by its id. */
+    onRemoveComment: ((String) -> Unit)? = null,
+    /** Whether the details start at the screen's top edge, so the buttons keep clear of the status bar. */
+    underStatusBar: Boolean = false,
 ) {
+    val top = if (underStatusBar) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier
     val cover = pin.cover
     Column {
         if (cover != null) {
@@ -87,7 +97,7 @@ internal fun PinDetails(
                     Modifier.matchParentSize().clickable(onClickLabel = "Open photo") { onPhoto(pin.photos.indexOf(cover)) },
                     false,
                 )
-                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(top.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (onBack != null) FloatingButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
                     Spacer(Modifier.weight(1f))
                     if (onEdit != null) FloatingEdit(onEdit)
@@ -109,7 +119,7 @@ internal fun PinDetails(
             }
         } else {
             Row(
-                Modifier.fillMaxWidth().padding(start = if (onBack != null) 8.dp else SIDE, end = 8.dp, top = 8.dp),
+                top.fillMaxWidth().padding(start = if (onBack != null) 8.dp else SIDE, end = 8.dp, top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onBack != null) PlainButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
@@ -139,7 +149,6 @@ internal fun PinDetails(
                 Text(
                     pin.name,
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
@@ -185,6 +194,9 @@ internal fun PinDetails(
             if (pin.links.isNotEmpty()) LinkList(pin.links, onLink, photo)
             if (pin.reactions != null && (pin.reactions.canReact || pin.reactions.shown.isNotEmpty())) {
                 ReactionBar(pin.reactions, onReact)
+            }
+            if (pin.comments != null && (pin.comments.shown.isNotEmpty() || (onComment != null && pin.comments.canComment))) {
+                CommentList(pin.comments, onComment, onRemoveComment)
             }
             if (pin.footer != null) {
                 Text(pin.footer, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

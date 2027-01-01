@@ -52,6 +52,8 @@ data class PinDetail(
     val coverId: String? = null,
     /** The pin's reactions, when its map has the Reactions plugin on. */
     val reactions: PinReactions? = null,
+    /** The pin's comments, when its map has the Comments plugin on. */
+    val comments: PinComments? = null,
 ) {
     val name: String get() = title ?: "Untitled place"
 
@@ -305,6 +307,7 @@ class PinSource(
         val pin = parsePinDetail(rest.get("pins?select=$PIN_DETAIL_COLUMNS&id=eq.$id")) ?: return null
         // Beside the rest, so that a pin with reactions is not shown later than one without.
         val reactions = CompletableFuture.supplyAsync { runCatching { reactions(pin) }.getOrNull() }
+        val comments = CompletableFuture.supplyAsync { runCatching { comments(pin) }.getOrNull() }
         val photos = parsePhotos(
             rest.get("photos?select=id,storage_path,external_ref,width,height,is_cover&pin_id=eq.$id&order=sort_order"),
         )
@@ -321,27 +324,77 @@ class PinSource(
             // The pin is worth showing without its weather.
             weather = runCatching { weather(pin) }.getOrNull(),
             reactions = reactions.join(),
+            comments = comments.join(),
         )
     }
 
-    /** The pin's reactions, or null when its map has the Reactions plugin off. */
-    private fun reactions(pin: PinDetail): PinReactions? {
-        val mapId = pin.mapId ?: return null
-        val on = rest.rpc("is_pin_interaction_plugin_enabled", JSONObject().put("p_map_id", mapId).put("p_plugin_type_id", "reactions"))
-        if (on.trim() != "true") return null
-        val me = rest.userId()
-        val rows = rest.get("pin_reactions?select=id,user_id,emoji&pin_id=eq.${pin.id}")
-        return PinReactions(groupReactions(rows, me), me != null && mayReact(mapId, me))
-    }
+    /** Whether the map has a plugin for reacting to pins on (`isMapScopedPluginEnabledOnMap`). */
+    private fun pluginIsOn(mapId: String, plugin: String): Boolean =
+        rest.rpc("is_pin_interaction_plugin_enabled", JSONObject().put("p_map_id", mapId).put("p_plugin_type_id", plugin)).trim() == "true"
 
-    /** Members of the map may react, and anyone on a map that is not private and allows it (`useReactionPolicy`). */
-    private fun mayReact(mapId: String, me: String): Boolean {
-        if (JSONArray(rest.get("map_members?select=user_id&map_id=eq.$mapId&user_id=eq.$me")).length() > 0) return true
+    /** The person's role on the map, or null when they are not a member. */
+    private fun role(mapId: String, me: String): String? =
+        JSONArray(rest.get("map_members?select=role&map_id=eq.$mapId&user_id=eq.$me")).optJSONObject(0)?.optString("role")
+
+    /** Whether a map that is not private lets people who are not members use a plugin, by its setting [allows]. */
+    private fun openToAll(mapId: String, plugin: String, allows: String): Boolean {
         val visibility = JSONArray(rest.get("maps?select=visibility&id=eq.$mapId")).optJSONObject(0)?.optString("visibility")
         if (visibility == null || visibility == "private") return false
-        val plugin = JSONArray(rest.get("map_plugins?select=config&map_id=eq.$mapId&plugin_type_id=eq.reactions")).optJSONObject(0)
-        return plugin?.optJSONObject("config")?.opt("allowAnonymousReactions") == true
+        val row = JSONArray(rest.get("map_plugins?select=config&map_id=eq.$mapId&plugin_type_id=eq.$plugin")).optJSONObject(0)
+        return row?.optJSONObject("config")?.opt(allows) == true
     }
+
+    /**
+     * The pin's reactions, or null when its map has the Reactions plugin off. Members of the map
+     * may react, and anyone on a map that is not private and allows it (`useReactionPolicy`).
+     */
+    private fun reactions(pin: PinDetail): PinReactions? {
+        val mapId = pin.mapId ?: return null
+        if (!pluginIsOn(mapId, "reactions")) return null
+        val me = rest.userId()
+        val rows = rest.get("pin_reactions?select=id,user_id,emoji&pin_id=eq.${pin.id}")
+        val may = me != null && (role(mapId, me) != null || openToAll(mapId, "reactions", "allowAnonymousReactions"))
+        return PinReactions(groupReactions(rows, me), may)
+    }
+
+    /**
+     * The pin's comments, or null when its map has the Comments plugin off. Members of the map
+     * may write, and anyone on a map that is not private and allows it (`useCommentPolicy`);
+     * the map's owner and editors may remove other people's comments.
+     */
+    private fun comments(pin: PinDetail): PinComments? {
+        val mapId = pin.mapId ?: return null
+        if (!pluginIsOn(mapId, "comments")) return null
+        val me = rest.userId()
+        val rows = rest.get("pin_comments?select=id,author_user_id,author_display_name,body,created_at&pin_id=eq.${pin.id}&order=created_at")
+        val role = me?.let { role(mapId, it) }
+        val may = me != null && (role != null || openToAll(mapId, "comments", "allowAnonymousComments"))
+        return PinComments(parseComments(rows, me), may, canModerate = role == "owner" || role == "editor")
+    }
+
+    /** Writes the person's comment on the pin and answers with the pin's comments as they are stored then. */
+    fun comment(pin: PinDetail, body: String): PinComments? {
+        val me = rest.userId() ?: return pin.comments
+        val name = JSONArray(rest.get("profiles?select=display_name&id=eq.$me")).optJSONObject(0)
+            ?.takeIf { !it.isNull("display_name") }?.optString("display_name")?.trim()?.ifEmpty { null } ?: "Traveler"
+        val row = JSONObject()
+            .put("pin_id", pin.id)
+            .put("map_id", pin.mapId)
+            .put("body", body.trim())
+            .put("author_display_name", name)
+            .put("author_user_id", me)
+        rest.insert("pin_comments", JSONArray().put(row))
+        return storedComments(pin)
+    }
+
+    /** Removes a comment and answers with the pin's comments as they are stored then. */
+    fun removeComment(pin: PinDetail, commentId: String): PinComments? {
+        rest.delete("pin_comments?id=eq.$commentId")
+        return storedComments(pin)
+    }
+
+    private fun storedComments(pin: PinDetail): PinComments? =
+        comments(pin)?.also { stored -> ReadPins.of(pin.id)?.let { ReadPins.keep(it.copy(comments = stored), Changes.pins) } }
 
     /**
      * Adds the person's reaction with [emoji] to the pin, or takes it back when they chose it

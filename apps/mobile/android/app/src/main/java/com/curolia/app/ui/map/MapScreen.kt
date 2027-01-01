@@ -19,6 +19,10 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.animation.core.animate
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.animation.core.tween
@@ -901,39 +905,45 @@ private fun BoxScope.PinSheet(
     val scope = rememberCoroutineScope()
     // How far the sheet is from its place at rest: below it while it comes up or is dragged
     // down, above it (less than nothing) while it is dragged up.
-    val moved = remember { Animatable(rest) }
-    LaunchedEffect(Unit) { moved.animateTo(0f, tween(SHEET_MILLIS)) }
+    // Plain state, set as the finger moves: a drag that is still being handed over must not
+    // stop the slide that follows it, which left the sheet where the finger let go.
+    var moved by remember { mutableFloatStateOf(rest) }
+    suspend fun slideTo(to: Float) = animate(moved, to, animationSpec = tween(SHEET_MILLIS)) { value, _ -> moved = value }
+    LaunchedEffect(Unit) { slideTo(0f) }
     val openNow by rememberUpdatedState(onOpen)
     val closeNow by rememberUpdatedState(onClose)
+    val inFront by rememberUpdatedState(LocalScreenInFront.current)
     fun open() {
         scope.launch {
-            moved.animateTo(-room, tween(SHEET_MILLIS))
+            slideTo(-room)
             openNow()
-            // Back from the pin's page, the sheet is at its half again.
+            // The sheet stays whole until the pin's page covers it, so nothing jumps in between;
+            // back from the page, it is at its half again.
+            withTimeoutOrNull(SHEET_BACK_MILLIS) { snapshotFlow { inFront }.first { !it } }
             delay(SHEET_BACK_MILLIS)
-            moved.snapTo(0f)
+            moved = 0f
         }
     }
     Box(
         Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
-            .height(height + with(density) { (-moved.value).coerceAtLeast(0f).toDp() })
-            .offset { IntOffset(0, moved.value.coerceAtLeast(0f).roundToInt()) }
+            .height(height + with(density) { (-moved).coerceAtLeast(0f).toDp() })
+            .offset { IntOffset(0, moved.coerceAtLeast(0f).roundToInt()) }
             .shadow(12.dp, shape)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
             .draggable(
                 orientation = Orientation.Vertical,
-                state = rememberDraggableState { by -> scope.launch { moved.snapTo((moved.value + by).coerceIn(-room, rest)) } },
+                state = rememberDraggableState { by -> moved = (moved + by).coerceIn(-room, rest) },
                 onDragStopped = {
                     when {
-                        moved.value < -threshold -> open()
-                        moved.value > threshold -> {
-                            moved.animateTo(rest, tween(SHEET_MILLIS))
+                        moved < -threshold -> open()
+                        moved > threshold -> {
+                            slideTo(rest)
                             closeNow()
                         }
-                        else -> moved.animateTo(0f, tween(SHEET_MILLIS))
+                        else -> slideTo(0f)
                     }
                 },
             )

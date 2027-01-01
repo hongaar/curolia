@@ -241,7 +241,6 @@ private fun Identity(profile: PublicProfile, picture: @Composable (String, Modif
                     profile.name.take(1).uppercase(),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onPrimary,
-                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }
@@ -249,7 +248,6 @@ private fun Identity(profile: PublicProfile, picture: @Composable (String, Modif
             Text(
                 profile.name,
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground,
             )
             if (profile.bio != null) {
@@ -285,7 +283,7 @@ private fun FollowButton(profile: PublicProfile, busy: Boolean, problem: String?
 @Composable
 private fun Notice(title: String, text: String) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
+        Text(title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
         Note(text)
     }
 }
