@@ -162,11 +162,13 @@ settings() {
     echo "The web app did not take the theme chosen on the native screen."
     return 1
   fi
-  tap "native:Push notifications" && sleep 1 || return 1
-  tap "native:Save notification preferences" && wait_for "native:Notification preferences saved" || return 1
+  # Reads the screen again before each tap: the line under the theme is gone, so the rest moved up.
+  wait_for "native:Push notifications" && tap "native:Push notifications" || return 1
+  wait_for "native:Save notification preferences" && tap "native:Save notification preferences" || return 1
+  wait_for "native:Notification preferences saved" || return 1
   report settings
   # Back to how it was, for whoever looks at later pictures.
-  tap "native:System" && sleep 2 || return 1
+  tap "native:System" && wait_for "native:Active appearance*" || return 1
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
   echo "Opened the native settings from the account menu, chose a theme and saved a notification choice."
