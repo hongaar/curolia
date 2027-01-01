@@ -1,5 +1,4 @@
 import { ApiKeysPage } from "@/pages/api-keys-page";
-import { AppSettingsPage } from "@/pages/app-settings-page";
 import { InvitationsPage } from "@/pages/invitations-page";
 import { MapSettingsPage } from "@/pages/map-settings-page";
 import { NotificationsPage } from "@/pages/notifications-page";
@@ -11,6 +10,7 @@ import { MapViewRoute } from "@/routes/map-view-route";
 import { NativeScreenRoute } from "@/routes/native-screen-route";
 import { PinDetailRoute } from "@/routes/pin-detail-route";
 import { PinEditRoute } from "@/routes/pin-edit-route";
+import { SettingsRoute } from "@/routes/settings-route";
 import { PublicMapShortcutRedirect } from "@/routes/public-map-shortcut-redirect";
 import { Navigate, Route } from "react-router-dom";
 
@@ -39,7 +39,7 @@ export const appShellRouteElements = (
       element={<MapSettingsPage />}
     />
     <Route path="profile" element={<ProfilePage />} />
-    <Route path="settings" element={<AppSettingsPage />} />
+    <Route path="settings" element={<SettingsRoute />} />
     <Route path="plugins" element={<PluginsPage />} />
     <Route
       path="settings/plugins"

@@ -1,0 +1,235 @@
+package com.curolia.app.ui.settings
+
+import android.util.Log
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.curolia.app.ui.theme.AppAppearance
+import com.curolia.app.ui.theme.Appearance
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+sealed interface PrefsState {
+    data object Loading : PrefsState
+
+    data object Failed : PrefsState
+
+    /** @param notice What the last save came to, shown under the button. */
+    data class Loaded(val prefs: NotificationPrefs, val saving: Boolean = false, val notice: String? = null) : PrefsState
+}
+
+/**
+ * The settings screen with its data. The theme is the web app's to keep ([onAsk]), which tells
+ * every native screen in turn; the notification choices are saved straight to the profile.
+ */
+@Composable
+fun SettingsRoute(
+    source: SettingsSource,
+    onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit,
+    onBack: () -> Unit,
+) {
+    var state by remember { mutableStateOf<PrefsState>(PrefsState.Loading) }
+    var attempt by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    LaunchedEffect(attempt) {
+        state = PrefsState.Loading
+        state = withContext(Dispatchers.IO) {
+            runCatching { source.notificationPrefs()?.let { PrefsState.Loaded(it) } ?: PrefsState.Failed }
+                .getOrDefault(PrefsState.Failed)
+        }
+    }
+
+    SettingsScreen(
+        appearance = AppAppearance.choice,
+        systemDark = isSystemInDarkTheme(),
+        prefs = state,
+        onAppearance = {
+            // At once here, so the screen does not wait for the web app to say it back.
+            AppAppearance.choose(context, it.id)
+            onAsk("setTheme", JSONObject().put("theme", it.id)) {}
+            Log.i("CuroliaSettings", "Theme ${it.id}")
+        },
+        onPrefs = { prefs -> (state as? PrefsState.Loaded)?.let { state = it.copy(prefs = prefs, notice = null) } },
+        onSave = {
+            val loaded = state as? PrefsState.Loaded ?: return@SettingsScreen
+            state = loaded.copy(saving = true, notice = null)
+            scope.launch {
+                val saved = withContext(Dispatchers.IO) { runCatching { source.save(loaded.prefs) }.isSuccess }
+                if (saved) Log.i("CuroliaSettings", "Notification preferences saved")
+                state = loaded.copy(
+                    saving = false,
+                    notice = if (saved) "Notification preferences saved" else "Could not save. Please try again.",
+                )
+            }
+        },
+        onRetry = { attempt++ },
+        onBack = onBack,
+    )
+}
+
+@Composable
+fun SettingsScreen(
+    appearance: Appearance,
+    systemDark: Boolean,
+    prefs: PrefsState,
+    onAppearance: (Appearance) -> Unit,
+    onPrefs: (NotificationPrefs) -> Unit,
+    onSave: () -> Unit,
+    onRetry: () -> Unit,
+    onBack: () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .verticalScroll(rememberScrollState()),
+    ) {
+        IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
+            Icon(
+                Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back",
+                tint = MaterialTheme.colorScheme.onBackground,
+            )
+        }
+        Column(
+            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Settings",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Hint("Appearance and other preferences.")
+            }
+
+            Section("Theme", "Choose a color scheme. System follows your device setting.") {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (choice in Appearance.entries) {
+                        if (choice == appearance) {
+                            Button(onClick = {}) { Text(choice.label) }
+                        } else {
+                            OutlinedButton(onClick = { onAppearance(choice) }) { Text(choice.label) }
+                        }
+                    }
+                }
+                if (appearance == Appearance.System) {
+                    Hint("Active appearance: ${if (systemDark) "Dark" else "Light"}")
+                }
+            }
+
+            Section(
+                "Notifications",
+                "In-app notifications are always on. Email and push control how we may reach you when delivery " +
+                    "is available.",
+            ) {
+                when (prefs) {
+                    PrefsState.Loading -> Hint("Loading…")
+                    PrefsState.Failed -> {
+                        Hint("Your notification preferences could not be loaded.")
+                        TextButton(onClick = onRetry) { Text("Try again") }
+                    }
+                    is PrefsState.Loaded -> {
+                        SwitchRow(
+                            "Email",
+                            "Invitation and activity summaries by email when enabled.",
+                            prefs.prefs.email,
+                            enabled = !prefs.saving,
+                        ) { onPrefs(prefs.prefs.copy(email = it)) }
+                        SwitchRow(
+                            "Push",
+                            "When enabled, this app can receive invitation push notifications.",
+                            prefs.prefs.push,
+                            enabled = !prefs.saving,
+                        ) { onPrefs(prefs.prefs.copy(push = it)) }
+                        Button(onClick = onSave, enabled = !prefs.saving) {
+                            Text(if (prefs.saving) "Saving…" else "Save notification preferences")
+                        }
+                        prefs.notice?.let {
+                            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Section(name: String, hint: String, content: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+            Hint(hint)
+        }
+        content()
+    }
+}
+
+@Composable
+private fun SwitchRow(name: String, hint: String, checked: Boolean, enabled: Boolean, onChecked: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
+            Hint(hint)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onChecked,
+            enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = "$name notifications" },
+        )
+    }
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}

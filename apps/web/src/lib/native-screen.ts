@@ -17,6 +17,8 @@ export type NativeScreenPlugin = {
     event: "ask",
     listener: (data: NativeScreenAsk) => void,
   ): Promise<Listener>;
+  /** The chosen theme: "light", "dark" or "system". */
+  theme(options: { theme: string }): Promise<void>;
   answer(options: { id: string; ok: boolean; message?: string }): Promise<void>;
 };
 
@@ -36,6 +38,7 @@ export const nativeScreens = [
   "gallery",
   "signIn",
   "forgotPassword",
+  "settings",
 ] as const;
 
 export type NativeScreenName = (typeof nativeScreens)[number];

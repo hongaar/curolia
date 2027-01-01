@@ -1,5 +1,6 @@
 package com.curolia.app.nav
 
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.Composable
@@ -27,9 +28,12 @@ import com.curolia.app.ui.notifications.NotificationsRoute
 import com.curolia.app.ui.notifications.NotificationsSource
 import com.curolia.app.ui.pin.PinRoute
 import com.curolia.app.ui.pin.PinSource
+import com.curolia.app.ui.settings.SettingsRoute
+import com.curolia.app.ui.settings.SettingsSource
 import com.curolia.app.ui.signin.ForgotPasswordRoute
 import com.curolia.app.ui.signin.SignInRoute
 import com.curolia.app.ui.signin.SignInTab
+import com.curolia.app.ui.theme.AppAppearance
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -110,6 +114,19 @@ class NativeScreenPlugin : Plugin() {
         shown.remove(name)?.let { (it.view.parent as? ViewGroup)?.removeView(it.view) }
     }
 
+    override fun load() = AppAppearance.load(context)
+
+    /** The theme chosen in the web app: "light", "dark" or "system". Native screens follow it. */
+    @PluginMethod
+    fun theme(call: PluginCall) {
+        val theme = call.getString("theme")
+        activity.runOnUiThread {
+            AppAppearance.choose(context, theme)
+            Log.i("CuroliaSettings", "The web app's theme is ${AppAppearance.choice.id}")
+            call.resolve()
+        }
+    }
+
     private fun back() = notifyListeners("back", JSObject())
 
     private fun navigate(path: String) = notifyListeners("navigate", JSObject().put("path", path))
@@ -167,7 +184,7 @@ class NativeScreenPlugin : Plugin() {
             val maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }
             val source = remember { MapSource(rest()) }
             val places = remember { PlaceSource() }
-            MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", timeline = params.getString("timeline") == "1", onAsk = ::ask, onNavigate = ::navigate)
+            MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", onAsk = ::ask, onNavigate = ::navigate)
         },
         "blog" to Screen { params -> ListRoute(MapView.Blog, listMap(params), remember { ListSource(rest()) }, onNavigate = ::navigate) },
         "gallery" to Screen { params -> ListRoute(MapView.Gallery, listMap(params), remember { ListSource(rest()) }, onNavigate = ::navigate) },
@@ -181,6 +198,7 @@ class NativeScreenPlugin : Plugin() {
                 onNavigate = ::navigate,
             )
         },
+        "settings" to Screen { SettingsRoute(remember { SettingsSource(rest()) }, onAsk = ::ask, onBack = ::back) },
         "signIn" to Screen { params ->
             SignInRoute(
                 start = if (params.getString("tab") == "signup") SignInTab.SignUp else SignInTab.SignIn,

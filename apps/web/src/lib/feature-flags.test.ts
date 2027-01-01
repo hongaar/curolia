@@ -60,6 +60,7 @@ describe("featureFlags", () => {
       nativePin: false,
       nativePinEdit: false,
       nativeSignIn: false,
+      nativeSettings: false,
     });
     expect(localStorage.length).toBe(1);
   });

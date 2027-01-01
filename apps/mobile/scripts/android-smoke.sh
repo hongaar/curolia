@@ -142,6 +142,34 @@ map_controls() {
     fi
     map_timeline || return 1
   fi
+  if [ "${ANDROID_SMOKE_NATIVE_SETTINGS:-}" = "1" ]; then
+    settings || return 1
+  fi
+}
+
+# Opens the account menu on the native map and the settings Android draws itself, chooses the
+# dark theme, which goes to the web app and comes back, and saves a notification choice.
+settings() {
+  wait_for "native:Account" && tap "native:Account" && wait_for "native:Sign out" || return 1
+  report account-menu
+  tap "native:Settings" && wait_for "native:Save notification preferences" || return 1
+  tap "native:Dark" || return 1
+  for _ in 1 2 3 4 5; do
+    sleep 2
+    adb logcat -d -s CuroliaSettings | grep -q "The web app's theme is dark" && break
+  done
+  if ! adb logcat -d -s CuroliaSettings | grep -q "The web app's theme is dark"; then
+    echo "The web app did not take the theme chosen on the native screen."
+    return 1
+  fi
+  tap "native:Push notifications" && sleep 1 || return 1
+  tap "native:Save notification preferences" && wait_for "native:Notification preferences saved" || return 1
+  report settings
+  # Back to how it was, for whoever looks at later pictures.
+  tap "native:System" && sleep 2 || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Opened the native settings from the account menu, chose a theme and saved a notification choice."
 }
 
 # Switches to the gallery and the blog, which Android draws itself, and back to the map.

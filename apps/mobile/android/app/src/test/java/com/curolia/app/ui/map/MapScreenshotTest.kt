@@ -97,6 +97,12 @@ class MapScreenshotTest {
     fun mapsOfSomeoneElse() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Maps, maps = maps.drop(1))
 
     @Test
+    fun accountLight() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Account)
+
+    @Test
+    fun accountDark() = capture(dark = true, name = "Italy 2026", menu = MapMenu.Account)
+
+    @Test
     fun tagsLight() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Tags)
 
     @Test

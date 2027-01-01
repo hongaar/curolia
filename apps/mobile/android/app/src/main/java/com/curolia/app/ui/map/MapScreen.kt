@@ -65,6 +65,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -110,7 +112,9 @@ fun MapRoute(
     canAdd: Boolean = false,
     /** Whether maps with dated pins get the timeline panel (the web's flag `timelineView`). */
     timeline: Boolean = false,
-    /** Leaves work to the web app, here making a pin and naming its place. */
+    /** Whether someone is signed in, and so has an account menu. */
+    signedIn: Boolean = true,
+    /** Leaves work to the web app: making a pin and naming its place, and signing out. */
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
     onNavigate: (path: String) -> Unit,
 ) {
@@ -223,6 +227,9 @@ fun MapRoute(
         onFilter = { TagFilters.choose(open.id, it) },
         menu = menu,
         onMenu = { menu = it },
+        signedIn = signedIn,
+        // The web app signs out, as it knows what else to forget; its router then leaves the map.
+        onSignOut = { onAsk("signOut", JSONObject()) {} },
         onFit = { fits += 1 },
         search = search,
         onSearch = { typed -> search = typed?.let { (search ?: SearchState()).copy(query = it) } },
@@ -280,7 +287,7 @@ private const val TIMELINE_PART = 0.3f
 data class AddingPin(val sending: Boolean = false, val problem: String? = null)
 
 /** The lists that open from the map's controls. */
-enum class MapMenu { Maps, Tags }
+enum class MapMenu { Maps, Tags, Account }
 
 /**
  * Android's version of the map in `apps/web/src/pages/map-page.tsx`: the map with the controls
@@ -320,6 +327,8 @@ fun MapScreen(
     onFilter: (Set<String>) -> Unit = {},
     menu: MapMenu? = null,
     onMenu: (MapMenu?) -> Unit = {},
+    signedIn: Boolean = true,
+    onSignOut: () -> Unit = {},
     onFit: () -> Unit = {},
     search: SearchState? = null,
     /** What is typed in the search, or null to close it. */
@@ -383,7 +392,8 @@ fun MapScreen(
                     }
                 }
                 RoundButton(Icons.Filled.Notifications, "Notifications") { onNavigate("/notifications") }
-                RoundButton(Icons.Filled.Person, "Profile") { onNavigate("/profile") }
+                // Signed out, on someone's public map, there is no account to show.
+                RoundButton(Icons.Filled.Person, "Account") { if (signedIn) onMenu(MapMenu.Account) else onNavigate("/login") }
             }
             // The keyboard would push the bottom controls up into the search results.
             if (search == null && adding == null) {
@@ -451,6 +461,7 @@ fun MapScreen(
         when (menu) {
             MapMenu.Maps -> MapsSheet(open, maps, onNavigate) { onMenu(null) }
             MapMenu.Tags -> TagsSheet(tags, filter, onFilter) { onMenu(null) }
+            MapMenu.Account -> AccountSheet(onNavigate, onSignOut) { onMenu(null) }
             null -> Unit
         }
         if (search != null && colors != null) SearchPanel(search, colors, onSearch, onFoundPin, onFoundPlace)
@@ -721,6 +732,30 @@ private fun BoxScope.MapsSheet(open: OpenMap, maps: List<MapChoice>, onNavigate:
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
+        }
+    }
+}
+
+/** The web app's account menu. "About" is not in it yet: that is a dialog of the web app. */
+@Composable
+private fun BoxScope.AccountSheet(onNavigate: (String) -> Unit, onSignOut: () -> Unit, onClose: () -> Unit) {
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    val go = { path: String ->
+        onClose()
+        onNavigate(path)
+    }
+    ListSheet("Account", onClose) {
+        item { SheetRow("Profile", onClick = { go("/profile") }) { Icon(Icons.Filled.Person, contentDescription = null, tint = tint) } }
+        item { SheetRow("Settings", onClick = { go("/settings") }) { Icon(Icons.Filled.Settings, contentDescription = null, tint = tint) } }
+        item { SheetRow("Plugins", onClick = { go("/plugins") }) { Icon(Icons.Filled.Build, contentDescription = null, tint = tint) } }
+        item {
+            SheetRow(
+                "Sign out",
+                onClick = {
+                    onClose()
+                    onSignOut()
+                },
+            ) { Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = tint) }
         }
     }
 }

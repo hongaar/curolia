@@ -1,6 +1,5 @@
 package com.curolia.app.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -16,9 +15,9 @@ object CuroliaTheme {
         @Composable get() = LocalCuroliaColors.current
 }
 
-/** Wrap every native screen in this, so it follows the web app's colors in light and dark. */
+/** Wrap every native screen in this, so it follows the web app's colors and the theme the person chose. */
 @Composable
-fun CuroliaTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun CuroliaTheme(dark: Boolean = AppAppearance.dark(), content: @Composable () -> Unit) {
     val colors = if (dark) DarkColors else LightColors
     val scheme = if (dark) darkColorScheme() else lightColorScheme()
     CompositionLocalProvider(LocalCuroliaColors provides colors) {

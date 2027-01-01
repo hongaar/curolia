@@ -100,6 +100,7 @@ jobs:
       VITE_FEATURE_NATIVE_PIN_EDIT: "true"
       VITE_FEATURE_NATIVE_LISTS: "true"
       VITE_FEATURE_NATIVE_SIGN_IN: "true"
+      VITE_FEATURE_NATIVE_SETTINGS: "true"
     steps:
       - uses: actions/checkout@v7
 
@@ -162,6 +163,7 @@ jobs:
           ANDROID_SMOKE_NATIVE_PIN_EDIT: "1"
           ANDROID_SMOKE_NATIVE_LISTS: "1"
           ANDROID_SMOKE_NATIVE_SIGN_IN: "1"
+          ANDROID_SMOKE_NATIVE_SETTINGS: "1"
         with:
           api-level: 36
           target: google_apis

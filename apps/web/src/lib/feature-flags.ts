@@ -66,6 +66,11 @@ const definitions = {
       "In the Android app, draw sign in, sign up and forgot password with native code instead of in the web view. Unfinished: the logo and the map behind the form are missing. Off: the web pages.",
     defaultValue: false,
   },
+  nativeSettings: {
+    description:
+      "In the Android app, draw the settings (theme and notification preferences) with native code instead of in the web view. Off: the web page.",
+    defaultValue: false,
+  },
 } satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlag = keyof typeof definitions;
