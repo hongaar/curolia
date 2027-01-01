@@ -2,6 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
+// The page loads this on a click. Loaded here already, because on a busy machine that alone can
+// take longer than `findByRole` waits.
+import "../components/api-endpoint-dialog";
 import { DevelopersPageContent } from "./developers-page";
 
 describe("DevelopersPageContent", () => {
