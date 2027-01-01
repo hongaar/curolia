@@ -7,6 +7,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./pin-weather-badge": {
+      "types": "./src/open-meteo-pin-weather-badge.tsx",
+      "default": "./src/open-meteo-pin-weather-badge.tsx"
     }
   },
   "dependencies": {
@@ -16,6 +20,7 @@
     "@curolia/ui": "*",
     "@supabase/supabase-js": "2.121.0",
     "@tanstack/react-query": "5.108.10",
+    "lucide-react": "1.96.0",
     "react": "19.3.1"
   },
   "scripts": {

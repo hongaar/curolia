@@ -5,17 +5,14 @@ import { PinMetadataFooter } from "@/components/pins/pin-metadata-footer";
 import { PinPlaceMetadataList } from "@/components/pins/pin-place-metadata-list";
 import { countPinPluginDetailActions } from "@/components/pins/pin-plugin-detail-action-helpers";
 import { PinPluginDetailActions } from "@/components/pins/pin-plugin-detail-actions";
-import {
-  PinSequenceCompactNavSection,
-  PinTripTimelineSection,
-} from "@/components/pins/pin-sequence-nav-section";
 import { useMapMemberRole } from "@/hooks/use-map-access";
 import { useMaxSm } from "@/hooks/use-max-sm";
 import { useMinMd } from "@/hooks/use-min-md";
 import { pinDetailHref } from "@/lib/app-paths";
 import { featureFlags } from "@/lib/feature-flags";
 import type { MapRoute } from "@/lib/map-route";
-import { buildCompactPinSubtitleRows } from "@/lib/pin-detail-subtitle";
+import { pinCoverPhoto } from "@/lib/pin-cover";
+import { formatPinDateRange } from "@/lib/pin-dates";
 import {
   photosToGalleryItems,
   pinPhotoGalleryPlaceholderCount,
@@ -34,8 +31,6 @@ import { useAuth } from "@/providers/auth-provider";
 import type { Photo, Pin } from "@/types/database";
 import {
   OPEN_METEO_PLUGIN_ID,
-  OpenMeteoPinWeatherSubtitle,
-  OpenMeteoPinWeatherSubtitlePlaceholder,
   useOpenMeteoPinSubtitle,
 } from "@curolia/plugin-open-meteo";
 import { POI_PLUGIN_ID } from "@curolia/plugin-poi";
@@ -43,23 +38,18 @@ import { pinLocationLabel } from "@curolia/services/geocoding";
 import { contrastingForeground } from "@curolia/ui";
 import { Button } from "@curolia/ui/button";
 import {
-  PinDetailActionRow,
-  PinDetailActions,
   PinDetailContent,
   PinDetailDescription,
   PinDetailHeader,
   PinDetailHeaderMain,
-  PinDetailSubtitleNavRow,
-  PinDetailSubtitleStack,
-  PinDetailTagRow,
   PinDetailTitle,
 } from "@curolia/ui/pin-detail";
 import { PinMetadataSubtitleContent } from "@curolia/ui/pin-metadata-subtitle";
 import { PinPhotoGallery } from "@curolia/ui/pin-photo-gallery";
 import { PinPhotoLightbox } from "@curolia/ui/pin-photo-lightbox";
 import { TagBadge } from "@curolia/ui/tag-badge";
-import { Link2Icon } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { Link2Icon, MapPinIcon } from "lucide-react";
+import { Suspense, use, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 export type PinRow = Pin & {
@@ -80,10 +70,8 @@ interface PinDetailBodyProps {
   pin: PinRow;
   photos: Photo[];
   signedUrlByPhotoId: Record<string, string>;
-  /** Extra elements rendered inside PinDetailActions alongside the Edit button. */
+  /** Extra buttons beside Edit: on the cover, or above the title without one. */
   extraActions?: ReactNode;
-  /** Between title/actions and subtitle. */
-  headerBelowActions?: ReactNode;
   /** Content rendered at the top of the content section (e.g. inset map). */
   topContent?: ReactNode;
   /**
@@ -100,12 +88,27 @@ interface PinDetailBodyProps {
   bottomSheet?: boolean;
 }
 
-export function PinDetailBody({
+let partsPromise: Promise<typeof import("./pin-detail-parts")> | undefined;
+
+/** Loaded once, when the first pin is opened. */
+function loadPinDetailParts() {
+  partsPromise ??= import("./pin-detail-parts");
+  return partsPromise;
+}
+
+export function PinDetailBody(props: PinDetailBodyProps) {
+  return (
+    <Suspense fallback={null}>
+      <PinDetailBodyContent {...props} />
+    </Suspense>
+  );
+}
+
+function PinDetailBodyContent({
   pin,
   photos,
   signedUrlByPhotoId,
   extraActions,
-  headerBelowActions,
   topContent,
   permalinkMapRoute,
   mapPins,
@@ -113,6 +116,17 @@ export function PinDetailBody({
   sideSheet = false,
   bottomSheet = false,
 }: PinDetailBodyProps) {
+  const {
+    OpenMeteoPinWeatherBadge,
+    OpenMeteoPinWeatherBadgePlaceholder,
+    PinDetailBadge,
+    PinDetailBadgeRow,
+    PinDetailCover,
+    PinDetailMeta,
+    PinDetailText,
+    PinSequenceCompactNavSection,
+    PinTripTimelineSection,
+  } = use(loadPinDetailParts());
   const { user } = useAuth();
   const { plugins: enabledPlugins } = useEnabledPlugins();
   const { mapOutputPlugins, viewerOutputPlugins } = usePinOutputPlugins(
@@ -146,13 +160,34 @@ export function PinDetailBody({
     [photos, signedUrlByPhotoId],
   );
 
+  /*
+   * The cover runs across the top and is not shown a second time in the grid.
+   * The map's pins already say whether a pin has photos, so the cover's place
+   * is held before this pin's own photos have loaded.
+   */
+  const cover = useMemo(() => pinCoverPhoto(photos), [photos]);
+  const coverUrl = cover ? (signedUrlByPhotoId[cover.id] ?? null) : null;
+  const expectsCover =
+    cover !== null ||
+    (photos.length === 0 &&
+      (mapPins?.find((p) => p.id === pin.id)?.photos?.length ?? 0) > 0);
+  const surface = bottomSheet
+    ? "bottomSheet"
+    : sideSheet
+      ? "sideSheet"
+      : "page";
+
+  const gridPhotos = useMemo(
+    () => photos.filter((p) => p.id !== cover?.id),
+    [photos, cover],
+  );
   const galleryItems = useMemo(
-    () => photosToGalleryItems(photos, signedUrlByPhotoId),
-    [photos, signedUrlByPhotoId],
+    () => photosToGalleryItems(gridPhotos, signedUrlByPhotoId),
+    [gridPhotos, signedUrlByPhotoId],
   );
 
   const photoPlaceholders = pinPhotoGalleryPlaceholderCount(
-    photos,
+    gridPhotos,
     galleryItems,
   );
 
@@ -176,25 +211,18 @@ export function PinDetailBody({
     pinId: pin.id,
   });
 
-  const pluginActionCount = countPinPluginDetailActions(enabledPlugins);
   const showToolbarActions = !isMaxSm || bottomSheet;
-  const showPluginActions = showToolbarActions && pluginActionCount > 0;
+  const showPluginActions =
+    showToolbarActions && countPinPluginDetailActions(enabledPlugins) > 0;
   const showEditInToolbar = canEdit && showToolbarActions;
-  const pinToolbarActionCount =
-    (showPluginActions ? pluginActionCount : 0) + (showEditInToolbar ? 1 : 0);
-  const overflowPinActions =
-    sideSheet &&
-    (bottomSheet ? pinToolbarActionCount > 0 : pinToolbarActionCount > 1);
-  const showPinActionsInHeader =
-    (showPluginActions || showEditInToolbar) && !overflowPinActions;
-  const hasHeaderPermalink = Boolean(
-    permalinkMapRoute && isWideEnough && sideSheet,
-  );
-  const hasChromeActions = hasHeaderPermalink || Boolean(extraActions);
-  const hasHeaderActions =
-    showPinActionsInHeader || hasChromeActions || overflowPinActions;
+  const hasPermalink = Boolean(permalinkMapRoute && isWideEnough && sideSheet);
+  const hasActions =
+    showPluginActions ||
+    showEditInToolbar ||
+    hasPermalink ||
+    Boolean(extraActions);
 
-  const pinToolbarActions = (
+  const actions = (
     <>
       {showPluginActions ? (
         <PinPluginDetailActions pin={pin} surface="header" />
@@ -207,87 +235,69 @@ export function PinDetailBody({
           size="sm"
         />
       ) : null}
+      {hasPermalink ? (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Open full pin detail page"
+          render={
+            <Link
+              to={{
+                pathname: pinDetailHref(permalinkMapRoute!, pin.slug),
+                hash: "",
+              }}
+            />
+          }
+        >
+          <Link2Icon />
+        </Button>
+      ) : null}
+      {extraActions}
     </>
   );
 
-  const {
-    dateRow: pinDateSubtitle,
-    locationWeatherRow: pinLocationWeatherSubtitle,
-    enrichmentRow: pinEnrichmentSubtitle,
-  } = buildCompactPinSubtitleRows({
-    date: pin.date,
-    endDate: pin.end_date,
-    locationLabel: pinLocationLabel(pin),
-    weather: weatherSubtitle ? (
-      <OpenMeteoPinWeatherSubtitle subtitle={weatherSubtitle} />
-    ) : weatherSubtitlePending ? (
-      <OpenMeteoPinWeatherSubtitlePlaceholder />
-    ) : null,
-    enrichment: metadataSubtitle ? (
-      <PinMetadataSubtitleContent subtitle={metadataSubtitle} />
-    ) : null,
-  });
-  const pinDateLocationRows = [
-    pinDateSubtitle,
-    pinLocationWeatherSubtitle,
-    pinEnrichmentSubtitle,
-  ].filter((row) => row != null && row !== "" && row !== false);
+  const dateLabel = formatPinDateRange(pin.date, pin.end_date) || null;
+  const locationLabel = pinLocationLabel(pin)?.trim() || null;
+  const weatherBadge = weatherSubtitle ? (
+    <OpenMeteoPinWeatherBadge subtitle={weatherSubtitle} />
+  ) : weatherSubtitlePending ? (
+    <OpenMeteoPinWeatherBadgePlaceholder />
+  ) : null;
   const showTripSequence = Boolean(mapPins);
   const showPhotoGrid = bottomSheet
     ? featureFlags.bottomSheetPhotoGrid
     : !sideSheet || featureFlags.sideSheetPhotoGrid;
+  const hasText = Boolean(dateLabel || metadataSubtitle || pin.description);
 
   return (
     <>
+      {/* One element with or without a photo, so the form the Edit button
+          opened stays open when the pin gets its first photo. */}
+      {expectsCover || hasActions ? (
+        <PinDetailCover
+          photo={expectsCover}
+          src={coverUrl}
+          alt={pin.title?.trim() || "Untitled place"}
+          surface={surface}
+          photoCount={photos.length}
+          onOpen={
+            cover ? () => setPhotoLightbox({ photoId: cover.id }) : undefined
+          }
+          actions={hasActions ? actions : null}
+        />
+      ) : null}
       <PinDetailHeader>
         <PinDetailHeaderMain>
           <PinDetailTitle>{pin.title || "Untitled place"}</PinDetailTitle>
-          {hasHeaderActions ? (
-            <PinDetailActions>
-              {showPinActionsInHeader ? pinToolbarActions : null}
-              {hasHeaderPermalink ? (
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Open full pin detail page"
-                  render={
-                    <Link
-                      to={{
-                        pathname: pinDetailHref(permalinkMapRoute!, pin.slug),
-                        hash: "",
-                      }}
-                    />
-                  }
-                >
-                  <Link2Icon />
-                </Button>
-              ) : null}
-              {extraActions}
-            </PinDetailActions>
+          {showTripSequence ? (
+            <PinSequenceCompactNavSection
+              pinId={pin.id}
+              mapPins={mapPins!}
+              mapRoute={permalinkMapRoute ?? null}
+              onNavigatePin={onNavigateSequencePin}
+            />
           ) : null}
         </PinDetailHeaderMain>
-        {overflowPinActions ? (
-          <PinDetailActionRow>{pinToolbarActions}</PinDetailActionRow>
-        ) : null}
-        {headerBelowActions}
-        {pinDateLocationRows.length > 0 || showTripSequence ? (
-          <PinDetailSubtitleNavRow
-            trailing={
-              showTripSequence ? (
-                <PinSequenceCompactNavSection
-                  pinId={pin.id}
-                  mapPins={mapPins!}
-                  mapRoute={permalinkMapRoute ?? null}
-                  onNavigatePin={onNavigateSequencePin}
-                />
-              ) : null
-            }
-          >
-            {pinDateLocationRows.length > 0 ? (
-              <PinDetailSubtitleStack rows={pinDateLocationRows} />
-            ) : null}
-          </PinDetailSubtitleNavRow>
-        ) : null}
         {showTripSequence ? (
           <PinTripTimelineSection
             pinId={pin.id}
@@ -296,8 +306,37 @@ export function PinDetailBody({
             onNavigatePin={onNavigateSequencePin}
           />
         ) : null}
+        {locationLabel || weatherBadge ? (
+          <PinDetailBadgeRow>
+            {locationLabel ? (
+              <PinDetailBadge icon={<MapPinIcon aria-hidden />}>
+                {locationLabel}
+              </PinDetailBadge>
+            ) : null}
+            {weatherBadge}
+          </PinDetailBadgeRow>
+        ) : null}
+      </PinDetailHeader>
+      <PinDetailContent>
+        {topContent}
+        {hasText ? (
+          <PinDetailText>
+            {dateLabel ? <PinDetailMeta>{dateLabel}</PinDetailMeta> : null}
+            {metadataSubtitle ? (
+              <PinDetailMeta>
+                <PinMetadataSubtitleContent subtitle={metadataSubtitle} />
+              </PinDetailMeta>
+            ) : null}
+            {pin.description ? (
+              <PinDetailDescription
+                markdown={pin.description}
+                collapsible={sideSheet}
+              />
+            ) : null}
+          </PinDetailText>
+        ) : null}
         {tagBadges.length > 0 ? (
-          <PinDetailTagRow>
+          <PinDetailBadgeRow>
             {tagBadges.map((t) => (
               <TagBadge
                 key={t.id}
@@ -310,18 +349,9 @@ export function PinDetailBody({
                 {t.name}
               </TagBadge>
             ))}
-          </PinDetailTagRow>
+          </PinDetailBadgeRow>
         ) : null}
-      </PinDetailHeader>
-      <PinDetailContent>
-        {topContent}
-        {pin.description ? (
-          <PinDetailDescription
-            markdown={pin.description}
-            collapsible={sideSheet}
-          />
-        ) : null}
-        {photos.length > 0 || photoPlaceholders > 0 ? (
+        {gridPhotos.length > 0 ? (
           <PinPhotoGallery
             items={galleryItems}
             loadingPlaceholders={photoPlaceholders}

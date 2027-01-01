@@ -90,6 +90,30 @@
   padding-bottom: var(--safe-bottom);
 }
 
+/*
+ * Content that opens with a photo (`data-bottom-sheet-bleed`) runs to the top
+ * edge of the sheet; the handle lies over it. The photo still stays clear of
+ * the status bar once the sheet is full height.
+ */
+.sheet:has([data-bottom-sheet-bleed]) .handleArea {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+}
+
+.sheet:has([data-bottom-sheet-bleed]) .handle {
+  background: color-mix(in oklch, white 85%, transparent);
+  box-shadow: 0 1px 4px color-mix(in oklch, black 45%, transparent);
+}
+
+.sheet:has([data-bottom-sheet-bleed]) .body {
+  padding-top: clamp(
+    0px,
+    var(--safe-top) - (100dvh - var(--sheet-height)),
+    var(--safe-top)
+  );
+}
+
 /** Child owns scrolling and the bottom safe area (e.g. collision pin list). */
 .bodyContain {
   padding-bottom: 0;
