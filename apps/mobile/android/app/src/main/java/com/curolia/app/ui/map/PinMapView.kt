@@ -11,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -20,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
@@ -56,6 +58,8 @@ private class Drawn {
     /** The map's source that holds [markers], to notice when a new style needs them again. */
     var source: GeoJsonSource? = null
     val images = HashSet<String>()
+    /** The markers that show a photo, by the name of their picture, which the map asks for when it draws one. */
+    val photoLooks = HashMap<String, MarkerLook>()
 }
 
 /** A MapLibre view that follows the screen's life: it stops with the screen and is torn down with it. */
@@ -115,6 +119,8 @@ fun PinMapView(
     onRest: (center: LngLat, zoom: Double) -> Unit = { _, _ -> },
     /** Whether a sheet over the lower half shows the chosen pin; without one the pin goes to the middle. */
     sheet: Boolean = true,
+    /** Loads the pins' cover photos for their markers; without it every marker is plain. */
+    photos: MarkerPhotos? = null,
 ) {
     val context = LocalContext.current
     val density = context.resources.displayMetrics.density
@@ -122,6 +128,8 @@ fun PinMapView(
     val onGroupNow by rememberUpdatedState(onGroup)
     val onRestNow by rememberUpdatedState(onRest)
     val colorsNow by rememberUpdatedState(colors)
+    val photosNow by rememberUpdatedState(photos)
+    val scope = rememberCoroutineScope()
     val drawn = remember { Drawn() }
     val mapView = rememberMapLibreView()
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
@@ -143,7 +151,10 @@ fun PinMapView(
         // A new style's source starts empty, so a style that is ready before the pins needs nothing yet.
         if (markers.isEmpty() && !sameSource) return
         for (look in markers.map { it.look }.distinct()) {
-            if (drawn.images.add(look.key)) {
+            // A photo marker is drawn when the map first shows it, so a big map loads only the photos in view.
+            if (look.photo != null) {
+                drawn.photoLooks[look.key] = look
+            } else if (drawn.images.add(look.key)) {
                 MapPerf.markerImages++
                 target.addImage(look.key, markerBitmap(look, colorsNow, density))
             }
@@ -165,6 +176,26 @@ fun PinMapView(
                 val at = ready.cameraPosition
                 at.target?.let { onRestNow(LngLat(it.longitude, it.latitude), at.zoom) }
             }
+            mapView.addOnStyleImageMissingListener { name ->
+                val look = drawn.photoLooks[name] ?: return@addOnStyleImageMissingListener
+                val style = ready.style ?: return@addOnStyleImageMissingListener
+                val pinId = photoKeyPin(look.photo!!)
+                val have = photosNow?.cached(pinId)
+                MapPerf.markerImages++
+                style.addImage(name, markerBitmap(look, colorsNow, density, have))
+                if (have == null) {
+                    scope.launch {
+                        val loaded = photosNow?.load(pinId) ?: return@launch
+                        val now = ready.style ?: return@launch
+                        if (now.getImage(name) == null) return@launch
+                        MapPerf.photoImages++
+                        now.addImage(name, markerBitmap(look, colorsNow, density, loaded))
+                        Log.i(TAG, "Photo marker drawn. ${MapPerf.line()}")
+                    }
+                }
+            }
+            // The map may drop a photo marker's picture once it is out of view; it asks again later.
+            mapView.addOnCanRemoveUnusedStyleImageListener { name -> name in drawn.photoLooks }
             ready.addOnMapClickListener { point ->
                 val at = ready.projection.toScreenLocation(point)
                 val reach = MARKER_COLLISION_RADIUS.toFloat() * density
@@ -215,6 +246,7 @@ fun PinMapView(
         val target = loadedStyle ?: return@LaunchedEffect
         if (target.getSourceAs<GeoJsonSource>(PINS) == null) {
             drawn.images.clear()
+            drawn.photoLooks.clear()
             target.addSource(GeoJsonSource(PINS))
             target.addLayer(
                 SymbolLayer(PINS, PINS).withProperties(
