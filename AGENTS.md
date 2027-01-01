@@ -177,7 +177,7 @@
 ## Feature flags
 
 - Flags live in **`apps/web/src/lib/feature-flags.ts`**: add an entry with a description and a default, then read **`featureFlags.<name>`**. Changing the default in a PR switches a feature for everyone.
-- To try the other side in one browser, open the app with **`?feature=<name>:off`** (or **`:on`**, **`:reset`**); the browser remembers it. Locally, **`VITE_FEATURE_<NAME>`** works too. The deploy workflows do not pass those variables on.
+- To try the other side in one browser, open the app with **`?feature=<name>:off`** (or **`:on`**, **`:reset`**); the browser remembers it. Locally, **`VITE_FEATURE_<NAME>`** works too. The deploy workflows do not pass those variables on, with one exception: the internal testing build in `staging.yml` turns on the flags of the native Android screens, so testers see them before a release does. Add a new native screen's flag there and in the Android check (`test.yml`).
 - A flag keeps two versions of a feature only until the choice is final. Then remove the flag and the unused version.
 
 ## Backwards compatibility
