@@ -1,4 +1,4 @@
-import { CommonsLogoMark } from "@curolia/plugin-commons";
+import { CommonsLogoMark } from "@curolia/plugin-commons/logo-mark";
 import { PluginIconFrame } from "@curolia/ui/plugin-icon-frame";
 import { MessageCircle, Route, Smile } from "lucide-react";
 import type { ReactNode } from "react";
