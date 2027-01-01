@@ -23,6 +23,10 @@ class SupabaseRest(
     fun userId(): String? =
         session.fresh()?.let { JSONObject(it).optJSONObject("user")?.optString("id") }?.ifEmpty { null }
 
+    /** The signed-in person's email address, or null when signed out. */
+    fun userEmail(): String? =
+        session.fresh()?.let { JSONObject(it).optJSONObject("user")?.optString("email") }?.ifEmpty { null }
+
     /** Reads rows, for example `get("notifications?select=*&limit=100")`; the answer is a JSON array. */
     fun get(pathAndQuery: String): String = request("GET", "/rest/v1/$pathAndQuery", null)
 
@@ -56,10 +60,27 @@ class SupabaseRest(
     /** Takes a file out of the `pin-photos` storage. */
     fun removeStored(path: String): String = request("DELETE", "/storage/v1/object/pin-photos/$path", null)
 
+    /** Puts a file in a storage everyone may read, in place of one that is already at [path]. */
+    fun uploadPublic(bucket: String, path: String, bytes: ByteArray, contentType: String): String =
+        send("POST", "/storage/v1/object/$bucket/$path", bytes, contentType, UPLOAD_TIMEOUT_MILLIS, replace = true)
+
+    /** The address of a file in a storage everyone may read. */
+    fun publicUrl(bucket: String, path: String): String = "$supabaseUrl/storage/v1/object/public/$bucket/$path"
+
+    /** Takes a file out of a storage. */
+    fun removeStored(bucket: String, path: String): String = request("DELETE", "/storage/v1/object/$bucket/$path", null)
+
     private fun request(method: String, path: String, body: String?): String =
         send(method, path, body?.toByteArray(), "application/json", TIMEOUT_MILLIS)
 
-    private fun send(method: String, path: String, body: ByteArray?, contentType: String, timeout: Int): String {
+    private fun send(
+        method: String,
+        path: String,
+        body: ByteArray?,
+        contentType: String,
+        timeout: Int,
+        replace: Boolean = false,
+    ): String {
         val stored = session.fresh() ?: throw SignedOutException()
         val token = JSONObject(stored).getString("access_token")
         val connection = URL(supabaseUrl + path).openConnection() as HttpURLConnection
@@ -69,6 +90,7 @@ class SupabaseRest(
             connection.readTimeout = timeout
             connection.setRequestProperty("apikey", publishableKey)
             connection.setRequestProperty("Authorization", "Bearer $token")
+            if (replace) connection.setRequestProperty("x-upsert", "true")
             if (body != null) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", contentType)

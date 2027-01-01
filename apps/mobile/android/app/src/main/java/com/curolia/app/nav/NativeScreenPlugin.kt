@@ -28,6 +28,8 @@ import com.curolia.app.ui.notifications.NotificationsRoute
 import com.curolia.app.ui.notifications.NotificationsSource
 import com.curolia.app.ui.pin.PinRoute
 import com.curolia.app.ui.pin.PinSource
+import com.curolia.app.ui.profile.ProfileRoute
+import com.curolia.app.ui.profile.ProfileSource
 import com.curolia.app.ui.settings.SettingsRoute
 import com.curolia.app.ui.settings.SettingsSource
 import com.curolia.app.ui.signin.ForgotPasswordRoute
@@ -199,6 +201,14 @@ class NativeScreenPlugin : Plugin() {
             )
         },
         "settings" to Screen { SettingsRoute(remember { SettingsSource(rest()) }, onAsk = ::ask, onBack = ::back) },
+        "profile" to Screen { params ->
+            ProfileRoute(
+                host = params.getString("host") ?: "",
+                source = remember { ProfileSource(rest()) },
+                onAsk = ::askForAnswer,
+                onBack = ::back,
+            )
+        },
         "signIn" to Screen { params ->
             SignInRoute(
                 start = if (params.getString("tab") == "signup") SignInTab.SignUp else SignInTab.SignIn,
