@@ -22,20 +22,50 @@ const fields = [
   ["confirmPassword", "Confirm new password", "new-password"],
 ] as const;
 
-/** Changes the password of someone who is signed in and knows their current one. */
+/**
+ * Changes the password of someone who is signed in and knows their current one. The fields show
+ * once they ask for them.
+ */
 export function PasswordSection({ email }: { email: string | undefined }) {
+  const [open, setOpen] = useState(false);
   const [values, setValues] = useState(empty);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  function close() {
+    setOpen(false);
+    setValues(empty);
+    setProblem(null);
+  }
 
   async function onSubmit() {
     setBusy(true);
     const result = await changePassword(values);
     setBusy(false);
-    setProblem(result);
-    if (result) return;
-    setValues(empty);
+    if (result) {
+      setProblem(result);
+      return;
+    }
+    close();
     toast.success("Password changed. Your other devices will be signed out.");
+  }
+
+  if (!open) {
+    return (
+      <FormSection>
+        <Field>
+          <FieldLabel>Password</FieldLabel>
+          <FieldDescription>
+            You need your current password to choose a new one.
+          </FieldDescription>
+        </Field>
+        <FormActions>
+          <Button type="button" onClick={() => setOpen(true)}>
+            Change password
+          </Button>
+        </FormActions>
+      </FormSection>
+    );
   }
 
   return (
@@ -69,6 +99,7 @@ export function PasswordSection({ email }: { email: string | undefined }) {
               <Input
                 id={name}
                 type="password"
+                autoFocus={name === "currentPassword"}
                 autoComplete={autoComplete}
                 value={values[name]}
                 onChange={(e) =>
@@ -81,7 +112,15 @@ export function PasswordSection({ email }: { email: string | undefined }) {
         {problem ? <FieldError>{problem}</FieldError> : null}
         <FormActions>
           <Button type="submit" disabled={busy}>
-            Change password
+            Save new password
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={close}
+          >
+            Cancel
           </Button>
         </FormActions>
       </FormSection>

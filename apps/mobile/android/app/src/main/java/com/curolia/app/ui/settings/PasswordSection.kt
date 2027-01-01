@@ -1,11 +1,14 @@
 package com.curolia.app.ui.settings
 
 import android.util.Log
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,10 +21,13 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
 import com.curolia.app.ui.signin.AskForAnswer
 import org.json.JSONObject
 
 data class PasswordState(
+    /** Whether the fields show; until then there is only a button. */
+    val open: Boolean = false,
     val current: String = "",
     val new: String = "",
     val confirm: String = "",
@@ -63,6 +69,13 @@ fun PasswordRoute(onAsk: AskForAnswer) {
 @Composable
 fun PasswordSection(state: PasswordState, onState: (PasswordState) -> Unit, onSubmit: () -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
+    if (!state.open) {
+        Section("Password", "You need your current password to choose a new one.") {
+            state.message?.let { Notice(it) }
+            Button(onClick = { onState(PasswordState(open = true)) }) { Text("Change password") }
+        }
+        return
+    }
     Section("Password", "Forgot your current password? Sign out and choose “Forgot password?” when you sign in.") {
         PasswordField("Current password", state.current, !state.busy) { onState(state.copy(current = it)) }
         PasswordField("New password", state.new, !state.busy) { onState(state.copy(new = it)) }
@@ -76,13 +89,19 @@ fun PasswordSection(state: PasswordState, onState: (PasswordState) -> Unit, onSu
                 onSubmit()
             },
         ) { onState(state.copy(confirm = it)) }
-        state.message?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
-        }
-        Button(onClick = onSubmit, enabled = state.ready) {
-            Text(if (state.busy) "One moment…" else "Change password")
+        state.message?.let { Notice(it) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onSubmit, enabled = state.ready) {
+                Text(if (state.busy) "One moment…" else "Save new password")
+            }
+            OutlinedButton(onClick = { onState(PasswordState()) }, enabled = !state.busy) { Text("Cancel") }
         }
     }
+}
+
+@Composable
+private fun Notice(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
 }
 
 /** @param onDone What the keyboard's button does on the last field; without it, it goes to the next. */

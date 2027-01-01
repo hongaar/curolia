@@ -35,16 +35,19 @@ test("change the password in the settings", async ({ page }, testInfo) => {
     // The welcome tour of a new account lies over the page.
     await page.getByRole("button", { name: "Skip" }).click();
     const change = page.getByRole("button", { name: "Change password" });
+    await expect(page.getByLabel("Current password")).toBeHidden();
+    await change.click();
     await page.getByLabel("Current password").fill(password);
     await page.getByLabel("New password", { exact: true }).fill(newPassword);
     await page.getByLabel("Confirm new password").fill("something else");
-    await change.click();
+    const save = page.getByRole("button", { name: "Save new password" });
+    await save.click();
     await expect(page.getByText("Passwords do not match.")).toBeVisible();
 
     await page.getByLabel("Confirm new password").fill(newPassword);
-    await change.click();
+    await save.click();
     await expect(page.getByText(/^Password changed\./)).toBeVisible();
-    await expect(page.getByLabel("Current password")).toHaveValue("");
+    await expect(page.getByLabel("Current password")).toBeHidden();
 
     await page.evaluate(() => localStorage.clear());
     await signIn(newPassword);

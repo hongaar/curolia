@@ -333,9 +333,10 @@ profile() {
   echo "Opened the native profile from the account menu, made it unlisted and saved a name."
 }
 
-# Fills in the password form at the end of the native settings; the web app changes the password.
+# Opens and fills in the password form at the end of the native settings; the web app changes the password.
 change_password() {
-  scroll_to "native:Change password" 7 3 && scroll_to "native:Current password" 4 6 || return 1
+  scroll_to "native:Change password" 7 3 && tap "native:Change password" || return 1
+  scroll_to "native:Current password" 7 5 || return 1
   tap "native:Current password" && sleep 1 && adb shell input text "$password" || return 1
   # The keyboard covers the next fields, so they are reached with Tab instead of a tap.
   adb shell input keyevent TAB && sleep 1 && adb shell input text "New-$password" || return 1

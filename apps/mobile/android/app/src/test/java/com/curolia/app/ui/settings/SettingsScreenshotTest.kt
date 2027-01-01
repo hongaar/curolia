@@ -46,12 +46,15 @@ class SettingsScreenshotTest {
     fun failed() = capture(dark = false, Appearance.Light, PrefsState.Failed)
 
     @Test
-    fun passwordLight() = capturePassword(dark = false, PasswordState())
+    fun passwordClosed() = capturePassword(dark = false, PasswordState())
+
+    @Test
+    fun passwordLight() = capturePassword(dark = false, PasswordState(open = true))
 
     @Test
     fun passwordRefused() = capturePassword(
         dark = true,
-        PasswordState("old-password", "new-password", "new-password", message = "Your current password is not correct."),
+        PasswordState(true, "old-password", "new-password", "new-password", message = "Your current password is not correct."),
     )
 
     private fun capturePassword(dark: Boolean, state: PasswordState) {
