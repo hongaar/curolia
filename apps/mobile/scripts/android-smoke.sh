@@ -333,7 +333,7 @@ profile() {
 settings() {
   wait_for "native:Account" && tap "native:Account" && wait_for "native:Sign out" || return 1
   report account-menu
-  tap "native:Settings" && wait_for "native:Save notification preferences" || return 1
+  tap "native:Settings" && wait_for "native:Push notifications" || return 1
   tap "native:Dark" || return 1
   for _ in 1 2 3 4 5; do
     sleep 2
@@ -345,11 +345,12 @@ settings() {
   fi
   # Reads the screen again before each tap: the line under the theme is gone, so the rest moved up.
   wait_for "native:Push notifications" && tap "native:Push notifications" || return 1
-  wait_for "native:Save notification preferences" && tap "native:Save notification preferences" || return 1
-  wait_for "native:Notification preferences saved" || return 1
+  # The button may be below the screen's edge, where the screen's text does not list it.
+  scroll_to "native:Save notification preferences" 7 4 && tap "native:Save notification preferences" || return 1
+  scroll_to "native:Notification preferences saved" 7 5 || return 1
   report settings
   # Back to how it was, for whoever looks at later pictures.
-  tap "native:System" && wait_for "native:Active appearance*" || return 1
+  scroll_to "native:System" 3 8 && tap "native:System" && wait_for "native:Active appearance*" || return 1
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
   echo "Opened the native settings from the account menu, chose a theme and saved a notification choice."
