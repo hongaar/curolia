@@ -13,6 +13,8 @@ export type MasonryPosition = { column: number; top: number };
  * well as their different heights allow: each card goes to the leftmost column
  * that ends at about the same height as the shortest one. A card therefore
  * never starts more than the tolerance above a card that comes before it.
+ *
+ * The Android app has the same rule in `Masonry.kt`; change both together.
  */
 export function masonryPositions(
   /** Height of each card in reading order, with the gap below it. */

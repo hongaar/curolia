@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
@@ -142,7 +143,13 @@ private fun closesItalic(line: String, at: Int): Boolean {
 
 /** A pin's text, or another text in Markdown. Links open through [onLink]; [style] is for all but headings. */
 @Composable
-fun MarkdownText(markdown: String, onLink: (String) -> Unit, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.bodyLarge) {
+fun MarkdownText(
+    markdown: String,
+    onLink: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onBackground,
+    style: TextStyle = MaterialTheme.typography.bodyLarge,
+) {
     val linkStyle = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
     Column(modifier) {
         val blocks = markdownBlocks(markdown)
@@ -158,7 +165,7 @@ fun MarkdownText(markdown: String, onLink: (String) -> Unit, modifier: Modifier 
             }
             val weight = if (block.heading > 0) FontWeight.SemiBold else null
             if (block.marker == null) {
-                Text(text, style = blockStyle, fontWeight = weight, color = MaterialTheme.colorScheme.onBackground)
+                Text(text, style = blockStyle, fontWeight = weight, color = color)
             } else {
                 Row {
                     Text(
@@ -167,7 +174,7 @@ fun MarkdownText(markdown: String, onLink: (String) -> Unit, modifier: Modifier 
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(24.dp),
                     )
-                    Text(text, style = blockStyle, color = MaterialTheme.colorScheme.onBackground)
+                    Text(text, style = blockStyle, color = color)
                 }
             }
         }

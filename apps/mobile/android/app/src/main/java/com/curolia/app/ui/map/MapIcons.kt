@@ -51,3 +51,19 @@ val LocateIcon: ImageVector = lucide(
     "M12 19v3",
     "M5 12a7 7 0 1 0 14 0a7 7 0 1 0-14 0",
 )
+
+/** Lucide's `images`, the photo count on the web's gallery cards. */
+val PhotosIcon: ImageVector = lucide(
+    "Photos",
+    "m22 11-1.296-1.296a2.4 2.4 0 0 0-3.408 0L11 16",
+    "M4 8a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2",
+    "M12.5 7a.5.5 0 1 0 1 0a.5.5 0 1 0-1 0",
+    "M10 2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z",
+)
+
+/** Lucide's `panel-right`, on the web blog's "Pin details". */
+val PanelIcon: ImageVector = lucide(
+    "Panel",
+    "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+    "M15 3v18",
+)
