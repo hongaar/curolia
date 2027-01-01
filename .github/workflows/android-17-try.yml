@@ -6,8 +6,12 @@ permissions:
   contents: read
 jobs:
   android:
-    name: Location button on Android 17
+    name: Location button on Android 17 (${{ matrix.button }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        button: [old, new]
     # The staging database (see staging.yml; these values are public), because the emulator step
     # creates an account.
     env:
@@ -47,6 +51,13 @@ jobs:
       - name: Prepare native project
         run: npx turbo run sync --filter=@curolia/mobile
 
+      - name: Put the old button back
+        if: matrix.button == 'old'
+        run: |
+          f=apps/mobile/android/app/src/main/java/com/curolia/app/ui/map/MapLocation.kt
+          sed -i 's/requiredSize(ROUND_BUTTON_SIZE + SYSTEM_BUTTON_ROOM \* 2)/size(ROUND_BUTTON_SIZE)/; /clickablePadding = PaddingValues/d; /Box(Modifier.floating(CircleShape).size(ROUND_BUTTON_SIZE))/d' $f
+          git diff
+
       - name: Build
         working-directory: apps/mobile/android
         run: ./gradlew assembleDebug
@@ -83,7 +94,10 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: apps/mobile/scripts/android-smoke.sh apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk android-smoke
+          script: |
+            adb shell wm size 1080x2424
+            adb shell wm density 420
+            apps/mobile/scripts/android-smoke.sh apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk android-smoke
 
       # Agents cannot download the files below, so they read the screenshots from this step's log
       # (apps/mobile/scripts/android-log-pictures.sh). People can leave it folded.
@@ -95,6 +109,6 @@ jobs:
         if: ${{ always() && !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: android-17
+          name: android-17-${{ matrix.button }}
           path: android-smoke
           if-no-files-found: ignore

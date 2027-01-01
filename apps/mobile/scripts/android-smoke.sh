@@ -684,21 +684,47 @@ map_location() {
   return 1
 }
 
-# Taps the button Android 17 draws itself. It is not in the screen's text, so this taps the place
-# below "Fit pins" where it stands.
+# The button Android 17 draws itself. It is not in the screen's text, so this taps the place below
+# "Fit pins" where it stands. The first tap asks for the permission, the next ones only locate.
 system_location() {
-  local x y step
-  wait_for "native:Fit pins" || return 1
-  sleep 5
-  report location-button
+  local x y step times
+  reread_screen && wait_for "native:Fit pins" || return 1
   read -r x y < <(python3 "$here/android-screen.py" point "$out/screen.xml" "native:Fit pins")
   step=$(($(adb shell wm density | tail -1 | tr -dc 0-9) * 52 / 160))
-  echo "Tapping $x $((y + step))"
-  adb shell input tap "$x" "$((y + step))"
-  sleep 5
-  read_screen || true
-  report location-asked
-  adb logcat -d | grep -iE "LocationButton|CuroliaMap|permissionui|untrusted|obscured" | tail -60
+  report location-button
+  for times in 1 2 3; do
+    adb emu geo fix 12.4964 41.9028 > /dev/null
+    adb shell input tap "$x" "$((y + step))"
+    if [ "$times" = 1 ]; then
+      wait_for "Allow" || break
+      report location-asked
+      tap "Allow"
+    fi
+    if ! located "$times"; then break; fi
+    # A sheet must cover the button, and the button must work again after it.
+    wait_for "native:My map" && tap "native:My map" && wait_for "native:Map settings" || return 1
+    report location-covered
+    adb shell input keyevent BACK
+    wait_for "native:Fit pins" || return 1
+    sleep 2
+  done
+  if located 3; then
+    report own-location
+    echo "Showed the phone's own position on the map, three times."
+    return 0
+  fi
+  echo "Android's location button did not work at tap $times:"
+  adb logcat -d | grep -E "LocationButton|CuroliaMap" | cut -c1-250 | tail -40
+  return 1
+}
+
+# Waits until the map has shown the phone's position this many times.
+located() {
+  for _ in $(seq 1 10); do
+    [ "$(adb logcat -d -s CuroliaMap | grep -c "Showing the phone's own position")" -ge "$1" ] && return 0
+    sleep 3
+  done
+  return 1
 }
 
 # Opens notifications, which Android draws itself, and goes back to the web view's map.
