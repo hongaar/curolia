@@ -1,6 +1,5 @@
 export {
   MapMarker,
-  applyMapMarkerFace,
   createMapMarkerMount,
   mapMarkerFaceClassName,
   resolveMapMarkerSize,

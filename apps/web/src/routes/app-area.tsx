@@ -8,6 +8,8 @@ import {
   SignedInAppProviders,
 } from "@/components/layout/app-shell";
 import { useNativeTheme } from "@/hooks/use-native-theme";
+// Before any screen shows an image: says how images are resized.
+import "@/lib/image-storage";
 import { whenIdle } from "@/lib/preload-app-area";
 import { RootMapRedirect } from "@/components/root/root-map-redirect";
 import { ExploreProvider } from "@/providers/explore-provider";
