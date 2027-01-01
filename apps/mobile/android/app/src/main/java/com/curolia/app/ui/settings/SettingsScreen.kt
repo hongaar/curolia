@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.curolia.app.ui.signin.AskForAnswer
 import com.curolia.app.ui.theme.AppAppearance
 import com.curolia.app.ui.theme.Appearance
 import kotlinx.coroutines.Dispatchers
@@ -57,12 +58,12 @@ sealed interface PrefsState {
 
 /**
  * The settings screen with its data. The theme is the web app's to keep ([onAsk]), which tells
- * every native screen in turn; the notification choices are saved straight to the profile.
+ * every native screen in turn, and so is changing the password; the notification choices are saved straight to the profile.
  */
 @Composable
 fun SettingsRoute(
     source: SettingsSource,
-    onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit,
+    onAsk: AskForAnswer,
     onBack: () -> Unit,
 ) {
     var state by remember { mutableStateOf<PrefsState>(PrefsState.Loading) }
@@ -85,7 +86,7 @@ fun SettingsRoute(
         onAppearance = {
             // At once here, so the screen does not wait for the web app to say it back.
             AppAppearance.choose(context, it.id)
-            onAsk("setTheme", JSONObject().put("theme", it.id)) {}
+            onAsk("setTheme", JSONObject().put("theme", it.id)) { _, _ -> }
             Log.i("CuroliaSettings", "Theme ${it.id}")
         },
         onPrefs = { prefs -> (state as? PrefsState.Loaded)?.let { state = it.copy(prefs = prefs, notice = null) } },
@@ -103,6 +104,7 @@ fun SettingsRoute(
         },
         onRetry = { attempt++ },
         onBack = onBack,
+        password = { PasswordRoute(onAsk) },
     )
 }
 
@@ -116,6 +118,7 @@ fun SettingsScreen(
     onSave: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
+    password: @Composable () -> Unit,
 ) {
     Column(
         Modifier
@@ -193,12 +196,14 @@ fun SettingsScreen(
                     }
                 }
             }
+
+            password()
         }
     }
 }
 
 @Composable
-private fun Section(name: String, hint: String, content: @Composable () -> Unit) {
+internal fun Section(name: String, hint: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -230,6 +235,6 @@ private fun SwitchRow(name: String, hint: String, checked: Boolean, enabled: Boo
 }
 
 @Composable
-private fun Hint(text: String) {
+internal fun Hint(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

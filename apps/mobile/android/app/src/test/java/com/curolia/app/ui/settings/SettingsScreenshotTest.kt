@@ -1,7 +1,11 @@
 package com.curolia.app.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -41,6 +45,26 @@ class SettingsScreenshotTest {
     @Test
     fun failed() = capture(dark = false, Appearance.Light, PrefsState.Failed)
 
+    @Test
+    fun passwordLight() = capturePassword(dark = false, PasswordState())
+
+    @Test
+    fun passwordRefused() = capturePassword(
+        dark = true,
+        PasswordState("old-password", "new-password", "new-password", message = "Your current password is not correct."),
+    )
+
+    private fun capturePassword(dark: Boolean, state: PasswordState) {
+        compose.setContent {
+            CuroliaTheme(dark = dark) {
+                Box(Modifier.width(360.dp).background(MaterialTheme.colorScheme.background).padding(16.dp)) {
+                    PasswordSection(state, onState = {}, onSubmit = {})
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage()
+    }
+
     private fun capture(dark: Boolean, appearance: Appearance, prefs: PrefsState) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
@@ -54,6 +78,7 @@ class SettingsScreenshotTest {
                         onSave = {},
                         onRetry = {},
                         onBack = {},
+                        password = { PasswordSection(PasswordState(), onState = {}, onSubmit = {}) },
                     )
                 }
             }
