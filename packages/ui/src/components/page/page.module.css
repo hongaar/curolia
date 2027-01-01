@@ -51,7 +51,8 @@
   align-items: center;
 }
 
-.pageToolbarMain > * {
+/* Two classes, to win from a button's own alignment in any stylesheet order. */
+.pageToolbar .pageToolbarMain > * {
   align-self: center;
 }
 
