@@ -35,6 +35,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -147,24 +149,19 @@ internal fun PinDetails(
                 }
             }
             if (pin.trip != null) TripTimeline(pin.trip.stops, pin.trip.number - 1, onPin, ground = ground)
-            if (pin.place != null) {
-                Row(
-                    Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(MaterialTheme.colorScheme.secondaryContainer)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50))
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(16.dp))
-                    Text(
-                        pin.place,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+            if (pin.place != null || pin.weather != null) {
+                // Place and weather side by side; a long place gives way to the weather.
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (pin.place != null) {
+                        Badge(pin.place, Modifier.weight(1f, fill = false)) {
+                            Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    if (pin.weather != null) {
+                        Badge(pin.weather.temperature, Modifier.semantics { contentDescription = "${pin.weather.label}, ${pin.weather.temperature}" }) {
+                            Text(pin.weather.emoji, style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
                 }
             }
             val dates = pinDates(pin.date, pin.endDate)
@@ -188,6 +185,29 @@ internal fun PinDetails(
                 Text(pin.footer, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
+}
+
+/** A fact about the pin in a rounded shape, with a small picture in front. */
+@Composable
+private fun Badge(text: String, modifier: Modifier = Modifier, picture: @Composable () -> Unit) {
+    Row(
+        modifier
+            .clip(RoundedCornerShape(50))
+            .background(MaterialTheme.colorScheme.secondaryContainer)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        picture()
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
