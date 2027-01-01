@@ -115,6 +115,12 @@
   gap: var(--space-2);
 }
 
+/* Below the strip of the sheet's handle, which lies over the cover: a wide row
+   of buttons would reach under it. */
+.coverBottomSheet .coverActions {
+  top: var(--space-6);
+}
+
 /* Buttons on a photo get a surface of their own, whatever their variant. */
 .coverActions :where(button, a) {
   border: 1px solid var(--panel-border);

@@ -1,5 +1,6 @@
 import { PageBackButton } from "@/components/layout/page-back-button";
 import { PasskeysSection } from "@/components/auth/passkeys-section";
+import { PasswordSection } from "@/components/auth/password-section";
 import { passkeysAvailable } from "@/lib/passkeys";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
@@ -191,6 +192,8 @@ export function AppSettingsPage() {
               user={user}
             />
           ) : null}
+
+          {user ? <PasswordSection email={user.email} /> : null}
 
           {user && passkeysAvailable() ? (
             <PasskeysSection userId={user.id} />

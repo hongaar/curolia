@@ -85,6 +85,9 @@ type_whole() {
   return 1
 }
 
+# The new account's password, which the settings ask for when it is changed.
+password="Check-$RANDOM-$RANDOM"
+
 # Signs up on the screen Android draws itself. Signing in first, to an account that does not
 # exist yet, shows that the web app's answer reaches the screen.
 native_sign_up() {
@@ -93,7 +96,7 @@ native_sign_up() {
   tap "native:field:1" && sleep 1 && type_whole "$1" || return 1
   # The keyboard covers the password field, so it is reached with Tab instead of a tap.
   adb shell input keyevent TAB && sleep 1 || return 1
-  adb shell input text "Check-$RANDOM-$RANDOM" || return 1
+  adb shell input text "$password" || return 1
   adb shell input keyevent ENTER
   wait_for "native:Invalid login credentials" || return 1
   report sign-in
@@ -114,7 +117,7 @@ sign_up() {
     tap "Sign up" && wait_for "Create account" || return 1
     tap "field:1" && sleep 1 && type_whole "$email" || return 1
     # The keyboard moves the page, so the next field is reached with Tab instead of a tap.
-    adb shell input keyevent TAB && sleep 1 && adb shell input text "Check-$RANDOM-$RANDOM" || return 1
+    adb shell input keyevent TAB && sleep 1 && adb shell input text "$password" || return 1
     adb shell input keyevent ENTER
   fi
   wait_for "$signed_in" || return 1
@@ -362,8 +365,30 @@ profile() {
   echo "Opened the native profile from the account menu, made it unlisted and saved a name."
 }
 
+# Opens and fills in the password form at the end of the native settings; the web app changes the password.
+change_password() {
+  scroll_to "native:Change password" 7 3 && tap "native:Change password" || return 1
+  scroll_to "native:Current password" 7 5 || return 1
+  tap "native:Current password" && sleep 1 && adb shell input text "$password" || return 1
+  # The keyboard covers the next fields, so they are reached with Tab instead of a tap.
+  adb shell input keyevent TAB && sleep 1 && adb shell input text "New-$password" || return 1
+  adb shell input keyevent TAB && sleep 1 && adb shell input text "New-$password" || return 1
+  adb shell input keyevent ENTER
+  for _ in 1 2 3 4 5; do
+    sleep 2
+    adb logcat -d -s CuroliaSettings | grep -q "Password changed" && break
+  done
+  if ! adb logcat -d -s CuroliaSettings | grep -q "Password changed"; then
+    echo "The password was not changed."
+    return 1
+  fi
+  scroll_to "native:Password changed*" 7 5 || return 1
+  report settings-password
+}
+
 # Opens the account menu on the native map and the settings Android draws itself, chooses the
-# dark theme, which goes to the web app and comes back, and saves a notification choice.
+# dark theme, which goes to the web app and comes back, saves a notification choice and changes
+# the password.
 settings() {
   wait_for "native:Account" && tap "native:Account" && wait_for "native:Sign out" || return 1
   report account-menu
@@ -377,17 +402,21 @@ settings() {
     echo "The web app did not take the theme chosen on the native screen."
     return 1
   fi
+  # With push notifications on, the app asks Android's permission once the account changes, and that
+  # question would cover the screen. This answers it beforehand, as "Don't allow" for good.
+  adb shell pm set-permission-flags "$package" android.permission.POST_NOTIFICATIONS user-fixed || return 1
   # Reads the screen again before each tap: the line under the theme is gone, so the rest moved up.
   wait_for "native:Push notifications" && tap "native:Push notifications" || return 1
   # The button may be below the screen's edge, where the screen's text does not list it.
   scroll_to "native:Save notification preferences" 7 4 && tap "native:Save notification preferences" || return 1
   scroll_to "native:Notification preferences saved" 7 5 || return 1
   report settings
+  change_password || return 1
   # Back to how it was, for whoever looks at later pictures.
   scroll_to "native:System" 3 8 && tap "native:System" && wait_for "native:Active appearance*" || return 1
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
-  echo "Opened the native settings from the account menu, chose a theme and saved a notification choice."
+  echo "Opened the native settings from the account menu, chose a theme, saved a notification choice and changed the password."
 }
 
 # Switches to the gallery and the blog, which Android draws itself, and back to the map.

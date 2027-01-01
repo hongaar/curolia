@@ -1,4 +1,5 @@
 import { useEmailLinkToken } from "@/hooks/use-email-link-token";
+import { newPasswordProblem } from "@/lib/password";
 import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@curolia/ui/button";
 import { Input } from "@curolia/ui/input";
@@ -33,13 +34,15 @@ export function ResetPasswordPage() {
     return <Navigate to="/login" replace />;
   }
 
+  // Without an emailed link, a new password needs the current one, which the settings ask for.
+  if (!loading && !token && user) {
+    return <Navigate to="/settings" replace />;
+  }
+
   async function onSubmit() {
-    if (password.length < 6) {
-      setError("Password must be at least 6 characters.");
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+    const problem = newPasswordProblem(password, confirmPassword);
+    if (problem) {
+      setError(problem);
       return;
     }
     setBusy(true);
@@ -64,7 +67,7 @@ export function ResetPasswordPage() {
     setDone(true);
   }
 
-  const invalidLink = expired || (!loading && !token && !user);
+  const invalidLink = expired || (!loading && !token);
 
   return (
     <SignInShell>

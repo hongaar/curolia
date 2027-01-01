@@ -6,18 +6,19 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ResetPasswordPage } from "./reset-password-page";
 
 const auth = vi.hoisted(() => ({
-  user: null,
+  user: null as { id: string } | null,
   loading: false,
   redeemEmailLink: vi.fn(),
   updatePassword: vi.fn(),
   signOut: vi.fn(),
 }));
 
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 vi.mock("@/providers/auth-provider", () => ({ useAuth: () => auth }));
 
 vi.mock("@curolia/site/pages", () => ({
@@ -27,7 +28,10 @@ vi.mock("@curolia/site/pages", () => ({
 function renderPage(path: string) {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <ResetPasswordPage />
+      <Routes>
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/settings" element="Settings" />
+      </Routes>
     </MemoryRouter>,
   );
 }
@@ -45,6 +49,7 @@ describe("ResetPasswordPage", () => {
   afterEach(() => {
     cleanup();
     vi.resetAllMocks();
+    auth.user = null;
   });
 
   it("uses the emailed link only once, even when the first password is refused", async () => {
@@ -69,5 +74,11 @@ describe("ResetPasswordPage", () => {
     submit("password-1");
     await screen.findByText("Request a new link");
     expect(auth.updatePassword).not.toHaveBeenCalled();
+  });
+
+  it("sends a signed-in person without a link to the settings", () => {
+    auth.user = { id: "user-1" };
+    renderPage("/reset-password");
+    expect(screen.getByText("Settings")).toBeInTheDocument();
   });
 });
