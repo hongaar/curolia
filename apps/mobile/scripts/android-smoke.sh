@@ -70,12 +70,27 @@ report() {
   python3 "$here/android-screen.py" texts "$out/screen.xml" | sed 's/^/  /'
 }
 
+# Types into the field that has the focus, and again when the text did not arrive whole: a busy
+# emulator loses some of the keys.
+type_whole() {
+  for _ in 1 2 3; do
+    adb shell input text "$1" && sleep 1 && reread_screen || return 1
+    if python3 "$here/android-screen.py" has "$out/screen.xml" "$1"; then return 0; fi
+    echo "Only a part of \"$1\" arrived; typing it again."
+    adb shell input keyevent KEYCODE_MOVE_END
+    # shellcheck disable=SC2046
+    adb shell input keyevent $(printf 'KEYCODE_DEL %.0s' $(seq 60))
+  done
+  echo "\"$1\" could not be typed."
+  return 1
+}
+
 # Signs up on the screen Android draws itself. Signing in first, to an account that does not
 # exist yet, shows that the web app's answer reaches the screen.
 native_sign_up() {
   tap "Sign up" && wait_for "native:Create account" || return 1
   tap "native:Sign in" && wait_for "native:Forgot password?" || return 1
-  tap "native:field:1" && sleep 1 && adb shell input text "$1" || return 1
+  tap "native:field:1" && sleep 1 && type_whole "$1" || return 1
   # The keyboard covers the password field, so it is reached with Tab instead of a tap.
   adb shell input keyevent TAB && sleep 1 || return 1
   adb shell input text "Check-$RANDOM-$RANDOM" || return 1
@@ -97,7 +112,7 @@ sign_up() {
     native_sign_up "$email" || return 1
   else
     tap "Sign up" && wait_for "Create account" || return 1
-    tap "field:1" && sleep 1 && adb shell input text "$email" || return 1
+    tap "field:1" && sleep 1 && type_whole "$email" || return 1
     # The keyboard moves the page, so the next field is reached with Tab instead of a tap.
     adb shell input keyevent TAB && sleep 1 && adb shell input text "Check-$RANDOM-$RANDOM" || return 1
     adb shell input keyevent ENTER
