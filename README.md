@@ -96,7 +96,7 @@ Both jobs depend on the main `ci` job, then run `**npx turbo run sync --filter=@
 
 Two workflows build a signed Android App Bundle with the same steps (`.github/actions/android-bundle`) and keep it as a download on the run:
 
-- **Internal testing:** after each [staging](#staging) deploy, [`staging.yml`](.github/workflows/staging.yml) publishes the same commit to the `internal` track (up to 100 testers). That app uses the staging database, so testers sign in with their next.curolia.com account. This is off until the repository variable `ENABLE_PLAY_STORE_DEPLOY` is `true`.
+- **Internal testing:** after each [staging](#staging) deploy, [`staging.yml`](.github/workflows/staging.yml) publishes the same commit to the `internal` track (up to 100 testers). That app uses the staging database, so testers sign in with their next.curolia.com account. It also shows the screens that Android draws itself and that are still switched off in releases. This is off until the repository variable `ENABLE_PLAY_STORE_DEPLOY` is `true`.
 - **Releases:** [`deploy.yml`](.github/workflows/deploy.yml) publishes the released commit, with the production database, to the track named in `PLAY_STORE_RELEASE_TRACK`. Without that variable a release publishes nothing to Google Play. Never set it to `internal`: the app on that track would switch between the two databases, and its testers would be signed out each time.
 
 Internal testing builds have higher version codes than releases, so a tester on both tracks keeps getting the internal build. See [Release versioning](#release-versioning).
