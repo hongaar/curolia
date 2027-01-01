@@ -233,6 +233,54 @@ pin_delete() {
   echo "Deleted a pin on the native form and saw the gallery without it."
 }
 
+# Puts a picture on the device, adds it to the open pin with Android's photo picker, and removes
+# it again.
+pin_photos() {
+  if ! command -v convert > /dev/null; then
+    echo "No photo to add: ImageMagick's convert is not installed."
+    return 1
+  fi
+  convert -size 800x600 gradient:orange-navy "$out/curolia-photo.jpg"
+  adb push "$out/curolia-photo.jpg" /sdcard/Pictures/curolia-photo.jpg > /dev/null
+  adb shell content call --method scan_volume --uri content://media --arg external_primary > /dev/null 2>&1 || true
+  sleep 5
+  tap "native:Add photos" || return 1
+  # The picker is Android's own, so its words differ between versions of Android.
+  wait_for "native:Photo taken*" || {
+    report photo-picker
+    return 1
+  }
+  tap "native:Photo taken*" || return 1
+  sleep 3
+  adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1 && adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+  report photo-picker
+  local confirm
+  for confirm in "native:Add (1)" "native:Add" "native:Done" "native:Done (1)" ""; do
+    if [ -z "$confirm" ]; then
+      echo "Found no button that confirms the chosen photo."
+      return 1
+    fi
+    if python3 "$here/android-screen.py" has "$out/screen.xml" "$confirm"; then break; fi
+  done
+  tap "$confirm" || return 1
+  wait_for "native:Remove photo 1" || return 1
+  if ! adb logcat -d -s CuroliaEdit | grep -q "Photo added"; then
+    echo "The photo was not added."
+    return 1
+  fi
+  report pin-photo
+  tap "native:Remove photo 1" || return 1
+  for _ in $(seq 1 15); do
+    sleep 4
+    if adb logcat -d -s CuroliaEdit | grep -q "Photo removed"; then
+      echo "Added a photo to a pin with Android's photo picker and removed it again."
+      return 0
+    fi
+  done
+  echo "The photo was not removed."
+  return 1
+}
+
 # Adds a pin in the middle of the native map and sees the native form open for it.
 pin_add() {
   tap "native:Add pin" && wait_for "native:Add pin here" || return 1
@@ -243,6 +291,7 @@ pin_add() {
     return 1
   fi
   report pin-added
+  pin_photos || return 1
   adb shell input keyevent BACK
   wait_for "native:Tag filters" || return 1
   echo "Added a pin on the native map and had the web app make it and name its place."

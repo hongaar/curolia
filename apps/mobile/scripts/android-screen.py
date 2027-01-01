@@ -5,6 +5,7 @@
   android-screen.py point <screen.xml> <text>   "x y" of the middle of the first match;
                                                 "field:2" is the second text field
 A text that starts with "native:" only matches outside the web view, on a native screen.
+A text that ends with "*" matches everything that starts with what is before it.
 """
 
 import re
@@ -38,6 +39,8 @@ def find(path, wanted):
         return fields[index] if index < len(fields) else None
     native = wanted.startswith("native:")
     wanted = wanted.removeprefix("native:")
+    if wanted.endswith("*"):
+        return next((n for n in nodes(path, native) if label(n).startswith(wanted[:-1])), None)
     return next((n for n in nodes(path, native) if label(n) == wanted), None)
 
 
