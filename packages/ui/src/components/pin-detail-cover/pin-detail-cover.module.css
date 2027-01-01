@@ -121,18 +121,25 @@
   top: var(--space-6);
 }
 
-/* Buttons on a photo get a surface of their own, whatever their variant. */
-.coverActions :where(button, a) {
-  border: 1px solid var(--panel-border);
+/*
+ * Buttons on a photo get a surface of their own, whatever their variant. The
+ * long selectors outrank the variants' own colors, which in dark mode let the
+ * photo shine through; a focused button keeps its ring.
+ */
+.cover .coverHost .coverActions :where(button, a) {
   border-radius: var(--radius-full);
   background: var(--panel-bg);
   color: var(--foreground);
-  box-shadow: 0 4px 14px -6px color-mix(in oklch, black 60%, transparent);
   backdrop-filter: blur(12px);
 }
 
-.coverActions :where(button, a):hover {
+.cover .coverHost .coverActions :where(button, a):hover {
   background: var(--card);
+}
+
+.cover .coverHost .coverActions :where(button, a):where(:not(:focus-visible)) {
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 4px 14px -6px color-mix(in oklch, black 60%, transparent);
 }
 
 /* ── Badges ──────────────────────────────────────────────────── */
