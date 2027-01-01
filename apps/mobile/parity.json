@@ -4,7 +4,8 @@
       "android": "webview"
     },
     "app-settings-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/settings/SettingsScreenshotTest.kt"
     },
     "blog-page": {
       "android": "webview"
@@ -13,22 +14,26 @@
       "android": "webview"
     },
     "forgot-password-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/signin/SignInScreenshotTest.kt"
     },
     "gallery-page": {
       "android": "webview"
     },
     "invitations-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/invitation/InvitationScreenshotTest.kt"
     },
     "login-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/signin/SignInScreenshotTest.kt"
     },
     "map-page": {
       "android": "webview"
     },
     "map-settings-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/mapsettings/MapSettingsScreenshotTest.kt"
     },
     "native-list-page": {
       "android": "native",
@@ -63,7 +68,8 @@
       "android": "webview"
     },
     "profile-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/profile/ProfileScreenshotTest.kt"
     },
     "public-profile-page": {
       "android": "webview"

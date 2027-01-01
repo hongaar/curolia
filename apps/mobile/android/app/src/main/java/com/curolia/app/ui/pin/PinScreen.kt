@@ -97,7 +97,9 @@ fun PinRoute(
     LaunchedEffect(id, attempt) {
         state = PinState.Loading
         state = withContext(Dispatchers.IO) {
-            runCatching { source.pin(id)?.let(PinState::Loaded) ?: PinState.Failed }.getOrDefault(PinState.Failed)
+            runCatching { source.pin(id)?.let(PinState::Loaded) ?: PinState.Failed }
+                .onFailure { Log.w("CuroliaPin", "Pin not loaded: ${it.javaClass.simpleName} ${it.message}") }
+                .getOrDefault(PinState.Failed)
         }
     }
 

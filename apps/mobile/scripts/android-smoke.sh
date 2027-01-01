@@ -59,17 +59,38 @@ report() {
   python3 "$here/android-screen.py" texts "$out/screen.xml" | sed 's/^/  /'
 }
 
+# Signs up on the screen Android draws itself. Signing in first, to an account that does not
+# exist yet, shows that the web app's answer reaches the screen.
+native_sign_up() {
+  tap "Sign up" && wait_for "native:Create account" || return 1
+  tap "native:Sign in" && wait_for "native:Forgot password?" || return 1
+  tap "native:field:1" && sleep 1 && adb shell input text "$1" || return 1
+  # Reads the screen again: the keyboard takes the lower half, with the button under it.
+  wait_for "native:Password" && tap "native:field:2" && sleep 1 || return 1
+  adb shell input text "Check-$RANDOM-$RANDOM" || return 1
+  adb shell input keyevent ENTER
+  wait_for "native:Invalid login credentials" || return 1
+  report sign-in
+  wait_for "native:Sign up" && tap "native:Sign up" && wait_for "native:Create account" || return 1
+  tap "native:Create account" || return 1
+  echo "Was refused on the native sign in screen with the web app's message, then signed up there."
+}
+
 sign_up() {
   # The title of the map a new account opens on.
   local signed_in="My map — Curolia"
   # With the native map the web view stays underneath; look for the map's name drawn natively.
   [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ] && signed_in="native:My map"
   local email="android-check-$(date +%s)-$RANDOM@example.com"
-  tap "Sign up" && wait_for "Create account" || return 1
-  tap "field:1" && sleep 1 && adb shell input text "$email" || return 1
-  # The keyboard moves the page, so the next field is reached with Tab instead of a tap.
-  adb shell input keyevent TAB && sleep 1 && adb shell input text "Check-$RANDOM-$RANDOM" || return 1
-  adb shell input keyevent ENTER
+  if [ "${ANDROID_SMOKE_NATIVE_SIGN_IN:-}" = "1" ]; then
+    native_sign_up "$email" || return 1
+  else
+    tap "Sign up" && wait_for "Create account" || return 1
+    tap "field:1" && sleep 1 && adb shell input text "$email" || return 1
+    # The keyboard moves the page, so the next field is reached with Tab instead of a tap.
+    adb shell input keyevent TAB && sleep 1 && adb shell input text "Check-$RANDOM-$RANDOM" || return 1
+    adb shell input keyevent ENTER
+  fi
   wait_for "$signed_in" || return 1
   report signed-in
 
@@ -119,7 +140,94 @@ map_controls() {
       pin_delete || return 1
       pin_add || return 1
     fi
+    map_timeline || return 1
   fi
+  if [ "${ANDROID_SMOKE_NATIVE_SETTINGS:-}" = "1" ]; then
+    settings || return 1
+  fi
+  if [ "${ANDROID_SMOKE_NATIVE_PROFILE:-}" = "1" ]; then
+    profile || return 1
+  fi
+  if [ "${ANDROID_SMOKE_NATIVE_MAP_SETTINGS:-}" = "1" ]; then
+    map_settings || return 1
+  fi
+}
+
+# Opens the map's settings Android draws itself from the list of maps, turns on the route lines
+# and saves.
+map_settings() {
+  wait_for "native:My map" && tap "native:My map" && wait_for "native:Map settings" || return 1
+  tap "native:Map settings" && wait_for "native:Manage your map settings." || return 1
+  report map-settings
+  scroll_to "native:Connect dated pins*" 7 4 && tap "native:Connect dated pins*" || return 1
+  scroll_to "native:Save" 7 4 && tap "native:Save" || return 1
+  for _ in 1 2 3 4 5; do
+    sleep 2
+    adb logcat -d -s CuroliaMapSettings | grep -q "Map settings saved" && break
+  done
+  if ! adb logcat -d -s CuroliaMapSettings | grep -q "Map settings saved"; then
+    echo "The map's settings were not saved."
+    return 1
+  fi
+  scroll_to "native:Map settings saved" 7 5 || return 1
+  report map-settings-saved
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Opened the native map settings from the list of maps, turned on the route lines and saved."
+}
+
+# Opens the profile Android draws itself from the account menu, makes the profile unlisted and
+# saves a name, which the web app does.
+profile() {
+  wait_for "native:Account" && tap "native:Account" && wait_for "native:Sign out" || return 1
+  tap "native:Profile" && wait_for "native:Upload photo" || return 1
+  report profile
+  tap "native:field:1" && sleep 1 && adb shell input text "Anna" || return 1
+  # Closes the keyboard, which covers the lower half of the form.
+  adb shell input keyevent BACK
+  # A new profile is public.
+  scroll_to "native:Unlisted" 7 4 && tap "native:Unlisted" || return 1
+  for _ in 1 2 3 4 5; do
+    sleep 2
+    adb logcat -d -s CuroliaProfile | grep -q "Profile is now unlisted" && break
+  done
+  if ! adb logcat -d -s CuroliaProfile | grep -q "Profile is now unlisted"; then
+    echo "The profile was not made unlisted."
+    return 1
+  fi
+  scroll_to "native:Save changes" 7 4 && tap "native:Save changes" || return 1
+  scroll_to "native:Profile saved" 7 5 || return 1
+  report profile-saved
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Opened the native profile from the account menu, made it unlisted and saved a name."
+}
+
+# Opens the account menu on the native map and the settings Android draws itself, chooses the
+# dark theme, which goes to the web app and comes back, and saves a notification choice.
+settings() {
+  wait_for "native:Account" && tap "native:Account" && wait_for "native:Sign out" || return 1
+  report account-menu
+  tap "native:Settings" && wait_for "native:Save notification preferences" || return 1
+  tap "native:Dark" || return 1
+  for _ in 1 2 3 4 5; do
+    sleep 2
+    adb logcat -d -s CuroliaSettings | grep -q "The web app's theme is dark" && break
+  done
+  if ! adb logcat -d -s CuroliaSettings | grep -q "The web app's theme is dark"; then
+    echo "The web app did not take the theme chosen on the native screen."
+    return 1
+  fi
+  # Reads the screen again before each tap: the line under the theme is gone, so the rest moved up.
+  wait_for "native:Push notifications" && tap "native:Push notifications" || return 1
+  wait_for "native:Save notification preferences" && tap "native:Save notification preferences" || return 1
+  wait_for "native:Notification preferences saved" || return 1
+  report settings
+  # Back to how it was, for whoever looks at later pictures.
+  tap "native:System" && wait_for "native:Active appearance*" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Opened the native settings from the account menu, chose a theme and saved a notification choice."
 }
 
 # Switches to the gallery and the blog, which Android draws itself, and back to the map.
@@ -156,11 +264,24 @@ drag() {
   sleep 2
 }
 
+# Drags the screen, from and to a tenth of its height, until a text is on it.
+scroll_to() {
+  for _ in 1 2 3 4 5 6; do
+    sleep 2
+    if adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1; then
+      adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+      if python3 "$here/android-screen.py" has "$out/screen.xml" "$1"; then return 0; fi
+    fi
+    drag "$2" "$3"
+  done
+  echo "\"$1\" was not found by scrolling."
+  return 1
+}
+
 # Moves the pin of the open form a little on the map and waits for the web app to name the place.
 pin_move() {
   # The rows after the tags may be below the screen's edge.
-  drag 7 3
-  wait_for "native:Move pin" && tap "native:Move pin" && wait_for "native:Move pin here" || return 1
+  scroll_to "native:Move pin" 7 4 && tap "native:Move pin" && wait_for "native:Move pin here" || return 1
   sleep 5
   drag 5 4 5 3
   report pin-move
@@ -174,8 +295,7 @@ pin_move() {
 
 # Adds a link to the pin of the open form, which the web app reads the page of, and removes it.
 pin_links() {
-  drag 7 3
-  wait_for "native:Where to eat tarts" && wait_for "native:Add a link" && tap "native:Add a link" || return 1
+  scroll_to "native:Where to eat tarts" 7 4 && scroll_to "native:Add a link" 7 4 && tap "native:Add a link" || return 1
   sleep 1
   adb shell input text "example.org"
   sleep 1
@@ -198,10 +318,12 @@ pin_edit() {
   report pin-edit
   pin_move || return 1
   pin_links || return 1
-  # Back to the start of the form, where the title is.
+  # Back to the start of the form, where the title is. With photos it is more than one screen up.
+  scroll_to "native:Lisbon" 3 8 || return 1
+  # The title may only just be in view, under the bar at the top: go on to the form's start.
   drag 3 8
-  wait_for "native:Lisbon" || return 1
-  tap "native:Lisbon" || return 1
+  # Reads the screen again, so that the tap goes where the title is now.
+  wait_for "native:Lisbon" && tap "native:Lisbon" || return 1
   sleep 1
   adb shell input keyevent KEYCODE_MOVE_END
   adb shell input text "2"
@@ -219,8 +341,7 @@ pin_delete() {
   tap "native:Vatican" && wait_for "native:Edit" || return 1
   tap "native:Edit" && wait_for "native:Edit pin" || return 1
   # The button is at the end of the form, which may be below the screen's edge.
-  drag 8 2
-  wait_for "native:Delete pin" && tap "native:Delete pin" && wait_for "native:Delete pin?" || return 1
+  scroll_to "native:Delete pin" 7 4 && tap "native:Delete pin" && wait_for "native:Delete pin?" || return 1
   report pin-delete
   tap "native:Delete pin" && wait_for "native:Tag filters" || return 1
   tap "native:Gallery" && wait_for "native:Rome" || return 1
@@ -233,6 +354,75 @@ pin_delete() {
   echo "Deleted a pin on the native form and saw the gallery without it."
 }
 
+# Puts a picture on the device, adds it to the open pin with Android's photo picker, and removes
+# it again.
+pin_photos() {
+  if ! command -v convert > /dev/null; then
+    echo "No photo to add: ImageMagick's convert is not installed."
+    return 1
+  fi
+  convert -size 800x600 gradient:orange-navy "$out/curolia-photo.jpg"
+  adb push "$out/curolia-photo.jpg" /sdcard/Pictures/curolia-photo.jpg > /dev/null
+  adb shell content call --method scan_volume --uri content://media --arg external_primary > /dev/null 2>&1 || true
+  sleep 5
+  scroll_to "native:Add photos" 7 4 && tap "native:Add photos" || return 1
+  # The picker is Android's own, so its words differ between versions of Android.
+  wait_for "native:Photo taken*" || {
+    report photo-picker
+    return 1
+  }
+  tap "native:Photo taken*" || return 1
+  sleep 3
+  adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1 && adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+  report photo-picker
+  local confirm
+  for confirm in "native:Add (1)" "native:Add" "native:Done" "native:Done (1)" ""; do
+    if [ -z "$confirm" ]; then
+      echo "Found no button that confirms the chosen photo."
+      return 1
+    fi
+    if python3 "$here/android-screen.py" has "$out/screen.xml" "$confirm"; then break; fi
+  done
+  tap "$confirm" || return 1
+  wait_for "native:Remove photo 1" || return 1
+  if ! adb logcat -d -s CuroliaEdit | grep -q "Photo added"; then
+    echo "The photo was not added."
+    return 1
+  fi
+  report pin-photo
+  tap "native:Remove photo 1" || return 1
+  for _ in $(seq 1 15); do
+    sleep 4
+    if adb logcat -d -s CuroliaEdit | grep -q "Photo removed"; then
+      echo "Added a photo to a pin with Android's photo picker and removed it again."
+      return 0
+    fi
+  done
+  echo "The photo was not removed."
+  return 1
+}
+
+# Opens the timeline below the native map, chooses a pin on it and opens that pin's page.
+map_timeline() {
+  wait_for "native:Timeline" && tap "native:Timeline" && wait_for "native:March 2026" || return 1
+  tap "native:Rome" || return 1
+  sleep 4
+  report timeline
+  # A second tap on the chosen pin opens its page.
+  tap "native:Rome" && wait_for "native:Back" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:March 2026" || return 1
+  tap "native:Timeline" || return 1
+  sleep 3
+  adb shell uiautomator dump /sdcard/screen.xml > /dev/null
+  adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+  if python3 "$here/android-screen.py" has "$out/screen.xml" "native:March 2026"; then
+    echo "The timeline did not close."
+    return 1
+  fi
+  echo "Opened the timeline below the native map, chose a pin on it and opened its page."
+}
+
 # Adds a pin in the middle of the native map and sees the native form open for it.
 pin_add() {
   tap "native:Add pin" && wait_for "native:Add pin here" || return 1
@@ -243,6 +433,7 @@ pin_add() {
     return 1
   fi
   report pin-added
+  pin_photos || return 1
   adb shell input keyevent BACK
   wait_for "native:Tag filters" || return 1
   echo "Added a pin on the native map and had the web app make it and name its place."
@@ -384,6 +575,11 @@ fi
 if grep -qE "CuroliaMap| [WE] Mbgl" "$out/logcat.txt"; then
   echo "Messages from the native map:"
   grep -E "CuroliaMap| [WE] Mbgl" "$out/logcat.txt" | grep -v access_token | tail -40
+fi
+# Why a native screen could not load what it shows.
+if grep -q "W CuroliaPin" "$out/logcat.txt"; then
+  echo "Warnings from the native pin page:"
+  grep "W CuroliaPin" "$out/logcat.txt" | grep -v access_token | tail -10
 fi
 if ! adb shell pidof "$package" > /dev/null; then
   echo "The app is not running any more."

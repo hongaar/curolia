@@ -60,7 +60,11 @@ describe("openNativeScreen", () => {
     await vi.waitFor(() => expect(answer).toHaveBeenCalledTimes(2));
     expect(onAsk).toHaveBeenCalledWith("movePin", { lat: 1, lng: 2 });
     expect(answer).toHaveBeenCalledWith({ id: "1", ok: true });
-    expect(answer).toHaveBeenCalledWith({ id: "2", ok: false });
+    expect(answer).toHaveBeenCalledWith({
+      id: "2",
+      ok: false,
+      message: "unknown",
+    });
     close();
   });
 

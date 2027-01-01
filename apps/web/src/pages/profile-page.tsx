@@ -2,10 +2,7 @@ import { PageBackButton } from "@/components/layout/page-back-button";
 import { ProfileVisibilitySettings } from "@/components/profile/profile-visibility-controls";
 import { UserAvatar } from "@/components/user-avatar";
 import { publicProfileHref } from "@/lib/profile-route";
-import {
-  profileSlugSaveErrorMessage,
-  validateProfileSlugInput,
-} from "@/lib/profile-slug";
+import { saveProfile } from "@/lib/save-profile";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import type { Profile } from "@/types/database";
@@ -81,35 +78,18 @@ function ProfileEditor({
     setSaving(true);
     setSlugError(null);
 
-    const slugValidation = await validateProfileSlugInput(
-      user.id,
-      profileSlug,
-      profile?.slug,
-    );
-    if (slugValidation) {
-      setSlugError(slugValidation);
-      setSaving(false);
-      return;
-    }
-
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        display_name: displayName.trim() || null,
-        bio: bio.trim() || null,
-        slug: profileSlug.trim() || undefined,
-        avatar_url: avatarUrl.trim() || null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", user.id);
+    const problem = await saveProfile({
+      userId: user.id,
+      currentSlug: profile?.slug,
+      displayName,
+      bio,
+      slug: profileSlug,
+      avatarUrl,
+    });
     setSaving(false);
-    if (error) {
-      const message = profileSlugSaveErrorMessage(error);
-      if (message.includes("profile URL")) {
-        setSlugError(message);
-        return;
-      }
-      toast.error(message);
+    if (problem) {
+      if (problem.about === "slug") setSlugError(problem.message);
+      else toast.error(problem.message);
       return;
     }
     toast.success("Profile saved");

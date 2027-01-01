@@ -76,4 +76,31 @@ class PinEditDataTest {
         assertEquals("4 Mar 2026", shortDay("2026-03-04", java.util.Locale.UK))
         assertNull(shortDay("sometime"))
     }
+
+    @Test
+    fun `lists the photos that can be shown, with the cover the web would pick`() {
+        val rows = com.curolia.app.ui.pin.parsePhotos(
+            """[{"id":"a","storage_path":"m/p/a.jpg","is_cover":false},{"id":"b","storage_path":"m/p/b.jpg","is_cover":false},
+               {"id":"c","storage_path":"m/p/gone.jpg","is_cover":false}]""",
+        )
+        val photos = pinPhotos(rows, mapOf("m/p/a.jpg" to "https://x/a", "m/p/b.jpg" to "https://x/b"))
+        assertEquals(listOf("a", "b"), photos.photos.map { it.photo.id })
+        // A photo that cannot be shown still has its place in the order.
+        assertEquals(3, photos.nextOrder)
+        assertEquals("a", photos.coverId)
+        // The first photo is the cover when none is chosen, so choosing it saves no choice.
+        assertEquals(null, photos.coverChoice("a"))
+        assertEquals("b", photos.coverChoice("b"))
+        assertEquals("b", photos.copy(photos = photos.photos.map { it.copy(chosen = it.photo.id == "b") }).coverId)
+    }
+
+    @Test
+    fun `names a new photo's file and row as the web does`() {
+        assertEquals("m1/p1/u-IMG_2026_03_04_a_b_.jpg", photoPath("m1", "p1", "u", "IMG 2026/03:04 (a b).jpg".replace("/", "_").replace(":", "_")))
+        assertEquals("m1/p1/u-a_b.jpg", photoPath("m1", "p1", "u", "a  b.jpg"))
+        val row = photoRow("m1", "p1", "m1/p1/u-a.jpg", 2, 4000, 3000)
+        assertEquals(4000, row.getInt("width"))
+        assertEquals(2, row.getInt("sort_order"))
+        assertEquals(false, photoRow("m1", "p1", "x", 0, null, null).has("width"))
+    }
 }

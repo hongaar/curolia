@@ -4,9 +4,11 @@ import { useNativeScreen } from "@/hooks/use-native-screen";
 import { useMapMemberRole } from "@/hooks/use-map-access";
 import { mapSwitchHref, pinEditHref } from "@/lib/app-paths";
 import { createPinAtLocation } from "@/lib/create-pin-at-location";
+import { featureFlags } from "@/lib/feature-flags";
 import { invalidateHomeFeed } from "@/lib/home-feed";
 import { defaultMapIcon } from "@/lib/map-display-icon";
 import { mapRouteForMap } from "@/lib/map-route";
+import { useAuth } from "@/providers/auth-provider";
 import { useMap } from "@/providers/map-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
@@ -23,6 +25,7 @@ export function NativeMapPage() {
   useMapSlugRouteSync(profileSlug, mapSlug);
   useMapViewAccess();
   const { activeMap, memberMaps } = useMap();
+  const { user, signOut } = useAuth();
   // The maps to switch to. Someone else's map is not among them, so the list then leads home.
   const maps = JSON.stringify(
     memberMaps.map((map) => ({
@@ -42,6 +45,7 @@ export function NativeMapPage() {
     enabled: true,
     // A new pin is made here, where its place is named, and then opened to be filled in.
     onAsk: async (what, data) => {
+      if (what === "signOut") return signOut();
       if (what !== "addPin" || !activeMap || !route || !canEdit) {
         throw new Error(`Cannot do "${what}"`);
       }
@@ -70,6 +74,8 @@ export function NativeMapPage() {
             path: `/${route.profileSlug}/${route.mapSlug}`,
             maps,
             canAdd: canEdit ? "1" : null,
+            signedIn: user ? "1" : null,
+            timeline: featureFlags.timelineView ? "1" : null,
           }
         : null,
   });

@@ -1,4 +1,7 @@
 import { useCaptcha } from "@/components/auth/use-captcha";
+import { useNativeScreen } from "@/hooks/use-native-screen";
+import { featureFlags } from "@/lib/feature-flags";
+import { hasNativeScreens } from "@/lib/native-screen";
 import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@curolia/ui/button";
 import { Input } from "@curolia/ui/input";
@@ -25,6 +28,21 @@ export function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const { captcha, withCaptcha } = useCaptcha();
+
+  // The Android app draws this form itself and leaves the request to this page.
+  useNativeScreen("forgotPassword", {
+    enabled: featureFlags.nativeSignIn && hasNativeScreens() && !user,
+    onAsk: async (what, data) => {
+      if (what !== "resetPassword") {
+        throw new Error(`Nothing answers "${what}"`);
+      }
+      const { email } = data as { email: string };
+      const { error } = await withCaptcha((token) =>
+        resetPassword(email, token),
+      );
+      if (error) throw error;
+    },
+  });
 
   if (!loading && user) {
     return <Navigate to="/" replace />;

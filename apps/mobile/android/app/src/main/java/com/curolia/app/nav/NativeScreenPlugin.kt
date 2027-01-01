@@ -1,5 +1,6 @@
 package com.curolia.app.nav
 
+import android.util.Log
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.Composable
@@ -14,12 +15,15 @@ import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.sessionStore
 import com.curolia.app.ui.edit.PinEditRoute
 import com.curolia.app.ui.edit.PinEditSource
+import com.curolia.app.ui.invitation.InvitationRoute
 import com.curolia.app.ui.list.ListMap
 import com.curolia.app.ui.list.ListRoute
 import com.curolia.app.ui.list.ListSource
 import com.curolia.app.ui.map.MapSource
 import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.parseMapChoices
+import com.curolia.app.ui.mapsettings.MapSettingsRoute
+import com.curolia.app.ui.mapsettings.MapSettingsSource
 import com.curolia.app.ui.map.MapRoute
 import com.curolia.app.ui.map.OpenMap
 import com.curolia.app.ui.map.PlaceSource
@@ -27,6 +31,14 @@ import com.curolia.app.ui.notifications.NotificationsRoute
 import com.curolia.app.ui.notifications.NotificationsSource
 import com.curolia.app.ui.pin.PinRoute
 import com.curolia.app.ui.pin.PinSource
+import com.curolia.app.ui.profile.ProfileRoute
+import com.curolia.app.ui.profile.ProfileSource
+import com.curolia.app.ui.settings.SettingsRoute
+import com.curolia.app.ui.settings.SettingsSource
+import com.curolia.app.ui.signin.ForgotPasswordRoute
+import com.curolia.app.ui.signin.SignInRoute
+import com.curolia.app.ui.signin.SignInTab
+import com.curolia.app.ui.theme.AppAppearance
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -107,18 +119,35 @@ class NativeScreenPlugin : Plugin() {
         shown.remove(name)?.let { (it.view.parent as? ViewGroup)?.removeView(it.view) }
     }
 
+    override fun load() = AppAppearance.load(context)
+
+    /** The theme chosen in the web app: "light", "dark" or "system". Native screens follow it. */
+    @PluginMethod
+    fun theme(call: PluginCall) {
+        val theme = call.getString("theme")
+        activity.runOnUiThread {
+            AppAppearance.choose(context, theme)
+            Log.i("CuroliaSettings", "The web app's theme is ${AppAppearance.choice.id}")
+            call.resolve()
+        }
+    }
+
     private fun back() = notifyListeners("back", JSObject())
 
     private fun navigate(path: String) = notifyListeners("navigate", JSObject().put("path", path))
 
-    private val asked = mutableMapOf<String, (Boolean) -> Unit>()
+    private val asked = mutableMapOf<String, (Boolean, String?) -> Unit>()
     private var asks = 0
 
     /**
      * Leaves work to the web app that it already knows how to do, such as naming a place. [done]
      * hears on the main thread whether it worked.
      */
-    private fun ask(what: String, data: JSONObject, done: (Boolean) -> Unit) {
+    private fun ask(what: String, data: JSONObject, done: (Boolean) -> Unit) =
+        askForAnswer(what, data) { ok, _ -> done(ok) }
+
+    /** As [ask], for a screen that shows the person the web app's own words when it did not work. */
+    private fun askForAnswer(what: String, data: JSONObject, done: (Boolean, String?) -> Unit) {
         val id = (++asks).toString()
         asked[id] = done
         notifyListeners("ask", JSObject().put("id", id).put("what", what).put("data", data.toString()))
@@ -129,7 +158,7 @@ class NativeScreenPlugin : Plugin() {
         val id = call.getString("id") ?: return call.reject("id is missing")
         val ok = call.getBoolean("ok", false) == true
         activity.runOnUiThread {
-            asked.remove(id)?.invoke(ok)
+            asked.remove(id)?.invoke(ok, call.getString("message"))
             call.resolve()
         }
     }
@@ -160,7 +189,7 @@ class NativeScreenPlugin : Plugin() {
             val maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }
             val source = remember { MapSource(rest()) }
             val places = remember { PlaceSource() }
-            MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", onAsk = ::ask, onNavigate = ::navigate)
+            MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", onAsk = ::ask, onNavigate = ::navigate)
         },
         "blog" to Screen { params -> ListRoute(MapView.Blog, listMap(params), remember { ListSource(rest()) }, onNavigate = ::navigate) },
         "gallery" to Screen { params -> ListRoute(MapView.Gallery, listMap(params), remember { ListSource(rest()) }, onNavigate = ::navigate) },
@@ -174,6 +203,43 @@ class NativeScreenPlugin : Plugin() {
                 onNavigate = ::navigate,
             )
         },
+        "settings" to Screen { SettingsRoute(remember { SettingsSource(rest()) }, onAsk = ::ask, onBack = ::back) },
+        "invitation" to Screen { params ->
+            InvitationRoute(
+                hasToken = params.getString("token") == "1",
+                ready = params.getString("ready") == "1",
+                onAsk = ::askForAnswer,
+                onBack = ::back,
+            )
+        },
+        "mapSettings" to Screen { params ->
+            MapSettingsRoute(
+                mapId = params.getString("id")!!,
+                owner = params.getString("owner") == "1",
+                fullPath = params.getString("full")!!,
+                source = remember { MapSettingsSource(rest()) },
+                onAsk = ::ask,
+                onBack = ::back,
+                onNavigate = ::navigate,
+            )
+        },
+        "profile" to Screen { params ->
+            ProfileRoute(
+                host = params.getString("host") ?: "",
+                source = remember { ProfileSource(rest()) },
+                onAsk = ::askForAnswer,
+                onBack = ::back,
+            )
+        },
+        "signIn" to Screen { params ->
+            SignInRoute(
+                start = if (params.getString("tab") == "signup") SignInTab.SignUp else SignInTab.SignIn,
+                onAsk = ::askForAnswer,
+                onBack = ::back,
+                onNavigate = ::navigate,
+            )
+        },
+        "forgotPassword" to Screen { ForgotPasswordRoute(onAsk = ::askForAnswer, onBack = ::back) },
         "pinEdit" to Screen { params ->
             PinEditRoute(
                 id = params.getString("id")!!,

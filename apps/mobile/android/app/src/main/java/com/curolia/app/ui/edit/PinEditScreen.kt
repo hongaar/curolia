@@ -62,6 +62,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import coil3.compose.AsyncImage
+import com.curolia.app.ui.pin.PinPhoto
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
 import com.curolia.app.data.Changes
@@ -98,9 +109,13 @@ sealed interface PinEditState {
         val linkDraft: String = "",
         val linking: Boolean = false,
         val linkProblem: String? = null,
+        /** The pin's photos; [photoWork] says what is being done to them, as the person reads it. */
+        val photos: PinPhotos = PinPhotos(),
+        val photoWork: String? = null,
+        val photoProblem: String? = null,
     ) : PinEditState {
         /** Nothing can be changed while the pin is on its way to the database. */
-        val busy get() = saving || deleting || moving || linking
+        val busy get() = saving || deleting || moving || linking || photoWork != null
     }
 }
 
@@ -122,13 +137,59 @@ fun PinEditRoute(
 ) {
     var state by remember(id) { mutableStateOf<PinEditState>(PinEditState.Loading) }
     var attempt by remember(id) { mutableIntStateOf(0) }
+    var mapId by remember(id) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     LaunchedEffect(id, attempt) {
         state = PinEditState.Loading
         state = withContext(Dispatchers.IO) {
-            runCatching { source.load(id)?.let { PinEditState.Editing(it.tags, it.draft, it.at, links = it.links) } ?: PinEditState.Failed }
-                .getOrDefault(PinEditState.Failed)
+            runCatching {
+                source.load(id)?.let {
+                    mapId = it.mapId
+                    PinEditState.Editing(it.tags, it.draft, it.at, links = it.links, photos = it.photos)
+                } ?: PinEditState.Failed
+            }.getOrDefault(PinEditState.Failed)
+        }
+    }
+
+    /** Reads the photos again after they changed, and says what did not work. */
+    suspend fun photosChanged(problem: String?) {
+        val photos = withContext(Dispatchers.IO) { runCatching { source.photos(id) }.getOrNull() }
+        Changes.pinsChanged()
+        (state as? PinEditState.Editing)?.let {
+            state = it.copy(photos = photos ?: it.photos, photoWork = null, photoProblem = problem)
+        }
+    }
+
+    // Android's own photo picker, which needs no permission to read the photos that are chosen.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MOST_PHOTOS_AT_ONCE)) { chosen ->
+        val editing = state as? PinEditState.Editing
+        val map = mapId
+        if (chosen.isEmpty() || editing == null || map == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            var failed = 0
+            // One by one, as on the web, so that they keep the order they were chosen in.
+            chosen.forEachIndexed { index, uri ->
+                (state as? PinEditState.Editing)?.let {
+                    val work = if (chosen.size == 1) "Uploading…" else "Uploading ${index + 1} of ${chosen.size}…"
+                    state = it.copy(photoWork = work, photoProblem = null)
+                }
+                val added = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val picked = readPicked(context, uri) ?: error("The photo cannot be read")
+                        source.addPhoto(map, id, picked, editing.photos.nextOrder + index)
+                    }.isSuccess
+                }
+                if (added) Log.i("CuroliaEdit", "Photo added") else failed += 1
+            }
+            photosChanged(
+                when (failed) {
+                    0 -> null
+                    1 -> "Could not upload a photo. Please try again."
+                    else -> "Could not upload $failed photos. Please try again."
+                },
+            )
         }
     }
 
@@ -150,6 +211,35 @@ fun PinEditRoute(
 
     PinEditScreen(
         state = state,
+        photo = { photo, modifier -> AsyncImage(model = photo.url, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier) },
+        onAddPhotos = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        onRemovePhoto = { photo ->
+            val editing = state as? PinEditState.Editing
+            val map = mapId
+            if (editing != null && map != null) {
+                state = editing.copy(photoWork = "Removing…", photoProblem = null)
+                scope.launch {
+                    val wasMapCover = withContext(Dispatchers.IO) { runCatching { source.removePhoto(map, photo) } }
+                    // The map's own cover is a copy of the photo, which the web app knows how to clear.
+                    if (wasMapCover.getOrNull() == true) onAsk("removeMapCover", JSONObject()) {}
+                    if (wasMapCover.isSuccess) Log.i("CuroliaEdit", "Photo removed")
+                    photosChanged(if (wasMapCover.isSuccess) null else "Could not remove the photo.")
+                }
+            }
+        },
+        onCover = { photo ->
+            val editing = state as? PinEditState.Editing
+            if (editing != null && editing.photos.coverId != photo.photo.id) {
+                state = editing.copy(photoWork = "Saving…", photoProblem = null)
+                scope.launch {
+                    val saved = withContext(Dispatchers.IO) {
+                        runCatching { source.setCover(id, editing.photos.coverChoice(photo.photo.id)) }.isSuccess
+                    }
+                    if (saved) Log.i("CuroliaEdit", "Cover chosen")
+                    photosChanged(if (saved) null else "Could not set the pin cover.")
+                }
+            }
+        },
         onLinkDraft = { text -> (state as? PinEditState.Editing)?.let { state = it.copy(linkDraft = text, linkProblem = null) } },
         onAddLink = {
             val editing = state as? PinEditState.Editing ?: return@PinEditScreen
@@ -225,13 +315,18 @@ fun PinEditRoute(
 
 /**
  * Android's version of the pin form in `apps/web/src/components/pins/pin-form-dialog.tsx`, for
- * a pin that exists: its title, days, text and tags, and deleting it. The place, photos and
- * links are still changed on the web's form, which [onMore] opens.
+ * a pin that exists: its title, days, text, tags, photos and links, moving it and deleting it.
+ * How the place is named is still changed on the web's form, which [onMore] opens.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PinEditScreen(
     state: PinEditState,
+    /** Draws a photo cut to fill its place; the screen itself loads nothing. */
+    photo: @Composable (PinPhoto, Modifier) -> Unit,
+    onAddPhotos: () -> Unit,
+    onRemovePhoto: (EditPhoto) -> Unit,
+    onCover: (EditPhoto) -> Unit,
     /** Draws the map a new place is chosen on, starting at a spot and telling where its middle is. */
     placeMap: @Composable (start: LngLat, onCenter: (LngLat) -> Unit) -> Unit,
     onPlacing: (open: Boolean) -> Unit,
@@ -323,9 +418,10 @@ fun PinEditScreen(
                             }
                         }
                     }
+                    PhotosEditor(state, photo, onAddPhotos, onRemovePhoto, onCover)
                     LinksEditor(state, onLinkDraft, onAddLink, onRemoveLink)
                     MoreRow("Move pin", "Choose another place on the map.", enabled = !state.busy) { onPlacing(true) }
-                    MoreRow("Photos and place name", "Opens the full form. Save your changes here first.", enabled = !state.busy, onClick = onMore)
+                    MoreRow("Place name", "Opens the full form. Save your changes here first.", enabled = !state.busy, onClick = onMore)
                     TextButton(
                         onClick = { confirming = true },
                         enabled = !state.busy,
@@ -342,6 +438,84 @@ fun PinEditScreen(
                 confirming = false
                 onDelete()
             },
+        )
+    }
+}
+
+/** How many photos can be chosen in one go. */
+private const val MOST_PHOTOS_AT_ONCE = 10
+
+/**
+ * The pin's photos as small squares, each with a cross to remove it and, when there is more
+ * than one, a star that makes it the pin's cover. Photos are added and removed at once, as on
+ * the web, not when the form is saved.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PhotosEditor(
+    state: PinEditState.Editing,
+    photo: @Composable (PinPhoto, Modifier) -> Unit,
+    onAdd: () -> Unit,
+    onRemove: (EditPhoto) -> Unit,
+    onCover: (EditPhoto) -> Unit,
+) {
+    val photos = state.photos.photos
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FieldName("Photos")
+        if (photos.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                photos.forEachIndexed { index, item ->
+                    val cover = item.photo.id == state.photos.coverId
+                    Box(Modifier.size(100.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                        photo(item.photo, Modifier.fillMaxSize())
+                        PhotoButton(
+                            Icons.Filled.Close,
+                            "Remove photo ${index + 1}",
+                            chosen = false,
+                            enabled = !state.busy,
+                            modifier = Modifier.align(Alignment.TopEnd),
+                        ) { onRemove(item) }
+                        if (photos.size > 1) {
+                            PhotoButton(
+                                Icons.Filled.Star,
+                                if (cover) "Photo ${index + 1} is the pin cover" else "Make photo ${index + 1} the pin cover",
+                                chosen = cover,
+                                enabled = !state.busy,
+                                modifier = Modifier.align(Alignment.BottomStart),
+                            ) { onCover(item) }
+                        }
+                    }
+                }
+            }
+            if (photos.size > 1) {
+                Text(
+                    "The photo with the star stands for the pin on the map and in lists.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        OutlinedButton(onClick = onAdd, enabled = !state.busy) { Text(state.photoWork ?: "Add photos") }
+        if (state.photoProblem != null) {
+            Text(state.photoProblem, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+
+/** A small round button on a corner of a photo. */
+@Composable
+private fun PhotoButton(icon: ImageVector, label: String, chosen: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    // Large enough to tap; the circle that is drawn is smaller.
+    Box(modifier.size(40.dp).clickable(enabled = enabled, onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = if (chosen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .size(26.dp)
+                .clip(CircleShape)
+                .background(if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
+                .padding(5.dp),
         )
     }
 }

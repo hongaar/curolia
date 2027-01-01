@@ -59,6 +59,11 @@ describe("featureFlags", () => {
       nativeLists: false,
       nativePin: false,
       nativePinEdit: false,
+      nativeSignIn: false,
+      nativeSettings: false,
+      nativeProfile: false,
+      nativeMapSettings: false,
+      nativeInvitations: false,
     });
     expect(localStorage.length).toBe(1);
   });

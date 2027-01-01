@@ -1,6 +1,9 @@
 import { PageBackButton } from "@/components/layout/page-back-button";
+import { useNativeScreen } from "@/hooks/use-native-screen";
 import { mapSettingsHref, mapViewHref } from "@/lib/app-paths";
+import { featureFlags } from "@/lib/feature-flags";
 import { mapRouteForMap } from "@/lib/map-route";
+import { hasNativeScreens } from "@/lib/native-screen";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import { useMap } from "@/providers/map-context";
@@ -50,8 +53,9 @@ export function InvitationsPage() {
     };
   }, [token, user, qc]);
 
-  async function accept() {
-    if (!token) return;
+  /** Both answer with what went wrong, which the Android app's own screen shows too. */
+  async function accept(): Promise<string | null> {
+    if (!token) return null;
     setBusy("accept");
     setError(null);
     const { data: mapId, error: err } = await supabase.rpc(
@@ -63,7 +67,7 @@ export function InvitationsPage() {
     setBusy(null);
     if (err) {
       setError(err.message);
-      return;
+      return err.message;
     }
     void qc.invalidateQueries({ queryKey: ["maps", user?.id] });
     void qc.invalidateQueries({ queryKey: ["notifications", user?.id] });
@@ -82,16 +86,12 @@ export function InvitationsPage() {
         .maybeSingle();
       if (mapError) {
         setError(mapError.message);
-        return;
+        return mapError.message;
       }
-      if (!mapRow) {
+      const mapSlug = mapRow?.slug?.trim();
+      if (!mapRow || !mapSlug) {
         navigate("/", { replace: true });
-        return;
-      }
-      const mapSlug = mapRow.slug?.trim();
-      if (!mapSlug) {
-        navigate("/", { replace: true });
-        return;
+        return null;
       }
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
@@ -100,7 +100,7 @@ export function InvitationsPage() {
         .maybeSingle();
       if (profileError) {
         setError(profileError.message);
-        return;
+        return profileError.message;
       }
       const profileSlug = profile?.slug?.trim();
       navigate(profileSlug ? mapSettingsHref({ profileSlug, mapSlug }) : "/", {
@@ -114,10 +114,11 @@ export function InvitationsPage() {
         { replace: true },
       );
     }
+    return null;
   }
 
-  async function decline() {
-    if (!token) return;
+  async function decline(): Promise<string | null> {
+    if (!token) return null;
     setBusy("decline");
     setError(null);
     const { error: err } = await supabase.rpc("decline_map_invitation", {
@@ -126,12 +127,27 @@ export function InvitationsPage() {
     setBusy(null);
     if (err) {
       setError(err.message);
-      return;
+      return err.message;
     }
     void qc.invalidateQueries({ queryKey: ["notifications", user?.id] });
     void qc.invalidateQueries({ queryKey: ["notifications_unread", user?.id] });
     navigate("/notifications", { replace: true });
+    return null;
   }
+
+  // Behind the flag `nativeInvitations` the Android app draws this page itself; the page stays
+  // underneath and does the accepting and declining.
+  useNativeScreen("invitation", {
+    enabled: featureFlags.nativeInvitations && hasNativeScreens(),
+    params: { token: token ? "1" : "0", ready: ready ? "1" : "0" },
+    onAsk: async (what) => {
+      if (what !== "accept" && what !== "decline") {
+        throw new Error(`Cannot do "${what}"`);
+      }
+      const problem = await (what === "accept" ? accept() : decline());
+      if (problem) throw new Error(problem);
+    },
+  });
 
   if (!token) {
     return (

@@ -4,7 +4,9 @@
   android-screen.py has <screen.xml> <text>     exit 0 when the text is on screen
   android-screen.py point <screen.xml> <text>   "x y" of the middle of the first match;
                                                 "field:2" is the second text field
-A text that starts with "native:" only matches outside the web view, on a native screen.
+A text that starts with "native:" only matches outside the web view, on a native screen;
+"native:field:1" is the first text field there.
+A text that ends with "*" matches everything that starts with what is before it.
 """
 
 import re
@@ -32,12 +34,14 @@ def label(node):
 
 
 def find(path, wanted):
-    if wanted.startswith("field:"):
-        fields = [n for n in nodes(path) if n.get("class") == "android.widget.EditText"]
-        index = int(wanted.split(":")[1]) - 1
-        return fields[index] if index < len(fields) else None
     native = wanted.startswith("native:")
     wanted = wanted.removeprefix("native:")
+    if wanted.startswith("field:"):
+        fields = [n for n in nodes(path, native) if n.get("class") == "android.widget.EditText"]
+        index = int(wanted.split(":")[1]) - 1
+        return fields[index] if index < len(fields) else None
+    if wanted.endswith("*"):
+        return next((n for n in nodes(path, native) if label(n).startswith(wanted[:-1])), None)
     return next((n for n in nodes(path, native) if label(n) == wanted), None)
 
 
