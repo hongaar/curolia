@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
@@ -141,7 +142,12 @@ private fun closesItalic(line: String, at: Int): Boolean {
 
 /** A pin's text. Links open through [onLink]. */
 @Composable
-fun MarkdownText(markdown: String, onLink: (String) -> Unit, modifier: Modifier = Modifier) {
+fun MarkdownText(
+    markdown: String,
+    onLink: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onBackground,
+) {
     val linkStyle = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
     Column(modifier) {
         val blocks = markdownBlocks(markdown)
@@ -157,7 +163,7 @@ fun MarkdownText(markdown: String, onLink: (String) -> Unit, modifier: Modifier 
             }
             val weight = if (block.heading > 0) FontWeight.SemiBold else null
             if (block.marker == null) {
-                Text(text, style = style, fontWeight = weight, color = MaterialTheme.colorScheme.onBackground)
+                Text(text, style = style, fontWeight = weight, color = color)
             } else {
                 Row {
                     Text(
@@ -166,7 +172,7 @@ fun MarkdownText(markdown: String, onLink: (String) -> Unit, modifier: Modifier 
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(24.dp),
                     )
-                    Text(text, style = style, color = MaterialTheme.colorScheme.onBackground)
+                    Text(text, style = style, color = color)
                 }
             }
         }

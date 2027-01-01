@@ -357,7 +357,7 @@ private const val OWN_POSITION_ZOOM = 14.0
 data class MapTimeline(val expanded: Boolean = false, val items: List<TimelineItem> = emptyList(), val empty: String = "")
 
 /** The room at the bottom that the view switch takes, which the other controls stay clear of. */
-private val VIEW_TABS_ROOM = 72.dp
+internal val VIEW_TABS_ROOM = 72.dp
 
 /** The timeline's panel is this high at most, and never more than this part of the screen. */
 private val TIMELINE_MOST = 200.dp
@@ -540,10 +540,7 @@ fun MapScreen(
             ) {
                 if (canAdd) RoundButton(Icons.Filled.Add, "Add pin") { onAdding(true) }
                 if (tags.isNotEmpty()) {
-                    Box {
-                        RoundButton(TagIcon, "Tag filters") { onMenu(MapMenu.Tags) }
-                        if (filter.isNotEmpty()) CountBadge(filter.size.toString(), Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp))
-                    }
+                    TagFilterButton("Tag filters", filter.size) { onMenu(MapMenu.Tags) }
                 }
                 RoundButton(FitIcon, "Fit pins", onFit)
                 locate()
@@ -1094,6 +1091,15 @@ private fun inkOnMap(style: String): Color = when (style) {
     "street" -> LightColors.cardForeground
     "satellite" -> DarkColors.cardForeground
     else -> MaterialTheme.colorScheme.onSurface
+}
+
+/** Opens the tags to filter by, with the number of chosen ones on its corner; the map's and the lists'. */
+@Composable
+internal fun TagFilterButton(label: String, chosen: Int, onClick: () -> Unit) {
+    Box {
+        RoundButton(TagIcon, label, onClick)
+        if (chosen > 0) CountBadge(chosen.toString(), Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp))
+    }
 }
 
 /** The views a map has turned on, from the web app's list such as `map,gallery`; all of them without one. */
