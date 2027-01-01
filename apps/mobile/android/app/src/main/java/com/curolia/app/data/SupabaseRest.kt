@@ -4,6 +4,7 @@ import com.curolia.app.session.SessionStore
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -62,6 +63,19 @@ class SupabaseRest(
         SignedPhotos.keep(signed, now)
         return known + signed
     }
+
+    /** An address that shows one stored photo in a size, for as long as [signedPhotoUrls] does. */
+    fun signedPhotoUrl(path: String, size: ImageSize): String {
+        // Both sides are given, or Supabase crops the side that is left out.
+        val fit = JSONObject().put("width", size.side).put("height", size.side).put("resize", "contain")
+        val body = JSONObject().put("expiresIn", PHOTO_URL_SECONDS).put("transform", fit)
+        val answer = request("POST", "/storage/v1/object/sign/pin-photos/${storagePath(path)}", body.toString())
+        val address = "$supabaseUrl/storage/v1" + JSONObject(answer).getString("signedURL")
+        SignedPhotos.keep(mapOf(photoKey(path, size) to address), System.currentTimeMillis())
+        return address
+    }
+
+    private fun storagePath(path: String) = path.split("/").joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
 
     /** Puts a file in the `pin-photos` storage at [path]; a file that is already there is kept. */
     fun upload(path: String, bytes: ByteArray, contentType: String): String =
