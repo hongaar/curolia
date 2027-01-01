@@ -871,7 +871,7 @@ system_location() {
     fi
     if ! located "$times"; then break; fi
     # A sheet must cover the button, and the button must work again after it.
-    wait_for "native:My map" && tap "native:My map" && wait_for "native:Map settings" || return 1
+    wait_for "native:My map" && tap "native:My map" && wait_for "native:Maps" || return 1
     report location-covered
     adb shell input keyevent BACK
     wait_for "native:Fit pins" || return 1
