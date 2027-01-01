@@ -30,6 +30,7 @@ export function PinDetailCover({
   actions,
   caption,
   captionEnd,
+  captionPlain = false,
 }: {
   src?: string | null;
   alt: string;
@@ -43,6 +44,8 @@ export function PinDetailCover({
   caption?: React.ReactNode;
   /** Controls over the bottom right, beside the caption. */
   captionEnd?: React.ReactNode;
+  /** The caption brings its own surface (badges), so the photo is not darkened. */
+  captionPlain?: boolean;
 }) {
   const hasCaption = Boolean(src && (caption || captionEnd));
   return (
@@ -67,7 +70,12 @@ export function PinDetailCover({
         <div className={styles.coverPlaceholder} aria-hidden />
       )}
       {hasCaption ? (
-        <div className={styles.coverCaption}>
+        <div
+          className={cn(
+            styles.coverCaption,
+            captionPlain && styles.coverCaptionPlain,
+          )}
+        >
           <div className={styles.coverCaptionMain}>{caption}</div>
           {captionEnd ? (
             <div className={styles.coverCaptionEnd}>{captionEnd}</div>

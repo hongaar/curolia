@@ -353,6 +353,20 @@
   pointer-events: none;
 }
 
+.coverCaptionPlain {
+  padding-top: 0;
+  background: none;
+}
+
+.coverCaptionPlain .coverCaptionMain {
+  flex-flow: row wrap;
+  gap: var(--space-1);
+}
+
+.coverCaptionPlain .coverCaptionMain > * {
+  box-shadow: 0 2px 8px -2px color-mix(in oklch, black 55%, transparent);
+}
+
 .coverCaptionMain {
   display: flex;
   min-width: 0;

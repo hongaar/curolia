@@ -134,9 +134,20 @@ const FULL_PIN: DemoPin = {
  * - `titleOnCover`: as `quiet`, with the title on the photo too.
  * - `cleanCover`: nothing written on the photo; tags and place are badges, and
  *   days and weather share the quiet line.
+ * - `weatherBadge`: as `cleanCover`, with the weather a badge beside the place.
+ * - `tagsOnCover`, `tagsBelowText`, `tagsBelowGallery`: place and weather are
+ *   the badges, and the tags move to where the name says.
  */
 type DemoVariant =
-  "badges" | "placeOnCover" | "quiet" | "titleOnCover" | "cleanCover";
+  | "badges"
+  | "placeOnCover"
+  | "quiet"
+  | "titleOnCover"
+  | "cleanCover"
+  | "weatherBadge"
+  | "tagsOnCover"
+  | "tagsBelowText"
+  | "tagsBelowGallery";
 
 const VARIANTS: DemoVariant[] = [
   "badges",
@@ -144,6 +155,10 @@ const VARIANTS: DemoVariant[] = [
   "quiet",
   "titleOnCover",
   "cleanCover",
+  "weatherBadge",
+  "tagsOnCover",
+  "tagsBelowText",
+  "tagsBelowGallery",
 ];
 
 function PinDemoBody({
@@ -189,12 +204,19 @@ function PinDemoBody({
   const hasActions = pin.canEdit || !onPage;
   const allBadges = variant === "badges";
   const coverShown = Boolean(cover) && !pin.coverLoading;
-  const cleanCover = variant === "cleanCover";
+  const tagsMoved =
+    variant === "tagsOnCover" ||
+    variant === "tagsBelowText" ||
+    variant === "tagsBelowGallery";
+  const weatherBadge = variant === "weatherBadge" || tagsMoved;
+  const cleanCover = variant === "cleanCover" || weatherBadge;
   const placeBadge = allBadges || cleanCover;
   const placeOnCover = !placeBadge && coverShown && Boolean(pin.place);
   const titleOnCover = variant === "titleOnCover" && coverShown;
   const weatherInLine =
-    variant === "quiet" || variant === "titleOnCover" || cleanCover;
+    variant === "quiet" ||
+    variant === "titleOnCover" ||
+    variant === "cleanCover";
   const weather =
     pin.weather && pin.weather !== "loading" ? (
       <>
@@ -209,8 +231,23 @@ function PinDemoBody({
         placeOnCover || placeBadge ? null : pin.place,
       ].filter(Boolean);
   const showWeatherBadge = Boolean(pin.weather) && !weatherInLine;
+  const tagBadges = pin.tags?.map((tag) => (
+    <TagBadge
+      key={tag.name}
+      style={{ backgroundColor: tag.color, color: "white" }}
+    >
+      {tag.emoji ? `${tag.emoji} ` : ""}
+      {tag.name}
+    </TagBadge>
+  ));
+  const hasTags = (pin.tags?.length ?? 0) > 0;
+  const tagsOnCover = variant === "tagsOnCover" && coverShown && hasTags;
+  const tagsBelowText = variant === "tagsBelowText" && hasTags;
+  const tagsBelowGallery = variant === "tagsBelowGallery" && hasTags;
+  const tagsInRow =
+    hasTags && !tagsOnCover && !tagsBelowText && !tagsBelowGallery;
   const badges =
-    (pin.tags?.length ?? 0) > 0 ||
+    tagsInRow ||
     showWeatherBadge ||
     (allBadges && pin.days) ||
     (placeBadge && pin.place);
@@ -240,10 +277,13 @@ function PinDemoBody({
                 <PinDetailCoverTitle>{title}</PinDetailCoverTitle>
                 {place}
               </>
+            ) : tagsOnCover ? (
+              tagBadges
             ) : (
               place
             )
           }
+          captionPlain={tagsOnCover}
           captionEnd={titleOnCover ? nav : null}
         />
       ) : null}
@@ -267,18 +307,15 @@ function PinDemoBody({
           ) : null}
           {badges ? (
             <PinDetailBadgeRow>
-              {pin.tags?.map((tag) => (
-                <TagBadge
-                  key={tag.name}
-                  style={{ backgroundColor: tag.color, color: "white" }}
-                >
-                  {tag.emoji ? `${tag.emoji} ` : ""}
-                  {tag.name}
-                </TagBadge>
-              ))}
+              {tagsInRow ? tagBadges : null}
               {allBadges && pin.days ? (
                 <PinDetailBadge icon={<CalendarIcon />}>
                   {pin.days}
+                </PinDetailBadge>
+              ) : null}
+              {placeBadge && pin.place ? (
+                <PinDetailBadge icon={<MapPinIcon />}>
+                  {pin.place}
                 </PinDetailBadge>
               ) : null}
               {!showWeatherBadge ? null : pin.weather === "loading" ? (
@@ -288,11 +325,6 @@ function PinDemoBody({
                   icon={pin.weather.sunny ? <SunIcon /> : <CloudSunIcon />}
                 >
                   {pin.weather.text}
-                </PinDetailBadge>
-              ) : null}
-              {placeBadge && pin.place ? (
-                <PinDetailBadge icon={<MapPinIcon />}>
-                  {pin.place}
                 </PinDetailBadge>
               ) : null}
             </PinDetailBadgeRow>
@@ -320,6 +352,9 @@ function PinDemoBody({
             ) : null}
           </PinDetailText>
         ) : null}
+        {tagsBelowText ? (
+          <PinDetailBadgeRow>{tagBadges}</PinDetailBadgeRow>
+        ) : null}
         {photos.length > 1 ? (
           <PinPhotoGallery
             items={photos.slice(1)}
@@ -327,6 +362,9 @@ function PinDemoBody({
             balanceArea
             onOpen={() => {}}
           />
+        ) : null}
+        {tagsBelowGallery ? (
+          <PinDetailBadgeRow>{tagBadges}</PinDetailBadgeRow>
         ) : null}
         {pin.footer ? <PinMetadataFooter createdLine={pin.footer} /> : null}
       </PinDetailContent>
