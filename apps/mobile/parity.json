@@ -4,7 +4,8 @@
       "android": "webview"
     },
     "app-settings-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/settings/SettingsScreenshotTest.kt"
     },
     "blog-page": {
       "android": "webview"
