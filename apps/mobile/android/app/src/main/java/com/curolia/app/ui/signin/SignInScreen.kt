@@ -4,6 +4,7 @@ import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.ControlShape
 import com.curolia.app.ui.form.FormField
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -96,6 +97,9 @@ fun SignInRoute(
     var busy by rememberSaveable { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
     val state = SignInState(tab, email, password, busy, message)
+    // Nothing else hears Android's back button here: the web app's listener is part of the
+    // signed-in app, and the web view does not go back over steps a native screen asked for.
+    BackHandler(onBack = onBack)
 
     SignInScreen(
         state = state,
@@ -209,6 +213,7 @@ fun ForgotPasswordRoute(onAsk: AskForAnswer, onBack: () -> Unit) {
     var busy by rememberSaveable { mutableStateOf(false) }
     var sent by rememberSaveable { mutableStateOf(false) }
     var problem by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(onBack = onBack)
 
     ForgotPasswordScreen(
         state = ForgotPasswordState(email, busy, sent, problem),
