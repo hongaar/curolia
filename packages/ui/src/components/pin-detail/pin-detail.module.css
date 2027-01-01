@@ -8,7 +8,7 @@
 .detailHeaderMain {
   display: flex;
   flex-direction: row;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
 }
@@ -18,6 +18,10 @@
   font-size: var(--font-size-2xl);
   font-weight: var(--font-weight-normal);
   letter-spacing: -0.025em;
+  line-height: 1.1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .detailSubtitleStack {
@@ -66,8 +70,8 @@
 .detailActions {
   display: flex;
   flex-shrink: 0;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-direction: row;
+  align-items: center;
   gap: var(--space-2);
 }
 
@@ -76,13 +80,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-
-@media (min-width: 40rem) {
-  .detailActions {
-    flex-direction: row;
-    align-items: flex-start;
-  }
 }
 
 .detailContent {
@@ -143,4 +140,195 @@
   min-height: 0;
   width: 100%;
   min-width: 0;
+}
+
+/* ── Cover photo ─────────────────────────────────────────────── */
+
+.cover {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: var(--muted);
+}
+
+/* The side panel pads its top; the cover starts at the very edge. */
+.coverSideSheet {
+  aspect-ratio: 16 / 10;
+  max-height: 20rem;
+  margin-top: calc(-1 * var(--space-6));
+}
+
+/* Low enough that title, trip and badges fit in the half-height sheet. */
+.coverBottomSheet {
+  height: 9.5rem;
+}
+
+.coverPage {
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-xl);
+}
+
+@media (min-width: 40rem) {
+  .coverPage {
+    aspect-ratio: 21 / 9;
+    max-height: 24rem;
+    margin: calc(-1 * var(--space-6)) calc(-1 * var(--space-6)) 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+}
+
+.coverOpen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.coverOpen:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -4px;
+}
+
+.coverImage {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.coverPlaceholder {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in oklch, var(--card) 55%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  animation: pinDetailShimmer 1.4s linear infinite;
+}
+
+@keyframes pinDetailShimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coverPlaceholder {
+    animation: none;
+  }
+}
+
+.coverCount {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklch, black 55%, transparent);
+  color: white;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+}
+
+.coverCount svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.coverActions {
+  z-index: 1;
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Buttons on a photo get a surface of their own, whatever their variant. */
+.coverActions :where(button, a) {
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-full);
+  background: var(--panel-bg);
+  color: var(--foreground);
+  box-shadow: 0 4px 14px -6px color-mix(in oklch, black 60%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.coverActions :where(button, a):hover {
+  background: var(--card);
+}
+
+/* ── Badges ──────────────────────────────────────────────────── */
+
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Tag badges in this row take the height of the neutral ones. */
+.badgeRow > * {
+  min-height: 1.875rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0.1875rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--secondary);
+  color: var(--secondary-foreground, var(--foreground));
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+}
+
+.badge svg {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+}
+
+.badgeText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badgeLoading {
+  width: 5.5rem;
+  border-color: transparent;
+  background: var(--muted);
+  opacity: 0.6;
+}
+
+.topActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  /* Sits in the panel's top padding, not below it. */
+  margin-block: calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
+  margin-inline-end: calc(-1 * var(--space-2));
 }
