@@ -71,11 +71,7 @@ export function LoginForm({
   className?: string;
 }) {
   return (
-    <form
-      onSubmit={onSubmit}
-      className={className ?? styles.formSection}
-      noValidate
-    >
+    <form onSubmit={onSubmit} className={className} noValidate>
       <Stack gap="md">{children}</Stack>
     </form>
   );
@@ -142,7 +138,9 @@ export function LoginTabPanel({
 }) {
   return (
     <TabsContent value={value}>
-      <LoginForm onSubmit={onSubmit}>{children}</LoginForm>
+      <LoginForm onSubmit={onSubmit} className={styles.tabFormSection}>
+        {children}
+      </LoginForm>
     </TabsContent>
   );
 }
