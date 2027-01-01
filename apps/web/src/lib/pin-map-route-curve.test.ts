@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+
+import { curveThroughStops, type LngLatPair } from "./pin-map-route-curve";
+
+describe("curveThroughStops", () => {
+  it("passes exactly through every stop, in order", () => {
+    const stops: LngLatPair[] = [
+      [172.5, -43.45],
+      [171, -42.75],
+      [170.15, -43.6],
+      [172.5, -43.45],
+    ];
+    const line = curveThroughStops(stops);
+    let from = 0;
+    for (const stop of stops) {
+      from = line.indexOf(stop, from);
+      expect(from).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("turns gently at a stop instead of making a corner", () => {
+    const line = curveThroughStops([
+      [0, 0],
+      [10, 10],
+      [20, 0],
+    ]);
+    const corner = line.findIndex(([lng]) => lng === 10);
+    const [a, b, c] = line.slice(corner - 1, corner + 2) as [
+      LngLatPair,
+      LngLatPair,
+      LngLatPair,
+    ];
+    const turn =
+      Math.atan2(b[1] - a[1], b[0] - a[0]) -
+      Math.atan2(c[1] - b[1], c[0] - b[0]);
+    expect(Math.abs(turn)).toBeLessThan(0.3);
+  });
+
+  it("bends the line between only two stops", () => {
+    const line = curveThroughStops([
+      [0, 0],
+      [10, 0],
+    ]);
+    const middle = line[Math.floor(line.length / 2)]!;
+    expect(middle[1]).toBeCloseTo(1.2, 1);
+  });
+
+  it("stays close to a short leg beside a long one", () => {
+    const line = curveThroughStops([
+      [0, 0],
+      [40, 0],
+      [40, 0.5],
+      [0, 1],
+    ]);
+    expect(Math.max(...line.map(([lng]) => lng))).toBeLessThan(42);
+  });
+
+  it("skips stops at the same place and needs two places", () => {
+    const line = curveThroughStops([
+      [1, 1],
+      [1, 1],
+      [2, 2],
+    ]);
+    expect(line.flat().every(Number.isFinite)).toBe(true);
+    expect(
+      curveThroughStops([
+        [1, 1],
+        [1, 1],
+      ]),
+    ).toEqual([]);
+    expect(curveThroughStops([])).toEqual([]);
+  });
+});

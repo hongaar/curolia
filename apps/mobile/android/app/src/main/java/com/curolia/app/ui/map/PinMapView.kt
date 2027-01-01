@@ -133,17 +133,20 @@ fun PinMapView(
         MapPerf.regroups++
         val markers = markersAt(drawn.pins, zoom, drawn.selectedId)
         // A forced regroup still skips the map when nothing it draws has changed.
-        if (markers == drawn.markers && target.getSourceAs<GeoJsonSource>(PINS) === drawn.source) return
+        val source = target.getSourceAs<GeoJsonSource>(PINS)
+        val sameSource = source === drawn.source
+        if (markers == drawn.markers && sameSource) return
         drawn.markers = markers
+        drawn.source = source
+        // A new style's source starts empty, so a style that is ready before the pins needs nothing yet.
+        if (markers.isEmpty() && !sameSource) return
         for (look in markers.map { it.look }.distinct()) {
             if (drawn.images.add(look.key)) {
                 MapPerf.markerImages++
                 target.addImage(look.key, markerBitmap(look, colorsNow, density))
             }
         }
-        val source = target.getSourceAs<GeoJsonSource>(PINS)
         source?.setGeoJson(markersGeoJson(markers))
-        drawn.source = source
         MapPerf.sourceUpdates++
         // With what was drawn, so that a count that rises can be traced to its cause in the log.
         Log.i(TAG, "${MapPerf.line()} (${markers.size} markers at zoom $zoom)")
