@@ -80,7 +80,9 @@ native_sign_up() {
   # Android's back button leads from "forgot password" back to sign in.
   tap "native:Forgot password?" && wait_for "native:Send reset link" || return 1
   adb shell input keyevent BACK
-  wait_for "native:Forgot password?" || return 1
+  # The screen is drawn anew from the address, which still says "sign up".
+  wait_for "native:Create account" || return 1
+  tap "native:Sign in" && wait_for "native:Forgot password?" || return 1
   tap "native:field:1" && sleep 1 && adb shell input text "$1" || return 1
   # The keyboard covers the password field, so it is reached with Tab instead of a tap.
   adb shell input keyevent TAB && sleep 1 || return 1
