@@ -43,6 +43,9 @@ inputs:
   release-notes:
     description: What changed, for testers (default is the last commit's subject)
     required: false
+  bugsink-auth-token:
+    description: Sends source maps to Bugsink; only used when the job sets SOURCE_MAPS to 1
+    required: false
 runs:
   using: composite
   steps:
@@ -101,6 +104,13 @@ runs:
     - name: Prepare native project
       shell: bash
       run: npx turbo run sync --filter=@curolia/mobile
+
+    - name: Send source maps to Bugsink
+      if: env.SOURCE_MAPS == '1'
+      shell: bash
+      env:
+        BUGSINK_AUTH_TOKEN: ${{ inputs.bugsink-auth-token }}
+      run: scripts/upload-source-maps.sh apps/mobile/android/app/src/main/assets/public/assets
 
     - name: Build signed Android App Bundle
       shell: bash
