@@ -74,7 +74,6 @@ import androidx.compose.ui.platform.LocalContext
 import coil3.compose.AsyncImage
 import com.curolia.app.ui.pin.PinPhoto
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.isSystemInDarkTheme
 import com.curolia.app.data.Changes
 import com.curolia.app.nav.LocalScreenInFront
 import com.curolia.app.ui.map.LngLat
@@ -84,6 +83,7 @@ import com.curolia.app.ui.map.PinTag
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.curolia.app.ui.theme.AppAppearance
 
 sealed interface PinEditState {
     data object Loading : PinEditState
@@ -193,7 +193,7 @@ fun PinEditRoute(
         }
     }
 
-    val dark = isSystemInDarkTheme()
+    val dark = AppAppearance.dark()
 
     /** Reads the links again after one was added or removed, or says that it did not work. */
     fun linksChanged(worked: Boolean, problem: String) {

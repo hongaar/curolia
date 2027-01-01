@@ -39,6 +39,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.verticalScroll
+import com.curolia.app.BuildConfig
+import com.curolia.app.ui.about.AboutSheet
 import com.curolia.app.ui.pin.PinDetail
 import com.curolia.app.ui.pin.PinDetails
 import com.curolia.app.ui.pin.PinPhoto
@@ -79,6 +81,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Star
@@ -120,6 +123,8 @@ import androidx.compose.material.icons.outlined.Info
 import com.curolia.app.R
 import com.curolia.app.ui.theme.AppAppearance
 import com.curolia.app.ui.theme.CuroliaTheme
+import com.curolia.app.ui.theme.DarkColors
+import com.curolia.app.ui.theme.LightColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -141,6 +146,8 @@ fun MapRoute(
     /** The person's name and the address of their picture, as the web's account menu shows them. */
     person: String? = null,
     avatar: String? = null,
+    /** How many notifications the person has not opened. */
+    unread: Int = 0,
     /** Leaves work to the web app: making a pin and naming its place, and signing out. */
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
     onNavigate: (path: String) -> Unit,
@@ -212,7 +219,6 @@ fun MapRoute(
         if (weather != null && detail?.id == id) detail = detail?.copy(weather = weather)
     }
     val reacting = rememberCoroutineScope()
-    // The theme chosen in the app, which the controls over the map follow too.
     val dark = AppAppearance.dark()
     val colors = MarkerColors(
         fill = MaterialTheme.colorScheme.primary.toArgb(),
@@ -308,6 +314,7 @@ fun MapRoute(
         signedIn = signedIn,
         person = person,
         avatar = avatar,
+        unread = unread,
         // The web app signs out, as it knows what else to forget; its router then leaves the map.
         onSignOut = { onAsk("signOut", JSONObject()) {} },
         onFit = { fits += 1 },
@@ -360,6 +367,21 @@ data class MapTimeline(val expanded: Boolean = false, val items: List<TimelineIt
 /** The room at the bottom that the view switch takes, which the other controls stay clear of. */
 internal val VIEW_TABS_ROOM = 72.dp
 
+/**
+ * How far above the bottom the lowest round button in a corner of the map, blog or gallery sits:
+ * in line with the middle of the view switch, whose lower edge is [tabsBottom] above the bottom.
+ * On a screen of this [width] without room for both beside each other, it sits above the switch.
+ */
+@Composable
+internal fun cornerButtonBottom(width: Dp, tabsBottom: Dp = 12.dp): Dp {
+    // The switch is its text, which grows with the phone's text size, and the room around that.
+    val text = LocalDensity.current.fontScale
+    val tabsWidth = 104.dp + 106.dp * text
+    val tabsHeight = 28.dp + 20.dp * text
+    val beside = (width - tabsWidth) / 2 >= 12.dp + ROUND_BUTTON_SIZE + 4.dp
+    return tabsBottom + if (beside) (tabsHeight - ROUND_BUTTON_SIZE) / 2 else tabsHeight + 12.dp
+}
+
 /** The timeline's panel is this high at most, and never more than this part of the screen. */
 private val TIMELINE_MOST = 200.dp
 private const val TIMELINE_PART = 0.3f
@@ -368,7 +390,7 @@ private const val TIMELINE_PART = 0.3f
 data class AddingPin(val sending: Boolean = false, val problem: String? = null)
 
 /** The lists that open from the map's controls. */
-enum class MapMenu { Maps, Tags, Account, Credits }
+enum class MapMenu { Maps, Tags, Account, About, Credits }
 
 /**
  * Android's version of the map in `apps/web/src/pages/map-page.tsx`: the map with the controls
@@ -417,6 +439,7 @@ fun MapScreen(
     signedIn: Boolean = true,
     person: String? = null,
     avatar: String? = null,
+    unread: Int = 0,
     onSignOut: () -> Unit = {},
     onFit: () -> Unit = {},
     search: SearchState? = null,
@@ -461,9 +484,10 @@ fun MapScreen(
                     contentDescription = "Curolia",
                     modifier = Modifier.padding(horizontal = 2.dp).size(32.dp),
                 )
-                Box(Modifier.weight(1f)) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Row(
                         Modifier
+                            .weight(1f, fill = false)
                             .floating(RoundedCornerShape(50))
                             .clickable(onClickLabel = "Select map") { onMenu(MapMenu.Maps) }
                             .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
@@ -487,28 +511,31 @@ fun MapScreen(
                             modifier = Modifier.size(20.dp),
                         )
                     }
+                    // Someone else's map has no settings to open.
+                    if (signedIn && maps.any { it.id == open.id }) MapSettingsButton(inkOnMap(open.style)) { onNavigate("${open.path}/settings") }
                 }
-                RoundButton(Icons.Filled.Notifications, "Notifications") { onNavigate("/notifications") }
                 // Signed out, on someone's public map, there is no account to show.
                 val account = { if (signedIn) onMenu(MapMenu.Account) else onNavigate("/login") }
-                if (signedIn && avatar != null) {
-                    // The person's own picture, as on the web's account button.
-                    Box(
-                        Modifier.floating(CircleShape).clickable(onClickLabel = "Account", onClick = account).size(ROUND_BUTTON_SIZE).semantics { contentDescription = "Account" },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        // Stays in view when the address has no picture: Gravatar knows only some people.
-                        Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-                        photo(avatar, Modifier.fillMaxSize().clip(CircleShape))
+                Box {
+                    if (signedIn && avatar != null) {
+                        // The person's own picture, as on the web's account button.
+                        Box(
+                            Modifier.floating(CircleShape).clickable(onClickLabel = "Account", onClick = account).size(ROUND_BUTTON_SIZE).semantics { contentDescription = "Account" },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            // Stays in view when the address has no picture: Gravatar knows only some people.
+                            Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                            photo(avatar, Modifier.fillMaxSize().clip(CircleShape))
+                        }
+                    } else {
+                        RoundButton(Icons.Filled.Person, "Account", account)
                     }
-                } else {
-                    RoundButton(Icons.Filled.Person, "Account", account)
+                    if (signedIn && unread > 0) UnreadBadge(unread, Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp))
                 }
             }
             // The keyboard would push the bottom controls up into the search results.
             if (search == null && adding == null) {
                 ViewTabs(MapView.Map, open.path, onNavigate, Modifier.align(Alignment.BottomCenter), open.views)
-                if (pin == null) CreditsButton(open.style, Modifier.align(Alignment.BottomStart)) { onMenu(MapMenu.Credits) }
             }
         }
         if (adding != null) AddPinHere(adding, onCancel = { onAdding(false) }, onAddHere = onAddHere)
@@ -524,20 +551,22 @@ fun MapScreen(
             )
         }
         if (pin == null && search == null && adding == null) {
-            Box(
+            // In line with the view switch, or above the timeline when that is open.
+            val bottom = if (expanded) VIEW_TABS_ROOM + lift + 12.dp else cornerButtonBottom(maxWidth)
+            Column(
                 Modifier
                     .align(Alignment.BottomStart)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(start = 12.dp, bottom = VIEW_TABS_ROOM + lift + if (expanded) 12.dp else 0.dp),
+                    .padding(start = 12.dp, bottom = bottom),
             ) {
+                CreditsButton(open.style) { onMenu(MapMenu.Credits) }
                 RoundButton(Icons.Filled.Search, "Search") { onSearch("") }
             }
-            // Above the view tabs, so that the two never touch on a narrow phone.
             Column(
                 Modifier
                     .align(Alignment.BottomEnd)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(end = 12.dp, bottom = VIEW_TABS_ROOM + lift + if (expanded) 12.dp else 0.dp),
+                    .padding(end = 12.dp, bottom = bottom),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (canAdd) RoundButton(Icons.Filled.Add, "Add pin") { onAdding(true) }
@@ -564,9 +593,10 @@ fun MapScreen(
         }
         if (group != null && colors != null) GroupSheet(group, colors, onPickPin, onCloseGroup)
         when (menu) {
-            MapMenu.Maps -> MapsSheet(open.id, open.name, open.path, maps, onNavigate) { onMenu(null) }
+            MapMenu.Maps -> MapsSheet(open.id, open.name, maps, onNavigate) { onMenu(null) }
             MapMenu.Tags -> TagsSheet(tags, filter, onFilter) { onMenu(null) }
-            MapMenu.Account -> AccountSheet(person, onNavigate, onSignOut) { onMenu(null) }
+            MapMenu.Account -> AccountSheet(person, unread, onNavigate, onAbout = { onMenu(MapMenu.About) }, onSignOut) { onMenu(null) }
+            MapMenu.About -> AboutSheet(BuildConfig.VERSION_NAME, onNavigate) { onMenu(null) }
             MapMenu.Credits -> CreditsSheet(open.style) { onMenu(null) }
             null -> Unit
         }
@@ -717,9 +747,9 @@ private fun SearchHeading(text: String) {
     )
 }
 
-/** A list to pick from, in a sheet over the bottom half at most. A tap beside it closes it. */
+/** A list to pick from, in a sheet over the bottom half at most, or [maxHeight] of the screen. A tap beside it closes it. */
 @Composable
-internal fun BoxScope.ListSheet(title: String, onClose: () -> Unit, rows: LazyListScope.() -> Unit) {
+internal fun BoxScope.ListSheet(title: String, onClose: () -> Unit, maxHeight: Float = 0.5f, rows: LazyListScope.() -> Unit) {
     val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     Box(
         Modifier
@@ -730,7 +760,7 @@ internal fun BoxScope.ListSheet(title: String, onClose: () -> Unit, rows: LazyLi
         Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
-            .fillMaxHeight(0.5f)
+            .fillMaxHeight(maxHeight)
             .wrapContentHeight(Alignment.Bottom)
             .shadow(12.dp, shape)
             .clip(shape)
@@ -761,6 +791,8 @@ internal fun SheetRow(
     checked: Boolean = false,
     /** A second, smaller line under the name. */
     detail: String? = null,
+    /** What stands at the end of the row, such as a badge. */
+    trail: (@Composable () -> Unit)? = null,
     lead: @Composable () -> Unit,
 ) {
     Row(
@@ -789,6 +821,7 @@ internal fun SheetRow(
             }
         }
         if (checked) Icon(Icons.Filled.Check, contentDescription = "Selected", tint = MaterialTheme.colorScheme.primary)
+        trail?.invoke()
     }
 }
 
@@ -814,7 +847,7 @@ private fun BoxScope.GroupSheet(
 
 /** The maps to switch to, as in the web app's map picker. On someone else's map it only leads home. */
 @Composable
-internal fun BoxScope.MapsSheet(openId: String, openName: String, openPath: String, maps: List<MapChoice>, onNavigate: (String) -> Unit, onClose: () -> Unit) {
+internal fun BoxScope.MapsSheet(openId: String, openName: String, maps: List<MapChoice>, onNavigate: (String) -> Unit, onClose: () -> Unit) {
     val go = { path: String ->
         onClose()
         onNavigate(path)
@@ -825,11 +858,6 @@ internal fun BoxScope.MapsSheet(openId: String, openName: String, openPath: Stri
             items(maps, key = { it.id }) { map ->
                 SheetRow(map.name, checked = map.id == openId, onClick = { if (map.id == openId) onClose() else go(map.path) }) {
                     Text(map.emoji, style = MaterialTheme.typography.titleMedium)
-                }
-            }
-            item {
-                SheetRow("Map settings", onClick = { go("$openPath/settings") }) {
-                    Icon(Icons.Filled.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         } else {
@@ -850,12 +878,12 @@ private fun darkMap(style: String): Boolean = when (style) {
     else -> MaterialTheme.colorScheme.background.luminance() < 0.5f
 }
 
-/** Where the map comes from, in the corner where MapLibre's own logo and button would be. */
+/** Where the map comes from, in place of MapLibre's own logo and button. */
 @Composable
 private fun CreditsButton(style: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val dark = darkMap(style)
-    // As high as the view switch beside it, so that the two line up; the icon itself stays small.
-    Box(modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    // As wide as the search button below it, so that the two line up; the icon itself stays small.
+    Box(modifier.size(ROUND_BUTTON_SIZE).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Box(Modifier.size(20.dp).background((if (dark) Color.Black else Color.White).copy(alpha = 0.5f), CircleShape))
         Icon(
             Icons.Outlined.Info,
@@ -889,19 +917,26 @@ private fun BoxScope.CreditsSheet(style: String, onClose: () -> Unit) {
     }
 }
 
-/** The web app's account menu. "About" is not in it yet: that is a dialog of the web app. */
+/** The web app's account menu. */
 @Composable
-private fun BoxScope.AccountSheet(person: String?, onNavigate: (String) -> Unit, onSignOut: () -> Unit, onClose: () -> Unit) {
+private fun BoxScope.AccountSheet(person: String?, unread: Int, onNavigate: (String) -> Unit, onAbout: () -> Unit, onSignOut: () -> Unit, onClose: () -> Unit) {
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
     val go = { path: String ->
         onClose()
         onNavigate(path)
     }
-    ListSheet(person ?: "Account", onClose) {
+    // A short menu shows all of its rows: half of a small screen would hide "Sign out".
+    ListSheet(person ?: "Account", onClose, maxHeight = 0.85f) {
+        item {
+            SheetRow("Notifications", onClick = { go("/notifications") }, trail = if (unread > 0) ({ UnreadBadge(unread) }) else null) {
+                Icon(Icons.Filled.Notifications, contentDescription = null, tint = tint)
+            }
+        }
         item { SheetRow("What's new", onClick = { go("/whats-new") }) { Icon(Icons.Filled.Star, contentDescription = null, tint = tint) } }
         item { SheetRow("Profile", onClick = { go("/profile") }) { Icon(Icons.Filled.Person, contentDescription = null, tint = tint) } }
         item { SheetRow("Settings", onClick = { go("/settings") }) { Icon(Icons.Filled.Settings, contentDescription = null, tint = tint) } }
         item { SheetRow("Plugins", onClick = { go("/plugins") }) { Icon(Icons.Filled.Build, contentDescription = null, tint = tint) } }
+        item { SheetRow("About", onClick = onAbout) { Icon(Icons.Filled.Info, contentDescription = null, tint = tint) } }
         item {
             SheetRow(
                 "Sign out",
@@ -1090,6 +1125,29 @@ internal fun Modifier.floating(shape: androidx.compose.ui.graphics.Shape): Modif
         .background(MaterialTheme.colorScheme.surface)
         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
 
+/** A small number on a button or at the end of a row. */
+@Composable
+private fun CountBadge(count: String, modifier: Modifier = Modifier) {
+    Text(
+        count,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onPrimary,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .defaultMinSize(minWidth = 18.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primary)
+            .padding(horizontal = 4.dp, vertical = 1.dp),
+    )
+}
+
+/** How many notifications are unread, on the account button and in its menu. */
+@Composable
+private fun UnreadBadge(unread: Int, modifier: Modifier = Modifier) {
+    val spoken = if (unread == 1) "1 unread notification" else "$unread unread notifications"
+    CountBadge(if (unread > 9) "9+" else unread.toString(), modifier.semantics { contentDescription = spoken })
+}
+
 /** The size of the round buttons over the map. */
 internal val ROUND_BUTTON_SIZE = 44.dp
 
@@ -1100,26 +1158,24 @@ internal fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit) 
     }
 }
 
+/** The gear right of the map's name. It has no background of its own, so that it reads as part of the name. */
+@Composable
+internal fun MapSettingsButton(ink: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(ROUND_BUTTON_SIZE)) {
+        Icon(Icons.Filled.Settings, contentDescription = "Map settings", tint = ink)
+    }
+}
+
+/** What is drawn right on the map is dark or light as the map asks: only its automatic style follows the theme. */
+@Composable
+private fun inkOnMap(style: String): Color = (if (darkMap(style)) DarkColors else LightColors).cardForeground
+
 /** Opens the tags to filter by, with the number of chosen ones on its corner; the map's and the lists'. */
 @Composable
 internal fun TagFilterButton(label: String, chosen: Int, onClick: () -> Unit) {
     Box {
         RoundButton(TagIcon, label, onClick)
-        if (chosen > 0) {
-            Text(
-                chosen.toString(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onPrimary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 4.dp, y = (-4).dp)
-                    .defaultMinSize(minWidth = 18.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary)
-                    .padding(horizontal = 4.dp, vertical = 1.dp),
-            )
-        }
+        if (chosen > 0) CountBadge(chosen.toString(), Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp))
     }
 }
 

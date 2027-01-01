@@ -3,6 +3,7 @@ import { ProfileVisibilitySettings } from "@/components/profile/profile-visibili
 import { UserAvatar } from "@/components/user-avatar";
 import { fitImage } from "@/lib/fit-image";
 import { publicProfileHref } from "@/lib/profile-route";
+import { siteOrigin } from "@/lib/site-origin";
 import { saveProfile } from "@/lib/save-profile";
 import { images } from "@/lib/image-storage";
 import { supabase } from "@/lib/supabase";
@@ -150,7 +151,7 @@ function ProfileEditor({
     await qc.invalidateQueries({ queryKey: ["profile", user.id] });
   }
 
-  const profileUrlPrefix = `${window.location.host}/`;
+  const profileUrlPrefix = `${new URL(siteOrigin()).host}/`;
 
   return (
     <PageProfileGrid>

@@ -541,7 +541,18 @@ async function handleCallback(req: Request, url: URL): Promise<Response> {
   const admin = createClient(supabaseUrl, secretKey);
 
   if (err) {
-    return redirectBack(`${defaultOrigin}/plugins`, {
+    // The person said no: back to where they started, which may be the Android app.
+    const { data: refused } = state
+      ? await admin
+          .from("plugin_oauth_pending")
+          .delete()
+          .eq("state", state)
+          .select("redirect_after")
+          .maybeSingle()
+      : { data: null };
+    const back = (refused as { redirect_after: string | null } | null)
+      ?.redirect_after;
+    return redirectBack(back ?? `${defaultOrigin}/plugins`, {
       plugin_oauth: "error",
       reason: err,
     });

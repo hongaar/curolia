@@ -33,6 +33,11 @@ def label(node):
     return node.get("text") or node.get("content-desc") or ""
 
 
+def called(node, matches):
+    """Whether the node's text or its description, which a button can both have, matches."""
+    return any(matches(name) for name in (node.get("text"), node.get("content-desc")) if name)
+
+
 def find(path, wanted):
     native = wanted.startswith("native:")
     wanted = wanted.removeprefix("native:")
@@ -41,8 +46,8 @@ def find(path, wanted):
         index = int(wanted.split(":")[1]) - 1
         return fields[index] if index < len(fields) else None
     if wanted.endswith("*"):
-        return next((n for n in nodes(path, native) if label(n).startswith(wanted[:-1])), None)
-    return next((n for n in nodes(path, native) if label(n) == wanted), None)
+        return next((n for n in nodes(path, native) if called(n, lambda name: name.startswith(wanted[:-1]))), None)
+    return next((n for n in nodes(path, native) if called(n, lambda name: name == wanted)), None)
 
 
 def main(command, path, wanted=None):

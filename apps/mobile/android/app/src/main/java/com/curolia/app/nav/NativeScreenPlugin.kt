@@ -17,6 +17,14 @@ import com.curolia.app.MainActivity
 import com.curolia.app.data.ResizedImages
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.sessionStore
+import com.curolia.app.ui.about.LicensesScreen
+import com.curolia.app.ui.about.TextRoute
+import com.curolia.app.ui.about.parsePackages
+import com.curolia.app.ui.about.rememberOpenLink
+import com.curolia.app.ui.developers.ApiKeysRoute
+import com.curolia.app.ui.developers.ApiKeysSource
+import com.curolia.app.ui.developers.DevelopersScreen
+import com.curolia.app.ui.developers.parseApiGroups
 import com.curolia.app.ui.edit.PinEditRoute
 import com.curolia.app.ui.edit.PinEditSource
 import com.curolia.app.ui.invitation.InvitationRoute
@@ -27,8 +35,14 @@ import com.curolia.app.ui.map.MapSource
 import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.parseMapChoices
 import com.curolia.app.ui.map.parseViews
+import com.curolia.app.ui.mapsettings.GoogleMapsSource
+import com.curolia.app.ui.mapsettings.MapCoverSource
+import com.curolia.app.ui.mapsettings.MapPluginsSource
 import com.curolia.app.ui.mapsettings.MapSettingsRoute
 import com.curolia.app.ui.mapsettings.MapSettingsSource
+import com.curolia.app.ui.mapsettings.MapSharingSource
+import com.curolia.app.ui.mapsettings.PolarstepsSource
+import com.curolia.app.ui.mapsettings.parseMapPlugins
 import com.curolia.app.ui.map.MapRoute
 import com.curolia.app.ui.map.OpenMap
 import com.curolia.app.ui.map.PlaceSource
@@ -43,6 +57,7 @@ import com.curolia.app.ui.settings.SettingsSource
 import com.curolia.app.ui.signin.ForgotPasswordRoute
 import com.curolia.app.ui.signin.SignInRoute
 import com.curolia.app.ui.signin.SignInTab
+import com.curolia.app.ui.plugins.PluginSetupSource
 import com.curolia.app.ui.plugins.PluginsRoute
 import com.curolia.app.ui.plugins.parsePluginChoices
 import com.curolia.app.ui.publicprofile.PublicProfileRoute
@@ -249,7 +264,7 @@ class NativeScreenPlugin : Plugin() {
             val maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }
             val source = remember { MapSource(rest()) }
             val places = remember { PlaceSource() }
-            MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(rest()) }, timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), onAsk = ::ask, onNavigate = ::navigate)
+            MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(rest()) }, timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), unread = params.getString("unread")?.toIntOrNull() ?: 0, onAsk = ::ask, onNavigate = ::navigate)
         },
         // Kept, so that coming back from a pin finds the list where it was left.
         "blog" to Screen(keep = true) { params -> ListRoute(MapView.Blog, listMap(params), remember { ListSource(rest()) }, remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }, onNavigate = ::navigate) },
@@ -267,10 +282,9 @@ class NativeScreenPlugin : Plugin() {
         "plugins" to Screen { params ->
             PluginsRoute(
                 plugins = remember(params.getString("plugins")) { parsePluginChoices(params.getString("plugins") ?: "[]") },
-                fullPath = params.getString("full")!!,
+                setupSource = remember { PluginSetupSource(rest()) },
                 onAsk = ::askForAnswer,
                 onBack = ::back,
-                onNavigate = ::navigate,
             )
         },
         "publicProfile" to Screen { params ->
@@ -281,6 +295,19 @@ class NativeScreenPlugin : Plugin() {
                 onNavigate = ::navigate,
             )
         },
+        "text" to Screen { params -> TextRoute(params.getString("title") ?: "", params.getString("body") ?: "", onBack = ::back, onNavigate = ::navigate) },
+        "licenses" to Screen { params ->
+            LicensesScreen(remember(params.getString("packages")) { parsePackages(params.getString("packages") ?: "[]") }, onBack = ::back, onLink = rememberOpenLink(::navigate))
+        },
+        "developers" to Screen { params ->
+            DevelopersScreen(
+                base = params.getString("base"),
+                groups = remember(params.getString("groups")) { parseApiGroups(params.getString("groups") ?: "[]") },
+                onBack = ::back,
+                onLink = rememberOpenLink(::navigate),
+            )
+        },
+        "apiKeys" to Screen { ApiKeysRoute(remember { ApiKeysSource(rest()) }, onBack = ::back, onLink = rememberOpenLink(::navigate)) },
         "whatsNew" to Screen { WhatsNewRoute(remember { WhatsNewSource(rest()) }, onBack = ::back, onNavigate = ::navigate) },
         "settings" to Screen { SettingsRoute(remember { SettingsSource(rest()) }, onAsk = ::askForAnswer, onBack = ::back) },
         "invitation" to Screen { params ->
@@ -295,11 +322,16 @@ class NativeScreenPlugin : Plugin() {
             MapSettingsRoute(
                 mapId = params.getString("id")!!,
                 owner = params.getString("owner") == "1",
-                fullPath = params.getString("full")!!,
+                link = params.getString("link")!!,
+                plugins = params.getString("plugins")?.let { remember(it) { parseMapPlugins(it) } },
                 source = remember { MapSettingsSource(rest()) },
+                coverSource = remember { MapCoverSource(rest()) },
+                sharingSource = remember { MapSharingSource(rest()) },
+                pluginsSource = remember { MapPluginsSource(rest()) },
+                polarsteps = remember { PolarstepsSource(rest()) },
+                googleMaps = remember { GoogleMapsSource(rest()) },
                 onAsk = ::ask,
                 onBack = ::back,
-                onNavigate = ::navigate,
             )
         },
         "profile" to Screen { params ->

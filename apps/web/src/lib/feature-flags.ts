@@ -43,16 +43,18 @@ const definitions = {
   nativeSettings: { defaultValue: false },
   /** In the Android app, draw the person's own profile form with native code instead of in the web view. Unfinished: the Gravatar picture and the warning about public maps on a private profile are missing. Off: the web page. */
   nativeProfile: { defaultValue: false },
-  /** In the Android app, draw a map's settings (name, icon, style, description, views and route lines) with native code instead of in the web view. Unfinished: the cover photo, sharing and plugins open the web page. Off: the web page. */
+  /** In the Android app, draw a map's settings (name, icon, style, description, cover, views, route lines, sharing and plugins) with native code instead of in the web view. Off: the web page. */
   nativeMapSettings: { defaultValue: false },
   /** In the Android app, draw the page that accepts or declines a map invitation with native code instead of in the web view. Off: the web page. */
   nativeInvitations: { defaultValue: false },
   /** In the Android app, draw What's new (the app's news and recently updated public maps) with native code instead of in the web view. Off: the web page. */
   nativeWhatsNew: { defaultValue: false },
-  /** In the Android app, draw the list of plugins and their switches with native code instead of in the web view. Linking an account and a plugin's own options stay on the web page. Off: the web page. */
+  /** In the Android app, draw the list of plugins, their switches, linked accounts and options with native code instead of in the web view. Off: the web page. */
   nativePlugins: { defaultValue: false },
   /** In the Android app, draw a person's public profile (name, followers, follow button and maps) with native code instead of in the web view. Off: the web page. */
   nativePublicProfile: { defaultValue: false },
+  /** In the Android app, draw contact, privacy, terms, open source, the licenses, the API docs and the API keys with native code instead of in the web view. Off: the web pages. */
+  nativeSmallPages: { defaultValue: false },
 } satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlag = keyof typeof definitions;

@@ -67,7 +67,8 @@ report() {
   adb exec-out screencap -p > "$out/$1.png"
   echo "Screenshot: $1"
   echo "Text on screen ($1):"
-  python3 "$here/android-screen.py" texts "$out/screen.xml" | sed 's/^/  /'
+  # Never an API key, which the screen shows once when it is made.
+  python3 "$here/android-screen.py" texts "$out/screen.xml" | sed -e 's/cur_live_[0-9a-f]*/cur_live_…/g' -e 's/^/  /'
 }
 
 # Types into the field that has the focus, and again when the text did not arrive whole: a busy
@@ -171,7 +172,7 @@ map_controls() {
     return 1
   fi
   report photo-marker
-  tap "native:My map" && wait_for "native:Map settings" || return 1
+  tap "native:My map" && wait_for "native:Maps" || return 1
   report map-picker
   adb shell input keyevent BACK
   wait_for "native:Tag filters" && tap "native:Tag filters" && wait_for "native:Filter by tag" || return 1
@@ -214,11 +215,55 @@ map_controls() {
     plugins || return 1
     if [ "${ANDROID_SMOKE_NATIVE_PIN:-}" = "1" ]; then
       pin_reaction || return 1
+      map_plugins || return 1
     fi
   fi
   if [ "${ANDROID_SMOKE_NATIVE_PUBLIC_PROFILE:-}" = "1" ]; then
     public_profile || return 1
   fi
+  if [ "${ANDROID_SMOKE_NATIVE_SMALL_PAGES:-}" = "1" ]; then
+    small_pages || return 1
+  fi
+}
+
+# Opens "About" from the account menu and from there a text, the licenses, the API docs with one
+# endpoint, and the API keys, where it makes a key and revokes it. All are drawn by Android itself.
+small_pages() {
+  wait_for "native:Account" && tap "native:Account" && wait_for "native:About" || return 1
+  tap "native:About" && wait_for "native:Privacy Policy" || return 1
+  report about
+  tap "native:Privacy Policy" && wait_for "native:Back" && wait_for "native:Privacy Policy" || return 1
+  report privacy
+  adb shell input keyevent BACK
+  wait_for "native:Open source licenses" && tap "native:Open source licenses" && wait_for "native:Map tiles and data" || return 1
+  # The web app's packages, which it passes after the screen has opened.
+  scroll_to "native:View all*" 7 4 && report licenses || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Developers & API" && tap "native:Developers & API" && wait_for "native:Getting started" || return 1
+  report developers
+  scroll_to "native:GET" 7 3 && tap "native:GET" && wait_for "native:Example request" || return 1
+  report api-endpoint
+  # Closes the endpoint and leads back to the docs, not to the map.
+  adb shell input keyevent BACK
+  wait_for "native:GET" && scroll_to "native:Manage API keys" 3 7 || return 1
+  tap "native:Manage API keys" && wait_for "native:Create a key" || return 1
+  # The list of keys is below the form, past the edge of a small screen.
+  scroll_to "native:No API keys yet." 7 4 && scroll_to "native:Create a key" 3 7 || return 1
+  tap "native:field:1" && sleep 1 && adb shell input text "Check" || return 1
+  adb shell input keyevent BACK
+  scroll_to "native:Create API key" 7 4 && tap "native:Create API key" || return 1
+  wait_for "native:New API key" && wait_for "native:Done" && tap "native:Done" || return 1
+  scroll_to "native:Revoke*" 7 4 || return 1
+  report api-keys
+  tap "native:Revoke*" && wait_for "native:Revoke key" && tap "native:Revoke key" || return 1
+  scroll_to "native:No API keys yet." 7 4 || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Curolia API" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:About Curolia" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Opened About, a text, the licenses, the API docs and the API keys, and made and revoked a key."
 }
 
 # Opens the person's own public profile, which Android draws itself, from What's new.
@@ -244,6 +289,12 @@ plugins() {
   # Comments and reactions, so that the pin's page has something of a plugin to show afterwards.
   scroll_to "native:Enable Comments" 7 4 && tap "native:Enable Comments" || return 1
   sleep 3
+  # A plugin with a choice of its own, which opens inside its card and is saved at once.
+  scroll_to "native:Enable Directions" 7 4 && tap "native:Enable Directions" || return 1
+  scroll_to "native:Set up Directions" 7 5 && tap "native:Set up Directions" || return 1
+  scroll_to "native:Navigation app: Google Maps" 7 5 && tap "native:Navigation app: Google Maps" || return 1
+  wait_for "native:Waze" && tap "native:Waze" && wait_for "native:Navigation app: Waze" || return 1
+  sleep 3
   # Its row may be only half above the screen's edge, where a tap misses the switch.
   scroll_to "native:Enable Reactions" 7 4 && drag 7 5 && wait_for "native:Enable Reactions" || return 1
   tap "native:Enable Reactions" || return 1
@@ -255,7 +306,6 @@ plugins() {
     echo "The plugin was not turned on."
     return 1
   fi
-  sleep 3
   report plugins-on
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
@@ -304,6 +354,20 @@ pin_reaction() {
   echo "Reacted to a pin and wrote a comment on its native page."
 }
 
+# What a plugin does on the map, at the end of the native map settings: lets visitors who are not
+# signed in react to pins.
+map_plugins() {
+  wait_for "native:Map settings" && tap "native:Map settings" && wait_for "native:Manage your map settings." || return 1
+  # In steps, because one scroll_to gives up before it reaches the end of this long form.
+  scroll_to "native:Save" 8 3 && scroll_to "native:Delete map*" 8 3 || return 1
+  scroll_to "native:Allow signed-out visitors to react*" 8 3 && tap "native:Allow signed-out visitors to react*" || return 1
+  map_settings_did "Plugin reactions: Anonymous is now on" || return 1
+  report map-plugins
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Let visitors react to pins, in the native map settings."
+}
+
 # Opens What's new, which Android draws itself, from the account menu.
 whats_new() {
   wait_for "native:Account" && tap "native:Account" && wait_for "native:What's new" || return 1
@@ -315,13 +379,12 @@ whats_new() {
   echo "Opened the native What's new from the account menu."
 }
 
-# Opens the map's settings Android draws itself from the list of maps, turns on the route lines
+# Opens the map's settings Android draws itself from the map, turns on the route lines
 # and saves.
 map_settings() {
-  wait_for "native:My map" && tap "native:My map" && wait_for "native:Map settings" || return 1
-  tap "native:Map settings" && wait_for "native:Manage your map settings." || return 1
+  wait_for "native:Map settings" && tap "native:Map settings" && wait_for "native:Manage your map settings." || return 1
   report map-settings
-  scroll_to "native:Connect dated pins*" 7 4 && tap "native:Connect dated pins*" || return 1
+  scroll_to "native:Connect dated pins*" 8 4 && tap "native:Connect dated pins*" || return 1
   scroll_to "native:Save" 7 4 && tap "native:Save" || return 1
   for _ in 1 2 3 4 5; do
     sleep 2
@@ -333,9 +396,58 @@ map_settings() {
   fi
   scroll_to "native:Map settings saved" 7 5 || return 1
   report map-settings-saved
+  map_sharing || return 1
+  map_cover || return 1
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
   echo "Opened the native map settings from the list of maps, turned on the route lines and saved."
+}
+
+# Waits, for at most 20 seconds, until the native map settings say this in the device's log.
+map_settings_did() {
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    sleep 2
+    adb logcat -d -s CuroliaMapSettings | grep -q "$1" && return 0
+  done
+  echo "The map settings did not say \"$1\":"
+  adb logcat -d -s CuroliaMapSettings | tail -5 | sed 's/^/  /'
+  return 1
+}
+
+# Further down the open map settings: invites someone, takes that back, makes the map unlisted,
+# which shows its public link, and is refused to delete the only map.
+map_sharing() {
+  scroll_to "native:Send invite" 8 4 && tap "native:field:1" && sleep 1 || return 1
+  adb shell input text "invited-$RANDOM@example.com"
+  sleep 1
+  adb shell input keyevent BACK
+  scroll_to "native:Send invite" 7 5 && tap "native:Send invite" && map_settings_did "Invitation sent" || return 1
+  scroll_to "native:Cancel the invitation of*" 5 6 || return 1
+  report map-invited
+  tap "native:Cancel the invitation of*" && map_settings_did "Invitation cancelled" || return 1
+  scroll_to "native:Unlisted" 7 4 && tap "native:Unlisted" && map_settings_did "Map is now unlisted" || return 1
+  scroll_to "native:Copy link" 7 4 || return 1
+  report map-unlisted
+  scroll_to "native:Delete map*" 7 4 && scroll_to "native:Delete map…" 7 5 && tap "native:Delete map…" || return 1
+  wait_for "native:Delete map?" && tap "native:Delete map" || return 1
+  wait_for "native:You cannot delete your only map" || return 1
+  report map-delete-refused
+  tap "native:Cancel" || return 1
+  sleep 2
+  echo "Invited someone to the map, took that back, made the map unlisted and was refused to delete the only map."
+}
+
+# Back up in the open map settings: makes a pin's photo the map's cover.
+map_cover() {
+  scroll_to "native:Choose from pin photos" 2 8 && tap "native:Choose from pin photos" || return 1
+  wait_for "native:Pin photo 1" || return 1
+  sleep 3
+  report map-cover-photos
+  tap "native:Pin photo 1" && map_settings_did "Cover photo updated" || return 1
+  scroll_to "native:The map's cover photo" 4 6 || return 1
+  sleep 4
+  report map-cover
+  echo "Made a pin's photo the map's cover."
 }
 
 # Opens the profile Android draws itself from the account menu, makes the profile unlisted and
@@ -788,6 +900,7 @@ located() {
 native_screen() {
   local native="native:Nothing here yet."
   if [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ]; then
+    tap "native:Account" && wait_for "native:Notifications" || return 1
     tap "native:Notifications" && wait_for "$native" || return 1
   else
     tap "Skip" && wait_for "Notifications" || return 1
