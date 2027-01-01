@@ -51,7 +51,7 @@ sealed interface PrefsState {
 
     data object Failed : PrefsState
 
-    /** @param notice What the last save came to, shown under the button. */
+    /** @param notice What the last save came to, shown above the button. */
     data class Loaded(val prefs: NotificationPrefs, val saving: Boolean = false, val notice: String? = null) : PrefsState
 }
 
@@ -184,11 +184,12 @@ fun SettingsScreen(
                             prefs.prefs.push,
                             enabled = !prefs.saving,
                         ) { onPrefs(prefs.prefs.copy(push = it)) }
-                        Button(onClick = onSave, enabled = !prefs.saving) {
-                            Text(if (prefs.saving) "Saving…" else "Save notification preferences")
-                        }
+                        // Above the button, which is at the screen's end on most phones.
                         prefs.notice?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
+                        }
+                        Button(onClick = onSave, enabled = !prefs.saving) {
+                            Text(if (prefs.saving) "Saving…" else "Save notification preferences")
                         }
                     }
                 }
