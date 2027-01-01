@@ -65,8 +65,8 @@ native_sign_up() {
   tap "Sign up" && wait_for "native:Create account" || return 1
   tap "native:Sign in" && wait_for "native:Forgot password?" || return 1
   tap "native:field:1" && sleep 1 && adb shell input text "$1" || return 1
-  # Reads the screen again: the keyboard may have moved the form.
-  wait_for "native:Forgot password?" && tap "native:field:2" && sleep 1 || return 1
+  # Reads the screen again: the keyboard takes the lower half, with the button under it.
+  wait_for "native:Password" && tap "native:field:2" && sleep 1 || return 1
   adb shell input text "Check-$RANDOM-$RANDOM" || return 1
   adb shell input keyevent ENTER
   wait_for "native:Invalid login credentials" || return 1
