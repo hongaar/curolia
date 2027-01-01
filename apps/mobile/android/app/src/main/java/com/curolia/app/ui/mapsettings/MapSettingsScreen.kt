@@ -29,7 +29,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -75,8 +74,9 @@ sealed interface MapSettingsState {
 /**
  * A map's settings with their data. The form saves straight to the database and then tells the
  * web app ([onAsk] `mapChanged`), which reads its maps again and follows the map to its new
- * address when the name changed. The cover photo ([MapCoverWork]) and sharing ([MapSharingRoute])
- * are saved at once, apart from the form. The plugins are on the web's page ([fullPath]).
+ * address when the name changed. The cover photo ([MapCoverWork]), sharing ([MapSharingRoute])
+ * and the plugins ([MapPluginsRoute]) are saved at once, apart from the form. Plugins with more
+ * than switches are set up on the web's page ([fullPath]).
  */
 @Composable
 fun MapSettingsRoute(
@@ -84,9 +84,12 @@ fun MapSettingsRoute(
     owner: Boolean,
     fullPath: String,
     link: String,
+    /** The person's plugins with settings for a map; null until the web app knows them. */
+    plugins: List<MapPlugin>?,
     source: MapSettingsSource,
     coverSource: MapCoverSource,
     sharingSource: MapSharingSource,
+    pluginsSource: MapPluginsSource,
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit,
     onBack: () -> Unit,
     onNavigate: (path: String) -> Unit,
@@ -130,11 +133,11 @@ fun MapSettingsRoute(
                     }
                 }
             },
-            onMore = { onNavigate(fullPath) },
             onRetry = { attempt++ },
             onBack = onBack,
             cover = { icon -> MapCoverSection(cover, icon, owner) },
             sharing = { MapSharingRoute(mapId, owner, link, sharingSource, onAsk) },
+            plugins = { MapPluginsRoute(mapId, plugins, pluginsSource, onAsk, onMore = { onNavigate(fullPath) }) },
         )
         MapCoverChooser(cover)
     }
@@ -146,13 +149,14 @@ fun MapSettingsScreen(
     owner: Boolean,
     onDraft: (MapSettings) -> Unit,
     onSave: () -> Unit,
-    onMore: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
     /** The cover photo's field, which is saved apart from the form; it gets the icon to show without one. */
     cover: @Composable (icon: String) -> Unit,
     /** Who the map is shared with. */
     sharing: @Composable () -> Unit,
+    /** What the person's plugins do on the map, for its owner. */
+    plugins: @Composable () -> Unit,
 ) {
     Column(
         Modifier
@@ -182,7 +186,7 @@ fun MapSettingsScreen(
                     Hint("The map's settings could not be loaded.")
                     TextButton(onClick = onRetry) { Text("Try again") }
                 }
-                is MapSettingsState.Editing -> MapSettingsForm(state, owner, onDraft, onSave, onMore, cover, sharing)
+                is MapSettingsState.Editing -> MapSettingsForm(state, owner, onDraft, onSave, cover, sharing, plugins)
             }
         }
     }
@@ -194,9 +198,9 @@ private fun MapSettingsForm(
     owner: Boolean,
     onDraft: (MapSettings) -> Unit,
     onSave: () -> Unit,
-    onMore: () -> Unit,
     cover: @Composable (icon: String) -> Unit,
     sharing: @Composable () -> Unit,
+    plugins: @Composable () -> Unit,
 ) {
     val draft = state.draft
     val open = owner && !state.saving
@@ -300,11 +304,7 @@ private fun MapSettingsForm(
 
     if (owner) {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SectionTitle("Plugins")
-            Hint("What each of your plugins does on this map.")
-            OutlinedButton(onClick = onMore) { Text("Plugins on this map") }
-        }
+        plugins()
     }
 }
 

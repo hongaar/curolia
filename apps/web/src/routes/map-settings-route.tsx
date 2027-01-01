@@ -11,6 +11,7 @@ import { featureFlags } from "@/lib/feature-flags";
 import { mapRouteForMap } from "@/lib/map-route";
 import { hasNativeScreens } from "@/lib/native-screen";
 import { siteOrigin } from "@/lib/site-origin";
+import { useEnabledPlugins } from "@/lib/use-enabled-plugins";
 import { MapSettingsPage } from "@/pages/map-settings-page";
 import { useAuth } from "@/providers/auth-provider";
 import { useMap } from "@/providers/map-context";
@@ -18,7 +19,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-/** Added to the address to get the web's page, which also has the plugins. */
+/** Added to the address to get the web's page, which also has the plugins with more than switches. */
 export const FULL_MAP_SETTINGS = "form=full";
 
 /**
@@ -65,6 +66,9 @@ export function MapSettingsRoute() {
   );
   const route = map && member ? mapRouteForMap(map) : null;
   const native = Boolean(wanted && route && !isLoading);
+  const { plugins, userPluginsQuery } = useEnabledPlugins({
+    queryEnabled: native && isOwner,
+  });
   const settingsPath = route ? mapSettingsHref(route) : null;
 
   useEffect(() => {
@@ -81,6 +85,19 @@ export function MapSettingsRoute() {
             owner: isOwner ? "1" : "0",
             link: `${siteOrigin()}${publicMapLinkHref(route)}`,
             full: `${settingsPath}?${FULL_MAP_SETTINGS}`,
+            ...(userPluginsQuery.data && {
+              plugins: JSON.stringify(
+                plugins
+                  .filter((plugin) => plugin.MapSettingsPanel)
+                  .map((plugin) => ({
+                    id: plugin.id,
+                    title:
+                      plugin.contributions?.mapSettings?.title ??
+                      plugin.displayName,
+                    description: plugin.description ?? "Plugin map settings.",
+                  })),
+              ),
+            }),
           }
         : null,
     onAsk: async (what) => {
@@ -96,8 +113,12 @@ export function MapSettingsRoute() {
           { replace: true },
         );
       } else if (what === "mapChanged") {
-        // The person may have given the map to someone else.
-        for (const key of ["map_member_role", "map_plugins"]) {
+        // The person may have given the map to someone else or turned a plugin's switch.
+        for (const key of [
+          "map_member_role",
+          "map_plugins",
+          "map_scoped_plugin_enabled",
+        ]) {
           void queryClient.invalidateQueries({ queryKey: [key, map.id] });
         }
       } else {

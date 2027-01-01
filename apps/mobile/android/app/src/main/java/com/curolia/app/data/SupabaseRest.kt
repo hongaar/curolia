@@ -97,6 +97,9 @@ class SupabaseRest(
     /** Takes a file out of a storage. */
     fun removeStored(bucket: String, path: String): String = request("DELETE", "/storage/v1/object/$bucket/$path", null)
 
+    /** The address of an Edge Function. */
+    fun functionUrl(slug: String): String = "$supabaseUrl/functions/v1/$slug"
+
     private fun request(method: String, path: String, body: String?): String =
         send(method, path, body?.toByteArray(), "application/json", TIMEOUT_MILLIS)
 

@@ -78,7 +78,7 @@ const definitions = {
   },
   nativeMapSettings: {
     description:
-      "In the Android app, draw a map's settings (name, icon, style, description, cover, views, route lines and sharing) with native code instead of in the web view. Unfinished: the plugins open the web page. Off: the web page.",
+      "In the Android app, draw a map's settings (name, icon, style, description, cover, views, route lines and sharing) with native code instead of in the web view. Unfinished: the plugins that import places open the web page. Off: the web page.",
     defaultValue: false,
   },
   nativeInvitations: {

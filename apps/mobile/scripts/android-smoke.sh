@@ -179,6 +179,7 @@ map_controls() {
     plugins || return 1
     if [ "${ANDROID_SMOKE_NATIVE_PIN:-}" = "1" ]; then
       pin_reaction || return 1
+      map_plugins || return 1
     fi
   fi
   if [ "${ANDROID_SMOKE_NATIVE_PUBLIC_PROFILE:-}" = "1" ]; then
@@ -265,6 +266,21 @@ pin_reaction() {
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
   echo "Reacted to a pin and wrote a comment on its native page."
+}
+
+# What a plugin does on the map, at the end of the native map settings: lets visitors who are not
+# signed in react to pins.
+map_plugins() {
+  wait_for "native:My map" && tap "native:My map" && wait_for "native:Map settings" || return 1
+  tap "native:Map settings" && wait_for "native:Manage your map settings." || return 1
+  # In steps, because one scroll_to gives up before it reaches the end of this long form.
+  scroll_to "native:Save" 8 3 && scroll_to "native:Delete map*" 8 3 || return 1
+  scroll_to "native:Allow signed-out visitors to react*" 8 3 && tap "native:Allow signed-out visitors to react*" || return 1
+  map_settings_did "Plugin reactions: Anonymous is now on" || return 1
+  report map-plugins
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Let visitors react to pins, in the native map settings."
 }
 
 # Opens What's new, which Android draws itself, from the account menu.

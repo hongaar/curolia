@@ -68,7 +68,6 @@ class MapSettingsScreenshotTest {
                         owner = owner,
                         onDraft = {},
                         onSave = {},
-                        onMore = {},
                         onRetry = {},
                         onBack = {},
                         cover = { icon ->
@@ -84,6 +83,8 @@ class MapSettingsScreenshotTest {
                         },
                         // Has pictures of its own (MapSharingScreenshotTest).
                         sharing = {},
+                        // And so have these (MapPluginsScreenshotTest).
+                        plugins = {},
                     )
                 }
             }

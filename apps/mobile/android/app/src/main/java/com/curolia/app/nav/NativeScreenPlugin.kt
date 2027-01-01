@@ -24,9 +24,11 @@ import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.parseMapChoices
 import com.curolia.app.ui.map.parseViews
 import com.curolia.app.ui.mapsettings.MapCoverSource
+import com.curolia.app.ui.mapsettings.MapPluginsSource
 import com.curolia.app.ui.mapsettings.MapSettingsRoute
 import com.curolia.app.ui.mapsettings.MapSettingsSource
 import com.curolia.app.ui.mapsettings.MapSharingSource
+import com.curolia.app.ui.mapsettings.parseMapPlugins
 import com.curolia.app.ui.map.MapRoute
 import com.curolia.app.ui.map.OpenMap
 import com.curolia.app.ui.map.PlaceSource
@@ -272,9 +274,11 @@ class NativeScreenPlugin : Plugin() {
                 owner = params.getString("owner") == "1",
                 fullPath = params.getString("full")!!,
                 link = params.getString("link")!!,
+                plugins = params.getString("plugins")?.let { remember(it) { parseMapPlugins(it) } },
                 source = remember { MapSettingsSource(rest()) },
                 coverSource = remember { MapCoverSource(rest()) },
                 sharingSource = remember { MapSharingSource(rest()) },
+                pluginsSource = remember { MapPluginsSource(rest()) },
                 onAsk = ::ask,
                 onBack = ::back,
                 onNavigate = ::navigate,
