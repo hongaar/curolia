@@ -107,6 +107,7 @@ jobs:
       VITE_FEATURE_NATIVE_WHATS_NEW: "true"
       VITE_FEATURE_NATIVE_PLUGINS: "true"
       VITE_FEATURE_NATIVE_PUBLIC_PROFILE: "true"
+      VITE_FEATURE_NATIVE_SMALL_PAGES: "true"
     steps:
       - uses: actions/checkout@v7
 
@@ -175,6 +176,7 @@ jobs:
           ANDROID_SMOKE_NATIVE_WHATS_NEW: "1"
           ANDROID_SMOKE_NATIVE_PLUGINS: "1"
           ANDROID_SMOKE_NATIVE_PUBLIC_PROFILE: "1"
+          ANDROID_SMOKE_NATIVE_SMALL_PAGES: "1"
         with:
           api-level: 36
           target: google_apis

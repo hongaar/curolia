@@ -14,6 +14,7 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -140,13 +141,14 @@ private fun closesItalic(line: String, at: Int): Boolean {
     return line.indexOf(mark, at + 1) > 0
 }
 
-/** A pin's text. Links open through [onLink]. */
+/** A pin's text, or another text in Markdown. Links open through [onLink]; [style] is for all but headings. */
 @Composable
 fun MarkdownText(
     markdown: String,
     onLink: (String) -> Unit,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onBackground,
+    style: TextStyle = MaterialTheme.typography.bodyLarge,
 ) {
     val linkStyle = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
     Column(modifier) {
@@ -156,23 +158,23 @@ fun MarkdownText(
             val inList = block.marker != null && blocks.getOrNull(index - 1)?.marker != null
             if (index > 0) Spacer(Modifier.height(if (inList) 4.dp else 10.dp))
             val text = styled(block.spans, linkStyle, onLink)
-            val style = when (block.heading) {
-                0 -> MaterialTheme.typography.bodyLarge
+            val blockStyle = when (block.heading) {
+                0 -> style
                 1 -> MaterialTheme.typography.titleLarge
                 else -> MaterialTheme.typography.titleMedium
             }
             val weight = if (block.heading > 0) FontWeight.SemiBold else null
             if (block.marker == null) {
-                Text(text, style = style, fontWeight = weight, color = color)
+                Text(text, style = blockStyle, fontWeight = weight, color = color)
             } else {
                 Row {
                     Text(
                         block.marker,
-                        style = style,
+                        style = blockStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(24.dp),
                     )
-                    Text(text, style = style, color = color)
+                    Text(text, style = blockStyle, color = color)
                 }
             }
         }
