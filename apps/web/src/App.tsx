@@ -1,3 +1,4 @@
+import { ConfirmEmailPage } from "@/pages/confirm-email-page";
 import { DevelopersPage } from "@/pages/developers-page";
 import { ForgotPasswordPage } from "@/pages/forgot-password-page";
 import { LoginPage } from "@/pages/login-page";
@@ -56,6 +57,7 @@ export default function App() {
         <Route path="/licenses" element={<OpenSourceLicensesPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/confirm-email" element={<ConfirmEmailPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route
           path="/signup"

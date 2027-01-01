@@ -1,3 +1,4 @@
+import { useEmailLinkToken } from "@/hooks/use-email-link-token";
 import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@curolia/ui/button";
 import { Input } from "@curolia/ui/input";
@@ -14,11 +15,15 @@ import {
 } from "@curolia/ui/login-layout";
 import { Stack } from "@curolia/ui/stack";
 import { Text } from "@curolia/ui/text";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 
 export function ResetPasswordPage() {
-  const { user, loading, updatePassword, signOut } = useAuth();
+  const { user, loading, redeemEmailLink, updatePassword, signOut } = useAuth();
+  const token = useEmailLinkToken();
+  /** The link works once, so a second try with another password must not use it again. */
+  const redeemed = useRef(false);
+  const [expired, setExpired] = useState(false);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -40,6 +45,16 @@ export function ResetPasswordPage() {
     }
     setBusy(true);
     setError(null);
+    if (token && !redeemed.current) {
+      const result = await redeemEmailLink(token, "recovery");
+      if (result !== "ok") {
+        setBusy(false);
+        if (result === "invalid") setExpired(true);
+        else setError("Something went wrong. Try again.");
+        return;
+      }
+      redeemed.current = true;
+    }
     const { error: err } = await updatePassword(password);
     setBusy(false);
     if (err) {
@@ -50,7 +65,7 @@ export function ResetPasswordPage() {
     setDone(true);
   }
 
-  const invalidLink = !loading && !user;
+  const invalidLink = expired || (!loading && !token && !user);
 
   return (
     <SignInShell>

@@ -397,6 +397,8 @@ Both are settings of the production Supabase project, so no password or secret k
 
 The app sends two emails: confirm your email address, and reset your password. Their text and design are in **`packages/supabase/supabase/templates`**, with the `<title>` as the subject, and each deploy copies them to production, so do not edit them in Supabase. The pictures at the top are in **`apps/web/public/email`**, drawn by **`npm run generate:email -w @curolia/site`**. Staging sends no emails.
 
+The links in the emails open a page of the app (`/confirm-email`, `/reset-password`) with a one-time token, and the token is used only when the person presses the button there. Some mail servers open every link to check it, and would use up a link that works by itself. Do not use `{{ .ConfirmationURL }}` in a template for that reason.
+
 Mail apps support only part of HTML and CSS; look up each feature on [caniemail.com](https://www.caniemail.com/). Put every style that must work in `style` attributes, use tables, give colored cells a `bgcolor`, and keep the `<style>` blocks for phone widths and dark mode. Classic Outlook ignores padding on links, so the button repeats it as `mso-padding-alt` on its cell. HTML comments, and so Outlook's conditional comments, do not survive Supabase's templates.
 
 ### Plugin OAuth + Edge config (production)

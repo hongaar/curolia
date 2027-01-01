@@ -10,6 +10,9 @@
     "blog-page": {
       "android": "webview"
     },
+    "confirm-email-page": {
+      "android": "webview"
+    },
     "developers-page": {
       "android": "webview"
     },
