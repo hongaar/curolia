@@ -5,6 +5,11 @@ const STEPS_PER_LEG = 16;
 /** How far the line between only two pins bends, as a share of its length. */
 const SINGLE_LEG_BEND = 0.12;
 
+/** How wide the line turns where a trip goes straight back, next to 1 for going straight on. */
+const SHARP_TURN = 0.8;
+/** Below this, the two legs at a stop run over each other. */
+const STRAIGHT_BACK = 1e-6;
+
 const toRad = Math.PI / 180;
 
 /** Curves are drawn in the map's own (Mercator) plane, so they look even on screen. */
@@ -31,18 +36,37 @@ function distance(a: Point, b: Point): number {
 }
 
 /**
- * The Bézier handle that leaves `from` towards `to`, coming from `before`.
- * Centripetal Catmull-Rom: a short leg beside a long one makes no loops.
+ * The Bézier handles on both sides of a stop. They point halfway between the
+ * two legs, and stay long however sharp the turn is, so the line goes around a
+ * stop where the trip turns back in a round loop. Beside a shorter leg a handle
+ * is shorter, so the line stays close to both.
  */
-function handle(before: Point, from: Point, to: Point): Point {
-  const a = Math.sqrt(distance(before, from));
-  const b = Math.sqrt(distance(from, to));
-  const scale = 1 / (3 * a * (a + b));
-  return mix(
-    [to, a * a * scale],
-    [before, -b * b * scale],
-    [from, (2 * a * a + 3 * a * b + b * b) * scale],
-  );
+function handles(
+  before: Point,
+  stop: Point,
+  after: Point,
+): { arrive: Point; leave: Point } {
+  const legIn = distance(before, stop);
+  const legOut = distance(stop, after);
+  const inX = (stop.x - before.x) / legIn;
+  const inY = (stop.y - before.y) / legIn;
+  let x = inX + (after.x - stop.x) / legOut;
+  let y = inY + (after.y - stop.y) / legOut;
+  let size = Math.hypot(x, y);
+  const roundness = SHARP_TURN + ((1 - SHARP_TURN) * size) / 2;
+  if (size < STRAIGHT_BACK) {
+    // There is no halfway direction, so always turn to the same side.
+    [x, y, size] = [inY, -inX, 1];
+  }
+  const a = Math.sqrt(legIn);
+  const b = Math.sqrt(legOut);
+  const scale = (2 * roundness) / (3 * (a + b) * size);
+  const back = -legIn * b * scale;
+  const ahead = legOut * a * scale;
+  return {
+    arrive: { x: stop.x + x * back, y: stop.y + y * back },
+    leave: { x: stop.x + x * ahead, y: stop.y + y * ahead },
+  };
 }
 
 /** One smooth line that passes through every stop, in the order given. */
@@ -56,14 +80,18 @@ export function curveThroughStops(stops: LngLatPair[]): LngLatPair[] {
   const points = route.map(project);
   const line: LngLatPair[] = [route[0]!];
 
+  const turns = points.map((stop, i) => {
+    const before = points[i - 1];
+    const after = points[i + 1];
+    return before && after && handles(before, stop, after);
+  });
+
   for (let i = 0; i < points.length - 1; i += 1) {
     const start = points[i]!;
     const end = points[i + 1]!;
-    const before = points[i - 1];
-    const after = points[i + 2];
 
-    let leave = before && handle(before, start, end);
-    let arrive = after && handle(after, end, start);
+    let leave = turns[i]?.leave;
+    let arrive = turns[i + 1]?.arrive;
     if (!leave && !arrive) {
       const bend = (SINGLE_LEG_BEND * 4) / 3;
       const side = {

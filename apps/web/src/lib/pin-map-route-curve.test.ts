@@ -36,6 +36,30 @@ describe("curveThroughStops", () => {
     expect(Math.abs(turn)).toBeLessThan(0.3);
   });
 
+  it("goes around a stop in a round loop where the trip turns back", () => {
+    const line = curveThroughStops([
+      [0, 1],
+      [20, 0],
+      [0, -1],
+    ]);
+    const lats = line.map(([, lat]) => lat);
+    expect(Math.max(...lats)).toBeGreaterThan(2);
+    expect(Math.min(...lats)).toBeLessThan(-2);
+  });
+
+  it("returns along the other side when a trip goes back the same way", () => {
+    const line = curveThroughStops([
+      [0, 0],
+      [20, 0],
+      [0, 0],
+    ]);
+    const quarter = Math.floor(line.length / 4);
+    const out = line[quarter]![1];
+    const back = line[line.length - 1 - quarter]![1];
+    expect(Math.abs(out)).toBeGreaterThan(1);
+    expect(back).toBeCloseTo(-out, 5);
+  });
+
   it("bends the line between only two stops", () => {
     const line = curveThroughStops([
       [0, 0],
