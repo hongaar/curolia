@@ -192,6 +192,9 @@ internal fun PinDetails(
             val others = pin.photos.filter { it.id != cover?.id }
             if (others.isNotEmpty()) OtherPhotos(others, photo) { onPhoto(pin.photos.indexOf(it)) }
             if (pin.links.isNotEmpty()) LinkList(pin.links, onLink, photo)
+            if (pin.music != null) MusicCard(pin.music, onLink, photo)
+            if (pin.article != null) ArticleCard(pin.article, onLink, photo)
+            if (pin.route != null) RouteCard(pin.route)
             if (pin.reactions != null && (pin.reactions.canReact || pin.reactions.shown.isNotEmpty())) {
                 ReactionBar(pin.reactions, onReact)
             }

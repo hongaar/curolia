@@ -53,7 +53,7 @@ const definitions = {
   },
   nativePin: {
     description:
-      "In the Android app, draw a pin's page with native code instead of in the web view. Unfinished: the linked place and most plugin sections are missing. Off: the web page.",
+      "In the Android app, draw a pin's page with native code instead of in the web view. Unfinished: the linked place and the Last.fm section are missing. Off: the web page.",
     defaultValue: false,
   },
   nativePinEdit: {

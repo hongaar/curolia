@@ -54,6 +54,12 @@ data class PinDetail(
     val reactions: PinReactions? = null,
     /** The pin's comments, when its map has the Comments plugin on. */
     val comments: PinComments? = null,
+    /** The Wikipedia article the map's Wikidata plugin stored for the pin. */
+    val article: PinArticle? = null,
+    /** The route the map's Route plugin stored for the pin. */
+    val route: PinRoute? = null,
+    /** The track or playlist the map's Spotify plugin stored for the pin. */
+    val music: PinMusic? = null,
 ) {
     val name: String get() = title ?: "Untitled place"
 
@@ -308,6 +314,7 @@ class PinSource(
         // Beside the rest, so that a pin with reactions is not shown later than one without.
         val reactions = CompletableFuture.supplyAsync { runCatching { reactions(pin) }.getOrNull() }
         val comments = CompletableFuture.supplyAsync { runCatching { comments(pin) }.getOrNull() }
+        val sections = CompletableFuture.supplyAsync { runCatching { sections(pin) }.getOrDefault(emptyMap()) }
         val photos = parsePhotos(
             rest.get("photos?select=id,storage_path,external_ref,width,height,is_cover&pin_id=eq.$id&order=sort_order"),
         )
@@ -325,7 +332,25 @@ class PinSource(
             weather = runCatching { weather(pin) }.getOrNull(),
             reactions = reactions.join(),
             comments = comments.join(),
+            article = parseArticle(sections.join()["wikidata"]),
+            route = parseRoute(sections.join()["route"]),
+            music = parseMusic(sections.join()["spotify"]),
         )
+    }
+
+    /**
+     * What the plugins with a section of their own stored for the pin, for the plugins the map
+     * has on (`usePinOutputPlugins`): a map that turned a plugin off no longer shows its data.
+     */
+    private fun sections(pin: PinDetail): Map<String, JSONObject> {
+        val mapId = pin.mapId ?: return emptyMap()
+        val stored = storedPluginData(
+            rest.get(
+                "plugin_entity_data?select=plugin_type_id,data&entity_type=eq.pin&entity_id=eq.${pin.id}" +
+                    "&plugin_type_id=in.(${SECTION_PLUGINS.joinToString(",")})",
+            ),
+        )
+        return stored.filterKeys { pluginIsOn(mapId, it) }
     }
 
     /** Whether the map has a plugin for reacting to pins on (`isMapScopedPluginEnabledOnMap`). */

@@ -102,6 +102,41 @@ class PinScreenshotTest {
     @Test
     fun reactionsDark() = capture(dark = true, PinState.Loaded(discussed))
 
+    private val enriched = pin.copy(
+        description = null,
+        photos = emptyList(),
+        links = emptyList(),
+        trip = null,
+        article = PinArticle(
+            "Colosseum",
+            "The Colosseum is an elliptical amphitheatre in the centre of the city of Rome, Italy, just east of the Roman Forum. It is the largest ancient amphitheatre ever built.",
+            "https://it.wikipedia.org/wiki/Colosseo",
+            thumbnail = "https://example.com/colosseum.jpg",
+            language = "IT",
+        ),
+        route = PinRoute("hiking · 12.4 km · 380 m ascent"),
+    )
+
+    private val musical = pin.copy(
+        description = null,
+        photos = emptyList(),
+        links = emptyList(),
+        trip = null,
+        music = PinMusic("Roma Capoccia", "Antonello Venditti", "https://open.spotify.com/track/abc", cover = "https://example.com/cover.jpg"),
+    )
+
+    @Test
+    fun music() = capture(dark = false, PinState.Loaded(musical))
+
+    @Test
+    fun musicDark() = capture(dark = true, PinState.Loaded(musical))
+
+    @Test
+    fun sections() = capture(dark = false, PinState.Loaded(enriched))
+
+    @Test
+    fun sectionsDark() = capture(dark = true, PinState.Loaded(enriched))
+
     @Test
     fun viewer() = capture(dark = false, PinState.Loaded(pin), openPhoto = 1)
 
