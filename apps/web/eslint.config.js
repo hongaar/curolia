@@ -32,6 +32,12 @@ export default defineConfig([
           message:
             "Use @curolia/ui components and layout props instead of inline className strings in apps/web.",
         },
+        {
+          selector:
+            "MemberExpression[object.name='supabase'][property.name='storage']",
+          message:
+            "Use `images` from @/lib/image-storage, so that the storage provider can be replaced.",
+        },
       ],
     },
   },

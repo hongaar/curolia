@@ -1,10 +1,7 @@
-import {
-  clearPinPhotoUrlCache,
-  PIN_PHOTO_URL_TTL_SECONDS,
-  signPinPhotoPaths,
-} from "@curolia/plugin-contract";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { clearPhotoUrlCache, imageStorage, PHOTO_URL_TTL_SECONDS } from ".";
 
 const STORAGE_KEY = "curolia:pin-photo-urls:v1";
 
@@ -41,10 +38,10 @@ function memoryStorage(): Storage {
   };
 }
 
-describe("signPinPhotoPaths", () => {
+describe("photoUrls", () => {
   beforeEach(() => {
     vi.stubGlobal("localStorage", memoryStorage());
-    clearPinPhotoUrlCache();
+    clearPhotoUrlCache();
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
   });
@@ -56,26 +53,26 @@ describe("signPinPhotoPaths", () => {
   it("signs with a long TTL and reuses the same URL on later calls", async () => {
     const { client, createSignedUrls } = fakeClient();
 
-    const first = await signPinPhotoPaths(client, ["a.jpg", "b.jpg"]);
-    const second = await signPinPhotoPaths(client, ["a.jpg", "b.jpg"]);
+    const first = await imageStorage(client).photoUrls(["a.jpg", "b.jpg"]);
+    const second = await imageStorage(client).photoUrls(["a.jpg", "b.jpg"]);
 
     expect(second).toEqual(first);
     expect(createSignedUrls).toHaveBeenCalledTimes(1);
     expect(createSignedUrls).toHaveBeenCalledWith(
       ["a.jpg", "b.jpg"],
-      PIN_PHOTO_URL_TTL_SECONDS,
+      PHOTO_URL_TTL_SECONDS,
     );
   });
 
   it("only signs paths that are not cached yet", async () => {
     const { client, createSignedUrls } = fakeClient();
 
-    await signPinPhotoPaths(client, ["a.jpg"]);
-    await signPinPhotoPaths(client, ["a.jpg", "b.jpg"]);
+    await imageStorage(client).photoUrls(["a.jpg"]);
+    await imageStorage(client).photoUrls(["a.jpg", "b.jpg"]);
 
     expect(createSignedUrls).toHaveBeenLastCalledWith(
       ["b.jpg"],
-      PIN_PHOTO_URL_TTL_SECONDS,
+      PHOTO_URL_TTL_SECONDS,
     );
   });
 
@@ -83,8 +80,8 @@ describe("signPinPhotoPaths", () => {
     const { client, createSignedUrls } = fakeClient();
 
     const [one, two] = await Promise.all([
-      signPinPhotoPaths(client, ["a.jpg"]),
-      signPinPhotoPaths(client, ["a.jpg"]),
+      imageStorage(client).photoUrls(["a.jpg"]),
+      imageStorage(client).photoUrls(["a.jpg"]),
     ]);
 
     expect(one).toEqual(two);
@@ -93,28 +90,30 @@ describe("signPinPhotoPaths", () => {
 
   it("reuses URLs persisted by a previous page load", async () => {
     const { client } = fakeClient();
-    const first = await signPinPhotoPaths(client, ["a.jpg"]);
+    const first = await imageStorage(client).photoUrls(["a.jpg"]);
     expect(localStorage.getItem(STORAGE_KEY)).toContain("a.jpg");
 
     // Simulate a reload: drop in-memory state but keep localStorage.
     const persisted = localStorage.getItem(STORAGE_KEY)!;
-    clearPinPhotoUrlCache();
+    clearPhotoUrlCache();
     localStorage.setItem(STORAGE_KEY, persisted);
     vi.resetModules();
-    const fresh = await import("@curolia/plugin-contract");
+    const fresh = await import(".");
     const reloaded = fakeClient();
 
-    const second = await fresh.signPinPhotoPaths(reloaded.client, ["a.jpg"]);
+    const second = await fresh
+      .imageStorage(reloaded.client)
+      .photoUrls(["a.jpg"]);
     expect(second).toEqual(first);
     expect(reloaded.createSignedUrls).not.toHaveBeenCalled();
   });
 
   it("re-signs once a URL is within a day of expiring", async () => {
     const { client, createSignedUrls } = fakeClient();
-    const first = await signPinPhotoPaths(client, ["a.jpg"]);
+    const first = await imageStorage(client).photoUrls(["a.jpg"]);
 
-    vi.advanceTimersByTime((PIN_PHOTO_URL_TTL_SECONDS - 23 * 3600) * 1000);
-    const second = await signPinPhotoPaths(client, ["a.jpg"]);
+    vi.advanceTimersByTime((PHOTO_URL_TTL_SECONDS - 23 * 3600) * 1000);
+    const second = await imageStorage(client).photoUrls(["a.jpg"]);
 
     expect(second["a.jpg"]).not.toEqual(first["a.jpg"]);
     expect(createSignedUrls).toHaveBeenCalledTimes(2);
@@ -122,11 +121,11 @@ describe("signPinPhotoPaths", () => {
 
   it("clears persisted URLs", async () => {
     const { client, createSignedUrls } = fakeClient();
-    await signPinPhotoPaths(client, ["a.jpg"]);
+    await imageStorage(client).photoUrls(["a.jpg"]);
 
-    clearPinPhotoUrlCache();
+    clearPhotoUrlCache();
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
-    await signPinPhotoPaths(client, ["a.jpg"]);
+    await imageStorage(client).photoUrls(["a.jpg"]);
     expect(createSignedUrls).toHaveBeenCalledTimes(2);
   });
 
@@ -144,7 +143,9 @@ describe("signPinPhotoPaths", () => {
     } as unknown as SupabaseClient;
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    expect(await signPinPhotoPaths(client, ["ok.jpg", "gone.jpg"])).toEqual({
+    expect(
+      await imageStorage(client).photoUrls(["ok.jpg", "gone.jpg"]),
+    ).toEqual({
       "ok.jpg": "https://cdn.test/ok",
     });
     spy.mockRestore();

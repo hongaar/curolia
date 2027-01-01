@@ -4,6 +4,7 @@ import { UserAvatar } from "@/components/user-avatar";
 import { fitImage } from "@/lib/fit-image";
 import { publicProfileHref } from "@/lib/profile-route";
 import { saveProfile } from "@/lib/save-profile";
+import { images } from "@/lib/image-storage";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import type { Profile } from "@/types/database";
@@ -101,20 +102,17 @@ function ProfileEditor({
       return;
     }
     const path = `${user.id}/avatar.${image.ext}`;
-    const { error: uploadError } = await supabase.storage
-      .from("avatars")
-      .upload(path, image.blob, {
-        upsert: true,
-        contentType: image.blob.type,
-      });
-    if (uploadError) {
+    try {
+      await images.upload("avatars", path, image.blob, { replace: true });
+    } catch (e) {
       setUploading(false);
-      toast.error(uploadError.message);
+      toast.error(
+        e instanceof Error ? e.message : "Could not upload this image.",
+      );
       return;
     }
-    const { data: pub } = supabase.storage.from("avatars").getPublicUrl(path);
     // A new photo is stored in the place of the old one, so it needs a new address to be loaded.
-    const publicUrl = `${pub.publicUrl}?v=${Date.now()}`;
+    const publicUrl = `${images.publicUrl("avatars", path)}?v=${Date.now()}`;
     const { error: dbError } = await supabase
       .from("profiles")
       .update({
@@ -134,13 +132,7 @@ function ProfileEditor({
 
   async function removeAvatar() {
     setUploading(true);
-    const { data: files } = await supabase.storage
-      .from("avatars")
-      .list(user.id);
-    if (files?.length) {
-      const paths = files.map((f) => `${user.id}/${f.name}`);
-      await supabase.storage.from("avatars").remove(paths);
-    }
+    await images.removeFolder("avatars", user.id).catch(console.error);
     const { error } = await supabase
       .from("profiles")
       .update({

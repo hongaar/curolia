@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components -- Provider module also exports storage helpers and useAuth */
-import { clearPinPhotoUrlCache } from "@curolia/plugin-contract";
+import { clearPhotoUrlCache } from "@curolia/storage";
 import { enableNativePushIfEligible } from "@/lib/native-push";
 import { supabase } from "@/lib/supabase";
 import { passkeyErrorMessage } from "@/lib/passkeys";
@@ -168,7 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     skipLoginNextRedirect = true;
     setStoredActiveMapId(null);
-    clearPinPhotoUrlCache();
+    clearPhotoUrlCache();
     await supabase.auth.signOut();
   }, []);
 

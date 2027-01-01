@@ -1,4 +1,5 @@
 import { fitImage } from "@/lib/fit-image";
+import { images } from "@/lib/image-storage";
 import { supabase } from "@/lib/supabase";
 import type { Photo } from "@/types/database";
 
@@ -29,23 +30,14 @@ export function mapCoverPublicUrl(
   storagePath: string,
   versionMs: number = Date.now(),
 ): string {
-  const { data: pub } = supabase.storage
-    .from("map-covers")
-    .getPublicUrl(storagePath);
-  const separator = pub.publicUrl.includes("?") ? "&" : "?";
-  return `${pub.publicUrl}${separator}v=${versionMs}`;
+  const url = images.publicUrl("map-covers", storagePath);
+  return `${url}${url.includes("?") ? "&" : "?"}v=${versionMs}`;
 }
 
 async function uploadMapCover(mapId: string, image: Blob): Promise<string> {
   const { blob, ext } = await fitImage(image, MAX_MAP_COVER_SIDE);
   const path = `${mapId}/cover.${ext}`;
-  const { error: uploadError } = await supabase.storage
-    .from("map-covers")
-    .upload(path, blob, {
-      upsert: true,
-      contentType: blob.type,
-    });
-  if (uploadError) throw uploadError;
+  await images.upload("map-covers", path, blob, { replace: true });
   return mapCoverPublicUrl(path);
 }
 
@@ -59,11 +51,7 @@ export async function setMapCoverFromPinPhoto(
   const ext = extFromStoragePath(storagePath);
   if (!ext) throw new Error("Unsupported image format.");
 
-  const { data, error: downloadError } = await supabase.storage
-    .from("pin-photos")
-    .download(storagePath);
-  if (downloadError) throw downloadError;
-  if (!data) throw new Error("Could not read photo.");
+  const data = await images.download("pin-photos", storagePath);
 
   const publicUrl = await uploadMapCover(
     mapId,
@@ -99,11 +87,8 @@ export async function setMapCoverFromFile(
 }
 
 export async function removeMapCover(mapId: string): Promise<void> {
-  const { data: files } = await supabase.storage.from("map-covers").list(mapId);
-  if (files?.length) {
-    const paths = files.map((f) => `${mapId}/${f.name}`);
-    await supabase.storage.from("map-covers").remove(paths);
-  }
+  // A file that stays behind is no reason to keep the cover.
+  await images.removeFolder("map-covers", mapId).catch(console.error);
   const { error } = await supabase
     .from("maps")
     .update({

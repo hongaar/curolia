@@ -21,6 +21,7 @@ import {
   reorderPhotosByIds,
 } from "@/lib/pin-photo-order";
 import { randomPresetTagColor } from "@/lib/preset-pin-tag-colors";
+import { images } from "@/lib/image-storage";
 import { supabase } from "@/lib/supabase";
 import { useAddPinLink } from "@/lib/use-add-pin-link";
 import { useEnabledPlugins } from "@/lib/use-enabled-plugins";
@@ -345,10 +346,7 @@ export function PinFormDialog({
       if (dbErr) throw dbErr;
       const path = photo.storage_path?.trim();
       if (path) {
-        const { error: stErr } = await supabase.storage
-          .from("pin-photos")
-          .remove([path]);
-        if (stErr) console.error(stErr);
+        await images.remove("pin-photos", [path]).catch(console.error);
       }
       if (mapCoverPhotoId === photoId && isMapOwner) {
         await removeMapCover(mapId);
@@ -647,17 +645,8 @@ export function PinFormDialog({
         const newPath = `${moveTargetMapId}/${pin.id}/${tail}`;
         if (newPath === path) continue;
 
-        const { data: blob, error: dlErr } = await supabase.storage
-          .from("pin-photos")
-          .download(path);
-        if (dlErr || !blob) throw dlErr ?? new Error("Photo download failed");
-        const { error: upErr } = await supabase.storage
-          .from("pin-photos")
-          .upload(newPath, blob, {
-            upsert: false,
-            contentType: blob.type || undefined,
-          });
-        if (upErr) throw upErr;
+        const blob = await images.download("pin-photos", path);
+        await images.upload("pin-photos", newPath, blob);
 
         const { error: uErr } = await supabase
           .from("photos")
@@ -668,7 +657,7 @@ export function PinFormDialog({
           .eq("id", p.id);
         if (uErr) throw uErr;
 
-        await supabase.storage.from("pin-photos").remove([path]);
+        await images.remove("pin-photos", [path]).catch(console.error);
       }
 
       const { error: ttErr } = await supabase

@@ -44,6 +44,7 @@
     "@curolia/plugin-spotify": "file:../../packages/plugins/spotify",
     "@curolia/plugin-wikidata": "file:../../packages/plugins/wikidata",
     "@curolia/services": "file:../../packages/services",
+    "@curolia/storage": "file:../../packages/storage",
     "@curolia/site": "file:../../packages/site",
     "@curolia/ui": "file:../../packages/ui",
     "@floating-ui/dom": "1.8.1",

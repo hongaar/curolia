@@ -1,3 +1,4 @@
+import { images } from "@/lib/image-storage";
 import {
   externalPhotoDisplayUrl,
   mergePhotoDisplayUrls,
@@ -5,7 +6,6 @@ import {
 } from "@/lib/photo-display-url";
 import { supabase } from "@/lib/supabase";
 import type { Photo } from "@/types/database";
-import { signPinPhotoPaths } from "@curolia/plugin-contract";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
@@ -13,8 +13,7 @@ import { useMemo } from "react";
 async function signedUrlsForPhotos(
   photos: Photo[],
 ): Promise<Record<string, string>> {
-  const signed = await signPinPhotoPaths(
-    supabase,
+  const signed = await images.photoUrls(
     photos.flatMap((p) => (p.storage_path ? [p.storage_path] : [])),
   );
   const out: Record<string, string> = {};

@@ -10,7 +10,8 @@
     }
   },
   "dependencies": {
-    "@curolia/plugin-contract": "file:../../plugin-contract"
+    "@curolia/plugin-contract": "file:../../plugin-contract",
+    "@curolia/storage": "file:../../storage"
   },
   "peerDependencies": {
     "@curolia/ui": "*",

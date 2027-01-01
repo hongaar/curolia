@@ -64,6 +64,10 @@
 - **Web screens** are checked in a phone-sized browser as before; the web view runs the same code.
 - What no check covers is how the app feels on a real phone: say so in the PR when a change depends on it.
 
+## Stored images
+
+- **`@curolia/storage`** (`packages/storage`) is the only web code that knows which provider keeps the images (pin photos, avatars, map covers, pictures of the news). The app uses it as **`images`** (`apps/web/src/lib/image-storage.ts`), plugins as **`imageStorage(supabase)`**; do not call `supabase.storage` elsewhere (ESLint refuses it in `apps/web`). Another provider is a new implementation of `ImageStorage` there. Edge Functions and the native Android app (`data/SupabaseRest.kt`) still call Supabase Storage themselves.
+
 ## Database TypeScript types
 
 - **Do not hand-edit** `apps/web/src/lib/database.types.ts`. It is generated from the Supabase schema. Do **not** paste or invent table definitions here to “fix” TypeScript when codegen has not run yet—doing so drifts from the real DB, duplicates partial edits (other tables/columns change too), and violates this repo’s single source of truth.
