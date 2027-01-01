@@ -468,6 +468,11 @@ if grep -qE "CuroliaMap| [WE] Mbgl" "$out/logcat.txt"; then
   echo "Messages from the native map:"
   grep -E "CuroliaMap| [WE] Mbgl" "$out/logcat.txt" | grep -v access_token | tail -40
 fi
+# Why a native screen could not load what it shows.
+if grep -q "W CuroliaPin" "$out/logcat.txt"; then
+  echo "Warnings from the native pin page:"
+  grep "W CuroliaPin" "$out/logcat.txt" | grep -v access_token | tail -10
+fi
 if ! adb shell pidof "$package" > /dev/null; then
   echo "The app is not running any more."
   status=1
