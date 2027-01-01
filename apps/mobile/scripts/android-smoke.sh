@@ -428,7 +428,7 @@ map_lists() {
   sleep 5
   report gallery
   # A pin's page slides up over the gallery, and Android's back button slides it down again.
-  tap "native:4 Mar 2026" && wait_for "native:Back" || return 1
+  tap "native:2 Mar 2026" && wait_for "native:Back" || return 1
   report gallery-pin
   adb shell input keyevent BACK
   wait_for "native:chronological" || return 1
