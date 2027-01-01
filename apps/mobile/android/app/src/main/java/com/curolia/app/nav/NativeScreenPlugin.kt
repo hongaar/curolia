@@ -42,6 +42,7 @@ import com.curolia.app.ui.settings.SettingsSource
 import com.curolia.app.ui.signin.ForgotPasswordRoute
 import com.curolia.app.ui.signin.SignInRoute
 import com.curolia.app.ui.signin.SignInTab
+import com.curolia.app.ui.signin.WelcomeScreen
 import com.curolia.app.ui.plugins.PluginsRoute
 import com.curolia.app.ui.plugins.parsePluginChoices
 import com.curolia.app.ui.publicprofile.PublicProfileRoute
@@ -308,6 +309,9 @@ class NativeScreenPlugin : Plugin() {
                 onBack = ::back,
                 onNavigate = ::navigate,
             )
+        },
+        "welcome" to Screen {
+            WelcomeScreen(onSignUp = { navigate("/login?tab=signup") }, onLogIn = { navigate("/login") })
         },
         "forgotPassword" to Screen { ForgotPasswordRoute(onAsk = ::askForAnswer, onBack = ::back) },
         "pinEdit" to Screen { params ->

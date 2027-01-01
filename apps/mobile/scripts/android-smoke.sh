@@ -73,7 +73,9 @@ report() {
 # Signs up on the screen Android draws itself. Signing in first, to an account that does not
 # exist yet, shows that the web app's answer reaches the screen.
 native_sign_up() {
-  tap "Sign up" && wait_for "native:Create account" || return 1
+  # The welcome is native too, over the web's.
+  wait_for "native:Log in" && report welcome || return 1
+  tap "native:Sign up" && wait_for "native:Create account" || return 1
   tap "native:Sign in" && wait_for "native:Forgot password?" || return 1
   # Android's back button leads from "forgot password" back to sign in.
   tap "native:Forgot password?" && wait_for "native:Send reset link" || return 1

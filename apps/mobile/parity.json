@@ -83,7 +83,8 @@
       "android": "webview"
     },
     "root-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/signin/SignInScreenshotTest.kt"
     },
     "whats-new-page": {
       "android": "native",
