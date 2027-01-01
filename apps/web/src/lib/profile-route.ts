@@ -14,6 +14,7 @@ const PUBLIC_PROFILE_SKIP_SLUGS = new Set([
   "signup",
   "forgot-password",
   "reset-password",
+  "confirm-email",
   "contact",
   "privacy",
   "terms",

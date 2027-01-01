@@ -4,6 +4,7 @@ Disallow: /login
 Disallow: /signup
 Disallow: /forgot-password
 Disallow: /reset-password
+Disallow: /confirm-email
 Disallow: /api/
 Disallow: /admin/
 Disallow: /cms-preview/

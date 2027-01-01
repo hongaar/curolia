@@ -6,6 +6,7 @@ const AUTH_PATHNAMES = [
   "/signup",
   "/forgot-password",
   "/reset-password",
+  "/confirm-email",
 ];
 
 const ENTRY_ONLY_PATH_SOURCE = `^(${[...SSR_STATIC_PATHNAMES, ...AUTH_PATHNAMES]

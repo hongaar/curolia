@@ -21,6 +21,7 @@ const SPA_NOINDEX_PATHS = new Set([
   "/signup",
   "/forgot-password",
   "/reset-password",
+  "/confirm-email",
 ]);
 
 const SPA_TITLES: Record<string, string> = {
@@ -28,6 +29,7 @@ const SPA_TITLES: Record<string, string> = {
   "/signup": "Sign up",
   "/forgot-password": "Reset password",
   "/reset-password": "Choose a new password",
+  "/confirm-email": "Confirm your email address",
   "/profile": "Profile",
   "/settings": "Settings",
   "/plugins": "Plugins",

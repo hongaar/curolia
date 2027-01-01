@@ -7,7 +7,10 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
 const config = read("packages/supabase/supabase/config.toml");
 const deploy = read(".github/workflows/deploy.yml");
 
-describe.each(["confirmation", "recovery"])("the %s email", (name) => {
+describe.each([
+  ["confirmation", "/confirm-email"],
+  ["recovery", "/reset-password"],
+])("the %s email", (name, page) => {
   const html = read(`packages/supabase/supabase/templates/${name}.html`);
 
   it("has the same subject locally as in production, which uses its title", () => {
@@ -17,8 +20,11 @@ describe.each(["confirmation", "recovery"])("the %s email", (name) => {
     );
   });
 
-  it("links to the confirmation address", () => {
-    expect(html).toContain('href="{{ .ConfirmationURL }}"');
+  it("links to a page of the app, so that a mail scanner can't use up the link", () => {
+    expect(html).toContain(
+      `href="{{ .SiteURL }}${page}#token={{ .TokenHash }}"`,
+    );
+    expect(html).not.toContain(".ConfirmationURL");
   });
 
   it("shows pictures that the web app serves", () => {

@@ -35,6 +35,11 @@ type AuthContextValue = {
     email: string,
     captchaToken: string | undefined,
   ) => Promise<{ error: Error | null }>;
+  /** Signs in with the one-time token of an emailed link. */
+  redeemEmailLink: (
+    token: string,
+    type: "email" | "recovery",
+  ) => Promise<"ok" | "invalid" | "failed">;
   updatePassword: (password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
 };
@@ -160,6 +165,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const redeemEmailLink = useCallback(
+    async (token: string, type: "email" | "recovery") => {
+      const { error } = await supabase.auth.verifyOtp({
+        token_hash: token,
+        type,
+      });
+      if (!error) return "ok";
+      return error.code === "otp_expired" ? "invalid" : "failed";
+    },
+    [],
+  );
+
   const updatePassword = useCallback(async (password: string) => {
     const { error } = await supabase.auth.updateUser({ password });
     return { error: error as Error | null };
@@ -181,6 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithPasskey,
       signUp,
       resetPassword,
+      redeemEmailLink,
       updatePassword,
       signOut,
     }),
@@ -191,6 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithPasskey,
       signUp,
       resetPassword,
+      redeemEmailLink,
       updatePassword,
       signOut,
     ],
