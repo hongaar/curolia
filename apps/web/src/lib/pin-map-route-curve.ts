@@ -1,7 +1,13 @@
 export type LngLatPair = [number, number];
 type Point = { x: number; y: number };
 
-const STEPS_PER_LEG = 16;
+/**
+ * The most the line may turn between two of its points, in degrees. A fixed
+ * number of points for each leg shows corners once a long leg is zoomed in.
+ */
+const MAX_BEND = 4;
+/** Ends the halving of a leg at a point where the line has no direction. */
+const MAX_HALVINGS = 8;
 /** How far the line between only two pins bends, as a share of its length. */
 const SINGLE_LEG_BEND = 0.12;
 
@@ -69,6 +75,43 @@ function handles(
   };
 }
 
+function turn(a: Point, b: Point, c: Point): number {
+  const inX = b.x - a.x;
+  const inY = b.y - a.y;
+  const outX = c.x - b.x;
+  const outY = c.y - b.y;
+  return Math.abs(
+    Math.atan2(inX * outY - inY * outX, inX * outX + inY * outY) / toRad,
+  );
+}
+
+/**
+ * Adds the points between the two ends of a Bézier curve: many where it turns,
+ * few where it is nearly straight.
+ */
+function addCurve(
+  line: LngLatPair[],
+  [start, leave, arrive, end]: [Point, Point, Point, Point],
+  halvings: number,
+): void {
+  const bend = turn(start, leave, arrive) + turn(leave, arrive, end);
+  if (halvings === 0 || bend <= MAX_BEND) return;
+
+  const middle = (a: Point, b: Point): Point => ({
+    x: (a.x + b.x) / 2,
+    y: (a.y + b.y) / 2,
+  });
+  const a = middle(start, leave);
+  const b = middle(leave, arrive);
+  const c = middle(arrive, end);
+  const ab = middle(a, b);
+  const bc = middle(b, c);
+  const half = middle(ab, bc);
+  addCurve(line, [start, a, ab, half], halvings - 1);
+  line.push(unproject(half));
+  addCurve(line, [half, bc, c, end], halvings - 1);
+}
+
 /** One smooth line that passes through every stop, in the order given. */
 export function curveThroughStops(stops: LngLatPair[]): LngLatPair[] {
   const route = stops.filter(
@@ -104,20 +147,7 @@ export function curveThroughStops(stops: LngLatPair[]): LngLatPair[] {
     leave ??= mix([start, 0.5], [arrive!, 0.5]);
     arrive ??= mix([end, 0.5], [leave, 0.5]);
 
-    for (let step = 1; step < STEPS_PER_LEG; step += 1) {
-      const t = step / STEPS_PER_LEG;
-      const u = 1 - t;
-      line.push(
-        unproject(
-          mix(
-            [start, u * u * u],
-            [leave, 3 * u * u * t],
-            [arrive, 3 * u * t * t],
-            [end, t * t * t],
-          ),
-        ),
-      );
-    }
+    addCurve(line, [start, leave, arrive, end], MAX_HALVINGS);
     line.push(route[i + 1]!);
   }
   return line;
