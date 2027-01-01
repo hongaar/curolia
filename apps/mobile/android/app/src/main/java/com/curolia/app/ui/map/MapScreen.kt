@@ -717,9 +717,9 @@ private fun SearchHeading(text: String) {
     )
 }
 
-/** A list to pick from, in a sheet over the bottom half at most. A tap beside it closes it. */
+/** A list to pick from, in a sheet over the bottom half at most, unless it needs more [height]. A tap beside it closes it. */
 @Composable
-internal fun BoxScope.ListSheet(title: String, onClose: () -> Unit, rows: LazyListScope.() -> Unit) {
+internal fun BoxScope.ListSheet(title: String, onClose: () -> Unit, height: Float = 0.5f, rows: LazyListScope.() -> Unit) {
     val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     Box(
         Modifier
@@ -730,7 +730,7 @@ internal fun BoxScope.ListSheet(title: String, onClose: () -> Unit, rows: LazyLi
         Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
-            .fillMaxHeight(0.5f)
+            .fillMaxHeight(height)
             .wrapContentHeight(Alignment.Bottom)
             .shadow(12.dp, shape)
             .clip(shape)
@@ -848,7 +848,8 @@ private fun BoxScope.AccountSheet(person: String?, unread: Int, onNavigate: (Str
         onClose()
         onNavigate(path)
     }
-    ListSheet(person ?: "Account", onClose) {
+    // Tall enough for the whole menu on a small phone, so that "Sign out" is not below its edge.
+    ListSheet(person ?: "Account", onClose, height = 0.85f) {
         item {
             SheetRow("Notifications", onClick = { go("/notifications") }, trail = if (unread > 0) ({ UnreadBadge(unread) }) else null) {
                 Icon(Icons.Filled.Notifications, contentDescription = null, tint = tint)

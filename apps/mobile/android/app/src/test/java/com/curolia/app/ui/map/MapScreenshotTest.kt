@@ -23,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** The controls over the map. The map itself cannot be drawn here; the emulator shows it. */
@@ -121,6 +122,12 @@ class MapScreenshotTest {
 
     @Test
     fun accountOfAPerson() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Account, person = "Anna", avatar = "a")
+
+    /** The whole menu fits, down to "Sign out". */
+    @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    @Test
+    fun accountOnASmallPhone() =
+        capture(dark = false, name = "Italy 2026", menu = MapMenu.Account, person = "android-check-1798835692-4531")
 
     @Test
     fun accountPicture() = capture(dark = false, name = "Italy 2026", avatar = "a")
