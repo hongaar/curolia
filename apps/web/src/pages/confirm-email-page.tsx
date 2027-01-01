@@ -10,8 +10,6 @@ import {
   LoginHeader,
   LoginLayout,
 } from "@curolia/ui/login-layout";
-import { Stack } from "@curolia/ui/stack";
-import { Text } from "@curolia/ui/text";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -40,17 +38,17 @@ export function ConfirmEmailPage() {
       <LoginLayout embedded>
         <LoginHeader
           title="Confirm your email address"
-          subtitle="Then you can put your first pin on the map."
+          subtitle={
+            invalid
+              ? "This link was used before or has expired. Try to sign in, or sign up again to get a new link."
+              : "Then you can put your first pin on the map."
+          }
         />
         {invalid ? (
-          <Stack gap="md">
-            <Text variant="muted">
-              This link was used before or has expired. Try to sign in, or sign
-              up again to get a new link.
-            </Text>
+          <>
             <LoginFooterLink to="/login">Sign in</LoginFooterLink>
             <LoginFooterLink to="/login?tab=signup">Sign up</LoginFooterLink>
-          </Stack>
+          </>
         ) : (
           <LoginForm
             onSubmit={(event) => {
