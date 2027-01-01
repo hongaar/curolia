@@ -41,6 +41,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.verticalScroll
 import com.curolia.app.ui.pin.PinDetail
 import com.curolia.app.ui.pin.PinDetails
+import com.curolia.app.ui.pin.PinPhoto
 import com.curolia.app.ui.pin.PinSource
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -132,6 +133,9 @@ fun MapRoute(
     timeline: Boolean = false,
     /** Whether someone is signed in, and so has an account menu. */
     signedIn: Boolean = true,
+    /** The person's name and the address of their picture, as the web's account menu shows them. */
+    person: String? = null,
+    avatar: String? = null,
     /** Leaves work to the web app: making a pin and naming its place, and signing out. */
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
     onNavigate: (path: String) -> Unit,
@@ -160,6 +164,10 @@ fun MapRoute(
     // The timeline shows the same photos, once it is opened.
     LaunchedEffect(photos, timelineOpen) {
         if (timelineOpen) covers = photos.addresses()
+    }
+    // The sheet of a pin with photos starts with its cover.
+    LaunchedEffect(photos, pinId) {
+        if (pinId != null) covers = photos.addresses()
     }
     // Where the map rests. Not state: nothing is drawn from it.
     val rest = remember { arrayOfNulls<Pair<LngLat, Double>>(1) }
@@ -251,7 +259,8 @@ fun MapRoute(
         },
         onCloseGroup = { group = null },
         pin = pin,
-        pinDetail = detail,
+        // Until the pin is read, its cover is the photo its marker shows, so the sheet does not jump.
+        pinDetail = detail?.takeIf { it.id == pin?.id } ?: pin?.known(covers[pin.id]),
         onReact = { emoji ->
             val before = detail
             val reactions = before?.reactions
@@ -291,6 +300,8 @@ fun MapRoute(
         menu = menu,
         onMenu = { menu = it },
         signedIn = signedIn,
+        person = person,
+        avatar = avatar,
         // The web app signs out, as it knows what else to forget; its router then leaves the map.
         onSignOut = { onAsk("signOut", JSONObject()) {} },
         onFit = { fits += 1 },
@@ -398,6 +409,8 @@ fun MapScreen(
     menu: MapMenu? = null,
     onMenu: (MapMenu?) -> Unit = {},
     signedIn: Boolean = true,
+    person: String? = null,
+    avatar: String? = null,
     onSignOut: () -> Unit = {},
     onFit: () -> Unit = {},
     search: SearchState? = null,
@@ -465,7 +478,20 @@ fun MapScreen(
                 }
                 RoundButton(Icons.Filled.Notifications, "Notifications") { onNavigate("/notifications") }
                 // Signed out, on someone's public map, there is no account to show.
-                RoundButton(Icons.Filled.Person, "Account") { if (signedIn) onMenu(MapMenu.Account) else onNavigate("/login") }
+                val account = { if (signedIn) onMenu(MapMenu.Account) else onNavigate("/login") }
+                if (signedIn && avatar != null) {
+                    // The person's own picture, as on the web's account button.
+                    Box(
+                        Modifier.floating(CircleShape).clickable(onClickLabel = "Account", onClick = account).size(ROUND_BUTTON_SIZE).semantics { contentDescription = "Account" },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        // Stays in view when the address has no picture: Gravatar knows only some people.
+                        Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                        photo(avatar, Modifier.fillMaxSize().clip(CircleShape))
+                    }
+                } else {
+                    RoundButton(Icons.Filled.Person, "Account", account)
+                }
             }
             // The keyboard would push the bottom controls up into the search results.
             if (search == null && adding == null) {
@@ -527,7 +553,7 @@ fun MapScreen(
         when (menu) {
             MapMenu.Maps -> MapsSheet(open.id, open.name, open.path, maps, onNavigate) { onMenu(null) }
             MapMenu.Tags -> TagsSheet(tags, filter, onFilter) { onMenu(null) }
-            MapMenu.Account -> AccountSheet(onNavigate, onSignOut) { onMenu(null) }
+            MapMenu.Account -> AccountSheet(person, onNavigate, onSignOut) { onMenu(null) }
             null -> Unit
         }
         if (search != null && colors != null) SearchPanel(search, colors, onSearch, onFoundPin, onFoundPlace)
@@ -804,13 +830,13 @@ internal fun BoxScope.MapsSheet(openId: String, openName: String, openPath: Stri
 
 /** The web app's account menu. "About" is not in it yet: that is a dialog of the web app. */
 @Composable
-private fun BoxScope.AccountSheet(onNavigate: (String) -> Unit, onSignOut: () -> Unit, onClose: () -> Unit) {
+private fun BoxScope.AccountSheet(person: String?, onNavigate: (String) -> Unit, onSignOut: () -> Unit, onClose: () -> Unit) {
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
     val go = { path: String ->
         onClose()
         onNavigate(path)
     }
-    ListSheet("Account", onClose) {
+    ListSheet(person ?: "Account", onClose) {
         item { SheetRow("What's new", onClick = { go("/whats-new") }) { Icon(Icons.Filled.Star, contentDescription = null, tint = tint) } }
         item { SheetRow("Profile", onClick = { go("/profile") }) { Icon(Icons.Filled.Person, contentDescription = null, tint = tint) } }
         item { SheetRow("Settings", onClick = { go("/settings") }) { Icon(Icons.Filled.Settings, contentDescription = null, tint = tint) } }
@@ -970,7 +996,11 @@ private fun BoxScope.PinSheet(
 private const val SHEET_BACK_MILLIS = 400L
 
 /** What the map knows of a pin, for the sheet until the pin's own details have been read. */
-private fun MapPin.known() = PinDetail(id, slug, title, date, endDate, description, tags = tags)
+private fun MapPin.known(cover: String? = null) = PinDetail(
+    id, slug, title, date, endDate, description, tags = tags,
+    // A pin with photos keeps the cover's room from the start, also before its address is known.
+    photos = if (hasPhoto) listOf(PinPhoto("", cover.orEmpty())) else emptyList(),
+)
 
 /** A tag in its own color, as on the web's pin. */
 @Composable
