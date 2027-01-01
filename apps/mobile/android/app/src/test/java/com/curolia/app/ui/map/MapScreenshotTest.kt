@@ -23,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /** The controls over the map. The map itself cannot be drawn here; the emulator shows it. */
@@ -82,6 +83,10 @@ class MapScreenshotTest {
     @Test
     fun dark() = capture(dark = true, name = "Italy 2026")
 
+    /** The street map stays light in the dark theme, so the gear on it is dark. */
+    @Test
+    fun darkOnStreetMap() = capture(dark = true, name = "Italy 2026", style = "street")
+
     @Test
     fun longName() = capture(dark = false, name = "A road trip through all of Scandinavia and back")
 
@@ -107,7 +112,22 @@ class MapScreenshotTest {
     fun accountDark() = capture(dark = true, name = "Italy 2026", menu = MapMenu.Account)
 
     @Test
+    fun unreadLight() = capture(dark = false, name = "Italy 2026", avatar = "a", unread = 3)
+
+    @Test
+    fun unreadMenuLight() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Account, person = "Anna", avatar = "a", unread = 3)
+
+    @Test
+    fun unreadMenuDark() = capture(dark = true, name = "Italy 2026", menu = MapMenu.Account, person = "Anna", unread = 12)
+
+    @Test
     fun accountOfAPerson() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Account, person = "Anna", avatar = "a")
+
+    /** The whole menu fits, down to "Sign out". */
+    @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    @Test
+    fun accountOnASmallPhone() =
+        capture(dark = false, name = "Italy 2026", menu = MapMenu.Account, person = "android-check-1798835692-4531")
 
     @Test
     fun accountPicture() = capture(dark = false, name = "Italy 2026", avatar = "a")
@@ -264,6 +284,8 @@ class MapScreenshotTest {
         menu: MapMenu? = null,
         person: String? = null,
         avatar: String? = null,
+        unread: Int = 0,
+        style: String = "auto",
         maps: List<MapChoice> = this.maps,
         search: SearchState? = null,
         canAdd: Boolean = false,
@@ -274,7 +296,7 @@ class MapScreenshotTest {
             CuroliaTheme(dark = dark) {
                 Box(Modifier.size(360.dp, 640.dp)) {
                     MapScreen(
-                        OpenMap("1", name, "🍝", "auto", "/anna/italy"),
+                        OpenMap("1", name, "🍝", style, "/anna/italy"),
                         onNavigate = {},
                         canAdd = canAdd,
                         adding = adding,
@@ -290,6 +312,7 @@ class MapScreenshotTest {
                         menu = menu,
                         person = person,
                         avatar = avatar,
+                        unread = unread,
                         search = search,
                         // The real button asks Android for the position; this is how it looks up to Android 16.
                         locate = { RoundButton(LocateIcon, "My location") {} },

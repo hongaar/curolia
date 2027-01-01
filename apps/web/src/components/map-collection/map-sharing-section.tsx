@@ -15,6 +15,7 @@ import {
 } from "@/lib/visibility";
 import { MAP_VISIBILITY_SCHEME } from "@/lib/visibility-schemes";
 import { VisibilityChoiceCards } from "@/components/visibility/visibility-controls";
+import { siteOrigin } from "@/lib/site-origin";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import { useMap } from "@/providers/map-context";
@@ -201,8 +202,8 @@ export function MapSharingSection({
   const trimmedProfileSlug = ownerProfileSlug.trim();
   const trimmedSlug = mapSlug.trim();
   const publicMapUrl =
-    trimmedProfileSlug && trimmedSlug && typeof window !== "undefined"
-      ? `${window.location.origin}${publicMapLinkHref({
+    trimmedProfileSlug && trimmedSlug
+      ? `${siteOrigin()}${publicMapLinkHref({
           profileSlug: trimmedProfileSlug,
           mapSlug: trimmedSlug,
         })}`
