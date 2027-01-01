@@ -1554,13 +1554,6 @@ export function MapPage() {
                 ? hoverPinId
                 : null
             }
-            routeFocusPinId={
-              showContentSidePanel && !stackCoversMap
-                ? (connectorPin?.id ?? null)
-                : showTimeline
-                  ? hoverPinId
-                  : null
-            }
             suspendBlogScrollPanRef={suspendContentPanRef}
             collisionFocus={
               pinCollisionPicker

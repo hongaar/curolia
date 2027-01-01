@@ -1,3 +1,4 @@
+import { curveThroughStops, type LngLatPair } from "@/lib/pin-map-route-curve";
 import { orderedPinTravelSequence } from "@/lib/pin-sequence";
 import type { PinWithTags } from "@/lib/pin-with-tags";
 import type {
@@ -13,50 +14,12 @@ export const PIN_ROUTE_LAYER_ID = "curolia-pin-route-dots";
 const ROUTE_COLOR = "#e0662a";
 const ROUTE_COLOR_ON_DARK = "#f0803c";
 const ROUTE_DOT_SIZE = 4;
-const ROUTE_ACTIVE_DOT_SIZE = 6;
 
-export type PinRouteSegment = {
-  fromId: string;
-  toId: string;
-  coordinates: [number, number][];
-};
-
-export function buildPinRouteSegments(pins: PinWithTags[]): PinRouteSegment[] {
-  const sequence = orderedPinTravelSequence(pins);
-  const segments: PinRouteSegment[] = [];
-  for (let i = 0; i < sequence.length - 1; i += 1) {
-    const from = sequence[i]!;
-    const to = sequence[i + 1]!;
-    segments.push({
-      fromId: from.id,
-      toId: to.id,
-      coordinates: [
-        [from.lng, from.lat],
-        [to.lng, to.lat],
-      ],
-    });
-  }
-  return segments;
-}
-
-function segmentsGeoJson(
-  segments: PinRouteSegment[],
-): GeoJSON.FeatureCollection {
-  return {
-    type: "FeatureCollection",
-    features: segments.map((segment, index) => ({
-      type: "Feature",
-      id: index,
-      properties: {
-        fromId: segment.fromId,
-        toId: segment.toId,
-      },
-      geometry: {
-        type: "LineString",
-        coordinates: segment.coordinates,
-      },
-    })),
-  };
+/** The line through the dated pins, in order of days; empty without two places. */
+export function buildPinRoute(pins: PinWithTags[]): LngLatPair[] {
+  return curveThroughStops(
+    orderedPinTravelSequence(pins).map((pin) => [pin.lng, pin.lat]),
+  );
 }
 
 export function isMapStyleReady(map: MaplibreMap): boolean {
@@ -102,20 +65,22 @@ export function scheduleWhenMapStyleReady(
   }, 1_000);
 }
 
-function ensureGeoJsonSource(
-  map: MaplibreMap,
-  sourceId: string,
-  data: GeoJSON.FeatureCollection,
-): void {
-  const existing = map.getSource(sourceId) as GeoJSONSource | undefined;
-  if (existing) {
-    existing.setData(data);
-    return;
-  }
-  map.addSource(sourceId, {
-    type: "geojson",
-    data,
-  });
+/** The route each source shows, so that a sync for another reason does not load it again. */
+const shownRoutes = new WeakMap<object, LngLatPair[]>();
+
+function ensureRouteSource(map: MaplibreMap, route: LngLatPair[]): void {
+  const existing = map.getSource(PIN_ROUTE_SOURCE_ID) as
+    GeoJSONSource | undefined;
+  if (existing && shownRoutes.get(existing) === route) return;
+
+  const data: GeoJSON.Feature = {
+    type: "Feature",
+    properties: {},
+    geometry: { type: "LineString", coordinates: route },
+  };
+  if (existing) existing.setData(data);
+  else map.addSource(PIN_ROUTE_SOURCE_ID, { type: "geojson", data });
+  shownRoutes.set(map.getSource(PIN_ROUTE_SOURCE_ID)!, route);
 }
 
 function removeRouteLayer(map: MaplibreMap): void {
@@ -125,35 +90,19 @@ function removeRouteLayer(map: MaplibreMap): void {
   }
 }
 
-/** Dots are the round caps of dashes without length; the open pin's are larger. */
+/** Dots are the round caps of dashes without length. */
 export function pinRoutePaint(
-  selectedPinId: string | null,
   darkBasemap: boolean,
 ): NonNullable<LineLayerSpecification["paint"]> {
   return {
     "line-color": darkBasemap ? ROUTE_COLOR_ON_DARK : ROUTE_COLOR,
     "line-dasharray": [0, 2.25],
-    "line-width": selectedPinId
-      ? [
-          "case",
-          [
-            "any",
-            ["==", ["get", "fromId"], selectedPinId],
-            ["==", ["get", "toId"], selectedPinId],
-          ],
-          ROUTE_ACTIVE_DOT_SIZE,
-          ROUTE_DOT_SIZE,
-        ]
-      : ROUTE_DOT_SIZE,
+    "line-width": ROUTE_DOT_SIZE,
   };
 }
 
-function ensureRouteLayer(
-  map: MaplibreMap,
-  selectedPinId: string | null,
-  darkBasemap: boolean,
-): void {
-  const paint = pinRoutePaint(selectedPinId, darkBasemap);
+function ensureRouteLayer(map: MaplibreMap, darkBasemap: boolean): void {
+  const paint = pinRoutePaint(darkBasemap);
   if (!map.getLayer(PIN_ROUTE_LAYER_ID)) {
     // Above the full basemap stack — inserting before the first symbol layer
     // buries routes under later road/line layers on vector styles (Liberty, etc.).
@@ -168,13 +117,11 @@ function ensureRouteLayer(
   }
   map.moveLayer(PIN_ROUTE_LAYER_ID);
   map.setPaintProperty(PIN_ROUTE_LAYER_ID, "line-color", paint["line-color"]);
-  map.setPaintProperty(PIN_ROUTE_LAYER_ID, "line-width", paint["line-width"]);
 }
 
 export type PinRouteSyncOptions = {
   show: boolean;
-  segments: PinRouteSegment[];
-  selectedPinId: string | null;
+  route: LngLatPair[];
   darkBasemap?: boolean;
 };
 
@@ -184,27 +131,13 @@ export function syncPinRouteLayers(
 ): boolean {
   if (!isMapStyleReady(map)) return false;
 
-  if (!options.show || options.segments.length === 0) {
+  if (!options.show || options.route.length === 0) {
     removeRouteLayer(map);
     return true;
   }
 
-  ensureGeoJsonSource(
-    map,
-    PIN_ROUTE_SOURCE_ID,
-    segmentsGeoJson(options.segments),
-  );
-  ensureRouteLayer(map, options.selectedPinId, options.darkBasemap === true);
+  ensureRouteSource(map, options.route);
+  ensureRouteLayer(map, options.darkBasemap === true);
   map.triggerRepaint();
   return true;
-}
-
-/** Retry route sync until the style is ready (e.g. after setStyle or while covered). */
-export function schedulePinRouteSync(
-  map: MaplibreMap,
-  getOptions: () => PinRouteSyncOptions,
-): void {
-  const trySync = (): boolean => syncPinRouteLayers(map, getOptions());
-
-  scheduleWhenMapStyleReady(map, trySync);
 }

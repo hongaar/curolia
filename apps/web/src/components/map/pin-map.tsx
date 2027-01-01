@@ -56,7 +56,7 @@ import {
   type PlaceMapHighlight,
 } from "@/lib/pin-map-place-highlight";
 import {
-  buildPinRouteSegments,
+  buildPinRoute,
   isMapStyleReady,
   scheduleWhenMapStyleReady,
   syncPinRouteLayers,
@@ -269,8 +269,6 @@ type PinMapProps = {
   photoUrlByPinId?: Record<string, string>;
   /** Blog scroll focus — marker hover styling without map tooltip. */
   scrollHoverPinId?: string | null;
-  /** Blog/gallery panel focus — enlarges its route dots like a selected pin. */
-  routeFocusPinId?: string | null;
   /** When true, blog scroll sync should not pan the map (marker hover). */
   suspendBlogScrollPanRef?: MutableRefObject<boolean>;
 };
@@ -606,7 +604,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     onExploreEntryClick,
     photoUrlByPinId = EMPTY_PHOTO_URLS,
     scrollHoverPinId = null,
-    routeFocusPinId = null,
     suspendBlogScrollPanRef,
   },
   ref,
@@ -701,7 +698,7 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
   const exploreLayerRef = useRef(exploreLayer);
   const exploreLayerKey = exploreLayerFingerprint(exploreLayer);
   const onExploreEntryClickRef = useRef(onExploreEntryClick);
-  const routeSegmentsRef = useRef(buildPinRouteSegments([]));
+  const pinRouteRef = useRef(buildPinRoute([]));
   const darkBasemapRef = useRef(isDarkBasemap(mapStylePreset, resolvedTheme));
   const syncMapOverlaysRef = useRef<() => void>(() => {});
   const syncMapLayersRef = useRef<() => void>(() => {});
@@ -710,15 +707,10 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     () => filterPinsByTags(pins, selectedTagIds),
     [pins, selectedTagIds],
   );
-  const routeSegments = useMemo(
-    () => buildPinRouteSegments(filtered),
-    [filtered],
-  );
+  const pinRoute = useMemo(() => buildPinRoute(filtered), [filtered]);
 
   const filteredRef = useRef(filtered);
   const selectedPinIdRef = useRef(selectedPinId);
-  const routeActivePinId = selectedPinId ?? routeFocusPinId;
-  const routeActivePinIdRef = useRef(routeActivePinId);
   const collisionFocusRef = useRef(collisionFocus);
   const latestPinHoverIdRef = useRef<string | null>(null);
   const placementModeRef = useRef(placementMode);
@@ -736,7 +728,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     filteredRef.current = filtered;
     filteredByIdRef.current = new Map(filtered.map((p) => [p.id, p]));
     selectedPinIdRef.current = selectedPinId;
-    routeActivePinIdRef.current = routeActivePinId;
     collisionFocusRef.current = collisionFocus;
     latestPinHoverIdRef.current = pinHover?.pin.id ?? scrollHoverPinId ?? null;
     placementModeRef.current = placementMode;
@@ -755,7 +746,6 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     collisionFocus,
     pinHover,
     scrollHoverPinId,
-    routeActivePinId,
     placementMode,
     relocatePinId,
   ]);
@@ -1278,8 +1268,7 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
       if (!isMapStyleReady(map)) return false;
       syncPinRouteLayers(map, {
         show: showPinRouteRef.current,
-        segments: routeSegmentsRef.current,
-        selectedPinId: routeActivePinIdRef.current,
+        route: pinRouteRef.current,
         darkBasemap: darkBasemapRef.current,
       });
       syncPlaceHighlightLayer(map, () => placeHighlightRef.current);
@@ -2258,14 +2247,14 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     placeHighlightRef.current = placeHighlight;
     exploreLayerRef.current = exploreLayer;
     onExploreEntryClickRef.current = onExploreEntryClick;
-    routeSegmentsRef.current = routeSegments;
+    pinRouteRef.current = pinRoute;
     darkBasemapRef.current = isDarkBasemap(mapStylePreset, resolvedTheme);
   }, [
     showPinRoute,
     placeHighlight,
     exploreLayer,
     onExploreEntryClick,
-    routeSegments,
+    pinRoute,
     mapStylePreset,
     resolvedTheme,
   ]);
@@ -2276,8 +2265,7 @@ export const PinMap = forwardRef<PinMapHandle, PinMapProps>(function PinMap(
     showPinRoute,
     placeHighlight,
     exploreLayerKey,
-    routeSegments,
-    routeActivePinId,
+    pinRoute,
     mapStylePreset,
     mapStyleOpts,
     resolvedTheme,
