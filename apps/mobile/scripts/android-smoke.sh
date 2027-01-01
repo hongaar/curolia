@@ -122,7 +122,7 @@ sign_up() {
   native_screen || return 1
 
   adb shell am force-stop "$package"
-  adb shell am start -n "$package/.MainActivity" > /dev/null
+  adb shell am start -W -n "$package/.MainActivity" > /dev/null
   wait_for "$signed_in" || return 1
   local opened="Opened with" launches
   [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ] && opened="Opened with the native screen map"
