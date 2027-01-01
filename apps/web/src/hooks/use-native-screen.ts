@@ -1,5 +1,6 @@
 import { useIsTopScreen } from "@/hooks/use-top-pathname";
 import {
+  expectNativeScreen,
   openNativeScreen,
   type NativeScreenName,
   type NativeScreenParams,
@@ -39,7 +40,8 @@ export function useNativeScreen(
   }, [onBack, onAsk]);
 
   useEffect(() => {
-    if (!enabled || !onTop || key === null) return;
+    if (!enabled || !onTop) return;
+    if (key === null) return expectNativeScreen();
     return openNativeScreen(
       name,
       {

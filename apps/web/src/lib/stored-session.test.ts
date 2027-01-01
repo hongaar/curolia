@@ -28,4 +28,8 @@ describe("mayHaveSession", () => {
     window.history.replaceState(null, "", "/?code=abc");
     expect(mayHaveSession()).toBe(true);
   });
+
+  it("is true in the Android app, whose session is in native code", () => {
+    expect(mayHaveSession("android")).toBe(true);
+  });
 });

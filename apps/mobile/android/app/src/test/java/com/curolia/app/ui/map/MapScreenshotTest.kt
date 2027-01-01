@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
@@ -131,6 +132,28 @@ class MapScreenshotTest {
 
     @Test
     fun accountPicture() = capture(dark = false, name = "Italy 2026", avatar = "a")
+
+    /** On most phones the lowest round buttons fit beside the view switch; the other pictures are too narrow for that. */
+    @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    @Test
+    fun cornersBesideTheTabs() = capture(dark = false, name = "Italy 2026", canAdd = true, timeline = MapTimeline())
+
+    @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    @Test
+    fun cornersAboveTheTimeline() = capture(dark = true, name = "Italy 2026", canAdd = true, timeline = MapTimeline(true, line))
+
+    @Test
+    fun creditsLight() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Credits)
+
+    @Test
+    fun satelliteCredits() = capture(dark = true, name = "Italy 2026", menu = MapMenu.Credits, style = "satellite")
+
+    /** The logo and the button for the credits suit the map, here the light street map in dark mode. */
+    @Test
+    fun streetDark() = capture(dark = true, name = "Italy 2026", style = "street")
+
+    @Test
+    fun satelliteLight() = capture(dark = false, name = "Italy 2026", style = "satellite")
 
     @Test
     fun tagsLight() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Tags)
@@ -317,7 +340,12 @@ class MapScreenshotTest {
                         // The real button asks Android for the position; this is how it looks up to Android 16.
                         locate = { RoundButton(LocateIcon, "My location") {} },
                     ) {
-                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant))
+                        val ground = when (style) {
+                            "street" -> Color(0xFFF8F4F0)
+                            "satellite" -> Color(0xFF1C3A4A)
+                            else -> MaterialTheme.colorScheme.surfaceVariant
+                        }
+                        Box(Modifier.fillMaxSize().background(ground))
                     }
                 }
             }

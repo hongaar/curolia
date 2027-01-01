@@ -76,3 +76,9 @@ if (rootEl.hasAttribute(HYDRATE_ATTRIBUTE) && !signedInHome) {
 } else {
   createRoot(rootEl, rootOptions).render(app);
 }
+if (Capacitor.getPlatform() === "android") {
+  // Loaded apart, so that it adds nothing to the first load of the website.
+  void import("@/lib/native-launch").then(({ finishLaunchWhenReady }) =>
+    finishLaunchWhenReady(rootEl),
+  );
+}

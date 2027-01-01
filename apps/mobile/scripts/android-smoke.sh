@@ -71,6 +71,26 @@ report() {
   python3 "$here/android-screen.py" texts "$out/screen.xml" | sed -e 's/cur_live_[0-9a-f]*/cur_live_…/g' -e 's/^/  /'
 }
 
+# Types into the field that has the focus, and again when the text did not arrive whole: a busy
+# emulator loses some of the keys. It can also be slow to show them, so the text gets some time
+# before it counts as lost.
+type_whole() {
+  for _ in 1 2 3; do
+    adb shell input text "$1" || return 1
+    for _ in 1 2 3 4 5; do
+      sleep 2
+      reread_screen || return 1
+      if python3 "$here/android-screen.py" has "$out/screen.xml" "$1"; then return 0; fi
+    done
+    echo "Only a part of \"$1\" arrived; typing it again."
+    adb shell input keyevent KEYCODE_MOVE_END
+    # shellcheck disable=SC2046
+    adb shell input keyevent $(printf 'KEYCODE_DEL %.0s' $(seq 60))
+  done
+  echo "\"$1\" could not be typed."
+  return 1
+}
+
 # The new account's password, which the settings ask for when it is changed.
 password="Check-$RANDOM-$RANDOM"
 
@@ -79,7 +99,7 @@ password="Check-$RANDOM-$RANDOM"
 native_sign_up() {
   tap "Sign up" && wait_for "native:Create account" || return 1
   tap "native:Sign in" && wait_for "native:Forgot password?" || return 1
-  tap "native:field:1" && sleep 1 && adb shell input text "$1" || return 1
+  tap "native:field:1" && sleep 1 && type_whole "$1" || return 1
   # The keyboard covers the password field, so it is reached with Tab instead of a tap.
   adb shell input keyevent TAB && sleep 1 || return 1
   adb shell input text "$password" || return 1
@@ -101,7 +121,7 @@ sign_up() {
     native_sign_up "$email" || return 1
   else
     tap "Sign up" && wait_for "Create account" || return 1
-    tap "field:1" && sleep 1 && adb shell input text "$email" || return 1
+    tap "field:1" && sleep 1 && type_whole "$email" || return 1
     # The keyboard moves the page, so the next field is reached with Tab instead of a tap.
     adb shell input keyevent TAB && sleep 1 && adb shell input text "$password" || return 1
     adb shell input keyevent ENTER
@@ -118,11 +138,25 @@ sign_up() {
     adb shell run-as "$package" cat shared_prefs/session.xml | python3 "$here/android-seed-pins.py" || return 1
   fi
 
+  if [ "${ANDROID_SMOKE_ONLY:-}" = "location" ]; then
+    map_location
+    return
+  fi
+
   native_screen || return 1
 
   adb shell am force-stop "$package"
   adb shell am start -W -n "$package/.MainActivity" > /dev/null
   wait_for "$signed_in" || return 1
+  local opened="Opened with" launches
+  [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ] && opened="Opened with the native screen map"
+  # One line for each start: the last one is this restart's.
+  launches=$(adb logcat -d -s CuroliaLaunch | grep "Opened with" || true)
+  echo "$launches"
+  if [ "$(echo "$launches" | wc -l)" -lt 2 ] || ! echo "$launches" | tail -1 | grep -q "$opened"; then
+    echo "The opening screen with the logo did not make place for the first screen."
+    return 1
+  fi
   # Time for the map's tiles and pins, so the last picture shows them.
   sleep 15
   echo "Signed up, and still signed in after a restart."
@@ -150,7 +184,10 @@ map_controls() {
   tap "native:Food" && wait_for "native:Show all pins" || return 1
   report tag-filter
   adb shell input keyevent BACK
-  echo "Opened the list of maps and filtered the map by a tag."
+  wait_for "native:Map credits" && tap "native:Map credits" && wait_for "native:OpenStreetMap" || return 1
+  report map-credits
+  adb shell input keyevent BACK
+  echo "Opened the list of maps and credits, and filtered the map by a tag."
   map_search || return 1
   map_location || return 1
   map_speed || return 1
@@ -795,6 +832,10 @@ map_speed() {
 # Asks the native map for the phone's position, which the emulator is told first.
 map_location() {
   adb emu geo fix 12.4964 41.9028 > /dev/null
+  if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 37 ]; then
+    system_location
+    return
+  fi
   wait_for "native:My location" && tap "native:My location" || return 1
   wait_for "While using the app" && tap "While using the app" || return 1
   # The emulator may need a moment before it has a position to give, so ask a few times.
@@ -811,6 +852,52 @@ map_location() {
   echo "What Android knows about the phone's position:"
   adb shell dumpsys location | grep -i -m 12 "last location\|provider \[\|enabled" | sed 's/^/  /'
   echo "The map did not get the phone's position."
+  return 1
+}
+
+# The button Android 17 draws itself. It is not in the screen's text, so this taps the place below
+# "Fit pins" where it stands. The first tap asks for the permission, the next ones only locate.
+system_location() {
+  local x y step times
+  reread_screen && wait_for "native:Fit pins" || return 1
+  read -r x y < <(python3 "$here/android-screen.py" point "$out/screen.xml" "native:Fit pins")
+  step=$(($(adb shell wm density | tail -1 | tr -dc 0-9) * 52 / 160))
+  report location-button
+  for times in 1 2 3; do
+    adb emu geo fix 12.4964 41.9028 > /dev/null
+    adb shell input tap "$x" "$((y + step))"
+    if [ "$times" = 1 ]; then
+      sleep 3
+      # Android ignores a tap when it is not sure that the person sees the whole button.
+      if adb logcat -d | grep -q "ui state not trusted"; then break; fi
+      wait_for "Allow" || break
+      report location-asked
+      tap "Allow"
+    fi
+    if ! located "$times"; then break; fi
+    # A sheet must cover the button, and the button must work again after it.
+    wait_for "native:My map" && tap "native:My map" && wait_for "native:Maps" || return 1
+    report location-covered
+    adb shell input keyevent BACK
+    wait_for "native:Fit pins" || return 1
+    sleep 2
+  done
+  if [ "$(adb logcat -d -s CuroliaMap | grep -c "Showing the phone's own position")" -ge 3 ]; then
+    report own-location
+    echo "Showed the phone's own position on the map, three times."
+    return 0
+  fi
+  echo "Android's location button did not work at tap $times:"
+  adb logcat -d | grep -E " LocationButton| CuroliaMap" | cut -c1-250 | tail -40
+  return 1
+}
+
+# Waits until the map has shown the phone's position this many times.
+located() {
+  for _ in $(seq 1 10); do
+    [ "$(adb logcat -d -s CuroliaMap | grep -c "Showing the phone's own position")" -ge "$1" ] && return 0
+    sleep 3
+  done
   return 1
 }
 
@@ -839,7 +926,15 @@ native_screen() {
 adb wait-for-device
 adb install -r "$apk"
 adb logcat -c
-adb shell am start -W -n "$package/.MainActivity"
+adb shell am start -W -n "$package/.MainActivity" &
+start=$!
+# What the person sees while the app opens: one logo, then the first screen. Only at this first
+# start, because after a restart Android first shows a picture it kept of the last screen.
+for picture in 1 2 3 4 5 6 7 8; do
+  adb exec-out screencap -p > "$out/opening-$picture.png"
+  sleep 1
+done
+wait "$start"
 
 # The app opens on the welcome page, which offers to log in.
 if wait_for "Log in"; then
@@ -862,6 +957,12 @@ if grep -A 1 "FATAL EXCEPTION" "$out/logcat.txt" | grep -q "Process: com.curolia
   echo "The app crashed:"
   grep -A 25 "FATAL EXCEPTION" "$out/logcat.txt" | head -60
   status=1
+fi
+# Android's reason for saying "Curolia isn't responding", and how busy the device was.
+if grep -q "ANR in $package" "$out/logcat.txt"; then
+  echo "The app did not respond in time:"
+  grep -A 12 "ANR in $package" "$out/logcat.txt" | head -40
+  grep -E "InputDispatcher|Choreographer: Skipped|CuroliaLaunch|Displayed $package" "$out/logcat.txt" | tail -30 || true
 fi
 # What the native map says about itself, and MapLibre's warnings.
 if grep -qE "CuroliaMap| [WE] Mbgl" "$out/logcat.txt"; then
