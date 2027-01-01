@@ -69,8 +69,9 @@ private const val COVERED_MILLIS = 300L
 /**
  * Lets a screen that moves aside, such as the pin's page while it is pulled down, have the kept
  * screen it covers drawn below it (true), and hidden again when it is back in place (false).
+ * The answer says whether that screen is the map, where the pin's sheet stands at half height.
  */
-val LocalPeekBelow = compositionLocalOf<(Boolean) -> Unit> { {} }
+val LocalPeekBelow = compositionLocalOf<(Boolean) -> Boolean> { { false } }
 
 /**
  * Draws a native screen over the web view while the web app is on that screen's route.
@@ -91,10 +92,11 @@ class NativeScreenPlugin : Plugin() {
     /** Whether the screen in front has moved aside and shows the kept screen below it. */
     private var peeking = false
 
-    private fun peekBelow(show: Boolean) {
+    private fun peekBelow(show: Boolean): Boolean {
         peeking = show
-        val below = shown[covered] ?: return
+        val below = shown[covered] ?: return false
         if (!below.inFront.value) below.view.visibility = if (show) View.VISIBLE else View.GONE
+        return covered == "map"
     }
 
     @PluginMethod

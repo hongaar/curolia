@@ -1,5 +1,26 @@
 package com.curolia.app.ui.pin
 
+import android.content.Context
+import android.view.accessibility.AccessibilityManager
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -86,10 +107,12 @@ internal fun PinDetails(
     onRemoveComment: ((String) -> Unit)? = null,
     /** Whether the details start at the screen's top edge, so the buttons keep clear of the status bar. */
     underStatusBar: Boolean = false,
+    /** Buttons for the pin before and after, for people who cannot swipe to them. */
+    neighborButtons: Boolean = screenReaderOn(),
 ) {
     val top = if (underStatusBar) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier
     val cover = pin.cover
-    Column {
+    Column(Modifier.swipeBetween(pin, onPin)) {
         if (cover != null) {
             Box(Modifier.fillMaxWidth().aspectRatio(COVER_SHAPE).background(MaterialTheme.colorScheme.surfaceVariant)) {
                 photo(
@@ -154,7 +177,8 @@ internal fun PinDetails(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                if (pin.trip != null) {
+                // A swipe goes to the pin before or after; a screen reader gets buttons for it.
+                if (pin.trip != null && neighborButtons) {
                     NeighborButton(pin.trip.previous, "Previous pin", Icons.AutoMirrored.Filled.KeyboardArrowLeft, onPin)
                     NeighborButton(pin.trip.next, "Next pin", Icons.AutoMirrored.Filled.KeyboardArrowRight, onPin)
                 }
@@ -229,6 +253,66 @@ private fun Badge(text: String, modifier: Modifier = Modifier, picture: @Composa
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+/** Whether a screen reader explores the screen by touch, which takes swipes for itself. */
+@Composable
+private fun screenReaderOn(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        (context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)?.isTouchExplorationEnabled == true
+    }
+}
+
+/** How far a swipe must go before it leads to the next pin. */
+private val SWIPE_ON = 72.dp
+private const val SWIPE_MILLIS = 180
+
+/**
+ * A swipe to the left goes to the next pin of the trip and one to the right to the pin before,
+ * as the web's previous and next buttons do. The details follow the finger, slide out, and the
+ * other pin's slide in from the side it lies on. Without a pin on that side they give a little
+ * and spring back. Parts that scroll sideways themselves, such as the trip's dots, keep their drag.
+ */
+@Composable
+private fun Modifier.swipeBetween(pin: PinDetail, onPin: (String) -> Unit): Modifier {
+    val trip = pin.trip ?: return this
+    var slid by remember { mutableFloatStateOf(0f) }
+    var width by remember { mutableIntStateOf(0) }
+    // The side the pin that was asked for comes in from: 1 from the right, -1 from the left.
+    var from by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val on = with(LocalDensity.current) { SWIPE_ON.toPx() }
+    val open by rememberUpdatedState(onPin)
+    LaunchedEffect(pin.id) {
+        val side = from
+        from = 0
+        if (side != 0) animate(side * width.toFloat(), 0f, animationSpec = tween(SWIPE_MILLIS)) { value, _ -> slid = value } else slid = 0f
+    }
+    return this
+        .onSizeChanged { width = it.width }
+        .pointerInput(pin.id, trip.previous?.slug, trip.next?.slug) {
+            fun settle() {
+                val to = if (slid < -on) trip.next else if (slid > on) trip.previous else null
+                val side = if (slid < 0f) 1 else -1
+                scope.launch {
+                    if (to == null) {
+                        animate(slid, 0f, animationSpec = tween(SWIPE_MILLIS)) { value, _ -> slid = value }
+                    } else {
+                        animate(slid, -side * width.toFloat(), animationSpec = tween(SWIPE_MILLIS)) { value, _ -> slid = value }
+                        from = side
+                        open(to.slug)
+                    }
+                }
+            }
+            detectHorizontalDragGestures(onDragEnd = ::settle, onDragCancel = ::settle) { change, amount ->
+                change.consume()
+                val there = if (slid + amount < 0f) trip.next else trip.previous
+                // Nothing on that side: the details give a third of the way.
+                slid += if (there == null) amount / 3 else amount
+            }
+        }
+        .offset { IntOffset(slid.roundToInt(), 0) }
 }
 
 /** A round button that floats on the cover photo. */

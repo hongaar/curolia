@@ -608,7 +608,8 @@ pin_page() {
   adb shell input keyevent BACK
   wait_for "native:The tram" || return 1
   # Rome is the pin before Lisbon in the order of days.
-  tap "native:Previous pin*" && wait_for "native:2 March 2026" || return 1
+  # A swipe to the right over the cover photo, which does not scroll sideways itself.
+  drag 2 2 2 8 && wait_for "native:2 March 2026" || return 1
   report pin-neighbor
   # Back leads through the pins that were opened, then to the map.
   adb shell input keyevent BACK

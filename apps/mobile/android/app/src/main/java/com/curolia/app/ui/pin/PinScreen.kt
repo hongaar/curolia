@@ -259,9 +259,12 @@ private const val PULL_MILLIS = 220
 private class PullDown(
     private val full: Float,
     private val threshold: Float,
-    private val peek: (Boolean) -> Unit,
+    private val peek: (Boolean) -> Boolean,
     private val back: () -> Unit,
 ) : NestedScrollConnection {
+    /** Whether the screen below is the map with the pin's sheet, as the plugin said when asked to draw it. */
+    private var sheetBelow = false
+
     // Plain state, set as the finger moves, so that a late move cannot stop the slide after it.
     var moved by mutableFloatStateOf(0f)
         private set
@@ -269,7 +272,7 @@ private class PullDown(
     private fun moveTo(to: Float) {
         val next = to.coerceIn(0f, full)
         // The screen below is drawn only while some of it shows.
-        if ((next > 0f) != (moved > 0f)) peek(next > 0f)
+        if ((next > 0f) != (moved > 0f)) sheetBelow = peek(next > 0f)
         moved = next
     }
 
@@ -293,7 +296,8 @@ private class PullDown(
     override suspend fun onPreFling(available: Velocity): Velocity {
         if (moved <= 0f) return Velocity.Zero
         if (moved > threshold) {
-            slideTo(full / 2)
+            // Down to the map's sheet, which stands at half; off the screen where there is none.
+            slideTo(if (sheetBelow) full / 2 else full)
             back()
         } else {
             slideTo(0f)
