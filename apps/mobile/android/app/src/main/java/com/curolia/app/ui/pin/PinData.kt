@@ -254,7 +254,11 @@ fun photosToShow(photos: List<StoredPhoto>, signed: Map<String, String>): List<P
     }
 
 /** Reads a pin and its photos as the signed-in person. Calls block. */
-class PinSource(private val rest: SupabaseRest) {
+class PinSource(
+    private val rest: SupabaseRest,
+    /** Asks the weather service at an address; tests answer for it. */
+    private val weatherService: (address: String) -> String = ::askWeatherService,
+) {
     fun pin(id: String): PinDetail? {
         val pin = parsePinDetail(rest.get("pins?select=$PIN_DETAIL_COLUMNS&id=eq.$id")) ?: return null
         val photos = parsePhotos(
@@ -275,14 +279,39 @@ class PinSource(private val rest: SupabaseRest) {
         )
     }
 
-    /** The weather the web app stored for the pin; the app does not ask the weather service itself yet. */
+    /** The weather the web app or this app stored for the pin. */
     private fun weather(pin: PinDetail): PinWeather? {
+        val asked = weatherAsked(pin) ?: return null
+        val stored = rest.get("plugin_entity_data?select=data&entity_type=eq.pin&entity_id=eq.${pin.id}&plugin_type_id=eq.open-meteo")
+        return storedWeather(stored, asked, pin.lat!!, pin.lng!!)
+    }
+
+    /** Which weather the pin shows, or null when it has no place or day for it or its map shows none. */
+    private fun weatherAsked(pin: PinDetail): WeatherRequest? {
         val mapId = pin.mapId ?: return null
-        val lat = pin.lat ?: return null
-        val lng = pin.lng ?: return null
+        if (pin.lat == null || pin.lng == null) return null
         val request = weatherRequest(pin.date, pin.endDate, LocalDate.now()) ?: return null
         if (!weatherIsOn(rest.get("map_plugins?select=enabled&map_id=eq.$mapId&plugin_type_id=eq.open-meteo"))) return null
-        val stored = rest.get("plugin_entity_data?select=data&entity_type=eq.pin&entity_id=eq.${pin.id}&plugin_type_id=eq.open-meteo")
-        return storedWeather(stored, request, lat, lng)
+        return request
+    }
+
+    /**
+     * Asks the weather service for a pin without stored weather and stores the answer, so the
+     * next reader has it (`syncOpenMeteoPinWeather`). Only for people who may change the pin, as
+     * on the web: others cannot store it.
+     */
+    fun freshWeather(pin: PinDetail): PinWeather? {
+        val asked = weatherAsked(pin) ?: return null
+        val lat = pin.lat!!
+        val lng = pin.lng!!
+        val data = weatherToStore(weatherService(weatherAddress(asked, lat, lng, LocalDate.now())), asked, lat, lng) ?: return null
+        val row = JSONObject()
+            .put("map_id", pin.mapId)
+            .put("entity_type", "pin")
+            .put("entity_id", pin.id)
+            .put("plugin_type_id", "open-meteo")
+            .put("data", data)
+        rest.upsert("plugin_entity_data", "entity_type,entity_id,plugin_type_id", row)
+        return storedWeather(JSONArray().put(JSONObject().put("data", data)).toString(), asked, lat, lng)
     }
 }

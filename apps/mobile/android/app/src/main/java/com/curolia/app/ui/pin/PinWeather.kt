@@ -2,10 +2,14 @@ package com.curolia.app.ui.pin
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.math.abs
+import kotlin.math.round
 import kotlin.math.roundToInt
 
 /** The weather at a pin as its badge shows it: "⛅", "Cloudy", "18°C". */
@@ -87,3 +91,77 @@ fun storedWeather(json: String, request: WeatherRequest, lat: Double, lng: Doubl
 fun weatherIsOn(json: String): Boolean = JSONArray(json).optJSONObject(0)?.let { it.optBoolean("enabled", true) } ?: true
 
 internal fun JSONObject.coordinate(name: String): Double? = (opt(name) as? Number)?.toDouble()
+
+/** The weather service keeps the last days in its forecast and older days in its archive. */
+private const val ARCHIVE_AFTER_DAYS = 5L
+private const val MOST_DAYS = 366L
+
+/**
+ * Where to ask the weather [request] wants (`fetchCurrentWeather` and `fetchPeriodWeatherSummary`
+ * in the Open-Meteo plugin). A pin of more than a year asks for its last year.
+ */
+fun weatherAddress(request: WeatherRequest, lat: Double, lng: Double, today: LocalDate): String {
+    val place = "latitude=$lat&longitude=$lng&temperature_unit=celsius&timezone=auto"
+    if (request.current) return "https://api.open-meteo.com/v1/forecast?$place&current=temperature_2m,weather_code"
+    val end = LocalDate.parse(request.end)
+    val start = maxOf(LocalDate.parse(request.start), end.minusDays(MOST_DAYS - 1))
+    val host = if (end <= today.minusDays(ARCHIVE_AFTER_DAYS)) "archive-api.open-meteo.com/v1/archive" else "api.open-meteo.com/v1/forecast"
+    return "https://$host?$place&start_date=$start&end_date=$end" +
+        "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code&precipitation_unit=mm"
+}
+
+private fun JSONArray.numbers(): List<Double?> =
+    (0 until length()).map { index -> (opt(index) as? Number)?.toDouble()?.takeUnless { it.isNaN() } }
+
+/**
+ * What to store for a pin from the weather service's [answer], in the shape the web app stores
+ * (`openMeteoPayloadFromCurrent`, `openMeteoPayloadFromSummary`): the weather now, or the
+ * warmest day and the most common weather of the pin's days. Null when the answer has neither.
+ */
+fun weatherToStore(answer: String, request: WeatherRequest, lat: Double, lng: Double, now: Instant = Instant.now()): JSONObject? {
+    val json = JSONObject(answer)
+    val stored = JSONObject()
+        .put("schemaVersion", 1)
+        .put("weatherKind", if (request.current) "current" else "historical")
+        .put("periodStart", request.start)
+        .put("periodEnd", request.end)
+        .put("lat", lat)
+        .put("lng", lng)
+        .put("fetchedAt", now.toString())
+    if (request.current) {
+        val current = json.optJSONObject("current") ?: return null
+        val degrees = current.coordinate("temperature_2m")?.takeUnless { it.isNaN() } ?: return null
+        val code = current.coordinate("weather_code")?.takeUnless { it.isNaN() } ?: return null
+        return stored.put("weatherCode", code.toInt()).put("tempC", degrees)
+    }
+    val daily = json.optJSONObject("daily") ?: return null
+    val highs = daily.optJSONArray("temperature_2m_max")?.numbers().orEmpty()
+    val lows = daily.optJSONArray("temperature_2m_min")?.numbers().orEmpty()
+    // A day counts when both its temperatures are known, as on the web.
+    val warmest = highs.filterIndexed { index, high -> high != null && lows.getOrNull(index) != null }.filterNotNull().maxOrNull()
+        ?: return null
+    val codes = daily.optJSONArray("weather_code")?.numbers().orEmpty().filterNotNull().map { it.toInt() }
+    return stored.put("weatherCode", commonWeatherCode(codes)).put("maxTempC", round(warmest * 10) / 10)
+}
+
+/** The weather code most days have; of two as common, the lower (`dominantWeatherCode`). */
+fun commonWeatherCode(codes: List<Int>): Int =
+    codes.groupingBy { it }.eachCount().entries
+        .sortedWith(compareByDescending<Map.Entry<Int, Int>> { it.value }.thenBy { it.key })
+        .firstOrNull()?.key ?: 0
+
+private const val WEATHER_TIMEOUT_MILLIS = 10_000
+
+/** Asks the weather service at [address]. Blocks. */
+fun askWeatherService(address: String): String {
+    val connection = URL(address).openConnection() as HttpURLConnection
+    try {
+        connection.connectTimeout = WEATHER_TIMEOUT_MILLIS
+        connection.readTimeout = WEATHER_TIMEOUT_MILLIS
+        val status = connection.responseCode
+        if (status !in 200..299) throw IOException("The weather service answered $status")
+        return connection.inputStream.bufferedReader().use { it.readText() }
+    } finally {
+        connection.disconnect()
+    }
+}

@@ -36,6 +36,10 @@ class SupabaseRest(
     /** Adds rows to a table. Every row needs the same fields. */
     fun insert(table: String, rows: JSONArray): String = request("POST", "/rest/v1/$table", rows.toString())
 
+    /** Adds a row, or changes the row that has the same values in the [same] columns. */
+    fun upsert(table: String, same: String, row: JSONObject): String =
+        send("POST", "/rest/v1/$table?on_conflict=$same", row.toString().toByteArray(), "application/json", TIMEOUT_MILLIS, prefer = "resolution=merge-duplicates")
+
     /** Removes the rows a query names, for example `delete("pin_tags?pin_id=eq.1")`. */
     fun delete(pathAndQuery: String): String = request("DELETE", "/rest/v1/$pathAndQuery", null)
 
@@ -80,6 +84,7 @@ class SupabaseRest(
         contentType: String,
         timeout: Int,
         replace: Boolean = false,
+        prefer: String? = null,
     ): String {
         val stored = session.fresh() ?: throw SignedOutException()
         val token = JSONObject(stored).getString("access_token")
@@ -91,6 +96,7 @@ class SupabaseRest(
             connection.setRequestProperty("apikey", publishableKey)
             connection.setRequestProperty("Authorization", "Bearer $token")
             if (replace) connection.setRequestProperty("x-upsert", "true")
+            if (prefer != null) connection.setRequestProperty("Prefer", prefer)
             if (body != null) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", contentType)

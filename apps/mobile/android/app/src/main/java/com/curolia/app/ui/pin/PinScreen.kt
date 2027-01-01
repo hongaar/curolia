@@ -101,6 +101,12 @@ fun PinRoute(
                 .onFailure { Log.w("CuroliaPin", "Pin not loaded: ${it.javaClass.simpleName} ${it.message}") }
                 .getOrDefault(PinState.Failed)
         }
+        // People who may change the pin get weather the web app has not stored yet, as on the web.
+        val pin = (state as? PinState.Loaded)?.pin
+        if (pin != null && pin.weather == null && editPath != null) {
+            val weather = withContext(Dispatchers.IO) { runCatching { source.freshWeather(pin) }.getOrNull() }
+            if (weather != null) state = PinState.Loaded(pin.copy(weather = weather))
+        }
     }
 
     PinScreen(
