@@ -1,8 +1,9 @@
 import { useNativeScreen } from "@/hooks/use-native-screen";
 import { nativePageParams, type NativePage } from "@/lib/native-pages";
 import type { NativeScreenName, NativeScreenParams } from "@/lib/native-screen";
+import { App } from "@capacitor/app";
 import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const SCREENS: Record<string, { name: NativeScreenName; page: NativePage }> = {
   "/contact": { name: "text", page: "contact" },
@@ -38,6 +39,13 @@ function NativePageScreen({
       open = false;
     };
   }, [page]);
+
+  // These pages lie outside the app's shell, which handles Android's back button elsewhere.
+  const navigate = useNavigate();
+  useEffect(() => {
+    const listener = App.addListener("backButton", () => void navigate(-1));
+    return () => void listener.then((l) => l.remove());
+  }, [navigate]);
 
   useNativeScreen(name, { enabled: true, params });
   return null;

@@ -1,12 +1,12 @@
 type FeatureFlagDefinition = {
-  /** What the flag turns on, for whoever has to decide about it later. */
-  description: string;
   /** Value for everyone who does not override the flag. */
   defaultValue: boolean;
 };
 
 /**
- * Product feature toggles. To add one, add an entry here and read
+ * Product feature toggles. To add one, add an entry here, with a comment that says
+ * what it turns on for whoever has to decide about it later (a comment, so that
+ * the words stay out of the app's first load), and read
  * `featureFlags.<name>`. Remove the entry and the losing code path once the
  * choice is final.
  *
@@ -21,91 +21,40 @@ type FeatureFlagDefinition = {
  * use one to protect data.
  */
 const definitions = {
-  homeRecentlyVisited: {
-    description:
-      'Show the "Recently visited" stream on the home feed. Visits are always recorded.',
-    defaultValue: false,
-  },
-  sideSheetPhotoGrid: {
-    description:
-      "Show all photos of a pin in a grid in the side sheet next to the map, like the pin page. Off: a strip that scrolls sideways.",
-    defaultValue: true,
-  },
-  bottomSheetPhotoGrid: {
-    description:
-      "Show all photos of a pin in a grid in the bottom sheet on phones, like the pin page. Off: a strip that scrolls sideways.",
-    defaultValue: true,
-  },
-  timelineView: {
-    description:
-      "On maps with dated pins, offer a panel below the map with the pins in order of date. It starts collapsed to a handle. Off: no handle.",
-    defaultValue: true,
-  },
-  nativeMap: {
-    description:
-      "In the Android app, draw the map with native code instead of in the web view. Unfinished: photo markers, hillshades and the welcome tour are missing. Off: the web map.",
-    defaultValue: false,
-  },
-  nativeLists: {
-    description:
-      "In the Android app, draw a map's blog and gallery with native code instead of in the web view. Unfinished: the owner's card and the shrinking header are missing. Off: the web pages.",
-    defaultValue: false,
-  },
-  nativePin: {
-    description:
-      "In the Android app, draw a pin's page with native code instead of in the web view. Unfinished: the linked place and the Last.fm section are missing. Off: the web page.",
-    defaultValue: false,
-  },
-  nativePinEdit: {
-    description:
-      "In the Android app, change a pin's title, days, text and tags on a native screen instead of in the web view. Unfinished: the place, photos and links still open the web's form. Off: the web's form.",
-    defaultValue: false,
-  },
-  nativeSignIn: {
-    description:
-      "In the Android app, draw sign in, sign up and forgot password with native code instead of in the web view. Unfinished: the logo and the map behind the form are missing. Off: the web pages.",
-    defaultValue: false,
-  },
-  nativeSettings: {
-    description:
-      "In the Android app, draw the settings (theme and notification preferences) with native code instead of in the web view. Off: the web page.",
-    defaultValue: false,
-  },
-  nativeProfile: {
-    description:
-      "In the Android app, draw the person's own profile form with native code instead of in the web view. Unfinished: the Gravatar picture and the warning about public maps on a private profile are missing. Off: the web page.",
-    defaultValue: false,
-  },
-  nativeMapSettings: {
-    description:
-      "In the Android app, draw a map's settings (name, icon, style, description, views and route lines) with native code instead of in the web view. Unfinished: the cover photo, sharing and plugins open the web page. Off: the web page.",
-    defaultValue: false,
-  },
-  nativeInvitations: {
-    description:
-      "In the Android app, draw the page that accepts or declines a map invitation with native code instead of in the web view. Off: the web page.",
-    defaultValue: false,
-  },
-  nativeWhatsNew: {
-    description:
-      "In the Android app, draw What's new (the app's news and recently updated public maps) with native code instead of in the web view. Off: the web page.",
-    defaultValue: false,
-  },
-  nativePlugins: {
-    description:
-      "In the Android app, draw the list of plugins and their switches with native code instead of in the web view. Linking an account and a plugin's own options stay on the web page. Off: the web page.",
-    defaultValue: false,
-  },
-  nativePublicProfile: {
-    description:
-      "In the Android app, draw a person's public profile (name, followers, follow button and maps) with native code instead of in the web view. Off: the web page.",
-    defaultValue: false,
-  },
-  nativeSmallPages: {
-    description:
-      "In the Android app, draw contact, privacy, terms, open source, the licenses, the API docs and the API keys with native code instead of in the web view. Off: the web pages.",
-    defaultValue: false,
-  },
+  /** Show the "Recently visited" stream on the home feed. Visits are always recorded. */
+  homeRecentlyVisited: { defaultValue: false },
+  /** Show all photos of a pin in a grid in the side sheet next to the map, like the pin page. Off: a strip that scrolls sideways. */
+  sideSheetPhotoGrid: { defaultValue: true },
+  /** Show all photos of a pin in a grid in the bottom sheet on phones, like the pin page. Off: a strip that scrolls sideways. */
+  bottomSheetPhotoGrid: { defaultValue: true },
+  /** On maps with dated pins, offer a panel below the map with the pins in order of date. It starts collapsed to a handle. Off: no handle. */
+  timelineView: { defaultValue: true },
+  /** In the Android app, draw the map with native code instead of in the web view. Unfinished: photo markers, hillshades and the welcome tour are missing. Off: the web map. */
+  nativeMap: { defaultValue: false },
+  /** In the Android app, draw a map's blog and gallery with native code instead of in the web view. Unfinished: the owner's card and the shrinking header are missing. Off: the web pages. */
+  nativeLists: { defaultValue: false },
+  /** In the Android app, draw a pin's page with native code instead of in the web view. Unfinished: the linked place and the Last.fm section are missing. Off: the web page. */
+  nativePin: { defaultValue: false },
+  /** In the Android app, change a pin's title, days, text and tags on a native screen instead of in the web view. Unfinished: the place, photos and links still open the web's form. Off: the web's form. */
+  nativePinEdit: { defaultValue: false },
+  /** In the Android app, draw sign in, sign up and forgot password with native code instead of in the web view. Unfinished: signing in with a passkey is missing. Off: the web pages. */
+  nativeSignIn: { defaultValue: false },
+  /** In the Android app, draw the settings (theme and notification preferences) with native code instead of in the web view. Off: the web page. */
+  nativeSettings: { defaultValue: false },
+  /** In the Android app, draw the person's own profile form with native code instead of in the web view. Unfinished: the Gravatar picture and the warning about public maps on a private profile are missing. Off: the web page. */
+  nativeProfile: { defaultValue: false },
+  /** In the Android app, draw a map's settings (name, icon, style, description, views and route lines) with native code instead of in the web view. Unfinished: the cover photo, sharing and plugins open the web page. Off: the web page. */
+  nativeMapSettings: { defaultValue: false },
+  /** In the Android app, draw the page that accepts or declines a map invitation with native code instead of in the web view. Off: the web page. */
+  nativeInvitations: { defaultValue: false },
+  /** In the Android app, draw What's new (the app's news and recently updated public maps) with native code instead of in the web view. Off: the web page. */
+  nativeWhatsNew: { defaultValue: false },
+  /** In the Android app, draw the list of plugins and their switches with native code instead of in the web view. Linking an account and a plugin's own options stay on the web page. Off: the web page. */
+  nativePlugins: { defaultValue: false },
+  /** In the Android app, draw a person's public profile (name, followers, follow button and maps) with native code instead of in the web view. Off: the web page. */
+  nativePublicProfile: { defaultValue: false },
+  /** In the Android app, draw contact, privacy, terms, open source, the licenses, the API docs and the API keys with native code instead of in the web view. Off: the web pages. */
+  nativeSmallPages: { defaultValue: false },
 } satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlag = keyof typeof definitions;
