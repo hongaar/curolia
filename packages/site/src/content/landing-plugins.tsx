@@ -8,7 +8,6 @@ import {
   GoogleMapsIcon,
   GooglePhotosIcon,
   IcalIcon,
-  LastfmIcon,
   OpenMeteoIcon,
   PoiIcon,
   PolarstepsIcon,
@@ -61,13 +60,6 @@ export const landingPlugins: LandingPlugin[] = [
     description: "Subscribe to pins as iCalendar (.ics)",
     status: "available",
     icon: () => <IcalIcon size={6} />,
-  },
-  {
-    id: "lastfm",
-    name: "Last.fm",
-    description: "Listening history on pin dates",
-    status: "available",
-    icon: () => <LastfmIcon size={6} />,
   },
   {
     id: "spotify",
