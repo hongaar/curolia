@@ -53,11 +53,27 @@ describe("curveThroughStops", () => {
       [20, 0],
       [0, 0],
     ]);
-    const quarter = Math.floor(line.length / 4);
-    const out = line[quarter]![1];
-    const back = line[line.length - 1 - quarter]![1];
-    expect(Math.abs(out)).toBeGreaterThan(1);
-    expect(back).toBeCloseTo(-out, 5);
+    const lats = line.map(([, lat]) => lat);
+    expect(Math.max(...lats)).toBeGreaterThan(1);
+    expect(Math.min(...lats)).toBeCloseTo(-Math.max(...lats), 5);
+  });
+
+  it("shows no corners on a long leg, however far it is zoomed in", () => {
+    const line = curveThroughStops([
+      [0, 0],
+      [0.1, -0.3],
+      [0.3, -0.3],
+      [-6, 16],
+    ]);
+    const turns = line.slice(2).map((c, i) => {
+      const [a, b] = [line[i]!, line[i + 1]!];
+      const turn =
+        Math.atan2(c[1] - b[1], c[0] - b[0]) -
+        Math.atan2(b[1] - a[1], b[0] - a[0]);
+      return Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn)));
+    });
+    expect((Math.max(...turns) * 180) / Math.PI).toBeLessThan(8);
+    expect(line.length).toBeLessThan(200);
   });
 
   it("bends the line between only two stops", () => {

@@ -91,8 +91,10 @@ jobs:
           # CLI v3 targets the local stack by default; push to the linked project.
           npx supabase db push --linked --password "$SUPABASE_DB_PASSWORD" --yes
 
-      # The hook's function comes from a migration, so this runs after them.
-      - name: Refuse sign-ups from Google Play's test robot
+      # Only these settings; everything else under Authentication is set in the dashboard.
+      # The sign-up hook refuses Google Play's test robot. Its function comes from a migration, so
+      # this runs after them. Never change webauthn_rp_id: every passkey people have added stops working.
+      - name: Update the sign-in settings
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
@@ -102,7 +104,7 @@ jobs:
             -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             -H "Content-Type: application/json" \
-            -d '{"hook_before_user_created_enabled": true, "hook_before_user_created_uri": "pg-functions://postgres/private/refuse_test_robot_sign_up"}' ||
+            -d '{"hook_before_user_created_enabled": true, "hook_before_user_created_uri": "pg-functions://postgres/private/refuse_test_robot_sign_up", "passkey_enabled": true, "webauthn_rp_display_name": "Curolia", "webauthn_rp_id": "curolia.com", "webauthn_rp_origins": "https://curolia.com"}' ||
             { jq -r '.message // empty' response.json; exit 1; }
 
       - name: Deploy Edge Functions
@@ -158,6 +160,30 @@ jobs:
 
       - name: Deploy to Vercel production
         run: npx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      # The emails show pictures from the web app, so this runs once it is live.
+      # Staging has no mail server and confirms accounts by itself, so it needs no templates.
+      - name: Update the sign-in emails
+        working-directory: packages/supabase/supabase/templates
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          jq -n --rawfile confirmation confirmation.html --rawfile recovery recovery.html '
+            def subject: capture("<title>(?<title>[^<]+)</title>").title;
+            {
+              mailer_subjects_confirmation: ($confirmation | subject),
+              mailer_templates_confirmation_content: $confirmation,
+              mailer_subjects_recovery: ($recovery | subject),
+              mailer_templates_recovery_content: $recovery
+            }
+          ' | curl --fail-with-body --silent --show-error --output response.json \
+            -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data-binary @- ||
+            { jq -r '.message // empty' response.json; exit 1; }
 
   whats-new:
     name: What's new entry
@@ -241,6 +267,61 @@ jobs:
           track: ${{ vars.PLAY_STORE_RELEASE_TRACK || 'internal' }}
           status: ${{ vars.PLAY_STORE_RELEASE_STATUS || 'completed' }}
           release-notes: ${{ inputs.release_notes }}
+
+  # Merged pull requests show where they are live. See Releases in README.md.
+  label-web:
+    name: Label PRs on production web
+    needs: [vercel]
+    if: always() && needs.vercel.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    concurrency:
+      group: label-production-web
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Label pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYED: ${{ env.DEPLOY_REF }}
+        run: 'scripts/label-live-prs.sh "production: web" "$DEPLOYED"'
+
+  label-android:
+    name: Label PRs on production Android
+    needs: [play-store]
+    # Not for a bundle that was only built, a draft, or a release sent to the testing track by hand.
+    if: >
+      always() &&
+      needs.play-store.result == 'success' &&
+      inputs.play_store != 'build-only' &&
+      vars.PLAY_STORE_RELEASE_TRACK != '' &&
+      vars.PLAY_STORE_RELEASE_STATUS != 'draft'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    concurrency:
+      group: label-production-android
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Label pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYED: ${{ env.DEPLOY_REF }}
+        run: 'scripts/label-live-prs.sh "production: android" "$DEPLOYED"'
 
   status-result:
     name: Report deploy result

@@ -1,4 +1,6 @@
 import { PageBackButton } from "@/components/layout/page-back-button";
+import { PasskeysSection } from "@/components/auth/passkeys-section";
+import { passkeysAvailable } from "@/lib/passkeys";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import type { Profile } from "@/types/database";
@@ -188,6 +190,10 @@ export function AppSettingsPage() {
               profile={profileQuery.data ?? null}
               user={user}
             />
+          ) : null}
+
+          {user && passkeysAvailable() ? (
+            <PasskeysSection userId={user.id} />
           ) : null}
         </PageFormBlockSpaced>
       </PagePanel>

@@ -10,6 +10,7 @@
   },
   "scripts": {
     "dev": "storybook dev -p 6007",
+    "generate:email": "node scripts/generate-email-pictures.ts",
     "generate:terrain": "node scripts/generate-terrain.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
@@ -36,6 +37,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",
     "next-themes": "0.4.6",
+    "playwright": "1.66.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-docgen-typescript": "2.4.0",

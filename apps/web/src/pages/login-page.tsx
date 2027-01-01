@@ -3,6 +3,7 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { featureFlags } from "@/lib/feature-flags";
 import { hasNativeScreens } from "@/lib/native-screen";
 import { formatPageTitle } from "@/lib/page-title";
+import { passkeysAvailable } from "@/lib/passkeys";
 import { preloadAppAreaWhenIdle } from "@/lib/preload-app-area";
 import { useCaptcha } from "@/components/auth/use-captcha";
 import { useAuth } from "@/providers/auth-provider";
@@ -21,6 +22,7 @@ import {
   LoginTabPanel,
 } from "@curolia/ui/login-layout";
 import { Tabs, TabsList, TabsTrigger } from "@curolia/ui/tabs";
+import { KeyRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 
@@ -30,7 +32,7 @@ function safeInternalPath(raw: string | null): string | null {
 }
 
 export function LoginPage() {
-  const { user, loading, signIn, signUp } = useAuth();
+  const { user, loading, signIn, signInWithPasskey, signUp } = useAuth();
   const [params] = useSearchParams();
   const nextPath = safeInternalPath(params.get("next"));
   const defaultTab = params.get("tab") === "signup" ? "signup" : "signin";
@@ -73,6 +75,14 @@ export function LoginPage() {
     const { error: err } = await withCaptcha((token) =>
       signIn(email, password, token),
     );
+    setBusy(false);
+    if (err) setError(err.message);
+  }
+
+  async function onPasskey() {
+    setBusy(true);
+    setError(null);
+    const { error: err } = await withCaptcha(signInWithPasskey);
     setBusy(false);
     if (err) setError(err.message);
   }
@@ -129,6 +139,16 @@ export function LoginPage() {
               <Button type="submit" disabled={busy}>
                 Sign in
               </Button>
+              {passkeysAvailable() ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => void onPasskey()}
+                >
+                  <KeyRound aria-hidden /> Use a passkey
+                </Button>
+              ) : null}
               <LoginActionsSecondaryLink to="/forgot-password">
                 Forgot password?
               </LoginActionsSecondaryLink>

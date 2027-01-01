@@ -19,6 +19,16 @@ additional_redirect_urls = [
   "http://localhost:3000/reset-password",
 ]
 
+# Browsers refuse passkeys on an IP address, so open the local app at http://localhost:5173 to use them.
+# Hosted projects get theirs from `deploy.yml` and `staging.yml`.
+[auth.passkey]
+enabled = true
+
+[auth.webauthn]
+rp_display_name = "Curolia"
+rp_id = "localhost"
+rp_origins = ["http://localhost:5173"]
+
 # Local dev: sign up without confirming email in Mailpit (optional).
 [auth.email]
 enable_confirmations = false
@@ -27,6 +37,11 @@ enable_confirmations = false
 [auth.hook.before_user_created]
 enabled = true
 uri = "pg-functions://postgres/private/refuse_test_robot_sign_up"
+
+# deploy.yml sends these to the production project; each subject repeats the template's <title>.
+[auth.email.template.confirmation]
+subject = "Confirm your email address for Curolia"
+content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
 subject = "Reset your Curolia password"

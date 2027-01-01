@@ -305,6 +305,17 @@ The `releases` branch has no app code: `COMMIT` is the commit last sent to produ
 
 If a deploy fails, re-run the failed jobs in its Deploy run. Actions → Release → Run workflow deploys the commit in `COMMIT` again. Actions → Deploy → Run workflow deploys any branch or commit without touching the release PR.
 
+Merged PRs carry a label for each place where they are live:
+
+| Label                 | Live on                                                    |
+| --------------------- | ---------------------------------------------------------- |
+| `staging: web`        | [next.curolia.com](https://next.curolia.com)               |
+| `staging: android`    | the Android app on Google Play's internal testing track    |
+| `production: web`     | the public website                                         |
+| `production: android` | the Android app on the track in `PLAY_STORE_RELEASE_TRACK` |
+
+The staging and deploy workflows set them with [`label-live-prs.sh`](scripts/label-live-prs.sh) once a deploy succeeds, and take them off again when an older commit is deployed. The Android labels mean that the build was sent to Google Play; its review can take longer. Filter the PR list with, for example, `is:merged -label:"production: web"` to see what is not released yet.
+
 ### Staging
 
 [next.curolia.com](https://next.curolia.com) runs the newest commit whose whole Test run passed on `main`: the same code the open release PR holds. [`staging.yml`](.github/workflows/staging.yml) updates it after each of those runs, database migrations and Edge Functions included. Actions → Staging → Run workflow deploys it again.
@@ -368,6 +379,10 @@ When env vars are already configured in Vercel UI, copy these frontend vars manu
 - `VITE_UMAMI_WEBSITE_ID` _(optional; omit to disable analytics)_
 - `VITE_TURNSTILE_SITE_KEY` _(optional; see [Sign-in emails and captcha](#sign-in-emails-and-captcha))_
 
+### Passkeys
+
+People add a passkey under Settings and can then sign in with it instead of their password. The deploy workflows turn this on in Supabase, for `curolia.com` in production and `next.curolia.com` on staging, so a passkey from one does not work on the other. Changing `webauthn_rp_id` breaks every passkey people have added. Locally, open the app at `http://localhost:5173`, because browsers refuse passkeys on an IP address. The mobile apps run on `localhost` and do not offer passkeys.
+
 ### Sign-in emails and captcha
 
 Both are settings of the production Supabase project, so no password or secret key is stored in this repository.
@@ -379,6 +394,10 @@ Both are settings of the production Supabase project, so no password or secret k
 3. When the web app and the Android build are out, turn on captcha protection under Authentication → Attack Protection in Supabase, with Turnstile and the widget's secret key. Older app builds can't sign in from then on, but people who are signed in stay signed in.
 
 **Emails:** Supabase's own mail service allows only a few emails an hour, so production sends through [Maileroo](https://maileroo.com/). Verify the domain there, turn off open and click tracking so that confirmation links stay unchanged, and create an SMTP account. Enter it under Authentication → Emails → SMTP Settings in Supabase: host `smtp.maileroo.com`, port `587`.
+
+The app sends two emails: confirm your email address, and reset your password. Their text and design are in **`packages/supabase/supabase/templates`**, with the `<title>` as the subject, and each deploy copies them to production, so do not edit them in Supabase. The pictures at the top are in **`apps/web/public/email`**, drawn by **`npm run generate:email -w @curolia/site`**. Staging sends no emails.
+
+Mail apps support only part of HTML and CSS; look up each feature on [caniemail.com](https://www.caniemail.com/). Put every style that must work in `style` attributes, use tables, give colored cells a `bgcolor`, and keep the `<style>` blocks for phone widths and dark mode. Classic Outlook ignores padding on links, so the button repeats it as `mso-padding-alt` on its cell. HTML comments, and so Outlook's conditional comments, do not survive Supabase's templates.
 
 ### Plugin OAuth + Edge config (production)
 
@@ -411,7 +430,7 @@ Production checklist:
 
 The texts and photos of the landing pages are files in `packages/site/content/`. Edit them by hand, or with the content editor ([Sveltia CMS](https://sveltiacms.app/)), which shows the page beside the form and updates it while you type.
 
-- **Online:** open `/admin/index.html` on [next.curolia.com](https://next.curolia.com/admin/index.html), choose **Sign In Using Access Token** and paste a GitHub token for this repository with read and write access to **Contents** and **Pull requests**. **Save** opens a pull request with your draft, where the checks run; **Publish** merges it. Staging shows it a few minutes later, production with the next release.
+- **Online:** open [next.curolia.com/admin](https://next.curolia.com/admin), choose **Sign In Using Access Token** and paste a GitHub token for this repository with read and write access to **Contents** and **Pull requests**. **Save** opens a pull request with your draft, where the checks run; **Publish** merges it. Staging shows it a few minutes later, production with the next release.
 - **On your computer:** run `npm run dev -w @curolia/web`, open `http://localhost:5173/admin/index.html` in Chrome or Edge and choose **Work with Local Repository**. Saving writes the files in your checkout; commit them as usual.
 
 **Stories** have their own list in the editor. A new story first asks for the address of a pin on a public map: paste it to copy the pin's title, date, place and text, then press **Copy photos from the pin** to copy its photos. Leave the question empty to write a story by hand. Either way every field can be changed afterwards. A landing page shows a story once a **Story** section on that page names it.
