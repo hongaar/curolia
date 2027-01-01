@@ -41,7 +41,7 @@ private const val MAP_DATA =
 @Composable
 internal fun BoxScope.AboutSheet(version: String, onNavigate: (path: String) -> Unit, onClose: () -> Unit) {
     val onLink = rememberOpenLink(onNavigate)
-    ListSheet("About Curolia", onClose) {
+    ListSheet("About Curolia", onClose, maxHeight = 0.85f) {
         item {
             Text(
                 "Version $version",

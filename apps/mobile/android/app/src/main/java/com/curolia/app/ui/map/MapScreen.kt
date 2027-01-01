@@ -698,9 +698,9 @@ private fun SearchHeading(text: String) {
     )
 }
 
-/** A list to pick from, in a sheet over the bottom half at most. A tap beside it closes it. */
+/** A list to pick from, in a sheet over the bottom half at most, or [maxHeight] of the screen. A tap beside it closes it. */
 @Composable
-internal fun BoxScope.ListSheet(title: String, onClose: () -> Unit, rows: LazyListScope.() -> Unit) {
+internal fun BoxScope.ListSheet(title: String, onClose: () -> Unit, maxHeight: Float = 0.5f, rows: LazyListScope.() -> Unit) {
     val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     Box(
         Modifier
@@ -711,7 +711,7 @@ internal fun BoxScope.ListSheet(title: String, onClose: () -> Unit, rows: LazyLi
         Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
-            .fillMaxHeight(0.5f)
+            .fillMaxHeight(maxHeight)
             .wrapContentHeight(Alignment.Bottom)
             .shadow(12.dp, shape)
             .clip(shape)
@@ -831,7 +831,8 @@ private fun BoxScope.AccountSheet(onNavigate: (String) -> Unit, onAbout: () -> U
         onClose()
         onNavigate(path)
     }
-    ListSheet("Account", onClose) {
+    // A short menu shows all of its rows: half of a small screen would hide "Sign out".
+    ListSheet("Account", onClose, maxHeight = 0.85f) {
         item { SheetRow("What's new", onClick = { go("/whats-new") }) { Icon(Icons.Filled.Star, contentDescription = null, tint = tint) } }
         item { SheetRow("Profile", onClick = { go("/profile") }) { Icon(Icons.Filled.Person, contentDescription = null, tint = tint) } }
         item { SheetRow("Settings", onClick = { go("/settings") }) { Icon(Icons.Filled.Settings, contentDescription = null, tint = tint) } }
