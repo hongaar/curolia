@@ -3,14 +3,11 @@ import { PluginIconFrame } from "@curolia/ui/plugin-icon-frame";
 import { MessageCircle, Route, Smile } from "lucide-react";
 import type { ReactNode } from "react";
 
+// Imported, not `new URL(…, import.meta.url)`: on the server that is a file path.
+import directionsLogo from "../assets/directions-icon.svg";
+import polarstepsLogo from "../assets/polarsteps-icon.svg";
+import wikipediaLogo from "../assets/wikipedia-logo.svg";
 import styles from "./plugin-marketing-icons.module.css";
-
-const wikipediaLogo = new URL("../assets/wikipedia-logo.svg", import.meta.url)
-  .href;
-const polarstepsLogo = new URL("../assets/polarsteps-icon.svg", import.meta.url)
-  .href;
-const directionsLogo = new URL("../assets/directions-icon.svg", import.meta.url)
-  .href;
 
 type IconProps = {
   className?: string;

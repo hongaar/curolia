@@ -43,7 +43,7 @@ function preloadAppArea(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   define: {
     "import.meta.env.VITE_APP_VERSION": JSON.stringify(appVersion),
     "import.meta.env.VITE_E2E": JSON.stringify(e2eMode ? "1" : ""),
@@ -110,6 +110,10 @@ export default defineConfig({
     }),
   ],
   build: {
+    // Releases only: upload-source-maps.sh sends them to Bugsink and deletes them before the
+    // deploy. "hidden" leaves out the comment that would point browsers to them.
+    sourcemap:
+      process.env.SOURCE_MAPS === "1" && !isSsrBuild ? "hidden" : false,
     rolldownOptions: {
       output: {
         codeSplitting: {
@@ -175,4 +179,4 @@ export default defineConfig({
       allow: [repoRoot],
     },
   },
-});
+}));

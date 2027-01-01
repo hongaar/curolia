@@ -1,3 +1,4 @@
+import { HYDRATE_ATTRIBUTE } from "@/lib/hydrate-attribute";
 import { escapeHtml } from "@/ssr/escape-html";
 import { SITE_NAME } from "@/ssr/seo";
 
@@ -21,6 +22,8 @@ export function assembleHtml(
   template: string,
   meta: PageMeta,
   bodyHtml: string,
+  /** Whether `bodyHtml` is the app itself, so React can take it over. */
+  { hydrate = false }: { hydrate?: boolean } = {},
 ): string {
   const title = escapeHtml(meta.title);
   const description = meta.description?.trim()
@@ -75,6 +78,7 @@ export function assembleHtml(
 
   return html.replace(
     '<div id="root"></div>',
-    () => `<div id="root">${bodyHtml}</div>`,
+    () =>
+      `<div id="root"${hydrate ? ` ${HYDRATE_ATTRIBUTE}` : ""}>${bodyHtml}</div>`,
   );
 }
