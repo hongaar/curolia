@@ -86,7 +86,8 @@ class ProfileSource(private val rest: SupabaseRest) {
         val user = rest.userId() ?: error("Signed out")
         val path = avatarPath(user, photo.type) ?: error("Not a picture that can be used")
         rest.uploadPublic("avatars", path, photo.bytes, photo.type)
-        val url = rest.publicUrl("avatars", path)
+        // A new photo is stored in the place of the old one, so it needs a new address to be loaded.
+        val url = "${rest.publicUrl("avatars", path)}?v=${System.currentTimeMillis()}"
         setAvatar(user, url)
         return url
     }
