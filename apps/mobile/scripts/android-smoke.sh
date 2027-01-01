@@ -119,6 +119,7 @@ map_controls() {
       pin_delete || return 1
       pin_add || return 1
     fi
+    map_timeline || return 1
   fi
 }
 
@@ -156,7 +157,6 @@ drag() {
   sleep 2
 }
 
-# Moves the pin of the open form a little on the map and waits for the web app to name the place.
 # Drags the screen, from and to a tenth of its height, until a text is on it.
 scroll_to() {
   for _ in 1 2 3 4 5 6; do
@@ -171,6 +171,7 @@ scroll_to() {
   return 1
 }
 
+# Moves the pin of the open form a little on the map and waits for the web app to name the place.
 pin_move() {
   # The rows after the tags may be below the screen's edge.
   scroll_to "native:Move pin" 7 4 && tap "native:Move pin" && wait_for "native:Move pin here" || return 1
@@ -212,7 +213,10 @@ pin_edit() {
   pin_links || return 1
   # Back to the start of the form, where the title is. With photos it is more than one screen up.
   scroll_to "native:Lisbon" 3 8 || return 1
-  tap "native:Lisbon" || return 1
+  # The title may only just be in view, under the bar at the top: go on to the form's start.
+  drag 3 8
+  # Reads the screen again, so that the tap goes where the title is now.
+  wait_for "native:Lisbon" && tap "native:Lisbon" || return 1
   sleep 1
   adb shell input keyevent KEYCODE_MOVE_END
   adb shell input text "2"
@@ -289,6 +293,27 @@ pin_photos() {
   done
   echo "The photo was not removed."
   return 1
+}
+
+# Opens the timeline below the native map, chooses a pin on it and opens that pin's page.
+map_timeline() {
+  wait_for "native:Timeline" && tap "native:Timeline" && wait_for "native:March 2026" || return 1
+  tap "native:Rome" || return 1
+  sleep 4
+  report timeline
+  # A second tap on the chosen pin opens its page.
+  tap "native:Rome" && wait_for "native:Back" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:March 2026" || return 1
+  tap "native:Timeline" || return 1
+  sleep 3
+  adb shell uiautomator dump /sdcard/screen.xml > /dev/null
+  adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+  if python3 "$here/android-screen.py" has "$out/screen.xml" "native:March 2026"; then
+    echo "The timeline did not close."
+    return 1
+  fi
+  echo "Opened the timeline below the native map, chose a pin on it and opened its page."
 }
 
 # Adds a pin in the middle of the native map and sees the native form open for it.
@@ -443,6 +468,11 @@ fi
 if grep -qE "CuroliaMap| [WE] Mbgl" "$out/logcat.txt"; then
   echo "Messages from the native map:"
   grep -E "CuroliaMap| [WE] Mbgl" "$out/logcat.txt" | grep -v access_token | tail -40
+fi
+# Why a native screen could not load what it shows.
+if grep -q "W CuroliaPin" "$out/logcat.txt"; then
+  echo "Warnings from the native pin page:"
+  grep "W CuroliaPin" "$out/logcat.txt" | grep -v access_token | tail -10
 fi
 if ! adb shell pidof "$package" > /dev/null; then
   echo "The app is not running any more."

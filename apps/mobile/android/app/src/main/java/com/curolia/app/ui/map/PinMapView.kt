@@ -113,6 +113,8 @@ fun PinMapView(
     own: LngLat? = null,
     /** Hears where the middle of the map is and how far in, each time the map comes to rest. */
     onRest: (center: LngLat, zoom: Double) -> Unit = { _, _ -> },
+    /** Whether a sheet over the lower half shows the chosen pin; without one the pin goes to the middle. */
+    sheet: Boolean = true,
 ) {
     val context = LocalContext.current
     val density = context.resources.displayMetrics.density
@@ -243,7 +245,7 @@ fun PinMapView(
         if (selected != null) {
             // The sheet covers the lower half, so the pin goes to the middle of the upper half.
             val zoom = ready.cameraPosition.zoom
-            val center = centerShowing(selected.lng, selected.lat, zoom, above = mapView.height / density / 4.0)
+            val center = centerShowing(selected.lng, selected.lat, zoom, above = if (sheet) mapView.height / density / 4.0 else 0.0)
             ready.animateCamera(CameraUpdateFactory.newLatLng(LatLng(center.lat, center.lng)), 300)
         }
     }

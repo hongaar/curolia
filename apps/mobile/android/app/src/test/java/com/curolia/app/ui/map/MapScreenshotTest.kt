@@ -32,6 +32,34 @@ class MapScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private val line get() = timelineItems(
+        listOf(
+            MapPin("1", "rome", "Rome", 41.9, 12.5, tags.take(1), "2026-03-02", "2026-03-03"),
+            MapPin("2", "dinner", "Dinner in Trastevere", 41.9, 12.5, tags.drop(1).take(1), "2026-03-04"),
+            MapPin("3", "lisbon", "Lisbon", 38.7, -9.1, emptyList(), "2026-06-20"),
+            MapPin("4", "someday", "Someday", 38.7, -9.1),
+        ),
+        covers = mapOf("2" to "https://example.com/2.jpg"),
+        locale = java.util.Locale.UK,
+    )
+
+    @Test
+    fun timelineHandle() = capture(dark = false, name = "Italy 2026", timeline = MapTimeline())
+
+    @Test
+    fun timelineLight() = capture(dark = false, name = "Italy 2026", timeline = MapTimeline(true, line))
+
+    @Test
+    fun timelineDark() = capture(
+        dark = true,
+        name = "Italy 2026",
+        timeline = MapTimeline(true, line),
+        pin = MapPin("2", "dinner", "Dinner in Trastevere", 41.9, 12.5),
+    )
+
+    @Test
+    fun timelineEmpty() = capture(dark = false, name = "Italy 2026", timeline = MapTimeline(true, emptyList(), "No pins match the current filters."))
+
     @Test
     fun canAdd() = capture(dark = false, name = "Italy 2026", canAdd = true)
 
@@ -180,6 +208,7 @@ class MapScreenshotTest {
         search: SearchState? = null,
         canAdd: Boolean = false,
         adding: AddingPin? = null,
+        timeline: MapTimeline? = null,
     ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
@@ -189,6 +218,8 @@ class MapScreenshotTest {
                         onNavigate = {},
                         canAdd = canAdd,
                         adding = adding,
+                        timeline = timeline,
+                        photo = { _, modifier -> Box(modifier.background(MaterialTheme.colorScheme.outlineVariant)) },
                         group = group,
                         colors = markerColors(),
                         pin = pin,
