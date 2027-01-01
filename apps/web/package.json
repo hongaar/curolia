@@ -44,8 +44,8 @@
     "@curolia/plugin-spotify": "file:../../packages/plugins/spotify",
     "@curolia/plugin-wikidata": "file:../../packages/plugins/wikidata",
     "@curolia/services": "file:../../packages/services",
-    "@curolia/storage": "file:../../packages/storage",
     "@curolia/site": "file:../../packages/site",
+    "@curolia/storage": "file:../../packages/storage",
     "@curolia/ui": "file:../../packages/ui",
     "@floating-ui/dom": "1.8.1",
     "@fontsource-variable/geist": "6.0.0",
@@ -66,6 +66,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@sentry/cli": "4.9.0",
     "@sveltia/cms": "5.27.1",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
