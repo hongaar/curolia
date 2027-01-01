@@ -1,9 +1,9 @@
+import { featureFlags } from "@/lib/feature-flags";
 import { ApiKeysPage } from "@/pages/api-keys-page";
 import { InvitationsPage } from "@/pages/invitations-page";
 import { NotificationsPage } from "@/pages/notifications-page";
 import { PublicProfilePage } from "@/pages/public-profile-page";
 import { MapViewRoute } from "@/routes/map-view-route";
-import { NativePageRoute } from "@/routes/native-page-route";
 import { NativeScreenRoute } from "@/routes/native-screen-route";
 import { PinDetailRoute } from "@/routes/pin-detail-route";
 import { PinEditRoute } from "@/routes/pin-edit-route";
@@ -63,9 +63,12 @@ export const appShellRouteElements = (
     <Route
       path="developers/keys"
       element={
-        <NativePageRoute name="apiKeys">
+        <NativeScreenRoute
+          name="apiKeys"
+          enabled={featureFlags.nativeSmallPages}
+        >
           <ApiKeysPage />
-        </NativePageRoute>
+        </NativeScreenRoute>
       }
     />
     <Route path=":profileSlug" element={<PublicProfilePage />} />

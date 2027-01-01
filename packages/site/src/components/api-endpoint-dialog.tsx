@@ -8,11 +8,8 @@ import {
 } from "@curolia/ui/dialog";
 import type * as React from "react";
 
-import {
-  describeEndpoint,
-  type ApiEndpoint,
-  type ApiField,
-} from "../lib/api-reference";
+import { describeEndpoint, type ApiField } from "../lib/api-endpoint-details";
+import type { ApiEndpoint } from "../lib/api-reference";
 import styles from "./api-endpoint-dialog.module.css";
 
 function Pre({ children }: { children: React.ReactNode }) {

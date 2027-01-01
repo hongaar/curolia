@@ -1,7 +1,6 @@
-import { useState, type ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { ApiEndpointDialog } from "../components/api-endpoint-dialog";
 import {
   LegalList,
   LegalParagraph,
@@ -10,6 +9,13 @@ import {
 import { endpointsByTag, type ApiEndpoint } from "../lib/api-reference";
 import { MarketingDocumentPage } from "../shell/marketing-shell";
 import styles from "../styles/site.module.css";
+
+// This page is part of every page's first load, so what only a click opens is loaded then.
+const ApiEndpointDialog = lazy(() =>
+  import("../components/api-endpoint-dialog").then((module) => ({
+    default: module.ApiEndpointDialog,
+  })),
+);
 
 function Code({ children }: { children: ReactNode }) {
   return <code className={styles.devCode}>{children}</code>;
@@ -28,6 +34,7 @@ export function DevelopersPageContent({
 }) {
   const base = apiBaseUrl.replace(/\/+$/, "");
   const [selected, setSelected] = useState<ApiEndpoint | null>(null);
+  const [opened, setOpened] = useState(false);
   return (
     <MarketingDocumentPage title="Curolia API" logoSrc={logoSrc}>
       <p className={styles.devNotice} role="note">
@@ -107,7 +114,10 @@ export function DevelopersPageContent({
                   <button
                     type="button"
                     className={styles.devEndpointButton}
-                    onClick={() => setSelected(e)}
+                    onClick={() => {
+                      setSelected(e);
+                      setOpened(true);
+                    }}
                   >
                     <span className={styles.devMethod}>{e.method}</span>
                     <Code>{e.path}</Code>
@@ -135,13 +145,17 @@ export function DevelopersPageContent({
           . No API key is required for it.
         </LegalParagraph>
       </LegalSection>
-      <ApiEndpointDialog
-        endpoint={selected}
-        baseUrl={base}
-        onOpenChange={(open) => {
-          if (!open) setSelected(null);
-        }}
-      />
+      {opened ? (
+        <Suspense>
+          <ApiEndpointDialog
+            endpoint={selected}
+            baseUrl={base}
+            onOpenChange={(open) => {
+              if (!open) setSelected(null);
+            }}
+          />
+        </Suspense>
+      ) : null}
     </MarketingDocumentPage>
   );
 }
