@@ -380,6 +380,8 @@ Both are settings of the production Supabase project, so no password or secret k
 
 **Emails:** Supabase's own mail service allows only a few emails an hour, so production sends through [Maileroo](https://maileroo.com/). Verify the domain there, turn off open and click tracking so that confirmation links stay unchanged, and create an SMTP account. Enter it under Authentication → Emails → SMTP Settings in Supabase: host `smtp.maileroo.com`, port `587`.
 
+The app sends two emails: confirm your email address, and reset your password. Their text and design are in **`packages/supabase/supabase/templates`**, with the `<title>` as the subject, and each deploy copies them to production, so do not edit them in Supabase. The pictures at the top are in **`apps/web/public/email`**, drawn by **`npm run generate:email -w @curolia/site`**. Staging sends no emails.
+
 ### Plugin OAuth + Edge config (production)
 
 Put **OAuth and plugin secrets in the Supabase project** (Dashboard → Edge Functions secrets or `supabase secrets set`), not in Vercel. Browser/build vars stay `**VITE_SUPABASE_*`\*\* only.

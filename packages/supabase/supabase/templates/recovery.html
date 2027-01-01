@@ -1,6 +1,191 @@
-<h2>Reset your password</h2>
-<p>
-  We received a request to reset your Curolia password. Follow the link below to
-  choose a new one.
-</p>
-<p><a href="{{ .ConfirmationURL }}">Reset password</a></p>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="supported-color-schemes" content="light dark" />
+    <title>Reset your Curolia password</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        supported-color-schemes: light dark;
+      }
+      @media (max-width: 480px) {
+        .pad {
+          padding-left: 24px !important;
+          padding-right: 24px !important;
+        }
+        .out {
+          padding: 0 !important;
+        }
+        .card {
+          border-radius: 0 !important;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        .bg {
+          background: #0a1024 !important;
+        }
+        .card {
+          background: #1e2a52 !important;
+        }
+        .ink {
+          color: #eef1e6 !important;
+        }
+        .muted {
+          color: #aab4cc !important;
+        }
+        .btn {
+          background: #58b98c !important;
+        }
+        .btn a {
+          color: #10192f !important;
+        }
+        .light {
+          display: none !important;
+        }
+        .dark {
+          display: block !important;
+        }
+      }
+    </style>
+  </head>
+  <body class="bg" style="margin: 0; padding: 0; background: #e9e0c6">
+    <table
+      role="presentation"
+      class="bg"
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      style="background: #e9e0c6"
+    >
+      <tr>
+        <td class="out" align="center" style="padding: 32px 12px">
+          <table
+            role="presentation"
+            class="card"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            style="
+              max-width: 600px;
+              background: #fffbf2;
+              border-radius: 6px;
+              overflow: hidden;
+            "
+          >
+            <tr>
+              <td>
+                <img
+                  class="light"
+                  src="https://www.curolia.com/email/recovery-light.jpg"
+                  width="600"
+                  alt="Curolia"
+                  style="
+                    display: block;
+                    width: 100%;
+                    height: auto;
+                    border: 0;
+                    color: #1b2440;
+                    font-family: Georgia, serif;
+                    font-size: 28px;
+                  "
+                /><img
+                  class="dark"
+                  src="https://www.curolia.com/email/recovery-dark.jpg"
+                  width="600"
+                  alt="Curolia"
+                  style="
+                    display: none;
+                    mso-hide: all;
+                    width: 100%;
+                    height: auto;
+                    border: 0;
+                    color: #1b2440;
+                    font-family: Georgia, serif;
+                    font-size: 28px;
+                  "
+                />
+              </td>
+            </tr>
+            <tr>
+              <td
+                class="pad"
+                style="
+                  padding: 36px 40px 40px;
+                  font-family: Helvetica, Arial, sans-serif;
+                  font-size: 17px;
+                  line-height: 1.55;
+                  color: #4a5268;
+                "
+              >
+                <h1
+                  class="ink"
+                  style="
+                    margin: 0 0 14px;
+                    font-family: Georgia, &quot;Times New Roman&quot;, serif;
+                    font-weight: 400;
+                    font-size: 34px;
+                    line-height: 1.15;
+                    color: #1b2440;
+                  "
+                >
+                  Choose a new password
+                </h1>
+                <p class="muted" style="margin: 0 0 28px; max-width: 430px">
+                  You asked to reset the password of your Curolia account. Use
+                  the button to choose a new one.
+                </p>
+                <table role="presentation" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td
+                      class="btn"
+                      style="background: #0f5c3f; border-radius: 999px"
+                    >
+                      <a
+                        href="{{ .ConfirmationURL }}"
+                        style="
+                          display: inline-block;
+                          padding: 14px 26px;
+                          font-size: 17px;
+                          font-weight: bold;
+                          line-height: 1.2;
+                          color: #fffbf2;
+                          text-decoration: none;
+                        "
+                        >Choose a new password</a
+                      >
+                    </td>
+                  </tr>
+                </table>
+                <p class="muted" style="margin: 28px 0 0; font-size: 15px">
+                  The button works once. If you didn&rsquo;t ask for this, you
+                  can ignore this email and your password stays the same.
+                </p>
+              </td>
+            </tr>
+          </table>
+          <p
+            class="muted"
+            style="
+              margin: 22px 0 0;
+              padding: 0 24px 24px;
+              font-family: Helvetica, Arial, sans-serif;
+              font-size: 14px;
+              line-height: 1.5;
+              color: #4a5268;
+            "
+          >
+            <a
+              class="muted"
+              href="https://www.curolia.com"
+              style="color: #4a5268"
+              >Curolia</a
+            >, a journal that lives on a map.
+          </p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

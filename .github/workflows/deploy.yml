@@ -159,6 +159,30 @@ jobs:
       - name: Deploy to Vercel production
         run: npx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
 
+      # The emails show pictures from the web app, so this runs once it is live.
+      # Staging has no mail server and confirms accounts by itself, so it needs no templates.
+      - name: Update the sign-in emails
+        working-directory: packages/supabase/supabase/templates
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          jq -n --rawfile confirmation confirmation.html --rawfile recovery recovery.html '
+            def subject: capture("<title>(?<title>[^<]+)</title>").title;
+            {
+              mailer_subjects_confirmation: ($confirmation | subject),
+              mailer_templates_confirmation_content: $confirmation,
+              mailer_subjects_recovery: ($recovery | subject),
+              mailer_templates_recovery_content: $recovery
+            }
+          ' | curl --fail-with-body --silent --show-error --output response.json \
+            -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            --data-binary @- ||
+            { jq -r '.message // empty' response.json; exit 1; }
+
   whats-new:
     name: What's new entry
     needs: [vercel]
