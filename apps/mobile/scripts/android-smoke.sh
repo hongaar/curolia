@@ -570,9 +570,11 @@ pin_page() {
   # Back leads through the pins that were opened, then to the map.
   adb shell input keyevent BACK
   wait_for "native:The tram" || return 1
-  adb shell input keyevent BACK
+  # Pulling the page down from its top goes back to the sheet on the map, as the back button does.
+  drag 3 8
   wait_for "native:Open pin" || return 1
-  echo "Opened a pin's page with its text, photo and link, looked at the photo, went to the pin before it, and back to the map."
+  report pin-pulled-down
+  echo "Opened a pin's page with its text, photo and link, looked at the photo, went to the pin before it, and pulled the page down to go back to the map."
 }
 
 # Searches the native map for a seeded pin and opens it from the results.
