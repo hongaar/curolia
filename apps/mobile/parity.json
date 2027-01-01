@@ -1,7 +1,8 @@
 {
   "pages": {
     "api-keys-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/developers/ApiKeysScreenshotTest.kt"
     },
     "app-settings-page": {
       "android": "native",
@@ -14,7 +15,8 @@
       "android": "webview"
     },
     "developers-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/developers/DevelopersScreenshotTest.kt"
     },
     "forgot-password-page": {
       "android": "native",
@@ -59,7 +61,8 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/notifications/NotificationsScreenshotTest.kt"
     },
     "open-source-licenses-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/about/AboutScreenshotTest.kt"
     },
     "pin-detail-page": {
       "android": "webview"

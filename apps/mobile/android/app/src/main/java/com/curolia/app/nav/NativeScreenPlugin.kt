@@ -16,6 +16,14 @@ import com.curolia.app.BuildConfig
 import com.curolia.app.data.ResizedImages
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.sessionStore
+import com.curolia.app.ui.about.LicensesScreen
+import com.curolia.app.ui.about.TextRoute
+import com.curolia.app.ui.about.parsePackages
+import com.curolia.app.ui.about.rememberOpenLink
+import com.curolia.app.ui.developers.ApiKeysRoute
+import com.curolia.app.ui.developers.ApiKeysSource
+import com.curolia.app.ui.developers.DevelopersScreen
+import com.curolia.app.ui.developers.parseApiGroups
 import com.curolia.app.ui.edit.PinEditRoute
 import com.curolia.app.ui.edit.PinEditSource
 import com.curolia.app.ui.invitation.InvitationRoute
@@ -284,6 +292,19 @@ class NativeScreenPlugin : Plugin() {
                 onNavigate = ::navigate,
             )
         },
+        "text" to Screen { params -> TextRoute(params.getString("title") ?: "", params.getString("body") ?: "", onBack = ::back, onNavigate = ::navigate) },
+        "licenses" to Screen { params ->
+            LicensesScreen(remember(params.getString("packages")) { parsePackages(params.getString("packages") ?: "[]") }, onBack = ::back, onLink = rememberOpenLink(::navigate))
+        },
+        "developers" to Screen { params ->
+            DevelopersScreen(
+                base = params.getString("base"),
+                groups = remember(params.getString("groups")) { parseApiGroups(params.getString("groups") ?: "[]") },
+                onBack = ::back,
+                onLink = rememberOpenLink(::navigate),
+            )
+        },
+        "apiKeys" to Screen { ApiKeysRoute(remember { ApiKeysSource(rest()) }, onBack = ::back, onLink = rememberOpenLink(::navigate)) },
         "whatsNew" to Screen { WhatsNewRoute(remember { WhatsNewSource(rest()) }, onBack = ::back, onNavigate = ::navigate) },
         "settings" to Screen { SettingsRoute(remember { SettingsSource(rest()) }, onAsk = ::askForAnswer, onBack = ::back) },
         "invitation" to Screen { params ->
