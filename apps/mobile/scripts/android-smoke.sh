@@ -157,7 +157,6 @@ drag() {
   sleep 2
 }
 
-# Moves the pin of the open form a little on the map and waits for the web app to name the place.
 # Drags the screen, from and to a tenth of its height, until a text is on it.
 scroll_to() {
   for _ in 1 2 3 4 5 6; do
@@ -172,6 +171,7 @@ scroll_to() {
   return 1
 }
 
+# Moves the pin of the open form a little on the map and waits for the web app to name the place.
 pin_move() {
   # The rows after the tags may be below the screen's edge.
   scroll_to "native:Move pin" 7 4 && tap "native:Move pin" && wait_for "native:Move pin here" || return 1
@@ -213,6 +213,8 @@ pin_edit() {
   pin_links || return 1
   # Back to the start of the form, where the title is. With photos it is more than one screen up.
   scroll_to "native:Lisbon" 3 8 || return 1
+  # The title may only just be in view, under the bar at the top: go on to the form's start.
+  drag 3 8
   tap "native:Lisbon" || return 1
   sleep 1
   adb shell input keyevent KEYCODE_MOVE_END
