@@ -39,6 +39,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.verticalScroll
+import com.curolia.app.BuildConfig
+import com.curolia.app.ui.about.AboutSheet
 import com.curolia.app.ui.pin.PinDetail
 import com.curolia.app.ui.pin.PinDetails
 import com.curolia.app.ui.pin.PinSource
@@ -79,6 +81,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Star
@@ -351,7 +354,7 @@ private const val TIMELINE_PART = 0.3f
 data class AddingPin(val sending: Boolean = false, val problem: String? = null)
 
 /** The lists that open from the map's controls. */
-enum class MapMenu { Maps, Tags, Account }
+enum class MapMenu { Maps, Tags, Account, About }
 
 /**
  * Android's version of the map in `apps/web/src/pages/map-page.tsx`: the map with the controls
@@ -544,7 +547,8 @@ fun MapScreen(
         when (menu) {
             MapMenu.Maps -> MapsSheet(open.id, open.name, open.path, maps, onNavigate) { onMenu(null) }
             MapMenu.Tags -> TagsSheet(tags, filter, onFilter) { onMenu(null) }
-            MapMenu.Account -> AccountSheet(onNavigate, onSignOut) { onMenu(null) }
+            MapMenu.Account -> AccountSheet(onNavigate, onAbout = { onMenu(MapMenu.About) }, onSignOut) { onMenu(null) }
+            MapMenu.About -> AboutSheet(BuildConfig.VERSION_NAME, onNavigate) { onMenu(null) }
             null -> Unit
         }
         if (search != null && colors != null) SearchPanel(search, colors, onSearch, onFoundPin, onFoundPlace)
@@ -819,9 +823,9 @@ internal fun BoxScope.MapsSheet(openId: String, openName: String, openPath: Stri
     }
 }
 
-/** The web app's account menu. "About" is not in it yet: that is a dialog of the web app. */
+/** The web app's account menu. */
 @Composable
-private fun BoxScope.AccountSheet(onNavigate: (String) -> Unit, onSignOut: () -> Unit, onClose: () -> Unit) {
+private fun BoxScope.AccountSheet(onNavigate: (String) -> Unit, onAbout: () -> Unit, onSignOut: () -> Unit, onClose: () -> Unit) {
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
     val go = { path: String ->
         onClose()
@@ -832,6 +836,7 @@ private fun BoxScope.AccountSheet(onNavigate: (String) -> Unit, onSignOut: () ->
         item { SheetRow("Profile", onClick = { go("/profile") }) { Icon(Icons.Filled.Person, contentDescription = null, tint = tint) } }
         item { SheetRow("Settings", onClick = { go("/settings") }) { Icon(Icons.Filled.Settings, contentDescription = null, tint = tint) } }
         item { SheetRow("Plugins", onClick = { go("/plugins") }) { Icon(Icons.Filled.Build, contentDescription = null, tint = tint) } }
+        item { SheetRow("About", onClick = onAbout) { Icon(Icons.Filled.Info, contentDescription = null, tint = tint) } }
         item {
             SheetRow(
                 "Sign out",

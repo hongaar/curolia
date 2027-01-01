@@ -101,6 +101,11 @@ const definitions = {
       "In the Android app, draw a person's public profile (name, followers, follow button and maps) with native code instead of in the web view. Off: the web page.",
     defaultValue: false,
   },
+  nativeSmallPages: {
+    description:
+      "In the Android app, draw contact, privacy, terms, open source, the licenses, the API docs and the API keys with native code instead of in the web view. Off: the web pages.",
+    defaultValue: false,
+  },
 } satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlag = keyof typeof definitions;

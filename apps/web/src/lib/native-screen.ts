@@ -45,6 +45,10 @@ export const nativeScreens = [
   "whatsNew",
   "plugins",
   "publicProfile",
+  "text",
+  "licenses",
+  "developers",
+  "apiKeys",
 ] as const;
 
 export type NativeScreenName = (typeof nativeScreens)[number];

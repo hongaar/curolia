@@ -3,6 +3,7 @@ import { InvitationsPage } from "@/pages/invitations-page";
 import { NotificationsPage } from "@/pages/notifications-page";
 import { PublicProfilePage } from "@/pages/public-profile-page";
 import { MapViewRoute } from "@/routes/map-view-route";
+import { NativePageRoute } from "@/routes/native-page-route";
 import { NativeScreenRoute } from "@/routes/native-screen-route";
 import { PinDetailRoute } from "@/routes/pin-detail-route";
 import { PinEditRoute } from "@/routes/pin-edit-route";
@@ -59,7 +60,14 @@ export const appShellRouteElements = (
     />
     <Route path="invitations" element={<InvitationsPage />} />
     <Route path="whats-new" element={<WhatsNewRoute />} />
-    <Route path="developers/keys" element={<ApiKeysPage />} />
+    <Route
+      path="developers/keys"
+      element={
+        <NativePageRoute name="apiKeys">
+          <ApiKeysPage />
+        </NativePageRoute>
+      }
+    />
     <Route path=":profileSlug" element={<PublicProfilePage />} />
   </>
 );

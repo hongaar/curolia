@@ -67,6 +67,7 @@ describe("featureFlags", () => {
       nativeWhatsNew: false,
       nativePlugins: false,
       nativePublicProfile: false,
+      nativeSmallPages: false,
     });
     expect(localStorage.length).toBe(1);
   });

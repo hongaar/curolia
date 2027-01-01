@@ -67,7 +67,8 @@ report() {
   adb exec-out screencap -p > "$out/$1.png"
   echo "Screenshot: $1"
   echo "Text on screen ($1):"
-  python3 "$here/android-screen.py" texts "$out/screen.xml" | sed 's/^/  /'
+  # Never an API key, which the screen shows once when it is made.
+  python3 "$here/android-screen.py" texts "$out/screen.xml" | sed -e 's/cur_live_[0-9a-f]*/cur_live_…/g' -e 's/^/  /'
 }
 
 # Signs up on the screen Android draws itself. Signing in first, to an account that does not
@@ -184,6 +185,47 @@ map_controls() {
   if [ "${ANDROID_SMOKE_NATIVE_PUBLIC_PROFILE:-}" = "1" ]; then
     public_profile || return 1
   fi
+  if [ "${ANDROID_SMOKE_NATIVE_SMALL_PAGES:-}" = "1" ]; then
+    small_pages || return 1
+  fi
+}
+
+# Opens "About" from the account menu and from there a text, the licenses, the API docs with one
+# endpoint, and the API keys, where it makes a key and revokes it. All are drawn by Android itself.
+small_pages() {
+  wait_for "native:Account" && tap "native:Account" && wait_for "native:About" || return 1
+  tap "native:About" && wait_for "native:Privacy Policy" || return 1
+  report about
+  tap "native:Privacy Policy" && wait_for "native:Back" && wait_for "native:Privacy Policy" || return 1
+  report privacy
+  adb shell input keyevent BACK
+  wait_for "native:Open source licenses" && tap "native:Open source licenses" && wait_for "native:Map tiles and data" || return 1
+  # The web app's packages, which it passes after the screen has opened.
+  scroll_to "native:View all*" 7 4 && report licenses || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Developers & API" && tap "native:Developers & API" && wait_for "native:Getting started" || return 1
+  report developers
+  scroll_to "native:GET" 7 3 && tap "native:GET" && wait_for "native:Example request" || return 1
+  report api-endpoint
+  # Closes the endpoint and leads back to the docs, not to the map.
+  adb shell input keyevent BACK
+  wait_for "native:GET" && scroll_to "native:Manage API keys" 3 7 || return 1
+  tap "native:Manage API keys" && wait_for "native:Create a key" && wait_for "native:No API keys yet." || return 1
+  tap "native:field:1" && sleep 1 && adb shell input text "Check" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Create API key" && tap "native:Create API key" || return 1
+  wait_for "native:New API key" && wait_for "native:Done" && tap "native:Done" || return 1
+  scroll_to "native:Revoke*" 7 4 || return 1
+  report api-keys
+  tap "native:Revoke*" && wait_for "native:Revoke key" && tap "native:Revoke key" || return 1
+  wait_for "native:No API keys yet." || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Curolia API" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:About Curolia" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Opened About, a text, the licenses, the API docs and the API keys, and made and revoked a key."
 }
 
 # Opens the person's own public profile, which Android draws itself, from What's new.
