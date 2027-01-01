@@ -228,7 +228,8 @@ plugins() {
 # Reacts to a pin on its native page, now that the Reactions plugin is on.
 pin_reaction() {
   wait_for "native:Search" && tap "native:Search" && wait_for "native:Close search" || return 1
-  adb shell input text "Rome"
+  # Not the whole name: the tap below must find the pin in the results, not the typed text.
+  adb shell input text "Rom"
   wait_for "native:Pins" || return 1
   tap "native:Rome" && wait_for "native:Open pin" || return 1
   tap "native:Open pin" && wait_for "native:Back" || return 1
