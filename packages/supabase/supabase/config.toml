@@ -28,6 +28,11 @@ enable_confirmations = false
 enabled = true
 uri = "pg-functions://postgres/private/refuse_test_robot_sign_up"
 
+# deploy.yml sends these to the production project; each subject repeats the template's <title>.
+[auth.email.template.confirmation]
+subject = "Confirm your email address for Curolia"
+content_path = "./supabase/templates/confirmation.html"
+
 [auth.email.template.recovery]
 subject = "Reset your Curolia password"
 content_path = "./supabase/templates/recovery.html"
