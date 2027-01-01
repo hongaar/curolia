@@ -181,6 +181,10 @@ fun MapRoute(
         if (detail?.id != id) detail = null
         if (id == null || timelineShown || pinSource == null) return@LaunchedEffect
         detail = withContext(Dispatchers.IO) { runCatching { pinSource.pin(id) }.getOrNull() } ?: detail
+        // People who may change the map get weather the web app has not stored yet, as on the web.
+        val read = detail?.takeIf { it.id == id && it.weather == null && canAdd } ?: return@LaunchedEffect
+        val weather = withContext(Dispatchers.IO) { runCatching { pinSource.freshWeather(read) }.getOrNull() }
+        if (weather != null && detail?.id == id) detail = detail?.copy(weather = weather)
     }
     val dark = isSystemInDarkTheme()
     val colors = MarkerColors(

@@ -64,4 +64,57 @@ class PinWeatherTest {
         assertTrue(weatherIsOn("""[{"enabled":true}]"""))
         assertFalse(weatherIsOn("""[{"enabled":false}]"""))
     }
+
+    @Test
+    fun `old days are asked of the archive, recent ones of the forecast, and today of the weather now`() {
+        val old = weatherAddress(WeatherRequest(false, "2026-03-01", "2026-03-05"), 41.9, 12.5, today)
+        assertTrue(old.startsWith("https://archive-api.open-meteo.com/v1/archive?latitude=41.9&longitude=12.5&"))
+        assertTrue(old.contains("&start_date=2026-03-01&end_date=2026-03-05&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code"))
+        val recent = weatherAddress(WeatherRequest(false, "2026-03-01", "2026-03-06"), 41.9, 12.5, today)
+        assertTrue(recent.startsWith("https://api.open-meteo.com/v1/forecast?"))
+        val now = weatherAddress(WeatherRequest(true, "2026-03-10", "2026-03-10"), 41.9, 12.5, today)
+        assertTrue(now.startsWith("https://api.open-meteo.com/v1/forecast?"))
+        assertTrue(now.endsWith("&current=temperature_2m,weather_code"))
+    }
+
+    @Test
+    fun `a pin of more than a year asks for its last year`() {
+        val long = weatherAddress(WeatherRequest(false, "2020-01-01", "2026-03-01"), 41.9, 12.5, today)
+        assertTrue(long.contains("&start_date=2025-03-01&end_date=2026-03-01&"))
+    }
+
+    @Test
+    fun `the answer for a pin's days is stored as its warmest day and most common weather`() {
+        val answer = """{"daily":{"time":["2026-03-04","2026-03-05","2026-03-06"],
+            "temperature_2m_max":[15.2,17.64,null],"temperature_2m_min":[8.0,9.1,7.0],
+            "precipitation_sum":[0,1.2,0],"weather_code":[61,2,2]}}"""
+        val stored = weatherToStore(answer, days, 41.9, 12.5, Instant.parse("2026-03-10T12:00:00Z"))!!
+        assertEquals("historical", stored.getString("weatherKind"))
+        assertEquals(2, stored.getInt("weatherCode"))
+        assertEquals(17.6, stored.getDouble("maxTempC"), 0.0001)
+        assertEquals("2026-03-10T12:00:00Z", stored.getString("fetchedAt"))
+        // What is stored is what the badge then reads.
+        assertEquals(PinWeather("⛅", "Cloudy", "18°C"), storedWeather("""[{"data":$stored}]""", days, 41.9, 12.5))
+    }
+
+    @Test
+    fun `the answer for the weather now is stored with its temperature`() {
+        val request = WeatherRequest(true, "2026-03-10", "2026-03-10")
+        val at = Instant.parse("2026-03-10T12:00:00Z")
+        val stored = weatherToStore("""{"current":{"temperature_2m":21.4,"weather_code":0}}""", request, 41.9, 12.5, at)!!
+        assertEquals(PinWeather("☀️", "Clear", "21°C"), storedWeather("""[{"data":$stored}]""", request, 41.9, 12.5, at.plusSeconds(60)))
+    }
+
+    @Test
+    fun `an answer without weather stores nothing`() {
+        assertNull(weatherToStore("{}", days, 41.9, 12.5))
+        assertNull(weatherToStore("""{"daily":{"time":[],"temperature_2m_max":[],"temperature_2m_min":[]}}""", days, 41.9, 12.5))
+        assertNull(weatherToStore("""{"current":{"weather_code":0}}""", WeatherRequest(true, "2026-03-10", "2026-03-10"), 41.9, 12.5))
+    }
+
+    @Test
+    fun `of two kinds of weather as common, the lower code wins`() {
+        assertEquals(2, commonWeatherCode(listOf(61, 2, 61, 2)))
+        assertEquals(0, commonWeatherCode(emptyList()))
+    }
 }
