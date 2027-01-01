@@ -91,6 +91,11 @@ const definitions = {
       "In the Android app, draw What's new (the app's news and recently updated public maps) with native code instead of in the web view. Off: the web page.",
     defaultValue: false,
   },
+  nativePlugins: {
+    description:
+      "In the Android app, draw the list of plugins and their switches with native code instead of in the web view. Linking an account and a plugin's own options stay on the web page. Off: the web page.",
+    defaultValue: false,
+  },
 } satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlag = keyof typeof definitions;

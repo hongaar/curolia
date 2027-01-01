@@ -146,7 +146,7 @@ function PinDemoBody({
   const actions = (
     <>
       {pin.canEdit ? (
-        <Button variant="outline" size="sm">
+        <Button variant="ghost" size="sm">
           <PencilIcon aria-hidden />
           Edit
         </Button>

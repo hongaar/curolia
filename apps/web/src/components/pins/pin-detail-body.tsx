@@ -231,7 +231,7 @@ function PinDetailBodyContent({
         <PinFormDialogTrigger
           mapId={pin.map_id}
           pin={pin}
-          variant="outline"
+          variant="ghost"
           size="sm"
         />
       ) : null}
