@@ -370,6 +370,9 @@ settings() {
     echo "The web app did not take the theme chosen on the native screen."
     return 1
   fi
+  # With push notifications on, the app asks Android's permission once the account changes, and that
+  # question would cover the screen. This answers it beforehand, as "Don't allow" for good.
+  adb shell pm set-permission-flags "$package" android.permission.POST_NOTIFICATIONS user-fixed || return 1
   # Reads the screen again before each tap: the line under the theme is gone, so the rest moved up.
   wait_for "native:Push notifications" && tap "native:Push notifications" || return 1
   # The button may be below the screen's edge, where the screen's text does not list it.
