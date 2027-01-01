@@ -23,10 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
-import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
-import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -309,15 +305,15 @@ private fun Gallery(
     onPin: (ListPin) -> Unit,
     photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
 ) {
-    LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Fixed(2),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = UNDER_TABS),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalItemSpacing = 10.dp,
-    ) {
-        item(span = StaggeredGridItemSpan.FullLine) { header() }
-        items(pins, key = { it.id }) { pin -> GalleryCard(pin, onClick = { onPin(pin) }, photo) }
-    }
+    MasonryGrid(
+        items = pins,
+        key = { it.id },
+        columns = 2,
+        gap = 10.dp,
+        side = 16.dp,
+        bottom = UNDER_TABS,
+        header = header,
+    ) { pin -> GalleryCard(pin, onClick = { onPin(pin) }, photo) }
 }
 
 @Composable

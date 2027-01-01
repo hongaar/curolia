@@ -45,6 +45,21 @@ class ListScreenshotTest {
     @Test
     fun galleryDark() = capture(MapView.Gallery, dark = true, ListState.Loaded(pins))
 
+    /** A second line in the first card's title must not put the third card in the second column. */
+    @Test
+    fun galleryOrder() = capture(
+        MapView.Gallery,
+        dark = true,
+        ListState.Loaded(
+            listOf(
+                ListPin("1", "1", "First, with a title of two lines", "2023-06-28", "2023-07-02", photos = List(14) { wide }, cover = wide),
+                ListPin("2", "2", "Second", "2023-07-02", photos = listOf(wide), cover = wide),
+                ListPin("3", "3", "Third, with a title of two lines", "2023-07-05", "2023-07-08", photos = List(9) { wide }, cover = wide),
+                ListPin("4", "4", "Fourth, with a title of two lines", "2023-07-08", "2023-07-11", photos = List(29) { wide }, cover = wide),
+            ),
+        ),
+    )
+
     @Test
     fun blog() = capture(MapView.Blog, dark = false, ListState.Loaded(pins))
 
