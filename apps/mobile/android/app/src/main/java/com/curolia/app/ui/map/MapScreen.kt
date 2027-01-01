@@ -17,6 +17,12 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
@@ -176,11 +182,13 @@ fun MapRoute(
     val items = remember(shown, covers, timelineShown) { if (timelineShown) timelineItems(shown, covers) else emptyList() }
     // The sheet starts with what the map knows of the pin and gets the rest when it is read.
     var detail by remember(open.id) { mutableStateOf<PinDetail?>(null) }
-    LaunchedEffect(pin?.id, Changes.pins, timelineShown) {
+    LaunchedEffect(pin?.id, Changes.pins) {
         val id = pin?.id
-        if (detail?.id != id) detail = null
-        if (id == null || timelineShown || pinSource == null) return@LaunchedEffect
+        // A pin that was read before is shown at once and read again behind it.
+        if (detail?.id != id) detail = id?.let { pinSource?.remembered(it) }
+        if (id == null || pinSource == null) return@LaunchedEffect
         detail = withContext(Dispatchers.IO) { runCatching { pinSource.pin(id) }.getOrNull() } ?: detail
+        detail?.takeIf { it.id == id }?.let { shown -> launch(Dispatchers.IO) { pinSource.readNeighbors(shown) } }
         // People who may change the map get weather the web app has not stored yet, as on the web.
         val read = detail?.takeIf { it.id == id && it.weather == null && canAdd } ?: return@LaunchedEffect
         val weather = withContext(Dispatchers.IO) { runCatching { pinSource.freshWeather(read) }.getOrNull() }
@@ -256,10 +264,8 @@ fun MapRoute(
             timelineOpen = it
             TimelineChoice.keep(context, it)
         },
-        onTimelinePin = { id ->
-            // A second tap on the chosen pin opens its page.
-            if (id == pinId) shown.firstOrNull { it.id == id }?.let { onNavigate("${open.path}/pin/${it.slug}") } else pinId = id
-        },
+        // A pin chosen on the timeline opens its sheet, as one tapped on the map does.
+        onTimelinePin = { id -> pinId = id },
         photo = { url, modifier -> AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier) },
         maps = maps,
         tags = tags,
@@ -289,7 +295,7 @@ fun MapRoute(
                 framing = Framing(listOf(Spot("own", spot.lng, spot.lat)), OWN_POSITION_ZOOM, (framing?.serial ?: 0) + 1)
             }
         },
-    ) {
+    ) { covered ->
         PinMapView(
             style = mapStyle(open.style, dark),
             pins = shown,
@@ -302,7 +308,7 @@ fun MapRoute(
             framing = framing,
             own = own,
             onRest = { center, zoom -> rest[0] = center to zoom },
-            sheet = !timelineShown,
+            covered = covered,
             photos = photos,
         )
     }
@@ -382,7 +388,8 @@ fun MapScreen(
     onFoundPlace: (Place) -> Unit = {},
     /** The "My location" button, which is Android's own on newer phones (see [LocateButton]). */
     locate: @Composable () -> Unit = {},
-    map: @Composable () -> Unit,
+    /** Draws the map; [covered] is how much of its lower part the open pin's sheet hides. */
+    map: @Composable (covered: Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val expanded = timeline?.expanded == true && adding == null
@@ -390,7 +397,8 @@ fun MapScreen(
         // What the open timeline takes from the map, and how far it lifts the controls.
         val dock = if (expanded) min(TIMELINE_MOST, maxHeight * TIMELINE_PART) + below else 0.dp
         val lift = if (expanded) dock - below else 0.dp
-        Box(Modifier.fillMaxSize().padding(bottom = dock)) { map() }
+        val sheetHeight = maxHeight * PIN_SHEET_PART
+        Box(Modifier.fillMaxSize().padding(bottom = dock)) { map(if (pin != null) (sheetHeight - dock).coerceAtLeast(0.dp) else 0.dp) }
         if (expanded && timeline != null) {
             TimelineDock(
                 timeline.items,
@@ -442,11 +450,11 @@ fun MapScreen(
             }
             // The keyboard would push the bottom controls up into the search results.
             if (search == null && adding == null) {
-                ViewTabs(MapView.Map, open.path, onNavigate, Modifier.align(Alignment.BottomCenter))
+                ViewTabs(MapView.Map, open.path, onNavigate, Modifier.align(Alignment.BottomCenter), open.views)
             }
         }
         if (adding != null) AddPinHere(adding, onCancel = { onAdding(false) }, onAddHere = onAddHere)
-        if (timeline != null && search == null && adding == null && (expanded || pin == null)) {
+        if (timeline != null && search == null && adding == null && pin == null) {
             TimelineHandle(
                 expanded,
                 onTimeline,
@@ -457,7 +465,7 @@ fun MapScreen(
                     .padding(bottom = if (expanded) VIEW_TABS_ROOM + lift - 1.dp else VIEW_TABS_ROOM),
             )
         }
-        if ((pin == null || expanded) && search == null && adding == null) {
+        if (pin == null && search == null && adding == null) {
             Box(
                 Modifier
                     .align(Alignment.BottomStart)
@@ -499,9 +507,12 @@ fun MapScreen(
                 locate()
             }
         }
-        if (pin != null && !expanded) {
+        // Over the timeline too, when that is open.
+        if (pin != null) {
             PinSheet(
                 pinDetail?.takeIf { it.id == pin.id } ?: pin.known(),
+                height = sheetHeight,
+                full = maxHeight,
                 onOpen = { onNavigate("${open.path}/pin/${pin.slug}") },
                 onClose = onClosePin,
                 onEdit = if (canAdd) ({ onNavigate("${open.path}/pin/${pin.slug}/edit") }) else null,
@@ -511,7 +522,7 @@ fun MapScreen(
         }
         if (group != null && colors != null) GroupSheet(group, colors, onPickPin, onCloseGroup)
         when (menu) {
-            MapMenu.Maps -> MapsSheet(open, maps, onNavigate) { onMenu(null) }
+            MapMenu.Maps -> MapsSheet(open.id, open.name, open.path, maps, onNavigate) { onMenu(null) }
             MapMenu.Tags -> TagsSheet(tags, filter, onFilter) { onMenu(null) }
             MapMenu.Account -> AccountSheet(onNavigate, onSignOut) { onMenu(null) }
             null -> Unit
@@ -760,21 +771,21 @@ private fun BoxScope.GroupSheet(
 
 /** The maps to switch to, as in the web app's map picker. On someone else's map it only leads home. */
 @Composable
-private fun BoxScope.MapsSheet(open: OpenMap, maps: List<MapChoice>, onNavigate: (String) -> Unit, onClose: () -> Unit) {
+internal fun BoxScope.MapsSheet(openId: String, openName: String, openPath: String, maps: List<MapChoice>, onNavigate: (String) -> Unit, onClose: () -> Unit) {
     val go = { path: String ->
         onClose()
         onNavigate(path)
     }
-    val own = maps.any { it.id == open.id }
-    ListSheet(if (own) "Maps" else open.name, onClose) {
+    val own = maps.any { it.id == openId }
+    ListSheet(if (own) "Maps" else openName, onClose) {
         if (own) {
             items(maps, key = { it.id }) { map ->
-                SheetRow(map.name, checked = map.id == open.id, onClick = { if (map.id == open.id) onClose() else go(map.path) }) {
+                SheetRow(map.name, checked = map.id == openId, onClick = { if (map.id == openId) onClose() else go(map.path) }) {
                     Text(map.emoji, style = MaterialTheme.typography.titleMedium)
                 }
             }
             item {
-                SheetRow("Map settings", onClick = { go("${open.path}/settings") }) {
+                SheetRow("Map settings", onClick = { go("$openPath/settings") }) {
                     Icon(Icons.Filled.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -841,13 +852,24 @@ internal fun BoxScope.TagsSheet(tags: List<PinTag>, filter: Set<String>, onFilte
 /** How far the pin sheet must be dragged before it opens the pin's page or closes. */
 private val SHEET_DRAG = 56.dp
 
+/** The pin sheet takes this part of the screen (see **Phone bottom sheets** in AGENTS.md). */
+private const val PIN_SHEET_PART = 0.5f
+
+/** How long the sheet takes to come up, to grow to the whole screen and to go. */
+private const val SHEET_MILLIS = 220
+
 /**
- * The open pin over the lower half of the map, with the details of the pin's page. Up, the
- * handle or a tap on a photo opens that page; down closes the sheet. The map above it stays usable.
+ * The open pin over the lower half of the map, with the details of the pin's page. It slides up
+ * when it opens. Dragged up it grows with the finger, and let go far enough it grows to the whole
+ * screen and the pin's page takes over; so do its handle and a tap on a photo. Dragged down it
+ * goes with the finger and closes. The map above it stays usable.
  */
 @Composable
 private fun BoxScope.PinSheet(
     pin: PinDetail,
+    /** How high the sheet is at rest, and how high the whole screen is. */
+    height: Dp,
+    full: Dp,
     onOpen: () -> Unit,
     onClose: () -> Unit,
     onEdit: (() -> Unit)?,
@@ -855,26 +877,47 @@ private fun BoxScope.PinSheet(
     photo: @Composable (url: String, Modifier) -> Unit,
 ) {
     val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-    val threshold = with(LocalDensity.current) { SHEET_DRAG.toPx() }
-    var dragged by remember(pin.id) { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    val threshold = with(density) { SHEET_DRAG.toPx() }
+    val rest = with(density) { height.toPx() }
+    val room = with(density) { (full - height).toPx() }
+    val scope = rememberCoroutineScope()
+    // How far the sheet is from its place at rest: below it while it comes up or is dragged
+    // down, above it (less than nothing) while it is dragged up.
+    val moved = remember { Animatable(rest) }
+    LaunchedEffect(Unit) { moved.animateTo(0f, tween(SHEET_MILLIS)) }
+    val openNow by rememberUpdatedState(onOpen)
+    val closeNow by rememberUpdatedState(onClose)
+    fun open() {
+        scope.launch {
+            moved.animateTo(-room, tween(SHEET_MILLIS))
+            openNow()
+            // Back from the pin's page, the sheet is at its half again.
+            delay(SHEET_BACK_MILLIS)
+            moved.snapTo(0f)
+        }
+    }
     Box(
         Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
-            .fillMaxHeight(0.5f)
-            .offset { IntOffset(0, dragged.coerceAtLeast(0f).roundToInt()) }
+            .height(height + with(density) { (-moved.value).coerceAtLeast(0f).toDp() })
+            .offset { IntOffset(0, moved.value.coerceAtLeast(0f).roundToInt()) }
             .shadow(12.dp, shape)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
             .draggable(
                 orientation = Orientation.Vertical,
-                state = rememberDraggableState { dragged += it },
+                state = rememberDraggableState { by -> scope.launch { moved.snapTo((moved.value + by).coerceIn(-room, rest)) } },
                 onDragStopped = {
                     when {
-                        dragged < -threshold -> onOpen()
-                        dragged > threshold -> onClose()
+                        moved.value < -threshold -> open()
+                        moved.value > threshold -> {
+                            moved.animateTo(rest, tween(SHEET_MILLIS))
+                            closeNow()
+                        }
+                        else -> moved.animateTo(0f, tween(SHEET_MILLIS))
                     }
-                    dragged = 0f
                 },
             )
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
@@ -887,9 +930,9 @@ private fun BoxScope.PinSheet(
                 onClose = onClose,
                 onEdit = onEdit,
                 onPin = onNeighbor,
-                onLink = { onOpen() },
+                onLink = { open() },
                 photo = { item, modifier, _ -> photo(item.url, modifier) },
-                onPhoto = { onOpen() },
+                onPhoto = { open() },
                 ground = MaterialTheme.colorScheme.surface,
             )
         }
@@ -897,7 +940,7 @@ private fun BoxScope.PinSheet(
             Modifier
                 .align(Alignment.TopCenter)
                 .size(width = 72.dp, height = 24.dp)
-                .clickable(onClickLabel = "Open pin", onClick = onOpen)
+                .clickable(onClickLabel = "Open pin", onClick = ::open)
                 .semantics { contentDescription = "Open pin" },
             contentAlignment = Alignment.Center,
         ) {
@@ -911,6 +954,9 @@ private fun BoxScope.PinSheet(
         }
     }
 }
+
+/** How long the pin's page takes to cover the map, after which the sheet goes back to its half unseen. */
+private const val SHEET_BACK_MILLIS = 400L
 
 /** What the map knows of a pin, for the sheet until the pin's own details have been read. */
 private fun MapPin.known() = PinDetail(id, slug, title, date, endDate, description, tags = tags)
@@ -952,18 +998,30 @@ internal fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit) 
     }
 }
 
+/** The views a map has turned on, from the web app's list such as `map,gallery`; all of them without one. */
+fun parseViews(text: String?): Set<MapView> =
+    text?.split(',')?.mapNotNull { name -> MapView.entries.firstOrNull { it.segment == "/$name" } }?.toSet()?.ifEmpty { null } ?: MapView.entries.toSet()
+
 /** The ways to look at a map, as the web's addresses name them. */
 enum class MapView(val label: String, val segment: String) {
-    Map("Map", ""),
+    Map("Map", "/map"),
     Blog("Blog", "/blog"),
     Gallery("Gallery", "/gallery"),
 }
 
 /** The switch between the map, its blog and its gallery, which floats at the bottom of each. */
 @Composable
-internal fun ViewTabs(selected: MapView, mapPath: String, onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun ViewTabs(
+    selected: MapView,
+    mapPath: String,
+    onNavigate: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    /** The views this map has turned on; a map with one view has no switch. */
+    views: Set<MapView> = MapView.entries.toSet(),
+) {
+    if ((views + selected).size < 2) return
     Row(modifier.floating(RoundedCornerShape(50)).padding(4.dp)) {
-        for (view in MapView.entries) {
+        for (view in MapView.entries.filter { it in views || it == selected }) {
             ViewTab(view.label, selected = view == selected) { if (view != selected) onNavigate(mapPath + view.segment) }
         }
     }

@@ -19,6 +19,8 @@ data class OpenMap(
     val style: String,
     /** The map's address in the app, such as `/anna/italy`. */
     val path: String,
+    /** The views the map has turned on. */
+    val views: Set<MapView> = MapView.entries.toSet(),
 )
 
 data class PinTag(val id: String, val name: String, val emoji: String?, val color: Int?)

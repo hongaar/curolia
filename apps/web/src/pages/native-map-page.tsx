@@ -2,12 +2,12 @@ import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
 import { useMapViewAccess } from "@/hooks/use-map-view-access";
 import { useNativeScreen } from "@/hooks/use-native-screen";
 import { useMapMemberRole } from "@/hooks/use-map-access";
-import { mapSwitchHref, pinEditHref } from "@/lib/app-paths";
+import { pinEditHref } from "@/lib/app-paths";
 import { createPinAtLocation } from "@/lib/create-pin-at-location";
 import { featureFlags } from "@/lib/feature-flags";
 import { invalidateHomeFeed } from "@/lib/home-feed";
-import { defaultMapIcon } from "@/lib/map-display-icon";
 import { mapRouteForMap } from "@/lib/map-route";
+import { nativeMapChoices, nativeMapViews } from "@/lib/native-map-params";
 import { useAuth } from "@/providers/auth-provider";
 import { useMap } from "@/providers/map-context";
 import { useQueryClient } from "@tanstack/react-query";
@@ -27,14 +27,7 @@ export function NativeMapPage() {
   const { activeMap, memberMaps } = useMap();
   const { user, signOut } = useAuth();
   // The maps to switch to. Someone else's map is not among them, so the list then leads home.
-  const maps = JSON.stringify(
-    memberMaps.map((map) => ({
-      id: map.id,
-      name: map.name,
-      emoji: map.icon_emoji ?? defaultMapIcon(),
-      path: mapSwitchHref(map, ""),
-    })),
-  );
+  const maps = nativeMapChoices(memberMaps);
   const route = activeMap ? mapRouteForMap(activeMap) : null;
 
   const { canEdit } = useMapMemberRole(activeMap?.id);
@@ -72,6 +65,7 @@ export function NativeMapPage() {
             emoji: activeMap.icon_emoji,
             style: activeMap.style,
             path: `/${route.profileSlug}/${route.mapSlug}`,
+            views: nativeMapViews(activeMap),
             maps,
             canAdd: canEdit ? "1" : null,
             signedIn: user ? "1" : null,

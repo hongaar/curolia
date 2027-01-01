@@ -4,6 +4,8 @@ import com.curolia.app.data.parseSignedUrls
 import com.curolia.app.ui.map.parseHexColor
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -151,5 +153,19 @@ class PinDataTest {
         assertEquals("b", PinDetail("1", "x", null, photos = photos, coverId = "b").cover?.id)
         assertEquals("a", PinDetail("1", "x", null, photos = photos, coverId = "gone").cover?.id)
         assertEquals(null, PinDetail("1", "x", null).cover)
+    }
+
+    @Test
+    fun `a pin that was read is remembered until a pin changes`() {
+        val pin = PinDetail("p1", "rome", "Rome", mapId = "m1")
+        ReadPins.keep(pin, readAt = 7)
+        assertEquals(pin, ReadPins.of("p1", now = 7))
+        assertTrue(ReadPins.has("m1", "rome", now = 7))
+        assertFalse(ReadPins.has("m2", "rome", now = 7))
+        assertNull(ReadPins.of("p1", now = 8))
+        // A pin read after the change starts the memory anew.
+        ReadPins.keep(PinDetail("p2", "lisbon", "Lisbon", mapId = "m1"), readAt = 8)
+        assertNull(ReadPins.of("p1", now = 8))
+        assertFalse(ReadPins.has("m1", "rome", now = 8))
     }
 }

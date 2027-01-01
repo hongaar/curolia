@@ -125,4 +125,13 @@ class MapDataTest {
         assertEquals(MapStyle.Address("https://tiles.openfreemap.org/styles/liberty"), mapStyle("street", dark = true))
         assertTrue(mapStyle("satellite", dark = false) is MapStyle.Json)
     }
+
+    @Test
+    fun `the view switch follows the views the map has turned on`() {
+        assertEquals(setOf(MapView.Map, MapView.Gallery), parseViews("map,gallery"))
+        assertEquals(MapView.entries.toSet(), parseViews(null))
+        assertEquals(MapView.entries.toSet(), parseViews(""))
+        // The map's own view has an address of its own, so a map that opens on its gallery can still show its map.
+        assertEquals("/map", MapView.Map.segment)
+    }
 }

@@ -24,6 +24,9 @@ import kotlin.math.abs
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
+import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
@@ -54,6 +57,10 @@ private class Drawn {
     var markers: List<Marker> = emptyList()
     var zoom = Double.NaN
     var selectedId: String? = null
+
+    /** Where the map was when a pin was chosen, and whether the person has moved it since. */
+    var before: CameraPosition? = null
+    var movedByHand = false
     var framedMap: String? = null
     /** The map's source that holds [markers], to notice when a new style needs them again. */
     var source: GeoJsonSource? = null
@@ -117,8 +124,8 @@ fun PinMapView(
     own: LngLat? = null,
     /** Hears where the middle of the map is and how far in, each time the map comes to rest. */
     onRest: (center: LngLat, zoom: Double) -> Unit = { _, _ -> },
-    /** Whether a sheet over the lower half shows the chosen pin; without one the pin goes to the middle. */
-    sheet: Boolean = true,
+    /** How much of the map's lower part the chosen pin's sheet hides; the pin goes to the middle of the rest. */
+    covered: Dp = 0.dp,
     /** Loads the pins' cover photos for their markers; without it every marker is plain. */
     photos: MarkerPhotos? = null,
 ) {
@@ -127,6 +134,7 @@ fun PinMapView(
     val onPinNow by rememberUpdatedState(onPin)
     val onGroupNow by rememberUpdatedState(onGroup)
     val onRestNow by rememberUpdatedState(onRest)
+    val coveredNow by rememberUpdatedState(covered)
     val colorsNow by rememberUpdatedState(colors)
     val photosNow by rememberUpdatedState(photos)
     val scope = rememberCoroutineScope()
@@ -170,6 +178,9 @@ fun PinMapView(
             ready.uiSettings.isRotateGesturesEnabled = false
             ready.uiSettings.isTiltGesturesEnabled = false
             ready.addOnCameraMoveListener { ready.style?.let { regroup(ready, it) } }
+            ready.addOnCameraMoveStartedListener { reason ->
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) drawn.movedByHand = true
+            }
             // So that the counts in the log include the grouping done while the camera moved.
             ready.addOnCameraIdleListener {
                 Log.i(TAG, MapPerf.line())
@@ -275,10 +286,20 @@ fun PinMapView(
         drawn.selectedId = selected?.id
         regroup(ready, target, force = true)
         if (selected != null) {
-            // The sheet covers the lower half, so the pin goes to the middle of the upper half.
+            // Where the map was before the first pin was chosen, to go back to when the sheet closes.
+            if (drawn.before == null) {
+                drawn.before = ready.cameraPosition
+                drawn.movedByHand = false
+            }
+            // The sheet hides the lower part, so the pin goes to the middle of what is left.
             val zoom = ready.cameraPosition.zoom
-            val center = centerShowing(selected.lng, selected.lat, zoom, above = if (sheet) mapView.height / density / 4.0 else 0.0)
+            val center = centerShowing(selected.lng, selected.lat, zoom, above = coveredNow.value / 2.0)
             ready.animateCamera(CameraUpdateFactory.newLatLng(LatLng(center.lat, center.lng)), 300)
+        } else {
+            // Back to where the map was, unless the person moved it themselves meanwhile.
+            val before = drawn.before
+            drawn.before = null
+            if (before != null && !drawn.movedByHand) ready.animateCamera(CameraUpdateFactory.newCameraPosition(before), 300)
         }
     }
 

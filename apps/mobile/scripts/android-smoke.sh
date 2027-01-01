@@ -488,12 +488,22 @@ pin_photos() {
 # Opens the timeline below the native map, chooses a pin on it and opens that pin's page.
 map_timeline() {
   wait_for "native:Timeline" && tap "native:Timeline" && wait_for "native:March 2026" || return 1
-  tap "native:Rome" || return 1
-  sleep 4
   report timeline
-  # A second tap on the chosen pin opens its page.
-  tap "native:Rome" && wait_for "native:Back" || return 1
+  # A pin chosen on the timeline opens its sheet over it, and the sheet's handle the pin's page.
+  tap "native:Rome" && wait_for "native:Open pin" || return 1
+  sleep 2
+  report timeline-pin
+  tap "native:Open pin" && wait_for "native:Back" || return 1
   adb shell input keyevent BACK
+  wait_for "native:Open pin" || return 1
+  # Android's back button closes the sheet and leaves the timeline open.
+  adb shell input keyevent BACK
+  sleep 2
+  reread_screen || return 1
+  if python3 "$here/android-screen.py" has "$out/screen.xml" "native:Open pin"; then
+    echo "The pin's sheet did not close."
+    return 1
+  fi
   wait_for "native:March 2026" || return 1
   # The phone remembers that it is open.
   adb shell am force-stop "$package"

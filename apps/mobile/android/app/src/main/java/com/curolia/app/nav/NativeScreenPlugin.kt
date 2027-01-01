@@ -22,6 +22,7 @@ import com.curolia.app.ui.list.ListSource
 import com.curolia.app.ui.map.MapSource
 import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.parseMapChoices
+import com.curolia.app.ui.map.parseViews
 import com.curolia.app.ui.mapsettings.MapSettingsRoute
 import com.curolia.app.ui.mapsettings.MapSettingsSource
 import com.curolia.app.ui.map.MapRoute
@@ -191,14 +192,16 @@ class NativeScreenPlugin : Plugin() {
                 emoji = params.getString("emoji"),
                 style = params.getString("style")!!,
                 path = params.getString("path")!!,
+                views = parseViews(params.getString("views")),
             )
             val maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }
             val source = remember { MapSource(rest()) }
             val places = remember { PlaceSource() }
             MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(rest()) }, timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", onAsk = ::ask, onNavigate = ::navigate)
         },
-        "blog" to Screen { params -> ListRoute(MapView.Blog, listMap(params), remember { ListSource(rest()) }, onNavigate = ::navigate) },
-        "gallery" to Screen { params -> ListRoute(MapView.Gallery, listMap(params), remember { ListSource(rest()) }, onNavigate = ::navigate) },
+        // Kept, so that coming back from a pin finds the list where it was left.
+        "blog" to Screen(keep = true) { params -> ListRoute(MapView.Blog, listMap(params), remember { ListSource(rest()) }, remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }, onNavigate = ::navigate) },
+        "gallery" to Screen(keep = true) { params -> ListRoute(MapView.Gallery, listMap(params), remember { ListSource(rest()) }, remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }, onNavigate = ::navigate) },
         "pin" to Screen { params ->
             PinRoute(
                 id = params.getString("id")!!,
@@ -283,6 +286,7 @@ class NativeScreenPlugin : Plugin() {
         name = params.getString("name")!!,
         description = params.getString("description")?.trim()?.ifEmpty { null },
         path = params.getString("path")!!,
+        views = parseViews(params.getString("views")),
     )
 
     private fun rest() = SupabaseRest(

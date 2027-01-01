@@ -50,8 +50,12 @@ class MapScreenshotTest {
     fun timelineLight() = capture(dark = false, name = "Italy 2026", timeline = MapTimeline(true, line))
 
     @Test
-    fun timelineDark() = capture(
-        dark = true,
+    fun timelineDark() = capture(dark = true, name = "Italy 2026", timeline = MapTimeline(true, line))
+
+    /** A pin chosen on the timeline opens its sheet over it. */
+    @Test
+    fun timelinePin() = capture(
+        dark = false,
         name = "Italy 2026",
         timeline = MapTimeline(true, line),
         pin = MapPin("2", "dinner", "Dinner in Trastevere", 41.9, 12.5),
