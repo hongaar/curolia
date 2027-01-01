@@ -27,6 +27,9 @@ import com.curolia.app.ui.notifications.NotificationsRoute
 import com.curolia.app.ui.notifications.NotificationsSource
 import com.curolia.app.ui.pin.PinRoute
 import com.curolia.app.ui.pin.PinSource
+import com.curolia.app.ui.signin.ForgotPasswordRoute
+import com.curolia.app.ui.signin.SignInRoute
+import com.curolia.app.ui.signin.SignInTab
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
@@ -111,14 +114,18 @@ class NativeScreenPlugin : Plugin() {
 
     private fun navigate(path: String) = notifyListeners("navigate", JSObject().put("path", path))
 
-    private val asked = mutableMapOf<String, (Boolean) -> Unit>()
+    private val asked = mutableMapOf<String, (Boolean, String?) -> Unit>()
     private var asks = 0
 
     /**
      * Leaves work to the web app that it already knows how to do, such as naming a place. [done]
      * hears on the main thread whether it worked.
      */
-    private fun ask(what: String, data: JSONObject, done: (Boolean) -> Unit) {
+    private fun ask(what: String, data: JSONObject, done: (Boolean) -> Unit) =
+        askForAnswer(what, data) { ok, _ -> done(ok) }
+
+    /** As [ask], for a screen that shows the person the web app's own words when it did not work. */
+    private fun askForAnswer(what: String, data: JSONObject, done: (Boolean, String?) -> Unit) {
         val id = (++asks).toString()
         asked[id] = done
         notifyListeners("ask", JSObject().put("id", id).put("what", what).put("data", data.toString()))
@@ -129,7 +136,7 @@ class NativeScreenPlugin : Plugin() {
         val id = call.getString("id") ?: return call.reject("id is missing")
         val ok = call.getBoolean("ok", false) == true
         activity.runOnUiThread {
-            asked.remove(id)?.invoke(ok)
+            asked.remove(id)?.invoke(ok, call.getString("message"))
             call.resolve()
         }
     }
@@ -174,6 +181,15 @@ class NativeScreenPlugin : Plugin() {
                 onNavigate = ::navigate,
             )
         },
+        "signIn" to Screen { params ->
+            SignInRoute(
+                start = if (params.getString("tab") == "signup") SignInTab.SignUp else SignInTab.SignIn,
+                onAsk = ::askForAnswer,
+                onBack = ::back,
+                onNavigate = ::navigate,
+            )
+        },
+        "forgotPassword" to Screen { ForgotPasswordRoute(onAsk = ::askForAnswer, onBack = ::back) },
         "pinEdit" to Screen { params ->
             PinEditRoute(
                 id = params.getString("id")!!,

@@ -17,7 +17,7 @@ export type NativeScreenPlugin = {
     event: "ask",
     listener: (data: NativeScreenAsk) => void,
   ): Promise<Listener>;
-  answer(options: { id: string; ok: boolean }): Promise<void>;
+  answer(options: { id: string; ok: boolean; message?: string }): Promise<void>;
 };
 
 /** Work a native screen leaves to the web app; `data` is what it needs, as JSON. */
@@ -34,6 +34,8 @@ export const nativeScreens = [
   "pinEdit",
   "blog",
   "gallery",
+  "signIn",
+  "forgotPassword",
 ] as const;
 
 export type NativeScreenName = (typeof nativeScreens)[number];
@@ -62,7 +64,8 @@ export function isNativeScreenOpen(): boolean {
 /**
  * Shows a native screen for as long as its route is open. The router stays in charge: the
  * screen's back arrow and links arrive as `onBack` and `onNavigate`. Work the screen leaves to
- * the web app, such as naming a place, arrives as `onAsk`; the screen hears whether it worked.
+ * the web app, such as naming a place, arrives as `onAsk`; the screen hears whether it worked,
+ * and the message of the error when it did not.
  * Returns how to close it.
  */
 export function openNativeScreen(
@@ -86,7 +89,9 @@ export function openNativeScreen(
         () => void plugin.answer({ id, ok: true }),
         (error: unknown) => {
           console.error(error);
-          void plugin.answer({ id, ok: false });
+          // A screen may show the person why, as the sign in screen does.
+          const message = error instanceof Error ? error.message : undefined;
+          void plugin.answer({ id, ok: false, message });
         },
       );
     }),

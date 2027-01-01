@@ -59,17 +59,38 @@ report() {
   python3 "$here/android-screen.py" texts "$out/screen.xml" | sed 's/^/  /'
 }
 
+# Signs up on the screen Android draws itself. Signing in first, to an account that does not
+# exist yet, shows that the web app's answer reaches the screen.
+native_sign_up() {
+  tap "Sign up" && wait_for "native:Create account" || return 1
+  tap "native:Sign in" && wait_for "native:Forgot password?" || return 1
+  tap "native:field:1" && sleep 1 && adb shell input text "$1" || return 1
+  # Reads the screen again: the keyboard may have moved the form.
+  wait_for "native:Forgot password?" && tap "native:field:2" && sleep 1 || return 1
+  adb shell input text "Check-$RANDOM-$RANDOM" || return 1
+  adb shell input keyevent ENTER
+  wait_for "native:Invalid login credentials" || return 1
+  report sign-in
+  wait_for "native:Sign up" && tap "native:Sign up" && wait_for "native:Create account" || return 1
+  tap "native:Create account" || return 1
+  echo "Was refused on the native sign in screen with the web app's message, then signed up there."
+}
+
 sign_up() {
   # The title of the map a new account opens on.
   local signed_in="My map — Curolia"
   # With the native map the web view stays underneath; look for the map's name drawn natively.
   [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ] && signed_in="native:My map"
   local email="android-check-$(date +%s)-$RANDOM@example.com"
-  tap "Sign up" && wait_for "Create account" || return 1
-  tap "field:1" && sleep 1 && adb shell input text "$email" || return 1
-  # The keyboard moves the page, so the next field is reached with Tab instead of a tap.
-  adb shell input keyevent TAB && sleep 1 && adb shell input text "Check-$RANDOM-$RANDOM" || return 1
-  adb shell input keyevent ENTER
+  if [ "${ANDROID_SMOKE_NATIVE_SIGN_IN:-}" = "1" ]; then
+    native_sign_up "$email" || return 1
+  else
+    tap "Sign up" && wait_for "Create account" || return 1
+    tap "field:1" && sleep 1 && adb shell input text "$email" || return 1
+    # The keyboard moves the page, so the next field is reached with Tab instead of a tap.
+    adb shell input keyevent TAB && sleep 1 && adb shell input text "Check-$RANDOM-$RANDOM" || return 1
+    adb shell input keyevent ENTER
+  fi
   wait_for "$signed_in" || return 1
   report signed-in
 
