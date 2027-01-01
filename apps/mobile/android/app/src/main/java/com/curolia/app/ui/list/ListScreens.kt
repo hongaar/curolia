@@ -64,10 +64,9 @@ import com.curolia.app.ui.map.TagChip
 import com.curolia.app.ui.map.TagsSheet
 import com.curolia.app.ui.map.ViewTabs
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.Icons
+import com.curolia.app.ui.map.MapSettingsButton
 import com.curolia.app.ui.map.MapsSheet
-import com.curolia.app.ui.map.RoundButton
 import com.curolia.app.ui.map.MapChoice
 import com.curolia.app.ui.map.pinDates
 import com.curolia.app.ui.pin.MarkdownText
@@ -235,23 +234,21 @@ private fun ListHeader(
     Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = 20.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // The map's name opens the list of maps, as it does on the map.
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) {
-                Row(
-                    Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Select map", onClick = onMaps),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        map.name,
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            Row(
+                Modifier.weight(1f, fill = false).clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Select map", onClick = onMaps),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    map.name,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            // At the top right, as on the map.
-            if (onSettings != null) RoundButton(Icons.Filled.Settings, "Map settings", onSettings)
+            // Right of the map's name, as on the map.
+            if (onSettings != null) MapSettingsButton(onClick = onSettings)
         }
         if (map.description != null) {
             Text(map.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

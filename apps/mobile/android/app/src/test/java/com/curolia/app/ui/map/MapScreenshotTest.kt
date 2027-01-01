@@ -82,6 +82,10 @@ class MapScreenshotTest {
     @Test
     fun dark() = capture(dark = true, name = "Italy 2026")
 
+    /** The street map stays light in the dark theme, so the gear on it is dark. */
+    @Test
+    fun darkOnStreetMap() = capture(dark = true, name = "Italy 2026", style = "street")
+
     @Test
     fun longName() = capture(dark = false, name = "A road trip through all of Scandinavia and back")
 
@@ -274,6 +278,7 @@ class MapScreenshotTest {
         person: String? = null,
         avatar: String? = null,
         unread: Int = 0,
+        style: String = "auto",
         maps: List<MapChoice> = this.maps,
         search: SearchState? = null,
         canAdd: Boolean = false,
@@ -284,7 +289,7 @@ class MapScreenshotTest {
             CuroliaTheme(dark = dark) {
                 Box(Modifier.size(360.dp, 640.dp)) {
                     MapScreen(
-                        OpenMap("1", name, "🍝", "auto", "/anna/italy"),
+                        OpenMap("1", name, "🍝", style, "/anna/italy"),
                         onNavigate = {},
                         canAdd = canAdd,
                         adding = adding,

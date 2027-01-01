@@ -65,7 +65,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -115,6 +114,9 @@ import androidx.compose.material3.OutlinedButton
 import com.curolia.app.nav.LocalScreenInFront
 import org.json.JSONObject
 import com.curolia.app.ui.theme.CuroliaTheme
+import com.curolia.app.ui.theme.AppAppearance
+import com.curolia.app.ui.theme.DarkColors
+import com.curolia.app.ui.theme.LightColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -209,7 +211,7 @@ fun MapRoute(
         if (weather != null && detail?.id == id) detail = detail?.copy(weather = weather)
     }
     val reacting = rememberCoroutineScope()
-    val dark = isSystemInDarkTheme()
+    val dark = AppAppearance.dark()
     val colors = MarkerColors(
         fill = MaterialTheme.colorScheme.primary.toArgb(),
         badge = MaterialTheme.colorScheme.onBackground.toArgb(),
@@ -453,9 +455,10 @@ fun MapScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(Modifier.weight(1f)) {
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Row(
                         Modifier
+                            .weight(1f, fill = false)
                             .floating(RoundedCornerShape(50))
                             .clickable(onClickLabel = "Select map") { onMenu(MapMenu.Maps) }
                             .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
@@ -479,10 +482,8 @@ fun MapScreen(
                             modifier = Modifier.size(20.dp),
                         )
                     }
-                }
-                // Someone else's map has no settings to open.
-                if (signedIn && maps.any { it.id == open.id }) {
-                    RoundButton(Icons.Filled.Settings, "Map settings") { onNavigate("${open.path}/settings") }
+                    // Someone else's map has no settings to open.
+                    if (signedIn && maps.any { it.id == open.id }) MapSettingsButton(inkOnMap(open.style)) { onNavigate("${open.path}/settings") }
                 }
                 // Signed out, on someone's public map, there is no account to show.
                 val account = { if (signedIn) onMenu(MapMenu.Account) else onNavigate("/login") }
@@ -1076,6 +1077,22 @@ internal fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit) 
     Box(Modifier.floating(CircleShape).clickable(onClick = onClick).size(ROUND_BUTTON_SIZE), contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurface)
     }
+}
+
+/** The gear right of the map's name. It has no background of its own, so that it reads as part of the name. */
+@Composable
+internal fun MapSettingsButton(ink: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.size(ROUND_BUTTON_SIZE)) {
+        Icon(Icons.Filled.Settings, contentDescription = "Map settings", tint = ink)
+    }
+}
+
+/** What is drawn right on the map is dark or light as the map asks: only its automatic style follows the theme. */
+@Composable
+private fun inkOnMap(style: String): Color = when (style) {
+    "street" -> LightColors.cardForeground
+    "satellite" -> DarkColors.cardForeground
+    else -> MaterialTheme.colorScheme.onSurface
 }
 
 /** The views a map has turned on, from the web app's list such as `map,gallery`; all of them without one. */
