@@ -6,11 +6,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const widget = vi.hoisted(() => ({
   getResponsePromise: vi.fn(),
   reset: vi.fn(),
+  onNeedsClick: (() => {}) as (needsClick: boolean) => void,
 }));
 
 vi.mock("./captcha-widget", () => ({
-  default: function MockWidget({ ref }: { ref: Ref<unknown> }) {
+  default: function MockWidget({
+    ref,
+    onNeedsClick,
+  }: {
+    ref: Ref<unknown>;
+    onNeedsClick: (needsClick: boolean) => void;
+  }) {
     useImperativeHandle(ref, () => widget);
+    widget.onNeedsClick = onNeedsClick;
     return <div data-testid="captcha" />;
   },
 }));
@@ -51,6 +59,20 @@ describe("useCaptcha", () => {
     expect(request).not.toHaveBeenCalled();
     expect(result).toEqual({ error: expect.any(Error) });
     expect(widget.reset).toHaveBeenCalledOnce();
+  });
+
+  it("says when Cloudflare wants a click, until the request is on its way", async () => {
+    const { result } = renderHook(() => useCaptcha());
+    const view = render(<>{result.current.captcha}</>);
+    await view.findByTestId("captcha");
+    expect(result.current.needsClick).toBe(false);
+    act(() => widget.onNeedsClick(true));
+    expect(result.current.needsClick).toBe(true);
+    widget.getResponsePromise.mockResolvedValue("token");
+    await act(() =>
+      result.current.withCaptcha(vi.fn().mockResolvedValue({ error: null })),
+    );
+    expect(result.current.needsClick).toBe(false);
   });
 
   it("is off without a site key", async () => {
