@@ -46,8 +46,25 @@ pins = call(
     "pins",
     [
         # Rows added in one request need the same fields, so the others name theirs as empty.
-        {"map_id": map_id, "title": "Rome", "lat": 41.9028, "lng": 12.4964, "date": "2026-03-02", "description": None},
-        {"map_id": map_id, "title": "Vatican", "lat": 41.9029, "lng": 12.4534, "date": None, "description": None},
+        # They would also share their time of creation, which makes the order by it a matter of chance.
+        {
+            "map_id": map_id,
+            "title": "Rome",
+            "lat": 41.9028,
+            "lng": 12.4964,
+            "date": "2026-03-02",
+            "description": None,
+            "created_at": "2026-03-10T10:00:00Z",
+        },
+        {
+            "map_id": map_id,
+            "title": "Vatican",
+            "lat": 41.9029,
+            "lng": 12.4534,
+            "date": None,
+            "description": None,
+            "created_at": "2026-03-10T11:00:00Z",
+        },
         {
             "map_id": map_id,
             "title": "Lisbon",
@@ -55,6 +72,7 @@ pins = call(
             "lng": -9.1393,
             "date": "2026-03-04",
             "description": "A **long** walk up to the castle.\n\n- Custard tarts\n- The tram",
+            "created_at": "2026-03-10T12:00:00Z",
         },
     ],
 )
