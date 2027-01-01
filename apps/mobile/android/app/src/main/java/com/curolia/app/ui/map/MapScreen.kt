@@ -84,6 +84,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -720,9 +721,12 @@ private fun SearchHeading(text: String) {
     )
 }
 
-/** A list to pick from, in a sheet over the bottom half at most. A tap beside it closes it. */
+/**
+ * A list to pick from, in a sheet over the bottom half at most. A tap beside it closes it.
+ * [top] stays above the rows while they scroll.
+ */
 @Composable
-internal fun BoxScope.ListSheet(title: String, onClose: () -> Unit, rows: LazyListScope.() -> Unit) {
+internal fun BoxScope.ListSheet(title: String, onClose: () -> Unit, top: (@Composable () -> Unit)? = null, rows: LazyListScope.() -> Unit) {
     val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     Box(
         Modifier
@@ -751,6 +755,10 @@ internal fun BoxScope.ListSheet(title: String, onClose: () -> Unit, rows: LazyLi
             IconButton(onClick = onClose) {
                 Icon(Icons.Filled.Close, contentDescription = "Close", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        if (top != null) {
+            top()
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
         LazyColumn(Modifier.fillMaxWidth().padding(bottom = 8.dp), content = rows)
     }
@@ -823,16 +831,16 @@ internal fun BoxScope.MapsSheet(openId: String, openName: String, openPath: Stri
         onNavigate(path)
     }
     val own = maps.any { it.id == openId }
-    ListSheet(if (own) "Maps" else openName, onClose) {
+    val settings: @Composable () -> Unit = {
+        SheetRow("Map settings", onClick = { go("$openPath/settings") }) {
+            Icon(Icons.Filled.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    ListSheet(if (own) "Maps" else openName, onClose, top = settings.takeIf { own }) {
         if (own) {
             items(maps, key = { it.id }) { map ->
                 SheetRow(map.name, checked = map.id == openId, onClick = { if (map.id == openId) onClose() else go(map.path) }) {
                     Text(map.emoji, style = MaterialTheme.typography.titleMedium)
-                }
-            }
-            item {
-                SheetRow("Map settings", onClick = { go("$openPath/settings") }) {
-                    Icon(Icons.Filled.Settings, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         } else {
