@@ -2,6 +2,7 @@ import { ProfileFollowButton } from "@/components/profile/profile-follow-button"
 import { ProfileFollowStatPopover } from "@/components/profile/profile-follow-stat-popover";
 import { ProfileVisibilityMenu } from "@/components/profile/profile-visibility-controls";
 import { UserAvatar } from "@/components/user-avatar";
+import { useNativeScreen } from "@/hooks/use-native-screen";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { formatPageTitle } from "@/lib/page-title";
 import { usePublicProfileCrawlerBlockMeta } from "@/hooks/use-public-profile-crawler-block-meta";
@@ -11,9 +12,11 @@ import {
   type FollowStatus,
 } from "@/lib/fetch-profile-follow-stats";
 import { fetchProfileMaps } from "@/lib/fetch-profile-maps";
+import { featureFlags } from "@/lib/feature-flags";
 import { formatPinCount, formatTimeAgo } from "@/lib/format-time-ago";
 import { defaultMapIcon } from "@/lib/map-display-icon";
 import { mapRouteForMap } from "@/lib/map-route";
+import { hasNativeScreens } from "@/lib/native-screen";
 import { resolveMapVisibility } from "@/lib/map-visibility";
 import { profileEditHref, publicProfileHref } from "@/lib/profile-route";
 import { resolveProfileBySlug } from "@/lib/resolve-profile-slug";
@@ -262,6 +265,70 @@ export function PublicProfilePage() {
         ? PROFILE_STATUS_TITLES[result.kind]
         : null;
   usePageTitle(pageName ? formatPageTitle(pageName) : null);
+
+  // Behind the flag `nativePublicProfile` the Android app draws this page itself; the page
+  // stays underneath, works out what the address shows and does the following.
+  const loginPath = `/login?next=${encodeURIComponent(`${location.pathname}${location.search}`)}`;
+  const nativeFollow = {
+    follow: follow.followStatus,
+    canFollow: follow.canFollow,
+    login: loginPath,
+  };
+  const nativeProfile = profileQuery.isError
+    ? { kind: "failed" }
+    : !result
+      ? null
+      : restrictedCard
+        ? {
+            kind: "restricted",
+            name: restrictedCard.displayName,
+            avatar: restrictedCard.avatarUrl,
+            ...nativeFollow,
+          }
+        : okResult && profile
+          ? {
+              kind: "ok",
+              name: profile.display_name?.trim() || profile.slug || "Traveler",
+              bio: profile.bio,
+              avatar: profile.avatar_url,
+              owner: okResult.isOwner,
+              ...(okResult.isOwner ||
+              profile.visibility === "public" ||
+              profile.visibility === "unlisted" ||
+              (profile.visibility === "restricted" &&
+                okResult.followStats.followStatus === "approved")
+                ? {
+                    followers: okResult.followStats.followerCount,
+                    following: okResult.followStats.followingCount,
+                  }
+                : {}),
+              requiresApproval: profile.visibility === "restricted",
+              ...nativeFollow,
+              maps: okResult.maps.map((map) => ({
+                id: map.id,
+                name: map.name,
+                description: map.description,
+                cover: map.cover_url,
+                emoji: map.icon_emoji ?? defaultMapIcon(),
+                updated: map.updated_at,
+                pins: map.pin_count,
+                path: publicMapLinkHref(mapRouteForMap(map)),
+              })),
+            }
+          : { kind: result.kind, login: loginPath };
+  useNativeScreen("publicProfile", {
+    enabled:
+      featureFlags.nativePublicProfile &&
+      hasNativeScreens() &&
+      Boolean(profileSlug),
+    params: nativeProfile ? { profile: JSON.stringify(nativeProfile) } : null,
+    onAsk: async (what) => {
+      if (what !== "toggleFollow") throw new Error(`Cannot do "${what}"`);
+      if (!(await follow.toggleFollow())) {
+        throw new Error("Could not change who you follow. Try again.");
+      }
+    },
+  });
 
   if (!profileSlug) {
     return <PageCenteredLoading>Missing profile.</PageCenteredLoading>;
