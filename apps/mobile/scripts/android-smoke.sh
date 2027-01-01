@@ -944,6 +944,14 @@ native_screen() {
 adb wait-for-device
 adb install -r "$apk"
 adb logcat -c
+# An emulator that has just started is busy for a while, and Android then says that the app is not
+# responding. So the app waits until the device has settled, for at most two minutes.
+for _ in $(seq 1 24); do
+  load=$(adb shell cat /proc/pressure/cpu 2> /dev/null | sed -n 's/^some avg10=\([0-9]*\).*/\1/p')
+  echo "The device waits for its processor ${load:-?}% of the time."
+  if [ -z "$load" ] || [ "$load" -lt 30 ]; then break; fi
+  sleep 5
+done
 adb shell am start -W -n "$package/.MainActivity" &
 start=$!
 # What the person sees while the app opens: one logo, then the first screen. Only at this first
