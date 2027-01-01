@@ -226,7 +226,10 @@ export type RowsLayoutOptions = {
   balanceArea?: boolean;
 };
 
-/** Justified rows — balances the last row to avoid tall orphans. */
+/**
+ * Justified rows — balances the last row to avoid tall orphans. The Android app has the same
+ * rules in `PhotoRows.kt`, so change both together.
+ */
 export function computeRowsLayout<T extends PinPhotoGalleryLayoutItem>(
   items: T[],
   containerWidth: number,
