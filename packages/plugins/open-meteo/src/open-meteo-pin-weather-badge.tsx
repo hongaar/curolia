@@ -1,4 +1,4 @@
-import { PinDetailBadge } from "@curolia/ui/pin-detail";
+import { PinDetailBadge } from "@curolia/ui/pin-detail-cover";
 import { HoverTooltip } from "@curolia/ui/tooltip";
 import {
   CloudDrizzleIcon,

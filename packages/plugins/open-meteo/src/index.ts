@@ -25,11 +25,8 @@ export {
   parseOpenMeteoPinPayload,
   type OpenMeteoPinPayload,
 } from "./open-meteo-pin-data";
-export {
-  OpenMeteoPinWeatherBadge,
-  OpenMeteoPinWeatherBadgePlaceholder,
-  openMeteoWeatherIcon,
-} from "./open-meteo-pin-weather-badge";
+// The weather badge is `@curolia/plugin-open-meteo/pin-weather-badge`: its
+// styles load with the pin details, not with the plugin list.
 export {
   OpenMeteoPinWeatherSubtitle,
   OpenMeteoPinWeatherSubtitlePlaceholder,

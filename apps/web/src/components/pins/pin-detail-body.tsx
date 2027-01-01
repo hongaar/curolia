@@ -5,10 +5,6 @@ import { PinMetadataFooter } from "@/components/pins/pin-metadata-footer";
 import { PinPlaceMetadataList } from "@/components/pins/pin-place-metadata-list";
 import { countPinPluginDetailActions } from "@/components/pins/pin-plugin-detail-action-helpers";
 import { PinPluginDetailActions } from "@/components/pins/pin-plugin-detail-actions";
-import {
-  PinSequenceCompactNavSection,
-  PinTripTimelineSection,
-} from "@/components/pins/pin-sequence-nav-section";
 import { useMapMemberRole } from "@/hooks/use-map-access";
 import { useMaxSm } from "@/hooks/use-max-sm";
 import { useMinMd } from "@/hooks/use-min-md";
@@ -35,8 +31,6 @@ import { useAuth } from "@/providers/auth-provider";
 import type { Photo, Pin } from "@/types/database";
 import {
   OPEN_METEO_PLUGIN_ID,
-  OpenMeteoPinWeatherBadge,
-  OpenMeteoPinWeatherBadgePlaceholder,
   useOpenMeteoPinSubtitle,
 } from "@curolia/plugin-open-meteo";
 import { POI_PLUGIN_ID } from "@curolia/plugin-poi";
@@ -44,24 +38,18 @@ import { pinLocationLabel } from "@curolia/services/geocoding";
 import { contrastingForeground } from "@curolia/ui";
 import { Button } from "@curolia/ui/button";
 import {
-  PinDetailBadge,
-  PinDetailBadgeRow,
   PinDetailContent,
-  PinDetailCover,
   PinDetailDescription,
   PinDetailHeader,
   PinDetailHeaderMain,
-  PinDetailMeta,
-  PinDetailText,
   PinDetailTitle,
-  PinDetailTopActions,
 } from "@curolia/ui/pin-detail";
 import { PinMetadataSubtitleContent } from "@curolia/ui/pin-metadata-subtitle";
 import { PinPhotoGallery } from "@curolia/ui/pin-photo-gallery";
 import { PinPhotoLightbox } from "@curolia/ui/pin-photo-lightbox";
 import { TagBadge } from "@curolia/ui/tag-badge";
 import { Link2Icon, MapPinIcon } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { Suspense, use, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 export type PinRow = Pin & {
@@ -100,7 +88,23 @@ interface PinDetailBodyProps {
   bottomSheet?: boolean;
 }
 
-export function PinDetailBody({
+let partsPromise: Promise<typeof import("./pin-detail-parts")> | undefined;
+
+/** Loaded once, when the first pin is opened. */
+function loadPinDetailParts() {
+  partsPromise ??= import("./pin-detail-parts");
+  return partsPromise;
+}
+
+export function PinDetailBody(props: PinDetailBodyProps) {
+  return (
+    <Suspense fallback={null}>
+      <PinDetailBodyContent {...props} />
+    </Suspense>
+  );
+}
+
+function PinDetailBodyContent({
   pin,
   photos,
   signedUrlByPhotoId,
@@ -112,6 +116,17 @@ export function PinDetailBody({
   sideSheet = false,
   bottomSheet = false,
 }: PinDetailBodyProps) {
+  const {
+    OpenMeteoPinWeatherBadge,
+    OpenMeteoPinWeatherBadgePlaceholder,
+    PinDetailBadge,
+    PinDetailBadgeRow,
+    PinDetailCover,
+    PinDetailMeta,
+    PinDetailText,
+    PinSequenceCompactNavSection,
+    PinTripTimelineSection,
+  } = use(loadPinDetailParts());
   const { user } = useAuth();
   const { plugins: enabledPlugins } = useEnabledPlugins();
   const { mapOutputPlugins, viewerOutputPlugins } = usePinOutputPlugins(
@@ -256,8 +271,11 @@ export function PinDetailBody({
 
   return (
     <>
-      {expectsCover ? (
+      {/* One element with or without a photo, so the form the Edit button
+          opened stays open when the pin gets its first photo. */}
+      {expectsCover || hasActions ? (
         <PinDetailCover
+          photo={expectsCover}
           src={coverUrl}
           alt={pin.title?.trim() || "Untitled place"}
           surface={surface}
@@ -269,9 +287,6 @@ export function PinDetailBody({
         />
       ) : null}
       <PinDetailHeader>
-        {!expectsCover && hasActions ? (
-          <PinDetailTopActions surface={surface}>{actions}</PinDetailTopActions>
-        ) : null}
         <PinDetailHeaderMain>
           <PinDetailTitle>{pin.title || "Untitled place"}</PinDetailTitle>
           {showTripSequence ? (

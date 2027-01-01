@@ -23,19 +23,20 @@ import { TagBadge } from "../tag-badge";
 import { TripTimeline, type TripTimelineItem } from "../trip-timeline";
 import {
   PinDetailActions,
-  PinDetailBadge,
-  PinDetailBadgeRow,
   PinDetailContent,
-  PinDetailCover,
-  PinDetailMeta,
-  PinDetailText,
   PinDetailDescription,
   PinDetailHeader,
   PinDetailHeaderMain,
   PinDetailTitle,
-  PinDetailTopActions,
+} from "../pin-detail";
+import {
+  PinDetailBadge,
+  PinDetailBadgeRow,
+  PinDetailCover,
+  PinDetailMeta,
+  PinDetailText,
   type PinDetailCoverSurface,
-} from "./pin-detail";
+} from "./pin-detail-cover";
 
 type DemoPhoto = { id: string; url: string; width: number; height: number };
 type DemoTag = { name: string; color: string; emoji?: string };
@@ -134,7 +135,7 @@ function PinDemoBody({
 }) {
   const photos = pin.photos ?? [];
   const cover = photos[0];
-  const hasCover = Boolean(cover) || pin.coverLoading;
+  const hasCover = Boolean(cover || pin.coverLoading);
   const onPage = surface === "page";
   const stops = pin.stops ?? [];
   const index = stops.findIndex((stop) => stop.id === pin.currentStop);
@@ -167,8 +168,9 @@ function PinDemoBody({
 
   return (
     <>
-      {hasCover ? (
+      {hasCover || hasActions ? (
         <PinDetailCover
+          photo={hasCover}
           src={pin.coverLoading ? null : cover?.url}
           alt={pin.title}
           surface={surface}
@@ -177,9 +179,6 @@ function PinDemoBody({
         />
       ) : null}
       <PinDetailHeader>
-        {!hasCover && hasActions ? (
-          <PinDetailTopActions surface={surface}>{actions}</PinDetailTopActions>
-        ) : null}
         <PinDetailHeaderMain>
           <PinDetailTitle>{pin.title || "Untitled place"}</PinDetailTitle>
           {inTrip ? (
@@ -333,7 +332,7 @@ function PanelCard({
 }
 
 const meta = {
-  title: "Pin Detail Surfaces",
+  title: "Pin Detail Cover",
   ...componentStoryMeta(
     "A pin's details as the map and the pin page show them: cover photo, title with next and previous, the trip as a dotted line, place and weather as badges, the days as a quiet line above the text and the tags below it.",
     "Compose `PinDetailCover`, `PinDetailHeader` with `PinSequenceNavCompact` and `TripTimeline`, then `PinDetailBadgeRow`, `PinDetailText` and `PinDetailMeta`. Pass the cover the surface it sits in.",

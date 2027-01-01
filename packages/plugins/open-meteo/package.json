@@ -7,6 +7,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./src/index.ts"
+    },
+    "./pin-weather-badge": {
+      "types": "./src/open-meteo-pin-weather-badge.tsx",
+      "default": "./src/open-meteo-pin-weather-badge.tsx"
     }
   },
   "dependencies": {
