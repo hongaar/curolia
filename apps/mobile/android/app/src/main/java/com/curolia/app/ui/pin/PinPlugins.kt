@@ -1,0 +1,165 @@
+package com.curolia.app.ui.pin
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/** The plugins whose stored data the pin's details show as a section of their own. */
+internal val SECTION_PLUGINS = listOf("wikidata", "route")
+
+/**
+ * The Wikipedia article the Wikidata plugin stored for a pin (`WikidataPinPayload` in the
+ * plugin's `wikidata-pin-data.ts`).
+ */
+data class PinArticle(
+    val title: String,
+    val extract: String,
+    val url: String,
+    val thumbnail: String? = null,
+    /** The article's language in capitals, for articles that are not in English. */
+    val language: String? = null,
+) {
+    /** Drawn like a link's picture, which is not one of the pin's photos. */
+    val picture: PinPhoto? get() = thumbnail?.let { PinPhoto(LINK_PICTURE + "article", it) }
+}
+
+/** The route the Route plugin stored for a pin (`RoutePinData` in its `pin-detail-section.tsx`). */
+data class PinRoute(val summary: String)
+
+/** What the plugins stored for a pin, by the plugin's name. */
+fun storedPluginData(json: String): Map<String, JSONObject> {
+    val rows = runCatching { JSONArray(json) }.getOrNull() ?: return emptyMap()
+    return (0 until rows.length()).mapNotNull { index ->
+        val row = rows.optJSONObject(index) ?: return@mapNotNull null
+        val data = row.optJSONObject("data") ?: return@mapNotNull null
+        row.optString("plugin_type_id").takeIf { it.isNotEmpty() }?.let { it to data }
+    }.toMap()
+}
+
+private fun JSONObject.words(name: String): String? = (opt(name) as? String)
+
+private fun JSONObject.number(name: String): Double? = (opt(name) as? Number)?.toDouble()
+
+/**
+ * The article in what the Wikidata plugin stored, by the rules of `parseWikidataPinPayload`:
+ * a pin where the suggestion was declined has none.
+ */
+fun parseArticle(data: JSONObject?): PinArticle? {
+    if (data == null) return null
+    val version = data.optInt("schemaVersion")
+    if (version != 1 && version != 2) return null
+    if (data.number("lat") == null || data.number("lng") == null || data.words("fetchedAt") == null) return null
+    if (data.words("wikidataId") == null) return null
+    val article = data.words("wikipediaTitle") ?: return null
+    val url = data.words("wikipediaUrl") ?: return null
+    val label = data.words("label") ?: return null
+    val extract = data.words("extract") ?: return null
+    if (data.number("distanceM") == null) return null
+    if (!data.isNull("thumbnailUrl") && data.words("thumbnailUrl") == null) return null
+    if (!data.isNull("placeType") && data.words("placeType") == null) return null
+    val language = (if (version == 2) data.words("wikipediaLang") else null) ?: "en"
+    return PinArticle(
+        // A label that is only the entry's number says nothing (`wikidataDisplayLabel`).
+        title = if (Regex("^Q\\d+$", RegexOption.IGNORE_CASE).matches(label.trim())) article else label,
+        extract = extract,
+        url = url,
+        thumbnail = data.words("thumbnailUrl"),
+        language = language.trim().takeIf { it.lowercase() != "en" }?.uppercase(),
+    )
+}
+
+/** The route in what the Route plugin stored, written as the web writes it. */
+fun parseRoute(data: JSONObject?): PinRoute? {
+    if (data == null) return null
+    if ((data.optJSONArray("coordinates")?.length() ?: 0) == 0) return null
+    val distance = data.number("distanceMeters") ?: return null
+    val parts = mutableListOf<String>()
+    data.words("profile")?.let { parts += it }
+    parts += String.format(Locale.US, "%.1f km", distance / 1000)
+    data.number("ascentMeters")?.let { parts += "${it.roundToInt()} m ascent" }
+    return PinRoute(parts.joinToString(" · "))
+}
+
+/** A card with a small heading, as the web's plugin sections have. */
+@Composable
+private fun SectionCard(heading: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(heading, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        content()
+    }
+}
+
+/** The pin's Wikipedia article: picture, name, the first lines and the way to the whole article. */
+@Composable
+internal fun ArticleCard(article: PinArticle, onLink: (String) -> Unit, photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit) {
+    SectionCard(if (article.language != null) "Wikipedia · ${article.language}" else "Wikipedia") {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+            article.picture?.let { picture ->
+                photo(
+                    picture,
+                    Modifier.size(ARTICLE_PICTURE_SIZE).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+                    false,
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(article.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    article.extract,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 5,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Text(
+            "Read more on Wikipedia",
+            Modifier.clickable(role = Role.Button) { onLink(article.url) }.padding(vertical = 4.dp),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+/** The pin's saved route in one line. */
+@Composable
+internal fun RouteCard(route: PinRoute) {
+    SectionCard("Saved route", Modifier.semantics(mergeDescendants = true) { contentDescription = "Saved route, ${route.summary}" }) {
+        Text(route.summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** The side of an article's picture, as on the web. */
+private val ARTICLE_PICTURE_SIZE = 72.dp
