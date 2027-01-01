@@ -51,7 +51,8 @@
   align-items: center;
 }
 
-.pageToolbarMain > * {
+/* Two classes, to win from a button's own alignment in any stylesheet order. */
+.pageToolbar .pageToolbarMain > * {
   align-self: center;
 }
 
@@ -88,8 +89,11 @@
 }
 
 :global(html.stack-chrome) .pageToolbarMain {
+  /* Puts the arrow, not the edge of its button, in line with the page below.
+     A third of the chevron icon is empty space on its left. */
+  --control-pad-x-sm: var(--space-2);
   height: var(--page-toolbar-h);
-  padding-left: calc(var(--space-2) * -1);
+  margin-left: calc(var(--space-2) * -1 - var(--icon-size-md) / 3);
 }
 
 :global(html.stack-chrome) .pageToolbarEnd {
