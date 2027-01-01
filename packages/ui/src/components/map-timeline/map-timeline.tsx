@@ -1,6 +1,6 @@
 import { ChevronUp } from "lucide-react";
 import * as React from "react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import type { MapTimelinePhase } from "../map";
 import styles from "./map-timeline.module.css";
@@ -35,12 +35,16 @@ export function MapTimelineHandle({
 }) {
   const startYRef = useRef<number | null>(null);
   const swipedRef = useRef(false);
+  // Shown on a timeline that is already open, it slides in with the panel.
+  const [slideIn, setSlideIn] = useState(expanded);
+  if (slideIn && !expanded) setSlideIn(false);
 
   return (
     <button
       type="button"
       className={styles.handle}
       data-map-timeline-handle
+      data-slide-in={slideIn ? "" : undefined}
       aria-expanded={expanded}
       aria-controls={expanded ? DOCK_ID : undefined}
       onPointerDown={(event) => {

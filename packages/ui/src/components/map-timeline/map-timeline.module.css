@@ -116,14 +116,19 @@
   --_timeline-motion: 240ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 
-.dock[data-timeline="expanding"] {
-  --_timeline-from: var(--map-timeline-h);
+/*
+ * Also while expanded: a map that opens with its timeline skips "expanding", and
+ * an animation that has run does not start again. Sliding out needs a name of
+ * its own for the same reason.
+ */
+.dock:is([data-timeline="expanding"], [data-timeline="expanded"]),
+.handle[data-slide-in] {
   animation: mapTimelineIn var(--_timeline-motion);
+  animation-fill-mode: backwards;
 }
 
 .dock[data-timeline="collapsing"] {
-  animation: mapTimelineIn var(--_timeline-motion) reverse;
-  --_timeline-from: var(--map-timeline-h);
+  animation: mapTimelineOut var(--_timeline-motion);
 }
 
 [data-curolia-map-layer]:is(
@@ -161,10 +166,19 @@
 /* `translate`, because some of these already use `transform`. */
 @keyframes mapTimelineIn {
   from {
-    translate: 0 var(--_timeline-from);
+    translate: 0 var(--map-timeline-h);
   }
   to {
     translate: 0 0;
+  }
+}
+
+@keyframes mapTimelineOut {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 var(--map-timeline-h);
   }
 }
 
