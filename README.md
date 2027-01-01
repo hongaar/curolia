@@ -309,8 +309,9 @@ If a deploy fails, re-run the failed jobs in its Deploy run. Actions → Release
 
 [next.curolia.com](https://next.curolia.com) runs the newest commit whose whole Test run passed on `main`: the same code the open release PR holds. [`staging.yml`](.github/workflows/staging.yml) updates it after each of those runs, database migrations and Edge Functions included. Actions → Staging → Run workflow deploys it again.
 
-- Staging has its own Supabase and Vercel projects, both named `curolia-staging`. It shares no data with production, so sign up there separately.
+- Staging has its own Supabase and Vercel projects, both named `curolia-staging`. Accounts are separate from production, so sign up there separately.
 - The workflow sets the staging site URL, redirect URLs and email confirmation in Supabase, and the root directory, framework and Node.js version in Vercel. It overwrites changes made to those in the dashboards.
+- To test with your own maps, run Actions → [Copy maps to staging](.github/workflows/copy-maps-to-staging.yml) with your profile URL name on staging. It copies the maps you own in production, photos included, to the staging account with the same email address. It only reads production. Run it again for fresh data: that replaces the earlier copies, with any changes you made to them on staging, and leaves your other staging maps alone. A map deleted in production stays on staging until you delete it there. Plugin sign-ins, calendar feed addresses, members, comments and reactions are not copied.
 - Accounts don't need email confirmation. Staging has no mail server of its own, so password reset emails only reach members of the Supabase organization.
 - Plugins that need a key or background sync do nothing until their secrets are set in the staging Supabase project (see `packages/supabase/supabase/functions/.env.example`).
 - Search engines are told not to index it. Analytics, error reports, push and the iOS app are production only.
