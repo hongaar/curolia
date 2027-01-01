@@ -26,3 +26,5 @@ export {
   storyAt,
   storyPaths,
 } from "./site-content";
+export { describeEndpoint } from "../lib/api-endpoint-details";
+export { endpointsByTag } from "../lib/api-reference";

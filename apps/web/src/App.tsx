@@ -9,6 +9,7 @@ import { DocumentRouteClasses } from "@/routes/document-route-classes";
 import { DocumentTitle } from "@/routes/document-title";
 import { LazyAppArea } from "@/routes/lazy-app-area";
 import { ScrollToTop } from "@/routes/scroll-to-top";
+import { SmallPages } from "@/routes/small-pages";
 import { UmamiNavigation } from "@/routes/umami-navigation";
 import { audiencePaths, storyPaths } from "@curolia/site/content";
 import {
@@ -45,16 +46,21 @@ export default function App() {
             element={<StoryPage name={path.slice("/stories/".length)} />}
           />
         ))}
-        <Route path="/contact" element={<ContactPageContent />} />
-        <Route path="/privacy" element={<PrivacyPolicyPageContent />} />
-        <Route path="/terms" element={<TermsPageContent />} />
-        <Route path="/open-source" element={<OpenSourceMindsetPageContent />} />
-        <Route path="/developers" element={<DevelopersPage />} />
+        <Route element={<SmallPages />}>
+          <Route path="/contact" element={<ContactPageContent />} />
+          <Route path="/privacy" element={<PrivacyPolicyPageContent />} />
+          <Route path="/terms" element={<TermsPageContent />} />
+          <Route
+            path="/open-source"
+            element={<OpenSourceMindsetPageContent />}
+          />
+          <Route path="/developers" element={<DevelopersPage />} />
+          <Route path="/licenses" element={<OpenSourceLicensesPage />} />
+        </Route>
         <Route
           path="/plugins-overview"
           element={<PluginsOverviewPageContent />}
         />
-        <Route path="/licenses" element={<OpenSourceLicensesPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/confirm-email" element={<ConfirmEmailPage />} />
