@@ -164,6 +164,31 @@ map_controls() {
   if [ "${ANDROID_SMOKE_NATIVE_WHATS_NEW:-}" = "1" ]; then
     whats_new || return 1
   fi
+  if [ "${ANDROID_SMOKE_NATIVE_PLUGINS:-}" = "1" ]; then
+    plugins || return 1
+  fi
+}
+
+# Opens the list of plugins Android draws itself from the account menu and turns one on, which
+# the web app does.
+plugins() {
+  wait_for "native:Account" && tap "native:Account" && wait_for "native:Plugins" || return 1
+  tap "native:Plugins" && wait_for "native:Enable *" || return 1
+  report plugins
+  tap "native:Enable *" || return 1
+  for _ in 1 2 3 4 5; do
+    sleep 2
+    adb logcat -d -s CuroliaPlugins | grep -q "is now on" && break
+  done
+  if ! adb logcat -d -s CuroliaPlugins | grep -q "is now on"; then
+    echo "The plugin was not turned on."
+    return 1
+  fi
+  sleep 3
+  report plugins-on
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Opened the native plugins list from the account menu and turned a plugin on."
 }
 
 # Opens What's new, which Android draws itself, from the account menu.

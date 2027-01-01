@@ -1,13 +1,13 @@
 import { ApiKeysPage } from "@/pages/api-keys-page";
 import { InvitationsPage } from "@/pages/invitations-page";
 import { NotificationsPage } from "@/pages/notifications-page";
-import { PluginsPage } from "@/pages/plugins-page";
 import { PublicProfilePage } from "@/pages/public-profile-page";
 import { MapViewRoute } from "@/routes/map-view-route";
 import { NativeScreenRoute } from "@/routes/native-screen-route";
 import { PinDetailRoute } from "@/routes/pin-detail-route";
 import { PinEditRoute } from "@/routes/pin-edit-route";
 import { MapSettingsRoute } from "@/routes/map-settings-route";
+import { PluginsRoute } from "@/routes/plugins-route";
 import { SettingsRoute } from "@/routes/settings-route";
 import { WhatsNewRoute } from "@/routes/whats-new-route";
 import { ProfileRoute } from "@/routes/profile-route";
@@ -40,7 +40,7 @@ export const appShellRouteElements = (
     />
     <Route path="profile" element={<ProfileRoute />} />
     <Route path="settings" element={<SettingsRoute />} />
-    <Route path="plugins" element={<PluginsPage />} />
+    <Route path="plugins" element={<PluginsRoute />} />
     <Route
       path="settings/plugins"
       element={<Navigate to="/plugins" replace />}
