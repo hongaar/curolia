@@ -71,6 +71,10 @@ verify_jwt = false
 [functions.place-enrichment-dispatch]
 verify_jwt = false
 
+# The daily storage cleanup in the database invokes it with PLUGIN_SYNC_DISPATCH_SECRET.
+[functions.storage-cleanup]
+verify_jwt = false
+
 [functions.places]
 verify_jwt = false
 

@@ -77,6 +77,7 @@
   (`db:types` runs `supabase gen types typescript --local > apps/web/src/lib/database.types.ts` from the `@curolia/supabase` package and requires local Supabase to be running with migrations applied.)
 
 - In migrations, write extension functions and types with their schema (`extensions.digest`, `extensions.geometry`). Staging applies migrations with a login that does not have `extensions` on its search path, so they fail there without it.
+- **Stored files:** a daily job deletes files that nothing uses, a week after it finds them (**Cleaning up unused images** in **`README.md`**). A new bucket, or a new column that points to a stored file, must be added to the view **`private.used_files`** in the same migration, or the job deletes files that are in use. Code that deletes a pin or map does not need to delete its files.
 - Use `npm run db:reset -w @curolia/supabase` only when you intentionally want a full local reset, not as the default after routine schema changes.
 
 ## E2E tests (`@curolia/e2e`)
