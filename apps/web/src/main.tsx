@@ -4,8 +4,6 @@ import {
   reportAppError,
 } from "@/lib/bugsink";
 import { syncMapRouteDocumentClass } from "@/lib/map-chrome";
-import { finishLaunchWhenReady } from "@/lib/native-launch";
-import { hasNativeScreens } from "@/lib/native-screen";
 import { installNativeShareReceiver } from "@/lib/native-share";
 import { initPerfProbe } from "@/lib/perf-probe";
 import { syncStackChromeDocumentClass } from "@/lib/stack-chrome";
@@ -94,4 +92,9 @@ if (rootEl.hasChildNodes()) {
 } else {
   createRoot(rootEl, rootOptions).render(app);
 }
-if (hasNativeScreens()) finishLaunchWhenReady(rootEl);
+if (Capacitor.getPlatform() === "android") {
+  // Loaded apart, so that it adds nothing to the first load of the website.
+  void import("@/lib/native-launch").then(({ finishLaunchWhenReady }) =>
+    finishLaunchWhenReady(rootEl),
+  );
+}

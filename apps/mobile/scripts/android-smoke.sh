@@ -727,6 +727,12 @@ if grep -A 1 "FATAL EXCEPTION" "$out/logcat.txt" | grep -q "Process: com.curolia
   grep -A 25 "FATAL EXCEPTION" "$out/logcat.txt" | head -60
   status=1
 fi
+# Android's reason for saying "Curolia isn't responding", and how busy the device was.
+if grep -q "ANR in $package" "$out/logcat.txt"; then
+  echo "The app did not respond in time:"
+  grep -A 12 "ANR in $package" "$out/logcat.txt" | head -40
+  grep -E "InputDispatcher|Choreographer: Skipped|CuroliaLaunch|Displayed $package" "$out/logcat.txt" | tail -30 || true
+fi
 # What the native map says about itself, and MapLibre's warnings.
 if grep -qE "CuroliaMap| [WE] Mbgl" "$out/logcat.txt"; then
   echo "Messages from the native map:"
