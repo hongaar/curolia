@@ -3,6 +3,7 @@ import type * as React from "react";
 
 import { cn } from "../../lib/utils";
 import { CardHeader } from "../card";
+import { SizedImage } from "../sized-image";
 import styles from "./pin-detail-cover.module.css";
 
 export type PinDetailCoverSurface = "sideSheet" | "bottomSheet" | "page";
@@ -66,7 +67,12 @@ export function PinDetailCover({
           }
           onClick={onOpen}
         >
-          <img className={styles.coverImage} src={src} alt={alt} />
+          <SizedImage
+            className={styles.coverImage}
+            src={src}
+            size={surface === "page" ? "large" : "medium"}
+            alt={alt}
+          />
         </button>
       ) : null}
       {photo && !src ? (

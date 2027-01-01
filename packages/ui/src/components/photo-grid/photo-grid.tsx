@@ -2,6 +2,7 @@ import { Check, GripVertical, Loader2, type LucideIcon } from "lucide-react";
 import type * as React from "react";
 
 import { cn } from "../../lib/utils";
+import { SizedImage } from "../sized-image";
 import styles from "./photo-grid.module.css";
 import { usePhotoGridDrag } from "./use-photo-grid-drag";
 
@@ -256,8 +257,9 @@ export function PhotoGridPickerTile({
       disabled={disabled}
       onClick={onSelect}
     >
-      <img
+      <SizedImage
         src={src}
+        size="small"
         alt={alt}
         className={styles.pickerImage}
         draggable={false}

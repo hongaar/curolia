@@ -46,6 +46,7 @@ export * from "./components/plugins";
 export * from "./components/popover";
 export * from "./components/search";
 export * from "./components/select";
+export * from "./components/sized-image";
 export * from "./components/separator";
 export * from "./components/sheet";
 export * from "./components/sonner";

@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 
 import { cn } from "../../lib/utils";
 import { Button, buttonClassName } from "../button";
+import { SizedImage } from "../sized-image";
 import styles from "./pin-photo-lightbox.module.css";
 import { usePhotoLightboxHistory } from "./use-photo-lightbox-history";
 import { usePhotoSwipe } from "./use-photo-swipe";
@@ -200,8 +201,10 @@ export function PinPhotoLightbox({
                     )}
                     aria-hidden={offset !== 0 || undefined}
                   >
-                    <img
+                    <SizedImage
                       src={items[indexAt(position + offset)]?.url}
+                      size={zoomed && offset === 0 ? "original" : "large"}
+                      preload
                       alt=""
                       className={styles.stageImage}
                       loading={offset === 0 ? "eager" : "lazy"}
@@ -262,8 +265,9 @@ export function PinPhotoThumb({
         onOpen();
       }}
     >
-      <img
+      <SizedImage
         src={url}
+        size="small"
         alt={alt}
         className={styles.thumbImage}
         draggable={false}

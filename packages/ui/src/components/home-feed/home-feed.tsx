@@ -2,6 +2,7 @@ import * as React from "react";
 import { Link } from "react-router-dom";
 
 import { cn } from "../../lib/utils";
+import { SizedImage } from "../sized-image";
 import styles from "./home-feed.module.css";
 
 export function HomeFeedLayout({ children }: { children: React.ReactNode }) {
@@ -88,7 +89,12 @@ export function HomeFeedChangelogItem({
         ) : null}
       </div>
       {imageUrl?.trim() ? (
-        <img src={imageUrl} alt="" className={styles.changelogImage} />
+        <SizedImage
+          src={imageUrl}
+          size="medium"
+          alt=""
+          className={styles.changelogImage}
+        />
       ) : null}
       <div className={styles.changelogDescription}>{children}</div>
     </li>
@@ -148,7 +154,12 @@ export function HomeFeedMapLink({
     >
       <span className={styles.mapListThumb} aria-hidden>
         {hasCover ? (
-          <img src={coverUrl!} alt="" className={styles.mapListThumbImage} />
+          <SizedImage
+            src={coverUrl!}
+            size="small"
+            alt=""
+            className={styles.mapListThumbImage}
+          />
         ) : (
           <span className={styles.mapListThumbEmoji}>{iconEmoji}</span>
         )}

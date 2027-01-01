@@ -8,6 +8,7 @@ import {
 
 import { cn } from "../../lib/utils";
 import { MapMarker } from "../map-marker";
+import { SizedImage } from "../sized-image";
 import styles from "./pin-timeline.module.css";
 
 export type PinTimelineItem = {
@@ -73,9 +74,10 @@ const PinTimelineEntry = memo(function PinTimelineEntry({
       >
         <span className={styles.media}>
           {item.photoUrl ? (
-            <img
+            <SizedImage
               className={styles.photo}
               src={item.photoUrl}
+              size="small"
               alt=""
               loading="lazy"
               decoding="async"

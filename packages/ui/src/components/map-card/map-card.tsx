@@ -27,6 +27,8 @@ import {
   deterministicEmojiAspectRatio,
   normalizeCoverAspectRatio,
 } from "./map-card-layout";
+import { SizedImage } from "../sized-image";
+import { resizedImageUrl } from "../../lib/image-sizes";
 import styles from "./map-card.module.css";
 import { useMasonryLayout } from "./use-masonry-layout";
 
@@ -131,7 +133,12 @@ export function MapCardCompact({
           <MapCardVisibilityBadge visibility={visibility} compact />
         ) : null}
         {hasCover ? (
-          <img src={coverUrl!} alt="" className={styles.compactThumbImage} />
+          <SizedImage
+            src={coverUrl!}
+            size="medium"
+            alt=""
+            className={styles.compactThumbImage}
+          />
         ) : (
           <div className={styles.compactEmojiArt} aria-hidden>
             <span className={styles.compactEmojiBackdrop}>{iconEmoji}</span>
@@ -230,8 +237,9 @@ export function MapCard({
     setCoverAccentColor(null);
     if (!showInsetIcon || !hasCover || !coverUrl?.trim()) return;
 
+    const small = resizedImageUrl(coverUrl, "small");
     return loadCoverAccentFromUrl(
-      coverUrl,
+      typeof small === "string" ? small : coverUrl,
       (accent) => {
         if (accent) setCoverAccentColor(accent);
       },
@@ -273,9 +281,10 @@ export function MapCard({
             <MapCardVisibilityBadge visibility={visibility} />
           ) : null}
           {hasCover ? (
-            <img
+            <SizedImage
               ref={coverImageRef}
               src={coverUrl!}
+              size="medium"
               alt=""
               className={styles.coverImage}
               onLoad={(event) => syncCoverAspectRatio(event.currentTarget)}
@@ -334,7 +343,12 @@ export function MapCoverPreview({
   return (
     <div className={styles.coverPreview}>
       {coverUrl ? (
-        <img src={coverUrl} alt="" className={styles.coverPreviewImage} />
+        <SizedImage
+          src={coverUrl}
+          size="medium"
+          alt=""
+          className={styles.coverPreviewImage}
+        />
       ) : (
         <span className={styles.coverPreviewFallback} aria-hidden>
           {iconEmoji}

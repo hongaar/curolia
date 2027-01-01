@@ -2,6 +2,7 @@ import { UserCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { cn } from "../../lib/utils";
+import { SizedImage } from "../sized-image";
 import styles from "./user-avatar.module.css";
 
 /** 0 = custom URL, 1 = Gravatar, 2 = give up (placeholder). */
@@ -90,8 +91,9 @@ export function UserAvatar({
     </span>
   ) : (
     <span className={imageWrapClass}>
-      <img
+      <SizedImage
         src={src}
+        size={size === "full" ? "medium" : "small"}
         alt={label}
         className={imageClass}
         referrerPolicy="no-referrer"

@@ -18,6 +18,8 @@ env:
   # Not secret: both end up in the web app that visitors download.
   STAGING_SUPABASE_REF: wtezvgcnjfubjrsvjlmb
   STAGING_SUPABASE_PUBLISHABLE_KEY: sb_publishable_NnujzpSLpVI3rcO8UgzhQg_QTBfza2s
+  # `supabase` shows resized images; needs a paid Supabase plan. See Stored images in AGENTS.md.
+  VITE_IMAGE_RESIZING: "off"
 
 jobs:
   staging:
