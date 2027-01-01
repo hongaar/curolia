@@ -71,6 +71,11 @@ const definitions = {
       "In the Android app, draw the settings (theme and notification preferences) with native code instead of in the web view. Off: the web page.",
     defaultValue: false,
   },
+  nativeProfile: {
+    description:
+      "In the Android app, draw the person's own profile form with native code instead of in the web view. Unfinished: the Gravatar picture and the warning about public maps on a private profile are missing. Off: the web page.",
+    defaultValue: false,
+  },
 } satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlag = keyof typeof definitions;
