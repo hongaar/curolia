@@ -74,6 +74,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.animation.core.animate
 import com.curolia.app.nav.LocalPeekBelow
+import com.curolia.app.nav.LocalScreenInFront
 import kotlinx.coroutines.CoroutineScope
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.Velocity
@@ -313,16 +314,16 @@ private fun rememberPullDown(full: Float, onBack: () -> Unit): PullDown {
 
 /**
  * One photo over the whole screen; a swipe goes to the next. Android's back button closes it
- * before it leaves the pin. Dark in both themes, like the web's.
+ * before it leaves the screen. Dark in both themes, like the web's.
  */
 @Composable
-private fun PhotoViewer(
+internal fun PhotoViewer(
     photos: List<PinPhoto>,
     start: Int,
     photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
     onClose: () -> Unit,
 ) {
-    BackHandler(onBack = onClose)
+    BackHandler(enabled = LocalScreenInFront.current, onBack = onClose)
     val pager = rememberPagerState(initialPage = start) { photos.size }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         // A photo that is zoomed into takes the swipes, so the pager waits until it is whole again.
@@ -389,33 +390,6 @@ private fun Zoomable(shown: Boolean, onZoomed: (Boolean) -> Unit, modifier: Modi
                 translationY = zoom.y
             },
     ) { content() }
-}
-
-private const val PHOTOS_IN_A_ROW = 3
-
-/** The first photo large, in its own shape, and the others as squares, three in a row; the blog's. */
-@Composable
-internal fun PhotoGrid(
-    photos: List<PinPhoto>,
-    photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
-    onPhoto: (Int) -> Unit,
-) {
-    val shape = RoundedCornerShape(10.dp)
-    val waiting = MaterialTheme.colorScheme.surfaceVariant
-    fun Modifier.tile(index: Int) = clip(shape).background(waiting).clickable(onClickLabel = "Open photo") { onPhoto(index) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        val first = photos.first()
-        // A very tall photo would push everything else off the screen.
-        photo(first, Modifier.fillMaxWidth().aspectRatio(first.shape.coerceIn(0.8f, 2.2f)).tile(0), false)
-        for ((row, items) in photos.drop(1).chunked(PHOTOS_IN_A_ROW).withIndex()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for ((column, item) in items.withIndex()) {
-                    photo(item, Modifier.weight(1f).aspectRatio(1f).tile(1 + row * PHOTOS_IN_A_ROW + column), false)
-                }
-                repeat(PHOTOS_IN_A_ROW - items.size) { Box(Modifier.weight(1f)) }
-            }
-        }
-    }
 }
 
 @Composable
