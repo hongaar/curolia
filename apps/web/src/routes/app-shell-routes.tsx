@@ -1,6 +1,5 @@
 import { ApiKeysPage } from "@/pages/api-keys-page";
 import { InvitationsPage } from "@/pages/invitations-page";
-import { MapSettingsPage } from "@/pages/map-settings-page";
 import { NotificationsPage } from "@/pages/notifications-page";
 import { PluginsPage } from "@/pages/plugins-page";
 import { PublicProfilePage } from "@/pages/public-profile-page";
@@ -9,6 +8,7 @@ import { MapViewRoute } from "@/routes/map-view-route";
 import { NativeScreenRoute } from "@/routes/native-screen-route";
 import { PinDetailRoute } from "@/routes/pin-detail-route";
 import { PinEditRoute } from "@/routes/pin-edit-route";
+import { MapSettingsRoute } from "@/routes/map-settings-route";
 import { SettingsRoute } from "@/routes/settings-route";
 import { ProfileRoute } from "@/routes/profile-route";
 import { PublicMapShortcutRedirect } from "@/routes/public-map-shortcut-redirect";
@@ -36,7 +36,7 @@ export const appShellRouteElements = (
     />
     <Route
       path=":profileSlug/:mapSlug/settings"
-      element={<MapSettingsPage />}
+      element={<MapSettingsRoute />}
     />
     <Route path="profile" element={<ProfileRoute />} />
     <Route path="settings" element={<SettingsRoute />} />

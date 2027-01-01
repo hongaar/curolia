@@ -148,6 +148,32 @@ map_controls() {
   if [ "${ANDROID_SMOKE_NATIVE_PROFILE:-}" = "1" ]; then
     profile || return 1
   fi
+  if [ "${ANDROID_SMOKE_NATIVE_MAP_SETTINGS:-}" = "1" ]; then
+    map_settings || return 1
+  fi
+}
+
+# Opens the map's settings Android draws itself from the list of maps, turns on the route lines
+# and saves.
+map_settings() {
+  wait_for "native:My map" && tap "native:My map" && wait_for "native:Map settings" || return 1
+  tap "native:Map settings" && wait_for "native:Manage your map settings." || return 1
+  report map-settings
+  scroll_to "native:Connect dated pins*" 7 4 && tap "native:Connect dated pins*" || return 1
+  scroll_to "native:Save" 7 4 && tap "native:Save" || return 1
+  for _ in 1 2 3 4 5; do
+    sleep 2
+    adb logcat -d -s CuroliaMapSettings | grep -q "Map settings saved" && break
+  done
+  if ! adb logcat -d -s CuroliaMapSettings | grep -q "Map settings saved"; then
+    echo "The map's settings were not saved."
+    return 1
+  fi
+  scroll_to "native:Map settings saved" 7 5 || return 1
+  report map-settings-saved
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Opened the native map settings from the list of maps, turned on the route lines and saved."
 }
 
 # Opens the profile Android draws itself from the account menu, makes the profile unlisted and

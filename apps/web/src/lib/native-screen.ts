@@ -40,6 +40,7 @@ export const nativeScreens = [
   "forgotPassword",
   "settings",
   "profile",
+  "mapSettings",
 ] as const;
 
 export type NativeScreenName = (typeof nativeScreens)[number];
