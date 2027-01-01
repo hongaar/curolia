@@ -117,6 +117,7 @@ map_controls() {
     map_lists || return 1
     if [ "${ANDROID_SMOKE_NATIVE_PIN_EDIT:-}" = "1" ]; then
       pin_delete || return 1
+      pin_add || return 1
     fi
   fi
 }
@@ -230,6 +231,21 @@ pin_delete() {
   report pin-deleted
   tap "native:Map" && wait_for "native:Tag filters" || return 1
   echo "Deleted a pin on the native form and saw the gallery without it."
+}
+
+# Adds a pin in the middle of the native map and sees the native form open for it.
+pin_add() {
+  tap "native:Add pin" && wait_for "native:Add pin here" || return 1
+  report pin-add
+  tap "native:Add pin here" && wait_for "native:Edit pin" && wait_for "native:Save" || return 1
+  if ! adb logcat -d -s CuroliaMap | grep -q "Pin added"; then
+    echo "The pin was not added."
+    return 1
+  fi
+  report pin-added
+  adb shell input keyevent BACK
+  wait_for "native:Tag filters" || return 1
+  echo "Added a pin on the native map and had the web app make it and name its place."
 }
 
 # Opens the seeded pin's own page, which Android draws itself, and waits for its photo.
