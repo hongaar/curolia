@@ -103,6 +103,7 @@ jobs:
       VITE_FEATURE_NATIVE_SETTINGS: "true"
       VITE_FEATURE_NATIVE_PROFILE: "true"
       VITE_FEATURE_NATIVE_MAP_SETTINGS: "true"
+      VITE_FEATURE_NATIVE_INVITATIONS: "true"
     steps:
       - uses: actions/checkout@v7
 
