@@ -74,6 +74,15 @@ private const val COVERED_MILLIS = 300L
  */
 val LocalPeekBelow = compositionLocalOf<(Boolean) -> Boolean> { { false } }
 
+/** The kept screen below the screen in front: its name, and whether it is still drawn, as it is just after it was covered. */
+data class ScreenBelow(val name: String, val drawn: Boolean)
+
+/**
+ * The kept screen that lies below the screen in front, or null when there is none. A pin's page
+ * reads it to know whether it opened over the blog or gallery, where it slides up.
+ */
+val LocalScreenBelow = compositionLocalOf<() -> ScreenBelow?> { { null } }
+
 /**
  * Draws a native screen over the web view while the web app is on that screen's route.
  *
@@ -92,6 +101,8 @@ class NativeScreenPlugin : Plugin() {
 
     /** Whether the screen in front has moved aside and shows the kept screen below it. */
     private var peeking = false
+
+    private fun screenBelow(): ScreenBelow? = covered?.let { name -> shown[name]?.let { ScreenBelow(name, it.view.visibility == View.VISIBLE) } }
 
     private fun peekBelow(show: Boolean): Boolean {
         peeking = show
@@ -119,7 +130,7 @@ class NativeScreenPlugin : Plugin() {
                 val inFront = mutableStateOf(true)
                 val view = ComposeView(activity).also {
                     it.setContent {
-                        CompositionLocalProvider(LocalScreenInFront provides inFront.value, LocalPeekBelow provides ::peekBelow) {
+                        CompositionLocalProvider(LocalScreenInFront provides inFront.value, LocalPeekBelow provides ::peekBelow, LocalScreenBelow provides ::screenBelow) {
                             CuroliaTheme { screen.content(state.value) }
                         }
                     }

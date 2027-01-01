@@ -1,5 +1,8 @@
 package com.curolia.app.ui.map
 
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.AnimatedVisibility
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormOutlinedButton
 import androidx.activity.compose.BackHandler
@@ -549,12 +552,13 @@ fun MapScreen(
                 photo = photo,
             )
         }
-        if (group != null && colors != null) GroupSheet(group, colors, onPickPin, onCloseGroup)
-        when (menu) {
+        SlidingSheet(group.takeIf { colors != null }) { group -> if (colors != null) GroupSheet(group, colors, onPickPin, onCloseGroup) }
+        SlidingSheet(menu) { menu ->
+            when (menu) {
             MapMenu.Maps -> MapsSheet(open.id, open.name, open.path, maps, onNavigate) { onMenu(null) }
             MapMenu.Tags -> TagsSheet(tags, filter, onFilter) { onMenu(null) }
             MapMenu.Account -> AccountSheet(person, onNavigate, onSignOut) { onMenu(null) }
-            null -> Unit
+            }
         }
         if (search != null && colors != null) SearchPanel(search, colors, onSearch, onFoundPin, onFoundPlace)
     }
@@ -701,6 +705,27 @@ private fun SearchHeading(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
     )
+}
+
+/** How long a sheet takes to slide up or down. */
+private const val SHEET_SLIDE_MILLIS = 220
+
+/**
+ * Where a [ListSheet] stands: it slides up from the bottom when [open] gets a value and down again
+ * when that becomes null, whichever way it was closed. The sheet is drawn for the last value meanwhile.
+ */
+@Composable
+internal fun <T : Any> BoxScope.SlidingSheet(open: T?, sheet: @Composable BoxScope.(T) -> Unit) {
+    var last by remember { mutableStateOf(open) }
+    if (open != null) last = open
+    AnimatedVisibility(
+        visible = open != null,
+        modifier = Modifier.matchParentSize(),
+        enter = slideInVertically(tween(SHEET_SLIDE_MILLIS)) { it },
+        exit = slideOutVertically(tween(SHEET_SLIDE_MILLIS)) { it },
+    ) {
+        Box(Modifier.fillMaxSize()) { last?.let { sheet(it) } }
+    }
 }
 
 /** A list to pick from, in a sheet over the bottom half at most. A tap beside it closes it. */

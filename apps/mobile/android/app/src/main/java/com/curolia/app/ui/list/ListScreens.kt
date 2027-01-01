@@ -61,6 +61,7 @@ import coil3.compose.AsyncImage
 import com.curolia.app.data.Changes
 import com.curolia.app.nav.LocalScreenInFront
 import com.curolia.app.ui.map.ListSheet
+import com.curolia.app.ui.map.SlidingSheet
 import com.curolia.app.ui.map.MapChoice
 import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.MapsSheet
@@ -217,7 +218,8 @@ fun ListScreen(
                 }
             }
         }
-        when (menu) {
+        SlidingSheet(menu) { open ->
+            when (open) {
             ListMenu.Order -> ListSheet("Order", onClose = { menu = null }) {
                 items(ListOrder.entries) { order ->
                     SheetRow(
@@ -232,7 +234,7 @@ fun ListScreen(
             }
             ListMenu.Tags -> TagsSheet(tags, chosen, onFilter) { menu = null }
             ListMenu.Maps -> MapsSheet(map.id, map.name, map.path, maps, onNavigate) { menu = null }
-            null -> Unit
+            }
         }
         viewing?.let { (pinId, index) ->
             val photos = all.firstOrNull { it.id == pinId }?.photos.orEmpty()

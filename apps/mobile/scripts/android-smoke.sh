@@ -427,6 +427,11 @@ map_lists() {
   wait_for "native:2 Mar 2026" || return 1
   sleep 5
   report gallery
+  # A pin's page slides up over the gallery, and Android's back button slides it down again.
+  tap "native:4 Mar 2026" && wait_for "native:Back" || return 1
+  report gallery-pin
+  adb shell input keyevent BACK
+  wait_for "native:chronological" || return 1
   tap "native:chronological" && wait_for "native:Order" || return 1
   tap "native:Created" && wait_for "native:newest first" || return 1
   # The blog is a screen of its own, so it shows the order only if the phone kept it.

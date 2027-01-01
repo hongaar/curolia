@@ -74,6 +74,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.animation.core.animate
 import com.curolia.app.nav.LocalPeekBelow
+import com.curolia.app.nav.LocalScreenBelow
 import com.curolia.app.nav.LocalScreenInFront
 import kotlinx.coroutines.CoroutineScope
 import kotlin.math.roundToInt
@@ -212,6 +213,11 @@ fun PinScreen(
     var viewing by rememberSaveable(state) { mutableStateOf(openPhoto) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val pull = rememberPullDown(full = with(LocalDensity.current) { maxHeight.toPx() }, onBack = onBack)
+        // Over the blog or gallery the page slides up from the bottom and goes back down again.
+        val scope = rememberCoroutineScope()
+        val leave: () -> Unit = { if (pull.overList) scope.launch { pull.leave() } else onBack() }
+        LaunchedEffect(pull) { pull.enter() }
+        BackHandler(enabled = pull.overList && LocalScreenInFront.current, onBack = leave)
         Column(
             Modifier
                 .fillMaxSize()
@@ -224,11 +230,11 @@ fun PinScreen(
         ) {
             when (state) {
                 is PinState.Loaded -> Column(Modifier.nestedScroll(pull).verticalScroll(rememberScrollState())) {
-                    PinDetails(state.pin, onBack, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it }, onReact = onReact, onComment = onComment, onRemoveComment = onRemoveComment, underStatusBar = true)
+                    PinDetails(state.pin, leave, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it }, onReact = onReact, onComment = onComment, onRemoveComment = onRemoveComment, underStatusBar = true)
                 }
                 else -> {
                     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onBack) {
+                        IconButton(onClick = leave) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
                         }
                     }
@@ -252,6 +258,9 @@ fun PinScreen(
 private val PULL_BACK = 72.dp
 private const val PULL_MILLIS = 220
 
+/** The kept screens a pin's page slides up over; over the map it grows from the sheet instead. */
+private val LISTS_BELOW = setOf("blog", "gallery")
+
 /**
  * Pulling the pin's page down from its top, the reverse of dragging the map's sheet up: the page
  * follows the finger and shows the screen below it, and let go far enough it slides down to the
@@ -261,14 +270,33 @@ private class PullDown(
     private val full: Float,
     private val threshold: Float,
     private val peek: (Boolean) -> Boolean,
+    /** Whether the page opened over the blog or gallery, which have no sheet to grow from. */
+    val overList: Boolean,
+    /** Whether the page has yet to come up: only when it opens, not when it comes back from the form. */
+    enters: Boolean,
     private val back: () -> Unit,
 ) : NestedScrollConnection {
     /** Whether the screen below is the map with the pin's sheet, as the plugin said when asked to draw it. */
     private var sheetBelow = false
 
     // Plain state, set as the finger moves, so that a late move cannot stop the slide after it.
-    var moved by mutableFloatStateOf(0f)
+    var moved by mutableFloatStateOf(if (enters) full else 0f)
         private set
+
+    /** Over the blog or gallery the page comes up from the bottom. */
+    suspend fun enter() {
+        if (moved <= 0f) return
+        peek(true)
+        slideTo(0f)
+        peek(false)
+    }
+
+    /** And goes back down to it, for the back arrow and Android's back button. */
+    suspend fun leave() {
+        peek(true)
+        slideTo(full)
+        back()
+    }
 
     private fun moveTo(to: Float) {
         val next = to.coerceIn(0f, full)
@@ -313,7 +341,14 @@ private fun rememberPullDown(full: Float, onBack: () -> Unit): PullDown {
     val peek = LocalPeekBelow.current
     val threshold = with(LocalDensity.current) { PULL_BACK.toPx() }
     val back by rememberUpdatedState(onBack)
-    return remember(full, peek) { PullDown(full, threshold, peek) { back() } }
+    val read = LocalScreenBelow.current
+    // Read once: the list is still drawn only just after the page opened over it.
+    val below = remember { read() }
+    val overList = below?.name in LISTS_BELOW
+    val entered = remember { booleanArrayOf(false) }
+    return remember(full, peek) {
+        PullDown(full, threshold, peek, overList, enters = overList && below?.drawn == true && !entered[0]) { back() }.also { entered[0] = true }
+    }
 }
 
 /**
