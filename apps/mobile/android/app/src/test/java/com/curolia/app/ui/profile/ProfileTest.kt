@@ -2,7 +2,9 @@ package com.curolia.app.ui.profile
 
 import com.curolia.app.ui.edit.PickedPhoto
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -45,10 +47,10 @@ class ProfileTest {
     }
 
     @Test
-    fun refusesPicturesTheWebRefuses() {
+    fun bigAndUnusualPicturesAreMadeSmallerFirst() {
         fun photo(type: String, size: Int) = PickedPhoto("a", type, ByteArray(size), null, null)
-        assertNull(avatarProblem(photo("image/png", 10)))
-        assertEquals("Please choose a JPEG, PNG, GIF, or WebP image.", avatarProblem(photo("image/heic", 10)))
-        assertEquals("Image must be 2 MB or smaller.", avatarProblem(photo("image/jpeg", MAX_AVATAR_BYTES + 1)))
+        assertTrue(fitsAsAvatar(photo("image/png", 10)))
+        assertFalse(fitsAsAvatar(photo("image/heic", 10)))
+        assertFalse(fitsAsAvatar(photo("image/jpeg", MAX_AVATAR_BYTES + 1)))
     }
 }

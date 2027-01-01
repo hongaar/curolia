@@ -34,7 +34,9 @@ data class OwnProfile(
 )
 
 const val MAX_BIO_LENGTH = 500
+/** A bigger photo is made smaller before it is stored, as on the web (`fit-image.ts`). */
 const val MAX_AVATAR_BYTES = 2 * 1024 * 1024
+const val MAX_AVATAR_SIDE = 1024
 
 fun parseOwnProfile(json: String): OwnProfile? {
     val rows = JSONArray(json)
@@ -62,12 +64,9 @@ fun avatarPath(userId: String, type: String): String? = when (type) {
 fun avatarStoredPath(url: String): String? =
     url.substringAfter("/object/public/avatars/", "").substringBefore('?').ifEmpty { null }
 
-/** Why a chosen photo cannot be the profile photo, in the web's words, or null when it can. */
-fun avatarProblem(photo: PickedPhoto): String? = when {
-    avatarPath("", photo.type) == null -> "Please choose a JPEG, PNG, GIF, or WebP image."
-    photo.bytes.size > MAX_AVATAR_BYTES -> "Image must be 2 MB or smaller."
-    else -> null
-}
+/** Whether a chosen photo can be stored as it is; any other is made into a smaller JPEG first. */
+fun fitsAsAvatar(photo: PickedPhoto): Boolean =
+    avatarPath("", photo.type) != null && photo.bytes.size <= MAX_AVATAR_BYTES
 
 /** Reads and changes the signed-in person's own profile. Calls block. */
 class ProfileSource(private val rest: SupabaseRest) {
