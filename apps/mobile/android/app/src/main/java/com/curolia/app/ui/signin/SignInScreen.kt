@@ -208,18 +208,16 @@ fun ForgotPasswordScreen(
     onBack: () -> Unit,
 ) {
     SignInFrame(
-        "Forgot your password?",
-        subtitle = "Enter your email and we will send you a link to reset your password.",
+        // Once the link is sent the card says only that, as on the web.
+        if (state.sent) "Check your inbox" else "Forgot your password?",
+        subtitle = if (state.sent) {
+            "If an account exists for that email, we sent a password reset link. Follow the link to choose a new password."
+        } else {
+            "Enter your email and we will send you a link to reset your password."
+        },
         onBack,
     ) {
-        if (state.sent) {
-            Text(
-                "If an account exists for that email, we sent a password reset link. Check your inbox and " +
-                    "follow the link to choose a new password.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
+        if (!state.sent) {
             EmailField(state.email, onEmail, enabled = !state.busy, last = true, onDone = onSubmit)
             state.problem?.let { Notice(it) }
             Button(
