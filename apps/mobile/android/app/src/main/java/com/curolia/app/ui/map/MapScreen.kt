@@ -488,7 +488,7 @@ fun MapScreen(
                         )
                     }
                 }
-                GhostButton(Icons.Filled.Notifications, "Notifications", open.style) { onNavigate("/notifications") }
+                RoundButton(Icons.Filled.Notifications, "Notifications") { onNavigate("/notifications") }
                 // Signed out, on someone's public map, there is no account to show.
                 val account = { if (signedIn) onMenu(MapMenu.Account) else onNavigate("/login") }
                 if (signedIn && avatar != null) {
@@ -1114,26 +1114,6 @@ internal val ROUND_BUTTON_SIZE = 44.dp
 internal fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     Box(Modifier.floating(CircleShape).clickable(onClick = onClick).size(ROUND_BUTTON_SIZE), contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurface)
-    }
-}
-
-/**
- * The web's ghost button: only the icon, straight on the map. It has the colors that suit the map
- * drawn in [style], with a thin edge in the opposite color like the map's own labels, so that it
- * can be read on snow in a satellite picture as well as on the sea.
- */
-@Composable
-private fun GhostButton(icon: ImageVector, label: String, style: String, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    // The theme's pair, swapped where the map is dark and the theme is not, or the other way around.
-    val themed = darkMap(style) == (colors.background.luminance() < 0.5f)
-    val ink = if (themed) colors.onSurface else colors.surface
-    val edge = (if (themed) colors.surface else colors.onSurface).copy(alpha = 0.5f)
-    Box(Modifier.clip(CircleShape).clickable(onClick = onClick).size(ROUND_BUTTON_SIZE), contentAlignment = Alignment.Center) {
-        for ((x, y) in listOf(-1 to 0, 1 to 0, 0 to -1, 0 to 1)) {
-            Icon(icon, contentDescription = null, tint = edge, modifier = Modifier.offset(x.dp, y.dp))
-        }
-        Icon(icon, contentDescription = label, tint = ink)
     }
 }
 
