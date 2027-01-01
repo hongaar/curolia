@@ -157,10 +157,23 @@ drag() {
 }
 
 # Moves the pin of the open form a little on the map and waits for the web app to name the place.
+# Drags the screen, from and to a tenth of its height, until a text is on it.
+scroll_to() {
+  for _ in 1 2 3 4 5 6; do
+    sleep 2
+    if adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1; then
+      adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+      if python3 "$here/android-screen.py" has "$out/screen.xml" "$1"; then return 0; fi
+    fi
+    drag "$2" "$3"
+  done
+  echo "\"$1\" was not found by scrolling."
+  return 1
+}
+
 pin_move() {
   # The rows after the tags may be below the screen's edge.
-  drag 7 3
-  wait_for "native:Move pin" && tap "native:Move pin" && wait_for "native:Move pin here" || return 1
+  scroll_to "native:Move pin" 7 4 && tap "native:Move pin" && wait_for "native:Move pin here" || return 1
   sleep 5
   drag 5 4 5 3
   report pin-move
@@ -174,8 +187,7 @@ pin_move() {
 
 # Adds a link to the pin of the open form, which the web app reads the page of, and removes it.
 pin_links() {
-  drag 7 3
-  wait_for "native:Where to eat tarts" && wait_for "native:Add a link" && tap "native:Add a link" || return 1
+  scroll_to "native:Where to eat tarts" 7 4 && scroll_to "native:Add a link" 7 4 && tap "native:Add a link" || return 1
   sleep 1
   adb shell input text "example.org"
   sleep 1
@@ -199,9 +211,7 @@ pin_edit() {
   pin_move || return 1
   pin_links || return 1
   # Back to the start of the form, where the title is. With photos it is more than one screen up.
-  drag 3 8
-  drag 3 8
-  wait_for "native:Lisbon" || return 1
+  scroll_to "native:Lisbon" 3 8 || return 1
   tap "native:Lisbon" || return 1
   sleep 1
   adb shell input keyevent KEYCODE_MOVE_END
@@ -220,8 +230,7 @@ pin_delete() {
   tap "native:Vatican" && wait_for "native:Edit" || return 1
   tap "native:Edit" && wait_for "native:Edit pin" || return 1
   # The button is at the end of the form, which may be below the screen's edge.
-  drag 8 2
-  wait_for "native:Delete pin" && tap "native:Delete pin" && wait_for "native:Delete pin?" || return 1
+  scroll_to "native:Delete pin" 7 4 && tap "native:Delete pin" && wait_for "native:Delete pin?" || return 1
   report pin-delete
   tap "native:Delete pin" && wait_for "native:Tag filters" || return 1
   tap "native:Gallery" && wait_for "native:Rome" || return 1
@@ -245,7 +254,7 @@ pin_photos() {
   adb push "$out/curolia-photo.jpg" /sdcard/Pictures/curolia-photo.jpg > /dev/null
   adb shell content call --method scan_volume --uri content://media --arg external_primary > /dev/null 2>&1 || true
   sleep 5
-  tap "native:Add photos" || return 1
+  scroll_to "native:Add photos" 7 4 && tap "native:Add photos" || return 1
   # The picker is Android's own, so its words differ between versions of Android.
   wait_for "native:Photo taken*" || {
     report photo-picker
