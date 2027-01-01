@@ -750,9 +750,27 @@ map_timeline() {
   echo "Opened the timeline below the native map, chose a pin on it, opened its page, and found it still open after a restart."
 }
 
-# Adds a pin in the middle of the native map and sees the native form open for it.
+# Holds a finger on a free part of the native map until the new pin's marker stands there.
+long_press() {
+  local width height part
+  IFS=x read -r width height <<< "$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*')"
+  # A marker may be in the way, and on a marker a long press does nothing.
+  for part in 30 40 50; do
+    adb shell input swipe $((width * 30 / 100)) $((height * part / 100)) $((width * 30 / 100)) $((height * part / 100)) 1200
+    sleep 2
+    adb logcat -d -s CuroliaMap | grep -q "Long press on the map" && return 0
+  done
+  echo "A long press on the map did not start a new pin."
+  return 1
+}
+
+# Adds a pin on the native map and sees the native form open for it: first looks at the button,
+# then holds a finger on the map.
 pin_add() {
   tap "native:Add pin" && wait_for "native:Add pin here" || return 1
+  tap "native:Cancel" && wait_for "native:Add pin" || return 1
+  report before-long-press
+  long_press && wait_for "native:Add pin here" || return 1
   report pin-add
   tap "native:Add pin here" && wait_for "native:Edit pin" && wait_for "native:Save" || return 1
   if ! adb logcat -d -s CuroliaMap | grep -q "Pin added"; then
