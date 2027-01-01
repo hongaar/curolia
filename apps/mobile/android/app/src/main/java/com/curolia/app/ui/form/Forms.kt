@@ -1,5 +1,9 @@
 package com.curolia.app.ui.form
 
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +49,7 @@ fun FormField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    textStyle: TextStyle = LocalTextStyle.current,
 ) {
     OutlinedTextField(
         value = value,
@@ -63,6 +68,7 @@ fun FormField(
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
+        textStyle = textStyle,
         shape = ControlShape,
         colors = OutlinedTextFieldDefaults.colors(
             unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
@@ -73,8 +79,15 @@ fun FormField(
 
 /** The button for what a form is there to do. */
 @Composable
-fun FormButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {
-    Button(onClick = onClick, modifier = modifier, enabled = enabled, shape = ControlShape, content = content)
+fun FormButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    /** Other colors for a button that destroys something. */
+    colors: ButtonColors = ButtonDefaults.buttonColors(),
+    content: @Composable RowScope.() -> Unit,
+) {
+    Button(onClick = onClick, modifier = modifier, enabled = enabled, shape = ControlShape, colors = colors, content = content)
 }
 
 /** The button for anything else a form offers. */

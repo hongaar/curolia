@@ -167,6 +167,7 @@ jobs:
         run: |
           echo "VITE_SUPABASE_URL=https://$STAGING_SUPABASE_REF.supabase.co" >> "$GITHUB_ENV"
           echo "VITE_SUPABASE_PUBLISHABLE_KEY=$STAGING_SUPABASE_PUBLISHABLE_KEY" >> "$GITHUB_ENV"
+          echo "VITE_SITE_ORIGIN=https://next.curolia.com" >> "$GITHUB_ENV"
 
       # Testers see the screens that Android draws itself, which are still switched off in releases.
       - name: Turn on the native screens

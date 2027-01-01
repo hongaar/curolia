@@ -1,10 +1,14 @@
 package com.curolia.app.ui.mapsettings
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormField
+import com.curolia.app.ui.form.FormOutlinedButton
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -22,13 +26,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -73,18 +75,24 @@ sealed interface MapSettingsState {
 /**
  * A map's settings with their data. The form saves straight to the database and then tells the
  * web app ([onAsk] `mapChanged`), which reads its maps again and follows the map to its new
- * address when the name changed. The cover photo, sharing and plugins are on the web's page
- * ([fullPath]).
+ * address when the name changed. The cover photo ([MapCoverWork]), sharing ([MapSharingRoute])
+ * and the plugins ([MapPluginsRoute]) are saved at once, apart from the form.
  */
 @Composable
 fun MapSettingsRoute(
     mapId: String,
     owner: Boolean,
-    fullPath: String,
+    link: String,
+    /** The person's plugins with settings for a map; null until the web app knows them. */
+    plugins: List<MapPlugin>?,
     source: MapSettingsSource,
+    coverSource: MapCoverSource,
+    sharingSource: MapSharingSource,
+    pluginsSource: MapPluginsSource,
+    polarsteps: PolarstepsSource,
+    googleMaps: GoogleMapsSource,
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit,
     onBack: () -> Unit,
-    onNavigate: (path: String) -> Unit,
 ) {
     var state by remember(mapId) { mutableStateOf<MapSettingsState>(MapSettingsState.Loading) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -100,32 +108,39 @@ fun MapSettingsRoute(
 
     fun editing() = state as? MapSettingsState.Editing
 
-    MapSettingsScreen(
-        state = state,
-        owner = owner,
-        onDraft = { draft -> editing()?.let { state = it.copy(draft = draft, notice = null, problem = null) } },
-        onSave = {
-            val now = editing()
-            if (now != null && now.canSave) {
-                state = now.copy(saving = true, notice = null, problem = null)
-                scope.launch {
-                    val saved = withContext(Dispatchers.IO) { runCatching { source.save(mapId, now.draft) }.isSuccess }
-                    editing()?.let {
-                        state = if (saved) {
-                            Log.i("CuroliaMapSettings", "Map settings saved")
-                            onAsk("mapChanged", JSONObject()) {}
-                            it.copy(saved = now.draft.tidy(), draft = it.draft.tidy(), saving = false, notice = "Map settings saved")
-                        } else {
-                            it.copy(saving = false, problem = "Could not save the map settings.")
+    val cover = rememberMapCoverWork(mapId, coverSource) { onAsk("mapChanged", JSONObject()) {} }
+
+    Box(Modifier.fillMaxSize()) {
+        MapSettingsScreen(
+            state = state,
+            owner = owner,
+            onDraft = { draft -> editing()?.let { state = it.copy(draft = draft, notice = null, problem = null) } },
+            onSave = {
+                val now = editing()
+                if (now != null && now.canSave) {
+                    state = now.copy(saving = true, notice = null, problem = null)
+                    scope.launch {
+                        val saved = withContext(Dispatchers.IO) { runCatching { source.save(mapId, now.draft) }.isSuccess }
+                        editing()?.let {
+                            state = if (saved) {
+                                Log.i("CuroliaMapSettings", "Map settings saved")
+                                onAsk("mapChanged", JSONObject()) {}
+                                it.copy(saved = now.draft.tidy(), draft = it.draft.tidy(), saving = false, notice = "Map settings saved")
+                            } else {
+                                it.copy(saving = false, problem = "Could not save the map settings.")
+                            }
                         }
                     }
                 }
-            }
-        },
-        onMore = { onNavigate(fullPath) },
-        onRetry = { attempt++ },
-        onBack = onBack,
-    )
+            },
+            onRetry = { attempt++ },
+            onBack = onBack,
+            cover = { icon -> MapCoverSection(cover, icon, owner) },
+            sharing = { MapSharingRoute(mapId, owner, link, sharingSource, onAsk) },
+            plugins = { MapPluginsRoute(mapId, plugins, pluginsSource, polarsteps, googleMaps, onAsk) },
+        )
+        MapCoverChooser(cover)
+    }
 }
 
 @Composable
@@ -134,9 +149,14 @@ fun MapSettingsScreen(
     owner: Boolean,
     onDraft: (MapSettings) -> Unit,
     onSave: () -> Unit,
-    onMore: () -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
+    /** The cover photo's field, which is saved apart from the form; it gets the icon to show without one. */
+    cover: @Composable (icon: String) -> Unit,
+    /** Who the map is shared with. */
+    sharing: @Composable () -> Unit,
+    /** What the person's plugins do on the map, for its owner. */
+    plugins: @Composable () -> Unit,
 ) {
     Column(
         Modifier
@@ -166,7 +186,7 @@ fun MapSettingsScreen(
                     Hint("The map's settings could not be loaded.")
                     TextButton(onClick = onRetry) { Text("Try again") }
                 }
-                is MapSettingsState.Editing -> MapSettingsForm(state, owner, onDraft, onSave, onMore)
+                is MapSettingsState.Editing -> MapSettingsForm(state, owner, onDraft, onSave, cover, sharing, plugins)
             }
         }
     }
@@ -178,14 +198,16 @@ private fun MapSettingsForm(
     owner: Boolean,
     onDraft: (MapSettings) -> Unit,
     onSave: () -> Unit,
-    onMore: () -> Unit,
+    cover: @Composable (icon: String) -> Unit,
+    sharing: @Composable () -> Unit,
+    plugins: @Composable () -> Unit,
 ) {
     val draft = state.draft
     val open = owner && !state.saving
     if (!owner) Hint("Only owners can change map settings.")
 
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(
+        FormField(
             value = draft.icon,
             onValueChange = { onDraft(draft.copy(icon = it.take(MAX_ICON_LENGTH))) },
             label = { Text("Icon") },
@@ -194,7 +216,7 @@ private fun MapSettingsForm(
             textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
             modifier = Modifier.width(76.dp),
         )
-        OutlinedTextField(
+        FormField(
             value = draft.name,
             onValueChange = { onDraft(draft.copy(name = it)) },
             label = { Text("Map name") },
@@ -221,7 +243,7 @@ private fun MapSettingsForm(
         }
     }
 
-    OutlinedTextField(
+    FormField(
         value = draft.description,
         onValueChange = { onDraft(draft.copy(description = it.take(MAX_MAP_DESCRIPTION_LENGTH))) },
         label = { Text("Description") },
@@ -231,6 +253,8 @@ private fun MapSettingsForm(
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = Modifier.fillMaxWidth().heightIn(min = 110.dp),
     )
+
+    cover(draft.icon)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FieldName("Views")
@@ -271,28 +295,28 @@ private fun MapSettingsForm(
     }
 
     // Above the button, which is at the screen's end on most phones.
-    state.problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
-    state.notice?.let {
-        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
-    }
-    Button(onClick = onSave, enabled = owner && state.canSave) { Text(if (state.saving) "Saving…" else "Save") }
+    state.problem?.let { Problem(it) }
+    state.notice?.let { Notice(it) }
+    FormButton(onClick = onSave, enabled = owner && state.canSave) { Text(if (state.saving) "Saving…" else "Save") }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FieldName("More")
-        Hint("The cover photo, who the map is shared with and the map's plugins.")
-        OutlinedButton(onClick = onMore) { Text("Cover, sharing and plugins") }
+    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    sharing()
+
+    if (owner) {
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        plugins()
     }
 }
 
 /** One choice of several, with an option of its own at the end, as the web's choice cards. */
 @Composable
-private fun ChoiceCard(
+internal fun ChoiceCard(
     label: String,
     hint: String,
     chosen: Boolean,
     enabled: Boolean,
     onChoose: () -> Unit,
-    option: @Composable () -> Unit,
+    option: @Composable () -> Unit = {},
 ) {
     val shape = RoundedCornerShape(12.dp)
     Row(
@@ -314,7 +338,7 @@ private fun ChoiceCard(
 }
 
 @Composable
-private fun Option(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+internal fun Option(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .clip(RoundedCornerShape(8.dp))
@@ -333,13 +357,29 @@ private fun Option(label: String, checked: Boolean, enabled: Boolean, onChange: 
 }
 
 @Composable
-private fun FieldName(text: String) {
+internal fun FieldName(text: String) {
     Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
 }
 
 @Composable
-private fun Hint(text: String) {
+internal fun Hint(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+internal fun SectionTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
+}
+
+/** What the last change came to. */
+@Composable
+internal fun Notice(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
+}
+
+@Composable
+internal fun Problem(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
 }
 
 /** Room for one emoji, which can be several characters long. */

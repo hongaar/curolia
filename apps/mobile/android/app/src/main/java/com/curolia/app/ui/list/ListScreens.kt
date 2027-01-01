@@ -62,6 +62,7 @@ import com.curolia.app.data.Changes
 import com.curolia.app.nav.LocalScreenInFront
 import com.curolia.app.ui.map.ListSheet
 import com.curolia.app.ui.map.SlidingSheet
+import com.curolia.app.ui.map.MapSettingsButton
 import com.curolia.app.ui.map.MapChoice
 import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.MapsSheet
@@ -194,6 +195,8 @@ fun ListScreen(
                     inset = if (view == MapView.Gallery && pins.isNotEmpty()) 0.dp else SIDE,
                     map = map,
                     onMaps = { menu = ListMenu.Maps },
+                    // Someone else's map has no settings to open.
+                    onSettings = if (maps.any { it.id == map.id }) ({ onNavigate("${map.path}/settings") }) else null,
                     sort = sort.takeIf { all.size > 1 },
                     onOrder = { menu = ListMenu.Order },
                     onDirection = { onSort(sort.copy(newestFirst = !sort.newestFirst)) },
@@ -233,7 +236,7 @@ fun ListScreen(
                 }
             }
             ListMenu.Tags -> TagsSheet(tags, chosen, onFilter) { menu = null }
-            ListMenu.Maps -> MapsSheet(map.id, map.name, map.path, maps, onNavigate) { menu = null }
+            ListMenu.Maps -> MapsSheet(map.id, map.name, maps, onNavigate) { menu = null }
             }
         }
         viewing?.let { (pinId, index) ->
@@ -250,6 +253,8 @@ private fun ListHeader(
     map: ListMap,
     /** Opens the list of maps to switch to. */
     onMaps: () -> Unit,
+    /** Opens the map's settings, or null when the person has none to open. */
+    onSettings: (() -> Unit)?,
     /** The order to show and change, or null when there is nothing to order. */
     sort: ListSort?,
     onOrder: () -> Unit,
@@ -257,18 +262,22 @@ private fun ListHeader(
 ) {
     Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = 24.dp, bottom = 32.dp)) {
         // The map's name opens the list of maps, as it does on the map.
-        Row(
-            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Select map", onClick = onMaps),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                map.name,
-                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 36.sp),
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f, fill = false).clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Select map", onClick = onMaps),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    map.name,
+                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 36.sp),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            // Right of the map's name, as on the map.
+            if (onSettings != null) MapSettingsButton(onClick = onSettings)
         }
         if (map.description != null) {
             Text(
