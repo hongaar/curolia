@@ -67,4 +67,20 @@ class PinPluginsTest {
         assertNull(parseRoute(JSONObject("""{"profile":"hiking","distanceMeters":1,"coordinates":[]}""")))
         assertNull(parseRoute(null))
     }
+
+    @Test
+    fun readsThePinsMusic() {
+        val track = """{"kind":"track","spotifyId":"abc","title":"Roma Capoccia","subtitle":"Antonello Venditti",
+            "openUrl":"https://open.spotify.com/track/abc","imageUrl":null,"addedAt":"2026-03-02T10:00:00Z"}"""
+        assertEquals(
+            PinMusic("Roma Capoccia", "Antonello Venditti", "https://open.spotify.com/track/abc"),
+            parseMusic(JSONObject("""{"schemaVersion":2,"items":[$track]}""")),
+        )
+        // A row that is not a track or playlist is passed over, as on the web.
+        val playlist = track.replace("\"track\"", "\"playlist\"")
+        assertEquals(true, parseMusic(JSONObject("""{"schemaVersion":2,"items":[{"kind":"album"},$playlist]}"""))?.playlist)
+        assertNull(parseMusic(JSONObject("""{"schemaVersion":2,"items":[]}""")))
+        assertNull(parseMusic(JSONObject("""{"schemaVersion":1,"items":[$track]}""")))
+        assertNull(parseMusic(null))
+    }
 }

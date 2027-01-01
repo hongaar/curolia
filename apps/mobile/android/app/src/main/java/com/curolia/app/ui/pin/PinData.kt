@@ -58,6 +58,8 @@ data class PinDetail(
     val article: PinArticle? = null,
     /** The route the map's Route plugin stored for the pin. */
     val route: PinRoute? = null,
+    /** The track or playlist the map's Spotify plugin stored for the pin. */
+    val music: PinMusic? = null,
 ) {
     val name: String get() = title ?: "Untitled place"
 
@@ -332,6 +334,7 @@ class PinSource(
             comments = comments.join(),
             article = parseArticle(sections.join()["wikidata"]),
             route = parseRoute(sections.join()["route"]),
+            music = parseMusic(sections.join()["spotify"]),
         )
     }
 

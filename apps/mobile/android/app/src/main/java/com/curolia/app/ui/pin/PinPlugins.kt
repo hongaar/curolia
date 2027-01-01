@@ -28,7 +28,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /** The plugins whose stored data the pin's details show as a section of their own. */
-internal val SECTION_PLUGINS = listOf("wikidata", "route")
+internal val SECTION_PLUGINS = listOf("wikidata", "route", "spotify")
 
 /**
  * The Wikipedia article the Wikidata plugin stored for a pin (`WikidataPinPayload` in the
@@ -103,6 +103,37 @@ fun parseRoute(data: JSONObject?): PinRoute? {
     return PinRoute(parts.joinToString(" · "))
 }
 
+/**
+ * The track or playlist the Spotify plugin stored for a pin (`SpotifyPinItem` in the plugin's
+ * `spotify-pin-data.ts`). A pin has one at most.
+ */
+data class PinMusic(
+    val title: String,
+    val subtitle: String?,
+    val url: String,
+    val playlist: Boolean = false,
+    val cover: String? = null,
+) {
+    /** Drawn like a link's picture, which is not one of the pin's photos. */
+    val picture: PinPhoto? get() = cover?.let { PinPhoto(LINK_PICTURE + "music", it) }
+}
+
+/** The music in what the Spotify plugin stored, by the rules of `parseSpotifyPinPayload`. */
+fun parseMusic(data: JSONObject?): PinMusic? {
+    if (data == null || data.optInt("schemaVersion") != 2) return null
+    val items = data.optJSONArray("items") ?: return null
+    return (0 until items.length()).firstNotNullOfOrNull { index ->
+        val item = items.optJSONObject(index) ?: return@firstNotNullOfOrNull null
+        val kind = item.words("kind")?.takeIf { it == "track" || it == "playlist" } ?: return@firstNotNullOfOrNull null
+        if (item.words("spotifyId").isNullOrEmpty() || item.words("addedAt") == null) return@firstNotNullOfOrNull null
+        val title = item.words("title")?.takeIf { it.isNotEmpty() } ?: return@firstNotNullOfOrNull null
+        val url = item.words("openUrl")?.takeIf { it.isNotEmpty() } ?: return@firstNotNullOfOrNull null
+        if (!item.isNull("subtitle") && item.words("subtitle") == null) return@firstNotNullOfOrNull null
+        if (!item.isNull("imageUrl") && item.words("imageUrl") == null) return@firstNotNullOfOrNull null
+        PinMusic(title, item.words("subtitle")?.takeIf { it.isNotBlank() }, url, kind == "playlist", item.words("imageUrl"))
+    }
+}
+
 /** A card with a small heading, as the web's plugin sections have. */
 @Composable
 private fun SectionCard(heading: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -152,6 +183,53 @@ internal fun ArticleCard(article: PinArticle, onLink: (String) -> Unit, photo: @
         )
     }
 }
+
+/**
+ * The pin's track or playlist: its cover, name and artists, and the way to Spotify. The web
+ * shows Spotify's own player in a frame; a native screen has no web page to put one in.
+ */
+@Composable
+internal fun MusicCard(music: PinMusic, onLink: (String) -> Unit, photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit) {
+    SectionCard(if (music.playlist) "Playlist on Spotify" else "Track on Spotify") {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            music.picture?.let { picture ->
+                photo(
+                    picture,
+                    Modifier.size(MUSIC_COVER_SIZE).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+                    false,
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    music.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (music.subtitle != null) {
+                    Text(
+                        music.subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        Text(
+            "Open in Spotify",
+            Modifier.clickable(role = Role.Button) { onLink(music.url) }.padding(vertical = 4.dp),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+/** The side of a track's or playlist's cover. */
+private val MUSIC_COVER_SIZE = 56.dp
 
 /** The pin's saved route in one line. */
 @Composable
