@@ -178,3 +178,52 @@ jobs:
           service-account-json: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           track: internal
           status: ${{ vars.PLAY_STORE_RELEASE_STATUS || 'completed' }}
+
+  # Merged pull requests show where they are live. See Releases in README.md.
+  label-web:
+    name: Label PRs on staging web
+    needs: staging
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    concurrency:
+      group: label-staging-web
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Label pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYED: ${{ needs.staging.outputs.commit }}
+        run: 'scripts/label-live-prs.sh "staging: web" "$DEPLOYED"'
+
+  label-android:
+    name: Label PRs on staging Android
+    needs: [staging, android]
+    # A draft on Google Play reaches nobody.
+    if: vars.PLAY_STORE_RELEASE_STATUS != 'draft'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    concurrency:
+      group: label-staging-android
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Label pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYED: ${{ needs.staging.outputs.commit }}
+        run: 'scripts/label-live-prs.sh "staging: android" "$DEPLOYED"'

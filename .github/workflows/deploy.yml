@@ -228,6 +228,61 @@ jobs:
           status: ${{ vars.PLAY_STORE_RELEASE_STATUS || 'completed' }}
           release-notes: ${{ inputs.release_notes }}
 
+  # Merged pull requests show where they are live. See Releases in README.md.
+  label-web:
+    name: Label PRs on production web
+    needs: [vercel]
+    if: always() && needs.vercel.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    concurrency:
+      group: label-production-web
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Label pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYED: ${{ env.DEPLOY_REF }}
+        run: 'scripts/label-live-prs.sh "production: web" "$DEPLOYED"'
+
+  label-android:
+    name: Label PRs on production Android
+    needs: [play-store]
+    # Not for a bundle that was only built, a draft, or a release sent to the testing track by hand.
+    if: >
+      always() &&
+      needs.play-store.result == 'success' &&
+      inputs.play_store != 'build-only' &&
+      vars.PLAY_STORE_RELEASE_TRACK != '' &&
+      vars.PLAY_STORE_RELEASE_STATUS != 'draft'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    concurrency:
+      group: label-production-android
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Label pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYED: ${{ env.DEPLOY_REF }}
+        run: 'scripts/label-live-prs.sh "production: android" "$DEPLOYED"'
+
   status-result:
     name: Report deploy result
     needs: [status-pending, supabase, vercel, play-store]

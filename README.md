@@ -305,6 +305,17 @@ The `releases` branch has no app code: `COMMIT` is the commit last sent to produ
 
 If a deploy fails, re-run the failed jobs in its Deploy run. Actions → Release → Run workflow deploys the commit in `COMMIT` again. Actions → Deploy → Run workflow deploys any branch or commit without touching the release PR.
 
+Merged PRs carry a label for each place where they are live:
+
+| Label                 | Live on                                                    |
+| --------------------- | ---------------------------------------------------------- |
+| `staging: web`        | [next.curolia.com](https://next.curolia.com)               |
+| `staging: android`    | the Android app on Google Play's internal testing track    |
+| `production: web`     | the public website                                         |
+| `production: android` | the Android app on the track in `PLAY_STORE_RELEASE_TRACK` |
+
+The staging and deploy workflows set them with [`label-live-prs.sh`](scripts/label-live-prs.sh) once a deploy succeeds, and take them off again when an older commit is deployed. The Android labels mean that the build was sent to Google Play; its review can take longer. Filter the PR list with, for example, `is:merged -label:"production: web"` to see what is not released yet.
+
 ### Staging
 
 [next.curolia.com](https://next.curolia.com) runs the newest commit whose whole Test run passed on `main`: the same code the open release PR holds. [`staging.yml`](.github/workflows/staging.yml) updates it after each of those runs, database migrations and Edge Functions included. Actions → Staging → Run workflow deploys it again.
