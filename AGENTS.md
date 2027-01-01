@@ -123,6 +123,7 @@
 - **Phone bottom sheets** on the map open at half the screen, then full screen. Do not add more heights.
 - **Tapped pins and marker groups** stay clear of the top menu and the bottom controls.
 - **Phone search** opens from a button at the bottom left into a bar over the top; there is no always visible bar.
+- **Gallery order:** cards read from left to right, then top to bottom, as well as their different heights allow (`masonryPositions` in `@curolia/ui/map-card`): each goes to the leftmost column that ends at about the same height as the shortest one. What's new and profiles use the same grid.
 - **Phone blog and gallery** keep only the logo in view once scrolled, on a round button that fits closely around it. A tap on it opens the rest of the header, a second tap goes to the map home, and scrolling on closes it again.
 - **Logo:** use the full mark at every size, with the lighter `icon-dark` colors on dark surfaces. There is no simplified small version.
 - **Full-screen UI** must not overlap the phone's status bar and must still look right in mobile browsers. Android's back button closes an open photo or sheet before it leaves the app. Check with the DevTools protocol's `Emulation.setSafeAreaInsetsOverride`.

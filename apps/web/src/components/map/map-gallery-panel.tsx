@@ -172,8 +172,8 @@ export function MapGalleryPanel({
       </FloatingPanel>
     ) : null;
 
-  // Hold the grid until covers are known: CSS columns rebalance whenever a
-  // card's height changes, which would move every card after it.
+  // Hold the grid until covers are known: a card whose height
+  // changes can move every card after it.
   const grid =
     visible.length > 0 && !photosLoading ? (
       <MapCardMasonryGrid columns={gridColumns}>

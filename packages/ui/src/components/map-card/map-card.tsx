@@ -28,6 +28,7 @@ import {
   normalizeCoverAspectRatio,
 } from "./map-card-layout";
 import styles from "./map-card.module.css";
+import { useMasonryLayout } from "./use-masonry-layout";
 
 export type MapCardVisibility = "private" | "public" | "unlisted" | "shared";
 
@@ -64,6 +65,7 @@ function MapCardVisibilityBadge({
   );
 }
 
+/** Cards of different heights, in order from left to right, then top to bottom. */
 export function MapCardMasonryGrid({
   children,
   columns = 3,
@@ -72,8 +74,10 @@ export function MapCardMasonryGrid({
   /** Max columns at the 80rem breakpoint: profile grid uses 3, home feed 4. Both grow further on very wide screens. */
   columns?: 3 | 4;
 }) {
+  const gridRef = useMasonryLayout();
   return (
     <div
+      ref={gridRef}
       className={styles.masonry}
       data-columns={columns === 4 ? "4" : undefined}
     >
