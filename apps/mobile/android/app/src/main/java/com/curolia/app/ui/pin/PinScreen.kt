@@ -69,6 +69,22 @@ import com.curolia.app.ui.map.TagChip
 import com.curolia.app.ui.map.pinDates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.curolia.app.nav.LocalPeekBelow
+import kotlinx.coroutines.CoroutineScope
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
 import kotlinx.coroutines.withContext
 
 private const val LOG_TAG = "CuroliaPin"
@@ -155,15 +171,17 @@ fun PinScreen(
     openPhoto: Int? = null,
 ) {
     var viewing by rememberSaveable(state) { mutableStateOf(openPhoto) }
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val pull = rememberPullDown(full = with(LocalDensity.current) { maxHeight.toPx() }, onBack = onBack)
         Column(
             Modifier
                 .fillMaxSize()
+                .offset { IntOffset(0, pull.moved.roundToInt()) }
                 .background(MaterialTheme.colorScheme.background)
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
             when (state) {
-                is PinState.Loaded -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                is PinState.Loaded -> Column(Modifier.nestedScroll(pull).verticalScroll(rememberScrollState())) {
                     PinDetails(state.pin, onBack, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it })
                 }
                 else -> {
@@ -186,6 +204,69 @@ fun PinScreen(
             PhotoViewer(state.pin.photos, open, photo, onClose = { viewing = null })
         }
     }
+}
+
+/** How far the pin's page must be pulled down before it goes back. */
+private val PULL_BACK = 72.dp
+private const val PULL_MILLIS = 220
+
+/**
+ * Pulling the pin's page down from its top, the reverse of dragging the map's sheet up: the page
+ * follows the finger and shows the screen below it, and let go far enough it slides down to the
+ * half where the sheet is and goes back. Otherwise it springs back up.
+ */
+private class PullDown(
+    private val full: Float,
+    private val threshold: Float,
+    private val scope: CoroutineScope,
+    private val peek: (Boolean) -> Unit,
+    private val back: () -> Unit,
+) : NestedScrollConnection {
+    private val offset = Animatable(0f)
+    val moved: Float get() = offset.value
+
+    private fun moveTo(to: Float) {
+        val next = to.coerceIn(0f, full)
+        // The screen below is drawn only while some of it shows.
+        if ((next > 0f) != (offset.value > 0f)) peek(next > 0f)
+        scope.launch { offset.snapTo(next) }
+    }
+
+    /** Pushing back up takes the pull back before the page scrolls. */
+    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+        if (offset.value <= 0f || available.y >= 0f) return Offset.Zero
+        val before = offset.value
+        moveTo(before + available.y)
+        return Offset(0f, (before + available.y).coerceAtLeast(0f) - before)
+    }
+
+    /** What the page did not scroll, at its top, pulls it down. */
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
+        moveTo(offset.value + available.y)
+        return Offset(0f, available.y)
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        if (offset.value <= 0f) return Velocity.Zero
+        if (offset.value > threshold) {
+            offset.animateTo(full / 2, tween(PULL_MILLIS))
+            back()
+        } else {
+            offset.animateTo(0f, tween(PULL_MILLIS))
+            peek(false)
+        }
+        return available
+    }
+}
+
+@Composable
+private fun rememberPullDown(full: Float, onBack: () -> Unit): PullDown {
+    val scope = rememberCoroutineScope()
+    val peek = LocalPeekBelow.current
+    val threshold = with(LocalDensity.current) { PULL_BACK.toPx() }
+    val back by rememberUpdatedState(onBack)
+    return remember(full, peek) { PullDown(full, threshold, scope, peek) { back() } }
 }
 
 /**

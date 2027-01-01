@@ -156,7 +156,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      # android-smoke.sh prints small screenshots into the log with it.
+      # android-print-pictures.sh makes small copies of the screenshots with it.
       - name: Install ImageMagick
         run: sudo apt-get install -y --no-install-recommends imagemagick
 
@@ -181,6 +181,12 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: apps/mobile/scripts/android-smoke.sh apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk android-smoke
+
+      # Agents cannot download the files below, so they read the screenshots from this step's log
+      # (apps/mobile/scripts/android-log-pictures.sh). People can leave it folded.
+      - name: Screenshots as text, for agents
+        if: ${{ always() && !cancelled() }}
+        run: apps/mobile/scripts/android-print-pictures.sh android-smoke
 
       - name: Upload emulator screenshot and logs
         if: ${{ always() && !cancelled() }}
