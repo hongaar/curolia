@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { withMemoryRouter } from "../../storybook/decorators";
 import { componentStoryMeta, storyDocs } from "../../storybook/docs";
 import { Button } from "../button";
 import { Input } from "../input";
@@ -23,6 +24,7 @@ const meta = {
     `Wrap content in \`LoginLayout\`, add \`LoginHeader\`, \`TabsList variant="filled"\` / \`TabsTrigger\`, and \`LoginTabPanel\` per tab.`,
   ),
   component: LoginLayout,
+  decorators: [withMemoryRouter],
 } satisfies Meta;
 
 export default meta;
