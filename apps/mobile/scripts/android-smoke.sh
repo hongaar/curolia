@@ -123,10 +123,6 @@ sign_up() {
 
   adb shell am force-stop "$package"
   adb shell am start -n "$package/.MainActivity" > /dev/null
-  # What the person sees while the app opens: one logo, then the first screen.
-  for picture in 1 2 3 4 5 6; do
-    adb exec-out screencap -p > "$out/opening-$picture.png"
-  done
   wait_for "$signed_in" || return 1
   local opened="Opened with" launches
   [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ] && opened="Opened with the native screen map"
@@ -729,7 +725,15 @@ native_screen() {
 adb wait-for-device
 adb install -r "$apk"
 adb logcat -c
-adb shell am start -W -n "$package/.MainActivity"
+adb shell am start -W -n "$package/.MainActivity" &
+start=$!
+# What the person sees while the app opens: one logo, then the first screen. Only at this first
+# start, because after a restart Android first shows a picture it kept of the last screen.
+for picture in 1 2 3 4 5 6 7 8; do
+  adb exec-out screencap -p > "$out/opening-$picture.png"
+  sleep 1
+done
+wait "$start"
 
 # The app opens on the welcome page, which offers to log in.
 if wait_for "Log in"; then
