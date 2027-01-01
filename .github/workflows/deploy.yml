@@ -91,6 +91,20 @@ jobs:
           # CLI v3 targets the local stack by default; push to the linked project.
           npx supabase db push --linked --password "$SUPABASE_DB_PASSWORD" --yes
 
+      # The hook's function comes from a migration, so this runs after them.
+      - name: Refuse sign-ups from Google Play's test robot
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error --output response.json \
+            -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"hook_before_user_created_enabled": true, "hook_before_user_created_uri": "pg-functions://postgres/private/refuse_test_robot_sign_up"}' ||
+            { jq -r '.message // empty' response.json; exit 1; }
+
       - name: Deploy Edge Functions
         working-directory: packages/supabase
         env:

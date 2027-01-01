@@ -101,7 +101,7 @@ Two workflows build a signed Android App Bundle with the same steps (`.github/ac
 
 Internal testing builds have higher version codes than releases, so a tester on both tracks keeps getting the internal build. See [Release versioning](#release-versioning).
 
-Google Play tests each uploaded build with a robot that fills in forms. On its devices the app refuses sign-up and password reset (`apps/web/src/lib/test-device.ts`), because emails to made-up addresses bounce and Supabase restricts projects with many bounces.
+Google Play tests each uploaded build with a robot that fills in forms. The database refuses sign-ups from the addresses Google publishes for its test devices (`private.refuse_test_robot_sign_up`), because emails to made-up addresses bounce and mail providers block senders with many bounces. The staging and deploy workflows turn that check on in Supabase. Android's `firebase.test.lab` setting does not identify these devices.
 
 #### One-time setup
 
