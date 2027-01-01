@@ -26,6 +26,8 @@ android {
         versionName ciVersionName ?: localVersionName
         buildConfigField 'String', 'SUPABASE_URL', "\"${supabaseSetting('VITE_SUPABASE_URL')}\""
         buildConfigField 'String', 'SUPABASE_PUBLISHABLE_KEY', "\"${supabaseSetting('VITE_SUPABASE_PUBLISHABLE_KEY')}\""
+        // Resized images; off unless the web app's setting says "supabase".
+        buildConfigField 'String', 'IMAGE_RESIZING', "\"${supabaseSetting('VITE_IMAGE_RESIZING')}\""
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

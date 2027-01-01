@@ -10,7 +10,10 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
 import com.curolia.app.BuildConfig
+import com.curolia.app.data.ResizedImages
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.sessionStore
 import com.curolia.app.ui.edit.PinEditRoute
@@ -151,7 +154,20 @@ class NativeScreenPlugin : Plugin() {
         shown.remove(name)?.let { (it.view.parent as? ViewGroup)?.removeView(it.view) }
     }
 
-    override fun load() = AppAppearance.load(context)
+    override fun load() {
+        AppAppearance.load(context)
+        resizeImages()
+    }
+
+    /** Has native screens load stored images in the size they show them, when that is turned on. */
+    private fun resizeImages() {
+        if (BuildConfig.IMAGE_RESIZING != "supabase") return
+        SingletonImageLoader.setSafe { context ->
+            ImageLoader.Builder(context)
+                .components { add(ResizedImages(BuildConfig.SUPABASE_URL) { path, size -> rest().signedPhotoUrl(path, size) }) }
+                .build()
+        }
+    }
 
     /** The theme chosen in the web app: "light", "dark" or "system". Native screens follow it. */
     @PluginMethod
