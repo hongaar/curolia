@@ -1,10 +1,16 @@
 import { useMapMemberRole } from "@/hooks/use-map-access";
 import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
 import { useNativeScreen } from "@/hooks/use-native-screen";
-import { mapSettingsHref, resolveMapFromSettingsParam } from "@/lib/app-paths";
+import {
+  mapSettingsHref,
+  mapViewHref,
+  publicMapLinkHref,
+  resolveMapFromSettingsParam,
+} from "@/lib/app-paths";
 import { featureFlags } from "@/lib/feature-flags";
 import { mapRouteForMap } from "@/lib/map-route";
 import { hasNativeScreens } from "@/lib/native-screen";
+import { siteOrigin } from "@/lib/site-origin";
 import { MapSettingsPage } from "@/pages/map-settings-page";
 import { useAuth } from "@/providers/auth-provider";
 import { useMap } from "@/providers/map-context";
@@ -12,14 +18,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
-/** Added to the address to get the web's page, which also has the cover, sharing and plugins. */
+/** Added to the address to get the web's page, which also has the plugins. */
 export const FULL_MAP_SETTINGS = "form=full";
 
 /**
  * A map's settings: the Android app's own screen behind the flag `nativeMapSettings`, else the
  * web page. The web app works out which map the address means and whether the person owns it.
- * The screen saves by itself and then says so (`mapChanged`), after which a renamed map is
- * followed to its new address.
+ * The screen saves by itself and then says so: after `mapChanged` a renamed map is followed to
+ * its new address, after `mapDeleted` another map opens.
  */
 export function MapSettingsRoute() {
   const { profileSlug, mapSlug } = useParams<{
@@ -28,7 +34,7 @@ export function MapSettingsRoute() {
   }>();
   const [search] = useSearchParams();
   const { user } = useAuth();
-  const { maps, memberMaps } = useMap();
+  const { maps, memberMaps, setActiveMapId } = useMap();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   useMapSlugRouteSync(profileSlug, mapSlug);
@@ -69,16 +75,35 @@ export function MapSettingsRoute() {
   useNativeScreen("mapSettings", {
     enabled: native,
     params:
-      map && settingsPath
+      map && route && settingsPath
         ? {
             id: map.id,
             owner: isOwner ? "1" : "0",
+            link: `${siteOrigin()}${publicMapLinkHref(route)}`,
             full: `${settingsPath}?${FULL_MAP_SETTINGS}`,
           }
         : null,
     onAsk: async (what) => {
-      if (what !== "mapChanged" || !user)
+      if (!user || !map) throw new Error("Signed out");
+      if (what === "mapDeleted") {
+        // Away from here first: this map's settings are gone once the maps are read again.
+        const next = maps.find((m) => m.id !== map.id);
+        if (next) setActiveMapId(next.id);
+        navigate(
+          next?.owner_profile_slug
+            ? mapViewHref("map", mapRouteForMap(next))
+            : "/",
+          { replace: true },
+        );
+      } else if (what === "mapChanged") {
+        // The person may have given the map to someone else.
+        for (const key of ["map_member_role", "map_plugins"]) {
+          void queryClient.invalidateQueries({ queryKey: [key, map.id] });
+        }
+      } else {
         throw new Error(`Cannot do "${what}"`);
+      }
+      void queryClient.invalidateQueries({ queryKey: ["public_map"] });
       await queryClient.invalidateQueries({ queryKey: ["maps", user.id] });
     },
   });

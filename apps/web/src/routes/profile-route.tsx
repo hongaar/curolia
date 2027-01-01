@@ -1,6 +1,7 @@
 import { useNativeScreen } from "@/hooks/use-native-screen";
 import { featureFlags } from "@/lib/feature-flags";
 import { hasNativeScreens } from "@/lib/native-screen";
+import { siteOrigin } from "@/lib/site-origin";
 import { saveProfile } from "@/lib/save-profile";
 import { ProfilePage } from "@/pages/profile-page";
 import { useAuth } from "@/providers/auth-provider";
@@ -19,7 +20,7 @@ export function ProfileRoute() {
   useNativeScreen("profile", {
     enabled: native,
     // The address people see in front of their profile URL, as on the web page.
-    params: user ? { host: window.location.host } : null,
+    params: user ? { host: new URL(siteOrigin()).host } : null,
     onAsk: async (what, data) => {
       if (!user) throw new Error("Signed out");
       if (what === "saveProfile") {

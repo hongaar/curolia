@@ -284,7 +284,7 @@ map_settings() {
   wait_for "native:My map" && tap "native:My map" && wait_for "native:Map settings" || return 1
   tap "native:Map settings" && wait_for "native:Manage your map settings." || return 1
   report map-settings
-  scroll_to "native:Connect dated pins*" 7 4 && tap "native:Connect dated pins*" || return 1
+  scroll_to "native:Connect dated pins*" 8 4 && tap "native:Connect dated pins*" || return 1
   scroll_to "native:Save" 7 4 && tap "native:Save" || return 1
   for _ in 1 2 3 4 5; do
     sleep 2
@@ -296,9 +296,58 @@ map_settings() {
   fi
   scroll_to "native:Map settings saved" 7 5 || return 1
   report map-settings-saved
+  map_sharing || return 1
+  map_cover || return 1
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
   echo "Opened the native map settings from the list of maps, turned on the route lines and saved."
+}
+
+# Waits, for at most 20 seconds, until the native map settings say this in the device's log.
+map_settings_did() {
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    sleep 2
+    adb logcat -d -s CuroliaMapSettings | grep -q "$1" && return 0
+  done
+  echo "The map settings did not say \"$1\":"
+  adb logcat -d -s CuroliaMapSettings | tail -5 | sed 's/^/  /'
+  return 1
+}
+
+# Further down the open map settings: invites someone, takes that back, makes the map unlisted,
+# which shows its public link, and is refused to delete the only map.
+map_sharing() {
+  scroll_to "native:Send invite" 8 4 && tap "native:field:1" && sleep 1 || return 1
+  adb shell input text "invited-$RANDOM@example.com"
+  sleep 1
+  adb shell input keyevent BACK
+  scroll_to "native:Send invite" 7 5 && tap "native:Send invite" && map_settings_did "Invitation sent" || return 1
+  scroll_to "native:Cancel the invitation of*" 5 6 || return 1
+  report map-invited
+  tap "native:Cancel the invitation of*" && map_settings_did "Invitation cancelled" || return 1
+  scroll_to "native:Unlisted" 7 4 && tap "native:Unlisted" && map_settings_did "Map is now unlisted" || return 1
+  scroll_to "native:Copy link" 7 4 || return 1
+  report map-unlisted
+  scroll_to "native:Delete map*" 7 4 && scroll_to "native:Delete map…" 7 5 && tap "native:Delete map…" || return 1
+  wait_for "native:Delete map?" && tap "native:Delete map" || return 1
+  wait_for "native:You cannot delete your only map" || return 1
+  report map-delete-refused
+  tap "native:Cancel" || return 1
+  sleep 2
+  echo "Invited someone to the map, took that back, made the map unlisted and was refused to delete the only map."
+}
+
+# Back up in the open map settings: makes a pin's photo the map's cover.
+map_cover() {
+  scroll_to "native:Choose from pin photos" 2 8 && tap "native:Choose from pin photos" || return 1
+  wait_for "native:Pin photo 1" || return 1
+  sleep 3
+  report map-cover-photos
+  tap "native:Pin photo 1" && map_settings_did "Cover photo updated" || return 1
+  scroll_to "native:The map's cover photo" 4 6 || return 1
+  sleep 4
+  report map-cover
+  echo "Made a pin's photo the map's cover."
 }
 
 # Opens the profile Android draws itself from the account menu, makes the profile unlisted and
