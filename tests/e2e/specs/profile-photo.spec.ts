@@ -5,7 +5,7 @@ test.describe("profile photo", () => {
   test.use({ storageState: authFile });
   test.skip(!authAvailable(), "E2E auth storage state unavailable");
 
-  test("a big camera photo is made smaller and stored", async ({
+  test("a big camera photo is made smaller, and a new photo shows at once", async ({
     page,
   }, testInfo) => {
     test.skip(
@@ -55,6 +55,31 @@ test.describe("profile photo", () => {
       upload.url().replace("/object/avatars/", "/object/public/avatars/"),
     );
     expect(size).toEqual([1024, 683]);
+
+    // The widths of the profile photos on screen, to tell which one is shown.
+    const shown = () =>
+      page
+        .locator('img[src*="/avatars/"]')
+        .evaluateAll((images) => [
+          ...new Set(
+            images.map((image) => (image as HTMLImageElement).naturalWidth),
+          ),
+        ]);
+    await expect.poll(shown).toEqual([1024]);
+
+    // Another photo of the same type takes its place, also on screen.
+    const small = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 200;
+      canvas.height = 100;
+      return canvas.toDataURL("image/jpeg");
+    });
+    await page.getByLabel("Upload profile photo").setInputFiles({
+      name: "other.jpg",
+      mimeType: "image/jpeg",
+      buffer: Buffer.from(small.split(",")[1]!, "base64"),
+    });
+    await expect.poll(shown).toEqual([200]);
 
     await expect(remove).toBeEnabled();
     await remove.click();
