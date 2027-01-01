@@ -72,11 +72,16 @@ report() {
 }
 
 # Types into the field that has the focus, and again when the text did not arrive whole: a busy
-# emulator loses some of the keys.
+# emulator loses some of the keys. It can also be slow to show them, so the text gets some time
+# before it counts as lost.
 type_whole() {
   for _ in 1 2 3; do
-    adb shell input text "$1" && sleep 1 && reread_screen || return 1
-    if python3 "$here/android-screen.py" has "$out/screen.xml" "$1"; then return 0; fi
+    adb shell input text "$1" || return 1
+    for _ in 1 2 3 4 5; do
+      sleep 2
+      reread_screen || return 1
+      if python3 "$here/android-screen.py" has "$out/screen.xml" "$1"; then return 0; fi
+    done
     echo "Only a part of \"$1\" arrived; typing it again."
     adb shell input keyevent KEYCODE_MOVE_END
     # shellcheck disable=SC2046
