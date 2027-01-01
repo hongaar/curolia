@@ -1,5 +1,7 @@
 package com.curolia.app.ui.map
 
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.AnimatedVisibility
@@ -439,11 +441,17 @@ fun MapScreen(
         val expanded = timeline?.expanded == true && adding == null
         val below = VIEW_TABS_ROOM + WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
         // What the open timeline takes from the map, and how far it lifts the controls.
-        val dock = if (expanded) min(TIMELINE_MOST, maxHeight * TIMELINE_PART) + below else 0.dp
-        val lift = if (expanded) dock - below else 0.dp
+        // The panel slides up from the bottom and down again, and the map and its controls move with it.
+        val docked = min(TIMELINE_MOST, maxHeight * TIMELINE_PART) + below
+        val dock by animateDpAsState(
+            if (expanded) docked else 0.dp,
+            animationSpec = tween(SHEET_SLIDE_MILLIS),
+            label = "timeline",
+        )
+        val lift = (dock - below).coerceAtLeast(0.dp)
         val sheetHeight = maxHeight * PIN_SHEET_PART
         Box(Modifier.fillMaxSize().padding(bottom = dock)) { map(if (pin != null) (sheetHeight - dock).coerceAtLeast(0.dp) else 0.dp) }
-        if (expanded && timeline != null) {
+        if (dock > 0.dp && timeline != null) {
             TimelineDock(
                 timeline.items,
                 timeline.empty,
@@ -452,7 +460,7 @@ fun MapScreen(
                 below = below,
                 onSelect = onTimelinePin,
                 photo = photo,
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(dock),
+                modifier = Modifier.align(Alignment.BottomCenter).offset(y = docked - dock).fillMaxWidth().height(docked),
             )
         }
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp)) {
