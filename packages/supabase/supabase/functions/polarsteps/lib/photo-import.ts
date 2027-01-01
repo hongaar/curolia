@@ -66,6 +66,17 @@ async function loadExistingMediaIds(
   return ids;
 }
 
+async function isPhotoOnPin(
+  admin: SupabaseClient,
+  path: string,
+): Promise<boolean> {
+  const { count } = await admin
+    .from("photos")
+    .select("id", { count: "exact", head: true })
+    .eq("storage_path", path);
+  return (count ?? 0) > 0;
+}
+
 export type PhotoImportResult = {
   imported: number;
   failed: number;
@@ -133,12 +144,14 @@ export async function importStepPhotos(
       const duplicate =
         upErr.message?.toLowerCase().includes("already exists") ||
         upErr.statusCode === "409";
-      if (duplicate && existingMediaIds.has(photo.mediaId)) {
+      if (!duplicate) {
+        console.error("photo upload failed", photo.mediaId, upErr);
+        failed += 1;
         continue;
       }
-      console.error("photo upload failed", photo.mediaId, upErr);
-      failed += 1;
-      continue;
+      // The file is still there from an earlier import. Use it again, unless
+      // another import that runs at the same time already added the photo.
+      if (await isPhotoOnPin(admin, path)) continue;
     }
 
     const { error: insErr } = await admin.from("photos").insert({
