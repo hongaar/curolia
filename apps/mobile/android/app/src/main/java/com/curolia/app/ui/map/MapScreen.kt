@@ -131,9 +131,9 @@ fun MapRoute(
     var framing by remember(open.id) { mutableStateOf<Framing?>(null) }
     var own by remember { mutableStateOf<LngLat?>(null) }
     var adding by remember(open.id) { mutableStateOf<AddingPin?>(null) }
-    var timelineOpen by remember(open.id) { mutableStateOf(false) }
     var covers by remember(open.id) { mutableStateOf<Map<String, String>>(emptyMap()) }
     val context = LocalContext.current
+    var timelineOpen by remember { mutableStateOf(TimelineChoice.open(context)) }
     val photoSide = with(LocalDensity.current) { PHOTO_MARKER_FACE.dp.roundToPx() }
     // The cover photos as they are now; read again after a pin changed.
     val photos = remember(open.id, Changes.pins) {
@@ -174,10 +174,10 @@ fun MapRoute(
         badge = MaterialTheme.colorScheme.onBackground.toArgb(),
         onBadge = MaterialTheme.colorScheme.background.toArgb(),
     )
-    // While the pin's page covers the map, the back button is that page's.
-    BackHandler(enabled = LocalScreenInFront.current && (adding != null || search != null || menu != null || group != null || pin != null || timelineShown)) {
+    // While the pin's page covers the map, the back button is that page's. An open timeline is part
+    // of the map and stays open until next time, so the back button leaves it alone.
+    BackHandler(enabled = LocalScreenInFront.current && (adding != null || search != null || menu != null || group != null || pin != null)) {
         when {
-            pin == null && timelineShown && adding == null && search == null && menu == null && group == null -> timelineOpen = false
             adding != null -> if (adding?.sending != true) adding = null
             search != null -> search = null
             menu != null -> menu = null
@@ -226,7 +226,10 @@ fun MapRoute(
         } else {
             null
         },
-        onTimeline = { timelineOpen = it },
+        onTimeline = {
+            timelineOpen = it
+            TimelineChoice.keep(context, it)
+        },
         onTimelinePin = { id ->
             // A second tap on the chosen pin opens its page.
             if (id == pinId) shown.firstOrNull { it.id == id }?.let { onNavigate("${open.path}/pin/${it.slug}") } else pinId = id

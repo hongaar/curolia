@@ -45,6 +45,12 @@ test.describe("timeline panel below the map", () => {
       })
       .toBe(1);
 
+    // The browser remembers that it is open.
+    await page.reload();
+    await map.waitForMapReady();
+    await expect(handle(page)).toHaveAttribute("aria-expanded", "true");
+    await expect(timeline).toBeVisible();
+
     const entry = page.locator(`[data-timeline-pin-id="${seed.targetPinId}"]`);
     await entry.getByRole("button").click();
     await expect(page).toHaveURL(new RegExp(`pin=${seed.targetPinSlug}`));
@@ -57,5 +63,9 @@ test.describe("timeline panel below the map", () => {
     await expect
       .poll(async () => (await mapHost.boundingBox())!.height)
       .toBe(fullHeight);
+
+    await page.reload();
+    await map.waitForMapReady();
+    await expect(handle(page)).toHaveAttribute("aria-expanded", "false");
   });
 });

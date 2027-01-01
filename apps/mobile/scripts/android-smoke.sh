@@ -436,6 +436,12 @@ map_timeline() {
   tap "native:Rome" && wait_for "native:Back" || return 1
   adb shell input keyevent BACK
   wait_for "native:March 2026" || return 1
+  # The phone remembers that it is open.
+  adb shell am force-stop "$package"
+  adb shell am start -W -n "$package/.MainActivity" > /dev/null
+  wait_for "native:March 2026" || return 1
+  sleep 8
+  report timeline-restarted
   tap "native:Timeline" || return 1
   sleep 3
   adb shell uiautomator dump /sdcard/screen.xml > /dev/null
@@ -444,7 +450,7 @@ map_timeline() {
     echo "The timeline did not close."
     return 1
   fi
-  echo "Opened the timeline below the native map, chose a pin on it and opened its page."
+  echo "Opened the timeline below the native map, chose a pin on it, opened its page, and found it still open after a restart."
 }
 
 # Adds a pin in the middle of the native map and sees the native form open for it.
