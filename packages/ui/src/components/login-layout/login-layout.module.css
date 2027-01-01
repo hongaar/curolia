@@ -60,11 +60,13 @@
   margin: 0;
 }
 
-.headerSubtitle {
-  margin: 0.5rem 0 0;
+/* Two classes, to win from a page that takes the margins off its text. */
+.header .headerSubtitle {
+  margin: 0.25rem 0 0;
 }
 
-.formSection {
+/* Below the tabs; without tabs the header already keeps the distance. */
+.tabFormSection {
   padding-top: 1.25rem;
 }
 

@@ -16,8 +16,6 @@ import {
   LoginHeader,
   LoginLayout,
 } from "@curolia/ui/login-layout";
-import { Stack } from "@curolia/ui/stack";
-import { Text } from "@curolia/ui/text";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 
@@ -68,43 +66,39 @@ export function ForgotPasswordPage() {
     <SignInShell>
       <LoginLayout embedded>
         <LoginHeader
-          title="Forgot your password?"
-          subtitle="Enter your email and we will send you a link to reset your password."
+          title={sent ? "Check your inbox" : "Forgot your password?"}
+          subtitle={
+            sent
+              ? "If an account exists for that email, we sent a password reset link. Follow the link to choose a new password."
+              : "Enter your email and we will send you a link to reset your password."
+          }
         />
-        <Stack gap="md">
-          {sent ? (
-            <Text variant="muted">
-              If an account exists for that email, we sent a password reset
-              link. Check your inbox and follow the link to choose a new
-              password.
-            </Text>
-          ) : (
-            <LoginForm
-              onSubmit={(event) => {
-                event.preventDefault();
-                void onSubmit();
-              }}
-            >
-              <LoginField>
-                <Label htmlFor="forgot-email">Email</Label>
-                <Input
-                  id="forgot-email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </LoginField>
-              {captcha}
-              {error ? <LoginError>{error}</LoginError> : null}
-              <LoginActions>
-                <Button type="submit" disabled={busy}>
-                  Send reset link
-                </Button>
-              </LoginActions>
-            </LoginForm>
-          )}
-        </Stack>
+        {sent ? null : (
+          <LoginForm
+            onSubmit={(event) => {
+              event.preventDefault();
+              void onSubmit();
+            }}
+          >
+            <LoginField>
+              <Label htmlFor="forgot-email">Email</Label>
+              <Input
+                id="forgot-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </LoginField>
+            {captcha}
+            {error ? <LoginError>{error}</LoginError> : null}
+            <LoginActions>
+              <Button type="submit" disabled={busy}>
+                Send reset link
+              </Button>
+            </LoginActions>
+          </LoginForm>
+        )}
         <LoginFooterLink to="/login">Back to sign in</LoginFooterLink>
       </LoginLayout>
     </SignInShell>
