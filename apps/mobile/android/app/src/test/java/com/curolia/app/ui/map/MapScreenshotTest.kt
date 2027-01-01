@@ -184,6 +184,10 @@ class MapScreenshotTest {
         ),
     )
 
+    /** A pin with photos that is not read yet: the cover's room is there already. */
+    @Test
+    fun pinBeforeItsPhoto() = capture(dark = false, name = "Italy 2026", pin = pin.copy(hasPhoto = true))
+
     @Test
     fun pinBare() = capture(dark = false, name = "Italy 2026", pin = MapPin("3", "untitled", null, 41.9, 12.5))
 

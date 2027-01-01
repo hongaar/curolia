@@ -41,6 +41,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.verticalScroll
 import com.curolia.app.ui.pin.PinDetail
 import com.curolia.app.ui.pin.PinDetails
+import com.curolia.app.ui.pin.PinPhoto
 import com.curolia.app.ui.pin.PinSource
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -164,6 +165,10 @@ fun MapRoute(
     LaunchedEffect(photos, timelineOpen) {
         if (timelineOpen) covers = photos.addresses()
     }
+    // The sheet of a pin with photos starts with its cover.
+    LaunchedEffect(photos, pinId) {
+        if (pinId != null) covers = photos.addresses()
+    }
     // Where the map rests. Not state: nothing is drawn from it.
     val rest = remember { arrayOfNulls<Pair<LngLat, Double>>(1) }
     val query = search?.query
@@ -254,7 +259,8 @@ fun MapRoute(
         },
         onCloseGroup = { group = null },
         pin = pin,
-        pinDetail = detail,
+        // Until the pin is read, its cover is the photo its marker shows, so the sheet does not jump.
+        pinDetail = detail?.takeIf { it.id == pin?.id } ?: pin?.known(covers[pin.id]),
         onReact = { emoji ->
             val before = detail
             val reactions = before?.reactions
@@ -1007,7 +1013,11 @@ private fun BoxScope.PinSheet(
 private const val SHEET_BACK_MILLIS = 400L
 
 /** What the map knows of a pin, for the sheet until the pin's own details have been read. */
-private fun MapPin.known() = PinDetail(id, slug, title, date, endDate, description, tags = tags)
+private fun MapPin.known(cover: String? = null) = PinDetail(
+    id, slug, title, date, endDate, description, tags = tags,
+    // A pin with photos keeps the cover's room from the start, also before its address is known.
+    photos = if (hasPhoto) listOf(PinPhoto("", cover.orEmpty())) else emptyList(),
+)
 
 /** A tag in its own color, as on the web's pin. */
 @Composable
