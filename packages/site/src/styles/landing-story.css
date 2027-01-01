@@ -84,10 +84,63 @@
   width: min(100%, 17rem);
 }
 
+.lx-story {
+  position: relative;
+}
+
+/* Two classes, to win from the card's own column layout. */
 .lx-story .lx-story-pin {
   margin-top: clamp(2.5rem, 6vw, 4rem);
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 2rem;
+}
+
+.lx-story-pin-text {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
   align-items: flex-start;
   gap: 0.9rem;
+}
+
+/* The top of a drawn pin page, cut off where the card would get too tall. */
+.lx-story-shot {
+  flex: 0 0 auto;
+  width: min(100%, 15rem);
+  height: 14rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  border-radius: 1rem;
+  box-shadow: 0 1.25rem 2rem -1.4rem rgb(27 36 64 / 0.6);
+  transform: rotate(-2deg);
+  mask-image: linear-gradient(180deg, #000 70%, transparent);
+}
+
+.lx-story-shot img {
+  width: 100%;
+}
+
+.lx-story-around {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  max-width: 44rem;
+  margin: 1.5rem auto 0;
+  font-size: 1rem;
+}
+
+.lx-story-around a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* The route down the left: only where there is room beside the text. */
+.lx-story-route {
+  display: none;
 }
 
 .lx-story-pin h2 {
@@ -102,6 +155,72 @@
 }
 
 @media (min-width: 72rem) {
+  .lx-story-route {
+    position: absolute;
+    top: 3.5rem;
+    bottom: 4rem;
+    left: var(--gutter);
+    display: block;
+    width: 12rem;
+  }
+
+  .lx-story-route svg {
+    position: absolute;
+    inset: 4.5rem 0;
+    width: 100%;
+    height: calc(100% - 9rem);
+    fill: none;
+    stroke: var(--orange);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 0.1 11;
+    opacity: 0.85;
+  }
+
+  .lx-story-route path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .lx-story-stop {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    width: 9rem;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    color: inherit;
+    text-align: center;
+    transform: translateX(-50%);
+  }
+
+  .lx-story-stop-start {
+    top: 0;
+    left: 30%;
+  }
+
+  .lx-story-stop-end {
+    bottom: 0;
+    left: 64%;
+  }
+
+  .lx-story-stop img {
+    width: 4.5rem;
+    height: 4.5rem;
+    border: 3px solid var(--card);
+    border-radius: 50%;
+    object-fit: cover;
+    outline: 3px solid var(--orange);
+    box-shadow: 0 0.6rem 1.1rem -0.5rem rgb(27 36 64 / 0.6);
+  }
+
+  .lx-story-stop span {
+    padding: 0.15rem 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--glass, rgb(255 251 242 / 0.9));
+  }
+
   .lx-story-body {
     grid-template-columns: minmax(0, 1fr) 44rem minmax(0, 1fr);
     align-items: start;
