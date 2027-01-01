@@ -40,6 +40,8 @@ import com.curolia.app.ui.signin.SignInRoute
 import com.curolia.app.ui.signin.SignInTab
 import com.curolia.app.ui.plugins.PluginsRoute
 import com.curolia.app.ui.plugins.parsePluginChoices
+import com.curolia.app.ui.publicprofile.PublicProfileRoute
+import com.curolia.app.ui.publicprofile.parsePublicProfile
 import com.curolia.app.ui.whatsnew.WhatsNewRoute
 import com.curolia.app.ui.whatsnew.WhatsNewSource
 import com.curolia.app.ui.theme.AppAppearance
@@ -211,6 +213,14 @@ class NativeScreenPlugin : Plugin() {
             PluginsRoute(
                 plugins = remember(params.getString("plugins")) { parsePluginChoices(params.getString("plugins") ?: "[]") },
                 fullPath = params.getString("full")!!,
+                onAsk = ::askForAnswer,
+                onBack = ::back,
+                onNavigate = ::navigate,
+            )
+        },
+        "publicProfile" to Screen { params ->
+            PublicProfileRoute(
+                profile = remember(params.getString("profile")) { parsePublicProfile(params.getString("profile")!!) },
                 onAsk = ::askForAnswer,
                 onBack = ::back,
                 onNavigate = ::navigate,

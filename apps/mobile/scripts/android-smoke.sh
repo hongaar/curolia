@@ -167,6 +167,23 @@ map_controls() {
   if [ "${ANDROID_SMOKE_NATIVE_PLUGINS:-}" = "1" ]; then
     plugins || return 1
   fi
+  if [ "${ANDROID_SMOKE_NATIVE_PUBLIC_PROFILE:-}" = "1" ]; then
+    public_profile || return 1
+  fi
+}
+
+# Opens the person's own public profile, which Android draws itself, from What's new.
+public_profile() {
+  wait_for "native:Account" && tap "native:Account" && wait_for "native:What's new" || return 1
+  tap "native:What's new" && wait_for "native:View my profile" || return 1
+  tap "native:View my profile" && wait_for "native:Edit profile" || return 1
+  report public-profile
+  wait_for "native:Followers" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:View my profile" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Opened the native public profile from What's new."
 }
 
 # Opens the list of plugins Android draws itself from the account menu and turns one on, which

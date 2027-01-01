@@ -66,6 +66,7 @@ describe("featureFlags", () => {
       nativeInvitations: false,
       nativeWhatsNew: false,
       nativePlugins: false,
+      nativePublicProfile: false,
     });
     expect(localStorage.length).toBe(1);
   });

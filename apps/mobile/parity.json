@@ -73,7 +73,8 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/profile/ProfileScreenshotTest.kt"
     },
     "public-profile-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/publicprofile/PublicProfileScreenshotTest.kt"
     },
     "reset-password-page": {
       "android": "webview"

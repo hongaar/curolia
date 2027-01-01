@@ -44,6 +44,7 @@ export const nativeScreens = [
   "invitation",
   "whatsNew",
   "plugins",
+  "publicProfile",
 ] as const;
 
 export type NativeScreenName = (typeof nativeScreens)[number];
