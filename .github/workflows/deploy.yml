@@ -22,6 +22,8 @@ on:
 
 env:
   DEPLOY_REF: ${{ inputs.ref }}
+  # `supabase` shows resized images; needs a paid Supabase plan. See Stored images in AGENTS.md.
+  VITE_IMAGE_RESIZING: "off"
 
 jobs:
   status-pending:

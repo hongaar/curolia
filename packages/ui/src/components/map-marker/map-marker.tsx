@@ -1,11 +1,15 @@
 import type * as React from "react";
+import { useEffect, useState } from "react";
 
 import {
   cn,
   contrastingForeground,
   dimmedMapMarkerFill,
 } from "../../lib/utils";
+import { loadResizedImage, resizedImageUrl } from "../../lib/image-sizes";
 import styles from "./map-marker.module.css";
+
+const MARKER_PHOTO_SIZE = "small";
 
 export type MapMarkerSize = "sm" | "md" | "lg";
 
@@ -13,7 +17,7 @@ export type MapMarkerProps = {
   /** Emoji glyph; omitted or empty for solid / photo markers. */
   emoji?: string | null;
   fill: string | null;
-  /** Photo preview URL; when set the marker shows a circular photo. */
+  /** Photo as it was uploaded; when set the marker shows a small, circular copy. */
   photoUrl?: string | null;
   /** Override auto size (`lg` photo, `md` emoji, `sm` otherwise). */
   size?: MapMarkerSize;
@@ -46,6 +50,25 @@ function normalizePhotoUrl(photoUrl?: string | null): string | null {
 function normalizeEmoji(emoji?: string | null): string | null {
   const glyph = emoji?.trim() || null;
   return glyph;
+}
+
+/** The marker's copy of a photo, or null while its address is not known yet. */
+function readyMarkerPhoto(photoUrl: string | null): string | null {
+  return photoUrl && resizedImageUrl(photoUrl, MARKER_PHOTO_SIZE) === photoUrl
+    ? photoUrl
+    : null;
+}
+
+function useMarkerPhoto(photoUrl: string | null): string | null {
+  const [loaded, setLoaded] = useState<{ photoUrl: string; url: string }>();
+  const ready = readyMarkerPhoto(photoUrl);
+  useEffect(() => {
+    if (!photoUrl || ready) return;
+    return loadResizedImage(photoUrl, MARKER_PHOTO_SIZE, (url) =>
+      setLoaded({ photoUrl, url }),
+    );
+  }, [photoUrl, ready]);
+  return ready ?? (loaded?.photoUrl === photoUrl ? loaded.url : null);
 }
 
 /** Default size from marker mode: `lg` photo, `md` emoji, `sm` otherwise. */
@@ -92,11 +115,11 @@ function mapMarkerFaceStyle(
   fill: string | null,
   dimmed: boolean,
   hasPhoto: boolean,
-  photoUrl: string | null,
+  shownPhotoUrl: string | null,
 ): React.CSSProperties | undefined {
   if (hasPhoto) {
     return {
-      backgroundImage: `url("${photoUrl}")`,
+      backgroundImage: shownPhotoUrl ? `url("${shownPhotoUrl}")` : undefined,
       ["--marker-tag-color" as string]: fill
         ? dimmed
           ? dimmedMapMarkerFill(fill)
@@ -124,7 +147,11 @@ function markerModeFromProps(
 }
 
 /** Imperative face update — used by MapLibre mounts to avoid React re-renders on hover/selection. */
-export function applyMapMarkerFace(el: HTMLElement, props: MapMarkerProps) {
+function applyMapMarkerFace(
+  el: HTMLElement,
+  props: MapMarkerProps,
+  shownPhotoUrl: string | null,
+) {
   const mode = markerModeFromProps(props);
   const hasPhoto = Boolean(mode.photoUrl);
   const dimmed = Boolean(props.dimmed);
@@ -142,7 +169,7 @@ export function applyMapMarkerFace(el: HTMLElement, props: MapMarkerProps) {
     draft: Boolean(props.draft),
   });
 
-  const style = mapMarkerFaceStyle(props.fill, dimmed, hasPhoto, mode.photoUrl);
+  const style = mapMarkerFaceStyle(props.fill, dimmed, hasPhoto, shownPhotoUrl);
   if (style) {
     if ("backgroundColor" in style && style.backgroundColor) {
       el.style.backgroundColor = style.backgroundColor;
@@ -215,7 +242,8 @@ export function MapMarker({
     interactive,
     draft,
   });
-  const inlineStyle = mapMarkerFaceStyle(fill, dimmed, hasPhoto, mode.photoUrl);
+  const shownPhotoUrl = useMarkerPhoto(mode.photoUrl);
+  const inlineStyle = mapMarkerFaceStyle(fill, dimmed, hasPhoto, shownPhotoUrl);
   const badgeNode =
     badge != null && badge > 1 ? <MapMarkerBadge count={badge} /> : null;
   const glyph = hasPhoto ? null : mode.emoji;
@@ -334,6 +362,9 @@ export function createMapMarkerMount(
 
   let props: MapMarkerMountOptions = { ...initial };
   let badgeEl: HTMLSpanElement | null = null;
+  let photoUrl: string | null = null;
+  let shownPhotoUrl: string | null = null;
+  let cancelPhoto: (() => void) | undefined;
 
   const face = document.createElement(
     props.interactive ? "button" : "div",
@@ -356,8 +387,23 @@ export function createMapMarkerMount(
     }
   };
 
+  const syncPhoto = () => {
+    const next = normalizePhotoUrl(props.photoUrl);
+    if (next === photoUrl) return;
+    cancelPhoto?.();
+    cancelPhoto = undefined;
+    photoUrl = next;
+    shownPhotoUrl = readyMarkerPhoto(next);
+    if (!next || shownPhotoUrl) return;
+    cancelPhoto = loadResizedImage(next, MARKER_PHOTO_SIZE, (url) => {
+      shownPhotoUrl = url;
+      face.style.backgroundImage = `url("${url}")`;
+    });
+  };
+
   const renderFace = () => {
-    applyMapMarkerFace(face, props);
+    syncPhoto();
+    applyMapMarkerFace(face, props, shownPhotoUrl);
     if (props.interactive) {
       const btn = face as HTMLButtonElement;
       btn.setAttribute("aria-label", props.ariaLabel ?? "Open pin");
@@ -405,6 +451,7 @@ export function createMapMarkerMount(
       wrapper.style.zIndex = zIndex;
     },
     unmount() {
+      cancelPhoto?.();
       wrapper.remove();
     },
   };

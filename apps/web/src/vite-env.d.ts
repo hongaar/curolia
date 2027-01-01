@@ -11,6 +11,8 @@ interface ImportMetaEnv {
   readonly VITE_BUGSINK_DSN?: string;
   /** Cloudflare Turnstile site key. Without it, the sign-in forms have no captcha. */
   readonly VITE_TURNSTILE_SITE_KEY?: string;
+  /** `supabase` shows resized images, see `lib/image-resizing.ts`. */
+  readonly VITE_IMAGE_RESIZING?: string;
   /** Feature flags, see `lib/feature-flags.ts`. */
   readonly [flag: `VITE_FEATURE_${string}`]: string | undefined;
 }

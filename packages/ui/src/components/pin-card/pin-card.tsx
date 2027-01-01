@@ -9,6 +9,7 @@ import {
   coverAspectRatioCss,
   normalizeCoverAspectRatio,
 } from "../map-card/map-card-layout";
+import { SizedImage } from "../sized-image";
 import styles from "./pin-card.module.css";
 
 export type PinCardProps = {
@@ -206,9 +207,10 @@ export function PinCard({
       >
         {hasCover ? (
           <div className={styles.cover} style={coverStyle}>
-            <img
+            <SizedImage
               ref={coverImageRef}
               src={coverUrl!}
+              size="medium"
               alt=""
               className={styles.coverImage}
               onLoad={(event) => syncCoverAspectRatio(event.currentTarget)}

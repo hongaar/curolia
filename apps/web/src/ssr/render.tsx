@@ -3,6 +3,7 @@ import {
   fetchPublicMapByRoute,
   fetchPublicMapOwnerProfile,
 } from "@/lib/fetch-public-map";
+import { imageResizing } from "@/lib/image-resizing";
 import { mapRouteFromParts } from "@/lib/map-route";
 import { resolvePinByMapSlug } from "@/lib/resolve-pin-slug";
 import { renderBlogPageHtml } from "@/ssr/blog-page";
@@ -18,6 +19,8 @@ import type { SsrRouteMatch } from "@/ssr/routes";
 import { DEFAULT_OG_IMAGE, SITE_NAME } from "@/ssr/seo";
 import { createServerSupabase } from "@/ssr/server-supabase";
 import { renderStaticPage, staticPageMeta } from "@/ssr/static-pages";
+import { imageStorage } from "@curolia/storage";
+import { setImageResizer } from "@curolia/ui/lib/image-sizes";
 import { renderToString } from "react-dom/server";
 import { StaticRouter } from "react-router";
 
@@ -68,6 +71,7 @@ export async function renderSsrRoute(
   }
 
   const client = createServerSupabase();
+  setImageResizer(imageStorage(client, imageResizing).resizedUrl);
 
   if (match.kind === "profile") {
     return renderProfileRoute(

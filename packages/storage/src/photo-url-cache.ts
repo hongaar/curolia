@@ -51,6 +51,16 @@ function load(now: number): Map<string, Entry> {
   return memory;
 }
 
+let persistTimer: ReturnType<typeof setTimeout> | undefined;
+
+/** Writes soon, once for a burst of changes: the whole cache is written each time. */
+function persistSoon(cache: Map<string, Entry>) {
+  persistTimer ??= setTimeout(() => {
+    persistTimer = undefined;
+    persist(cache, Date.now());
+  }, 1000);
+}
+
 function persist(cache: Map<string, Entry>, now: number) {
   const out: Record<string, Entry> = {};
   for (const [path, entry] of cache) {
@@ -136,9 +146,49 @@ export async function cachedPhotoUrls(
   return out;
 }
 
+/** The address kept under a key, when it still works for a while. */
+export function knownUrl(key: string): string | null {
+  const now = Date.now();
+  return freshUrl(load(now), key, now);
+}
+
+/** One address under a key of its own, for addresses that are signed one by one. */
+export function cachedUrl(
+  key: string,
+  sign: (seconds: number) => Promise<string>,
+): Promise<string | null> {
+  const known = knownUrl(key);
+  if (known) return Promise.resolve(known);
+  const pending = inflight.get(key);
+  if (pending) return pending;
+
+  const now = Date.now();
+  const cache = load(now);
+  const signing = sign(PHOTO_URL_TTL_SECONDS)
+    .then(
+      (url) => {
+        cache.set(key, { url, expiresAt: now + PHOTO_URL_TTL_SECONDS * 1000 });
+        // Not the cache of someone who has signed out meanwhile.
+        if (cache === memory) persistSoon(cache);
+        return url;
+      },
+      (error: unknown) => {
+        console.error("Could not sign photo URL", error);
+        return null;
+      },
+    )
+    .finally(() => {
+      if (inflight.get(key) === signing) inflight.delete(key);
+    });
+  inflight.set(key, signing);
+  return signing;
+}
+
 /** Forget all cached signed URLs (e.g. on sign-out). */
 export function clearPhotoUrlCache() {
   memory = new Map();
+  clearTimeout(persistTimer);
+  persistTimer = undefined;
   inflight.clear();
   try {
     storage()?.removeItem(PHOTO_URL_CACHE_KEY);

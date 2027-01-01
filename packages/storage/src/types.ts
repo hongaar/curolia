@@ -1,3 +1,12 @@
+/**
+ * The sizes the app shows images in, by the longest side: `small` 320 px,
+ * `medium` 960 px, `large` 2048 px, or `original` as it was uploaded.
+ */
+export type ImageSize = "small" | "medium" | "large" | "original";
+
+/** What makes the smaller copies. With `off`, every size is the original. */
+export type ImageResizing = "off" | "supabase";
+
 /** Images anyone may see, each at a lasting address. */
 export type PublicBucket = "avatars" | "map-covers" | "changelog";
 /** `pin-photos` is private: only its signed addresses work, for a while. */
@@ -25,6 +34,12 @@ export type ImageStorage = {
     seconds: number,
   ): Promise<Record<string, string>>;
   publicUrl(bucket: PublicBucket, path: string): string;
+  /**
+   * The address of an image in a size, from its address as uploaded. An answer
+   * that has to be asked for comes as a function, so that only images that are
+   * shown are asked for. Addresses of other sites stay as they are.
+   */
+  resizedUrl(url: string, size: ImageSize): string | (() => Promise<string>);
   upload(
     bucket: Bucket,
     path: string,

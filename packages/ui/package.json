@@ -118,6 +118,8 @@
       "import": "./src/components/wizard-steps/index.ts",
       "default": "./src/components/wizard-steps/index.ts"
     },
+    "./sized-image": "./src/components/sized-image/index.ts",
+    "./lib/image-sizes": "./src/lib/image-sizes.ts",
     "./lib/history-overlays": "./src/lib/history-overlays.ts",
     "./lib/utils": "./src/lib/utils.ts"
   },

@@ -15,6 +15,8 @@ import {
   targetRowHeightForBlogPanel,
   targetRowHeightForWidth,
 } from "./pin-photo-gallery-layout";
+import { SizedImage } from "../sized-image";
+import { imageSizeForWidth } from "../../lib/image-sizes";
 import styles from "./pin-photo-gallery.module.css";
 
 export type PinPhotoGalleryLayout = "rows" | "columns" | "masonry" | "strip";
@@ -160,8 +162,9 @@ function PinPhotoCell({
         aria-label={item.alt?.trim() || "Open photo"}
         onClick={() => onOpen(item.id)}
       >
-        <img
+        <SizedImage
           src={item.url}
+          size={width != null ? imageSizeForWidth(width) : "medium"}
           alt={item.alt ?? ""}
           className={styles.image}
           loading="lazy"

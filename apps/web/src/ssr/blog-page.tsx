@@ -20,6 +20,7 @@ import {
 } from "@curolia/ui/blog";
 import { MarkdownContentBody } from "@curolia/ui/markdown-content-body";
 import { PageMuted } from "@curolia/ui/page";
+import { SizedImage } from "@curolia/ui/sized-image";
 import { renderToString } from "react-dom/server";
 import { StaticRouter } from "react-router";
 
@@ -40,8 +41,9 @@ function BlogOwnerSsr({ owner }: { owner: PublicMapOwnerProfile }) {
     <BlogAuthorCard
       avatar={
         owner.avatarUrl ? (
-          <img
+          <SizedImage
             src={owner.avatarUrl}
+            size="small"
             alt=""
             width={40}
             height={40}
