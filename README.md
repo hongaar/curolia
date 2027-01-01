@@ -368,6 +368,10 @@ When env vars are already configured in Vercel UI, copy these frontend vars manu
 - `VITE_UMAMI_WEBSITE_ID` _(optional; omit to disable analytics)_
 - `VITE_TURNSTILE_SITE_KEY` _(optional; see [Sign-in emails and captcha](#sign-in-emails-and-captcha))_
 
+### Passkeys
+
+People add a passkey under Settings and can then sign in with it instead of their password. The deploy workflows turn this on in Supabase, for `curolia.com` in production and `next.curolia.com` on staging, so a passkey from one does not work on the other. Changing `webauthn_rp_id` breaks every passkey people have added. Locally, open the app at `http://localhost:5173`, because browsers refuse passkeys on an IP address. The mobile apps run on `localhost` and do not offer passkeys.
+
 ### Sign-in emails and captcha
 
 Both are settings of the production Supabase project, so no password or secret key is stored in this repository.

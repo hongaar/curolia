@@ -77,7 +77,7 @@ jobs:
             -X PATCH "https://api.supabase.com/v1/projects/$STAGING_SUPABASE_REF/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             -H "Content-Type: application/json" \
-            -d '{"site_url": "https://next.curolia.com", "uri_allow_list": "https://next.curolia.com/**", "mailer_autoconfirm": true}' ||
+            -d '{"site_url": "https://next.curolia.com", "uri_allow_list": "https://next.curolia.com/**", "mailer_autoconfirm": true, "passkey_enabled": true, "webauthn_rp_display_name": "Curolia (next)", "webauthn_rp_id": "next.curolia.com", "webauthn_rp_origins": "https://next.curolia.com"}' ||
             { jq -r '.message // empty' response.json; exit 1; }
 
       - name: Update the staging database and Edge Functions

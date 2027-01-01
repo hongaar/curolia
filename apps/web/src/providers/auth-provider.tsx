@@ -2,6 +2,7 @@
 import { clearPinPhotoUrlCache } from "@curolia/plugin-contract";
 import { enableNativePushIfEligible } from "@/lib/native-push";
 import { supabase } from "@/lib/supabase";
+import { passkeyErrorMessage } from "@/lib/passkeys";
 import { isTestDevice, testDeviceError } from "@/lib/test-device";
 import type { Session, User } from "@supabase/supabase-js";
 import {
@@ -21,6 +22,9 @@ type AuthContextValue = {
   signIn: (
     email: string,
     password: string,
+    captchaToken: string | undefined,
+  ) => Promise<{ error: Error | null }>;
+  signInWithPasskey: (
     captchaToken: string | undefined,
   ) => Promise<{ error: Error | null }>;
   signUp: (
@@ -119,6 +123,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const signInWithPasskey = useCallback(
+    async (captchaToken: string | undefined) => {
+      const { error } = await supabase.auth.signInWithPasskey({
+        options: { captchaToken },
+      });
+      const message = error && passkeyErrorMessage(error, "signIn");
+      return { error: message ? new Error(message) : null };
+    },
+    [],
+  );
+
   const signUp = useCallback(
     async (
       email: string,
@@ -166,12 +181,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       loading,
       signIn,
+      signInWithPasskey,
       signUp,
       resetPassword,
       updatePassword,
       signOut,
     }),
-    [session, loading, signIn, signUp, resetPassword, updatePassword, signOut],
+    [
+      session,
+      loading,
+      signIn,
+      signInWithPasskey,
+      signUp,
+      resetPassword,
+      updatePassword,
+      signOut,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

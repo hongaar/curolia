@@ -91,6 +91,21 @@ jobs:
           # CLI v3 targets the local stack by default; push to the linked project.
           npx supabase db push --linked --password "$SUPABASE_DB_PASSWORD" --yes
 
+      # Only the passkey settings; everything else under Authentication is set in the dashboard.
+      # Never change webauthn_rp_id: every passkey people have added stops working.
+      - name: Turn on passkeys
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error --output response.json \
+            -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d '{"passkey_enabled": true, "webauthn_rp_display_name": "Curolia", "webauthn_rp_id": "curolia.com", "webauthn_rp_origins": "https://curolia.com"}' ||
+            { jq -r '.message // empty' response.json; exit 1; }
+
       - name: Deploy Edge Functions
         working-directory: packages/supabase
         env:
