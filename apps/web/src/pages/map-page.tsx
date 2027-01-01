@@ -155,6 +155,7 @@ import {
   writeTimelineExpanded,
 } from "@/lib/map-timeline-storage";
 import { usePublishMapQuickSettings } from "@/lib/map-quick-settings-slot";
+import { whenIdle } from "@/lib/preload-app-area";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -611,8 +612,16 @@ export function MapPage() {
   useEffect(() => {
     if (!timelineAvailable) return;
     // Ready before the handle is used, but after the map itself has loaded.
-    const timer = setTimeout(() => void loadMapTimelinePanel(), 1500);
-    return () => clearTimeout(timer);
+    let cancelIdle: (() => void) | undefined;
+    const timer = setTimeout(() => {
+      cancelIdle = whenIdle(() => {
+        void loadMapTimelinePanel().catch(() => undefined);
+      });
+    }, 1500);
+    return () => {
+      clearTimeout(timer);
+      cancelIdle?.();
+    };
   }, [timelineAvailable]);
 
   const activeRelocatePinId =
