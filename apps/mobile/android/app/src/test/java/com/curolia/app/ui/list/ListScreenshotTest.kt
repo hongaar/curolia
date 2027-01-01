@@ -6,7 +6,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.PinTag
@@ -14,14 +20,19 @@ import com.curolia.app.ui.map.parseHexColor
 import com.curolia.app.ui.pin.PinPhoto
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+// The size of a usual phone, so that whole cards and photo rows are in the picture.
+@Config(qualifiers = "w390dp-h844dp-xhdpi")
 class ListScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
@@ -66,6 +77,45 @@ class ListScreenshotTest {
     @Test
     fun blogDark() = capture(MapView.Blog, dark = true, ListState.Loaded(pins))
 
+    /** Photos lie in the web's rows, with none larger than the others for being the first. */
+    @Test
+    fun blogPhotos() = capture(
+        MapView.Blog,
+        dark = false,
+        ListState.Loaded(listOf(ListPin("1", "1", "A day of photos", "2026-03-04", photos = listOf(tall, wide, wide, wide, tall, tall, wide)))),
+    )
+
+    @Test
+    fun blogPhotoOpen() = capture(MapView.Blog, dark = false, ListState.Loaded(pins), openPhoto = "1" to 1)
+
+    /** A tapped photo opens over the list; only the title and the button open the pin. */
+    @Test
+    fun aPhotoOpensInTheViewer() {
+        var went: String? = null
+        compose.setContent {
+            CuroliaTheme(dark = false) {
+                Box(Modifier.size(390.dp, 844.dp)) {
+                    ListScreen(
+                        MapView.Blog,
+                        map,
+                        ListState.Loaded(pins.take(1)),
+                        onNavigate = { went = it },
+                        onRetry = {},
+                        onLink = {},
+                        photo = { photo, modifier, whole -> Box(modifier.testTag("${photo.id}${if (whole) " whole" else ""}")) },
+                    )
+                }
+            }
+        }
+        compose.onNodeWithTag("t").performScrollTo().performClick()
+        compose.onNodeWithText("2 of 3").assertExists()
+        assertNull(went)
+        compose.onNodeWithContentDescription("Close photo").performClick()
+        compose.onNodeWithText("2 of 3").assertDoesNotExist()
+        compose.onNodeWithText("Pin details").performScrollTo().performClick()
+        assertEquals("/anna/italy/pin/trastevere", went)
+    }
+
     @Test
     fun empty() = capture(MapView.Gallery, dark = false, ListState.Loaded(emptyList()))
 
@@ -88,10 +138,11 @@ class ListScreenshotTest {
         sort: ListSort = ListSort(),
         filter: Set<String> = emptySet(),
         opened: ListMenu? = null,
+        openPhoto: Pair<String, Int>? = null,
     ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
-                Box(Modifier.size(360.dp, 640.dp)) {
+                Box(Modifier.size(390.dp, 844.dp)) {
                     ListScreen(
                         view,
                         map,
@@ -104,6 +155,7 @@ class ListScreenshotTest {
                         sort = sort,
                         filter = filter,
                         opened = opened,
+                        openPhoto = openPhoto,
                     )
                 }
             }

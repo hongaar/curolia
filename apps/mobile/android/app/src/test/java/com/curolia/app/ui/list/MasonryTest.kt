@@ -74,6 +74,7 @@ class MasonryTest {
                     key = { it.toString() },
                     columns = 2,
                     gap = 10.dp,
+                    below = 10.dp,
                     side = 16.dp,
                     bottom = 80.dp,
                     header = { Text("Header") },

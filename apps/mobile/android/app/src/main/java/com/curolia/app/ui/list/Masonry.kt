@@ -58,7 +58,10 @@ fun <T : Any> MasonryGrid(
     items: List<T>,
     key: (T) -> String,
     columns: Int,
+    /** Between the columns. */
     gap: Dp,
+    /** Between the cards of a column. */
+    below: Dp,
     side: Dp,
     bottom: Dp,
     header: @Composable () -> Unit,
@@ -76,12 +79,13 @@ fun <T : Any> MasonryGrid(
         SubcomposeLayout(slots, Modifier.verticalScroll(scroll)) { outer ->
             val inset = side.roundToPx()
             val space = gap.roundToPx()
+            val under = below.roundToPx()
             val width = outer.maxWidth - 2 * inset
             val columnWidth = (width - space * (columns - 1)) / columns
             val cardSize = Constraints.fixedWidth(columnWidth)
 
             val head = subcompose(HEADER, header).map { it.measure(Constraints.fixedWidth(width)) }
-            val headHeight = (head.maxOfOrNull { it.height } ?: 0) + space
+            val headHeight = head.maxOfOrNull { it.height } ?: 0
             val from = scrolled - step - headHeight
             val to = scrolled + viewport + 2 * step - headHeight
 
@@ -98,7 +102,7 @@ fun <T : Any> MasonryGrid(
                 val height = known ?: fresh!!.maxOfOrNull { it.height } ?: 0
                 if (known == null) measured[id] = Measured(item, height)
 
-                val position = grid.place(height + space)
+                val position = grid.place(height + under)
                 placed++
                 if (position.top + height >= from && position.top <= to) {
                     shown += position to (fresh ?: measure())

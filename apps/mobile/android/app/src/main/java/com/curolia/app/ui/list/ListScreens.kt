@@ -7,32 +7,34 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,30 +44,39 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.curolia.app.data.Changes
 import com.curolia.app.nav.LocalScreenInFront
 import com.curolia.app.ui.map.ListSheet
-import com.curolia.app.ui.map.MapView
-import com.curolia.app.ui.map.SheetRow
-import com.curolia.app.ui.map.TagFilters
-import com.curolia.app.ui.map.TagIcon
-import com.curolia.app.ui.map.TagChip
-import com.curolia.app.ui.map.TagsSheet
-import com.curolia.app.ui.map.ViewTabs
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.Icons
-import com.curolia.app.ui.map.MapsSheet
 import com.curolia.app.ui.map.MapChoice
+import com.curolia.app.ui.map.MapView
+import com.curolia.app.ui.map.MapsSheet
+import com.curolia.app.ui.map.PanelIcon
+import com.curolia.app.ui.map.PhotosIcon
+import com.curolia.app.ui.map.SheetRow
+import com.curolia.app.ui.map.TagChip
+import com.curolia.app.ui.map.TagFilterButton
+import com.curolia.app.ui.map.TagFilters
+import com.curolia.app.ui.map.TagsSheet
+import com.curolia.app.ui.map.VIEW_TABS_ROOM
+import com.curolia.app.ui.map.ViewTabs
 import com.curolia.app.ui.map.pinDates
+import com.curolia.app.ui.map.plainText
 import com.curolia.app.ui.pin.MarkdownText
-import com.curolia.app.ui.pin.PhotoGrid
+import com.curolia.app.ui.pin.PhotoViewer
 import com.curolia.app.ui.pin.PinPhoto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -78,6 +89,11 @@ sealed interface ListState {
 
 /** Room under the list for the switch between the views, which floats over it. */
 private val UNDER_TABS = 84.dp
+
+/** Room between the lists and the sides of the screen, as on the web. */
+private val SIDE = 12.dp
+
+private val DAY_BEFORE_MONTH = Regex("""(\d) (\p{L})""")
 
 /** Where the phone keeps each map's order between visits, as the web keeps it in the browser. */
 private const val SORTS = "list-sorts"
@@ -112,8 +128,13 @@ fun ListRoute(view: MapView, map: ListMap, source: ListSource, maps: List<MapCho
         onLink = { address ->
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) }
         },
-        photo = { photo, modifier, _ ->
-            AsyncImage(model = photo.url, contentDescription = "Photo", contentScale = ContentScale.Crop, modifier = modifier)
+        photo = { photo, modifier, whole ->
+            AsyncImage(
+                model = photo.url,
+                contentDescription = "Photo",
+                contentScale = if (whole) ContentScale.Fit else ContentScale.Crop,
+                modifier = modifier,
+            )
         },
         sort = sort,
         onSort = {
@@ -141,7 +162,7 @@ fun ListScreen(
     onNavigate: (path: String) -> Unit,
     onRetry: () -> Unit,
     onLink: (String) -> Unit,
-    /** Draws a photo; the screen itself loads nothing. */
+    /** Draws a photo, whole or cut to fill its place; the screen itself loads nothing. */
     photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
     sort: ListSort = ListSort(),
     onSort: (ListSort) -> Unit = {},
@@ -151,7 +172,11 @@ fun ListScreen(
     opened: ListMenu? = null,
     /** The person's maps to switch to, as on the map. */
     maps: List<MapChoice> = emptyList(),
+    /** The pin and the place of the photo that is open from the start, for pictures of this screen. */
+    openPhoto: Pair<String, Int>? = null,
 ) {
+    // A photo of the blog that is open over the whole screen.
+    var viewing by remember(map.id) { mutableStateOf(openPhoto) }
     var menu by remember { mutableStateOf(opened) }
     val onPin: (ListPin) -> Unit = { onNavigate("${map.path}/pin/${it.slug}") }
     val all = (state as? ListState.Loaded)?.pins.orEmpty()
@@ -165,14 +190,12 @@ fun ListScreen(
             // The gallery's grid already keeps its distance from the sides.
             val header: @Composable () -> Unit = {
                 ListHeader(
-                    inset = if (view == MapView.Gallery && pins.isNotEmpty()) 0.dp else 16.dp,
+                    inset = if (view == MapView.Gallery && pins.isNotEmpty()) 0.dp else SIDE,
                     map = map,
                     onMaps = { menu = ListMenu.Maps },
                     sort = sort.takeIf { all.size > 1 },
                     onOrder = { menu = ListMenu.Order },
                     onDirection = { onSort(sort.copy(newestFirst = !sort.newestFirst)) },
-                    chosenTags = chosen.size.takeIf { tags.isNotEmpty() },
-                    onTags = { menu = ListMenu.Tags },
                 )
             }
             when {
@@ -184,9 +207,15 @@ fun ListScreen(
                 }
                 all.isEmpty() -> Column { header(); Message("No pins on this map yet.") }
                 view == MapView.Gallery -> Gallery(pins, header, onPin, photo)
-                else -> Blog(pins, header, onPin, onLink, photo)
+                else -> Blog(pins, header, onPin, onPhoto = { pin, index -> viewing = pin.id to index }, onLink, photo)
             }
             ViewTabs(view, map.path, onNavigate, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp), map.views)
+            // Where the map has it, above the view tabs.
+            if (tags.isNotEmpty()) {
+                Box(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = VIEW_TABS_ROOM)) {
+                    TagFilterButton("Filter by tag", chosen.size) { menu = ListMenu.Tags }
+                }
+            }
         }
         when (menu) {
             ListMenu.Order -> ListSheet("Order", onClose = { menu = null }) {
@@ -205,9 +234,14 @@ fun ListScreen(
             ListMenu.Maps -> MapsSheet(map.id, map.name, map.path, maps, onNavigate) { menu = null }
             null -> Unit
         }
+        viewing?.let { (pinId, index) ->
+            val photos = all.firstOrNull { it.id == pinId }?.photos.orEmpty()
+            if (index in photos.indices) PhotoViewer(photos, index, photo, onClose = { viewing = null })
+        }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ListHeader(
     inset: Dp,
@@ -218,11 +252,8 @@ private fun ListHeader(
     sort: ListSort?,
     onOrder: () -> Unit,
     onDirection: () -> Unit,
-    /** How many tags are chosen, or null when the map's pins have no tags. */
-    chosenTags: Int?,
-    onTags: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = 20.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = 24.dp, bottom = 32.dp)) {
         // The map's name opens the list of maps, as it does on the map.
         Row(
             Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Select map", onClick = onMaps),
@@ -231,73 +262,56 @@ private fun ListHeader(
         ) {
             Text(
                 map.name,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 36.sp),
                 color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.weight(1f, fill = false),
             )
             Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (map.description != null) {
-            Text(map.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                map.description,
+                style = MaterialTheme.typography.bodyLarge.copy(lineHeight = 26.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp),
+            )
         }
-        if (sort != null || chosenTags != null) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                // The tags' button is measured first, so a long order never squeezes it.
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (sort != null) {
-                        // No arrow on it: the three must fit beside each other on a narrow phone.
-                        HeaderChoice(sort.order.label, "Change the order", onOrder)
-                        HeaderChoice(sort.directionLabel, "Change the direction", onDirection)
-                    }
-                }
-                if (chosenTags != null) {
-                    HeaderChoice(
-                        // Just the number once tags are chosen, so that the row fits a narrow phone.
-                        if (chosenTags == 0) "Tags" else chosenTags.toString(),
-                        "Filter by tag",
-                        onTags,
-                        chosen = chosenTags > 0,
-                        lead = { Icon(TagIcon, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                    )
-                }
+        if (sort != null) {
+            // The web's sentence, in pieces that wrap between words.
+            FlowRow(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                SortWords("Pins are listed in")
+                SortChoice(sort.order.label.lowercase(), "Change the order", onOrder)
+                SortWords("order,")
+                SortChoice(if (sort.order == ListOrder.Alphabetical) sort.directionLabel else sort.directionLabel.lowercase(), "Change the direction", onDirection)
             }
         }
     }
 }
 
-/** One of the header's choices, as a small pill that opens or changes it. */
 @Composable
-private fun HeaderChoice(
-    label: String,
-    action: String,
-    onClick: () -> Unit,
-    chosen: Boolean = false,
-    lead: @Composable () -> Unit = {},
-) {
-    val shape = RoundedCornerShape(50)
-    val ink = if (chosen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary
-    CompositionLocalProvider(LocalContentColor provides ink) {
-        Row(
-            Modifier
-                .clip(shape)
-                .background(if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-                .border(1.dp, if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, shape)
-                .clickable(onClickLabel = action, onClick = onClick)
-                .padding(horizontal = 10.dp, vertical = 7.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            lead()
-            Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-        }
+private fun SortWords(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** A word of the header's sentence that can be changed. */
+@Composable
+private fun SortChoice(label: String, action: String, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClickLabel = action, onClick = onClick).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onBackground,
+            textDecoration = TextDecoration.Underline,
+        )
+        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
     }
 }
 
-/** The pins as cards in two columns, each as tall as its cover photo asks. */
+/** The pins as cards in two columns, each as tall as its cover photo and text ask. */
 @Composable
 private fun Gallery(
     pins: List<ListPin>,
@@ -309,80 +323,136 @@ private fun Gallery(
         items = pins,
         key = { it.id },
         columns = 2,
-        gap = 10.dp,
-        side = 16.dp,
+        gap = 12.dp,
+        below = 16.dp,
+        side = SIDE,
         bottom = UNDER_TABS,
         header = header,
     ) { pin -> GalleryCard(pin, onClick = { onPin(pin) }, photo) }
 }
 
+/** The web's `PinCard` at the width it has on a phone: cover, title, tags, text, and the day beside the number of photos. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GalleryCard(pin: ListPin, onClick: () -> Unit, photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(25.dp)
     Column(
         Modifier
             .fillMaxWidth()
+            .shadow(2.dp, shape)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .clickable(onClick = onClick),
     ) {
         if (pin.cover != null) {
-            photo(
-                pin.cover,
-                Modifier.fillMaxWidth().aspectRatio(pin.cover.shape.coerceIn(0.66f, 1.8f)).background(MaterialTheme.colorScheme.surfaceVariant),
-                false,
-            )
+            BoxWithConstraints {
+                // A wide photo is cut at the sides rather than shown as a thin strip.
+                val height = (maxWidth / pin.cover.shape.coerceIn(0.62f, 1.55f)).coerceAtLeast(160.dp)
+                photo(pin.cover, Modifier.fillMaxWidth().height(height).background(MaterialTheme.colorScheme.surfaceVariant), false)
+            }
         }
-        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(
+            Modifier.padding(start = 14.dp, end = 14.dp, top = if (pin.cover != null) 12.dp else 16.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             Text(
                 pin.name,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 22.5.sp),
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
-            val facts = listOfNotNull(pinDates(pin.date, pin.endDate), photoCount(pin.photos.size))
-            if (facts.isNotEmpty()) {
-                Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (pin.tags.isNotEmpty()) Tags(pin)
+            if (pin.description != null) {
+                Text(
+                    remember(pin.description) { plainText(pin.description) },
+                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            // A day stays on one line with its month.
+            val days = pinDates(pin.date, pin.endDate, shortMonth = true)?.replace(DAY_BEFORE_MONTH, "$1\u00A0$2")
+            val photos = photoCount(pin.photos.size)
+            if (days != null || photos != null) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        days.orEmpty(),
+                        // Two lines of about the same length when the days do not fit on one.
+                        style = MaterialTheme.typography.bodySmall.copy(lineBreak = LineBreak.Heading),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (photos != null) {
+                        Row(
+                            Modifier.clearAndSetSemantics { contentDescription = photos },
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(PhotosIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                            Text(pin.photos.size.toString(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
             }
         }
     }
 }
 
-/** The pins as stories under each other: title, days, tags, text and photos. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Tags(pin: ListPin) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (tag in pin.tags) TagChip(tag)
+    }
+}
+
+/** The pins as stories under each other: days, title, tags, text and photos, as on the web. */
 @Composable
 private fun Blog(
     pins: List<ListPin>,
     header: @Composable () -> Unit,
     onPin: (ListPin) -> Unit,
+    /** A tapped photo, by its place among the pin's photos. */
+    onPhoto: (ListPin, Int) -> Unit,
     onLink: (String) -> Unit,
     photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
 ) {
     LazyColumn(contentPadding = PaddingValues(bottom = UNDER_TABS)) {
         item { header() }
         items(pins, key = { it.id }) { pin ->
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(horizontal = 16.dp))
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Open pin") { onPin(pin) }, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.padding(start = SIDE, end = SIDE, bottom = 48.dp)) {
+                pinDates(pin.date, pin.endDate)?.let {
                     Text(
-                        pin.name,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
+                        it,
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.05.em),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 8.dp),
                     )
-                    pinDates(pin.date, pin.endDate)?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
                 }
-                if (pin.tags.isNotEmpty()) {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (tag in pin.tags) TagChip(tag)
-                    }
+                Text(
+                    pin.name,
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.clickable(onClickLabel = "Open pin") { onPin(pin) },
+                )
+                if (pin.tags.isNotEmpty()) Box(Modifier.padding(top = 12.dp)) { Tags(pin) }
+                if (pin.description != null) {
+                    MarkdownText(pin.description, onLink, Modifier.padding(top = 16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                if (pin.description != null) MarkdownText(pin.description, onLink)
-                // A tap on a photo opens the pin, where photos open over the whole screen.
-                if (pin.photos.isNotEmpty()) PhotoGrid(pin.photos, photo, onPhoto = { onPin(pin) })
+                if (pin.photos.isNotEmpty()) {
+                    Box(Modifier.padding(top = 20.dp)) { PhotoRows(pin.photos, photo, onPhoto = { onPhoto(pin, it) }) }
+                }
+                Button(
+                    onClick = { onPin(pin) },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.onSecondary),
+                    contentPadding = PaddingValues(horizontal = 14.dp),
+                    modifier = Modifier.padding(top = 20.dp),
+                ) {
+                    Text("Pin details")
+                    Icon(PanelIcon, contentDescription = null, modifier = Modifier.padding(start = 8.dp).size(16.dp))
+                }
             }
         }
     }
