@@ -2,6 +2,7 @@ package com.curolia.app.ui.profile
 
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.ui.edit.PickedPhoto
+import com.curolia.app.ui.edit.pictureExtension
 import java.time.Instant
 import org.json.JSONArray
 import org.json.JSONObject
@@ -34,8 +35,6 @@ data class OwnProfile(
 )
 
 const val MAX_BIO_LENGTH = 500
-/** A bigger photo is made smaller before it is stored, as on the web (`fit-image.ts`). */
-const val MAX_AVATAR_BYTES = 2 * 1024 * 1024
 const val MAX_AVATAR_SIDE = 1024
 
 fun parseOwnProfile(json: String): OwnProfile? {
@@ -52,21 +51,11 @@ fun parseOwnProfile(json: String): OwnProfile? {
 }
 
 /** Where a person's photo is kept, or null for a kind of picture that is not taken (as on the web). */
-fun avatarPath(userId: String, type: String): String? = when (type) {
-    "image/jpeg" -> "jpg"
-    "image/png" -> "png"
-    "image/gif" -> "gif"
-    "image/webp" -> "webp"
-    else -> null
-}?.let { "$userId/avatar.$it" }
+fun avatarPath(userId: String, type: String): String? = pictureExtension(type)?.let { "$userId/avatar.$it" }
 
 /** The path in the `avatars` storage behind a photo's address, or null for a photo kept elsewhere. */
 fun avatarStoredPath(url: String): String? =
     url.substringAfter("/object/public/avatars/", "").substringBefore('?').ifEmpty { null }
-
-/** Whether a chosen photo can be stored as it is; any other is made into a smaller JPEG first. */
-fun fitsAsAvatar(photo: PickedPhoto): Boolean =
-    avatarPath("", photo.type) != null && photo.bytes.size <= MAX_AVATAR_BYTES
 
 /** Reads and changes the signed-in person's own profile. Calls block. */
 class ProfileSource(private val rest: SupabaseRest) {

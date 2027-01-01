@@ -51,8 +51,6 @@ data class PluginChoice(
     val description: String,
     val experimental: Boolean,
     val enabled: Boolean,
-    /** The plugin has an account to link or options of its own, which the web's page shows. */
-    val hasSetup: Boolean,
 )
 
 /** The list the web app passes, as JSON. */
@@ -65,7 +63,6 @@ fun parsePluginChoices(json: String): List<PluginChoice> {
             description = it.getString("description"),
             experimental = it.optBoolean("experimental"),
             enabled = it.optBoolean("enabled"),
-            hasSetup = it.optBoolean("setup"),
         )
     }
 }
@@ -73,16 +70,14 @@ fun parsePluginChoices(json: String): List<PluginChoice> {
 /**
  * The plugins screen with its work: the web app knows the plugins and turns one on or off
  * (`setPluginEnabled`), after which it passes the list again.
- *
- * @param fullPath The web's page, for linking an account and a plugin's own options.
+ * An account to link and a plugin's own options are [PluginSetupRoute].
  */
 @Composable
 fun PluginsRoute(
     plugins: List<PluginChoice>,
-    fullPath: String,
+    setupSource: PluginSetupSource,
     onAsk: AskForAnswer,
     onBack: () -> Unit,
-    onNavigate: (path: String) -> Unit,
 ) {
     var changing by remember { mutableStateOf<String?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
@@ -103,8 +98,10 @@ fun PluginsRoute(
                 }
             }
         },
-        onSetUp = { onNavigate(fullPath) },
         onBack = onBack,
+        setup = { plugin, setup ->
+            PluginSetupRoute(plugin.id, setup, setupSource) { onAsk("pluginChanged", JSONObject()) { _, _ -> } }
+        },
     )
 }
 
@@ -115,11 +112,18 @@ fun PluginsScreen(
     changing: String?,
     problem: String?,
     onToggle: (PluginChoice, Boolean) -> Unit,
-    onSetUp: (PluginChoice) -> Unit,
     onBack: () -> Unit,
+    /** An open plugin's account or options. */
+    setup: @Composable (PluginChoice, PluginSetup) -> Unit,
     showExperimentalAtStart: Boolean = false,
+    openAtStart: String? = null,
 ) {
     var showExperimental by rememberSaveable { mutableStateOf(showExperimentalAtStart) }
+    // The plugin whose setup is open; one at a time.
+    var open by rememberSaveable { mutableStateOf(openAtStart) }
+    val card: @Composable (PluginChoice) -> Unit = { plugin ->
+        PluginCard(plugin, changing, open == plugin.id, onToggle, onOpen = { open = if (it) plugin.id else null }, setup)
+    }
     val stable = plugins.filter { !it.experimental }
     val experimental = plugins.filter { it.experimental }
 
@@ -153,7 +157,7 @@ fun PluginsScreen(
                     }
                 }
             }
-            items(stable, key = { it.id }) { PluginCard(it, changing, onToggle, onSetUp) }
+            items(stable, key = { it.id }) { card(it) }
             if (experimental.isNotEmpty()) {
                 item(key = "experimental") {
                     Row(
@@ -175,7 +179,7 @@ fun PluginsScreen(
                     }
                 }
                 if (showExperimental) {
-                    items(experimental, key = { it.id }) { PluginCard(it, changing, onToggle, onSetUp) }
+                    items(experimental, key = { it.id }) { card(it) }
                 }
             }
         }
@@ -186,8 +190,10 @@ fun PluginsScreen(
 private fun PluginCard(
     plugin: PluginChoice,
     changing: String?,
+    open: Boolean,
     onToggle: (PluginChoice, Boolean) -> Unit,
-    onSetUp: (PluginChoice) -> Unit,
+    onOpen: (Boolean) -> Unit,
+    setup: @Composable (PluginChoice, PluginSetup) -> Unit,
 ) {
     val shape = RoundedCornerShape(12.dp)
     Column(
@@ -216,8 +222,10 @@ private fun PluginCard(
                 modifier = Modifier.semantics { contentDescription = "Enable ${plugin.name}" },
             )
         }
-        if (plugin.enabled && plugin.hasSetup) {
-            OutlinedButton(onClick = { onSetUp(plugin) }) { Text("Set up ${plugin.name}") }
+        val own = pluginSetup(plugin.id)
+        if (plugin.enabled && own != null) {
+            if (open) setup(plugin, own)
+            OutlinedButton(onClick = { onOpen(!open) }) { Text(if (open) "Close" else "Set up ${plugin.name}") }
         }
     }
 }

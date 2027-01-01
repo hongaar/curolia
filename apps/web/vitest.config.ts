@@ -12,6 +12,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    // Left out by default, which also empties the addresses of `?url` imports.
+    css: { include: /\/landing-[^/]*\.css/ },
     setupFiles: "./src/test/setup.ts",
   },
 });

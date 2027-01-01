@@ -13,6 +13,8 @@ interface ImportMetaEnv {
   readonly VITE_TURNSTILE_SITE_KEY?: string;
   /** `supabase` shows resized images, see `lib/image-resizing.ts`. */
   readonly VITE_IMAGE_RESIZING?: string;
+  /** The website that shows the same database as the app, see `lib/site-origin.ts`. */
+  readonly VITE_SITE_ORIGIN?: string;
   /** Feature flags, see `lib/feature-flags.ts`. */
   readonly [flag: `VITE_FEATURE_${string}`]: string | undefined;
 }

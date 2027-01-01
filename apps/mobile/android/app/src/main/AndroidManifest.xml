@@ -25,6 +25,14 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+
+            <!-- The way back from the browser after linking a plugin's account (PluginSetup.kt). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.curolia.app" android:host="plugins" />
+            </intent-filter>
         </activity>
 
         <provider

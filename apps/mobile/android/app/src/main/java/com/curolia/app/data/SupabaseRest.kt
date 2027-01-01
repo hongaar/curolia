@@ -11,6 +11,9 @@ import org.json.JSONObject
 /** The signed-in person has to sign in again before this can work. */
 class SignedOutException : IOException("Signed out")
 
+/** The database refused on purpose; the message is written for the person, as the web shows it. */
+class RefusedException(message: String) : IOException(message)
+
 /**
  * Supabase's REST API as the signed-in person, so the database's own access rules apply as they
  * do on the web. Calls block: run them off the main thread.
@@ -88,11 +91,32 @@ class SupabaseRest(
     fun uploadPublic(bucket: String, path: String, bytes: ByteArray, contentType: String): String =
         send("POST", "/storage/v1/object/$bucket/$path", bytes, contentType, UPLOAD_TIMEOUT_MILLIS, replace = true)
 
+    /** Reads a photo kept in the `pin-photos` storage. */
+    fun storedPhoto(path: String): ByteArray {
+        val address = signedPhotoUrls(listOf(path))[path] ?: throw IOException("No address for the photo")
+        val connection = URL(address).openConnection() as HttpURLConnection
+        try {
+            connection.connectTimeout = TIMEOUT_MILLIS
+            connection.readTimeout = UPLOAD_TIMEOUT_MILLIS
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) throw IOException("The photo could not be read: ${connection.responseCode}")
+            return connection.inputStream.use { it.readBytes() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     /** The address of a file in a storage everyone may read. */
     fun publicUrl(bucket: String, path: String): String = "$supabaseUrl/storage/v1/object/public/$bucket/$path"
 
     /** Takes a file out of a storage. */
     fun removeStored(bucket: String, path: String): String = request("DELETE", "/storage/v1/object/$bucket/$path", null)
+
+    /** The address of an Edge Function. */
+    fun functionUrl(slug: String): String = "$supabaseUrl/functions/v1/$slug"
+
+    /** Calls an Edge Function, which may ask another service before it answers, and gives its answer. */
+    fun callFunction(slug: String, body: JSONObject): String =
+        send("POST", "/functions/v1/$slug", body.toString().toByteArray(), "application/json", FUNCTION_TIMEOUT_MILLIS)
 
     private fun request(method: String, path: String, body: String?): String =
         send(method, path, body?.toByteArray(), "application/json", TIMEOUT_MILLIS)
@@ -124,7 +148,11 @@ class SupabaseRest(
                 connection.outputStream.use { it.write(body) }
             }
             val status = connection.responseCode
-            if (status !in 200..299) throw IOException("Supabase answered $status to $method $path")
+            if (status !in 200..299) {
+                val answer = runCatching { connection.errorStream?.bufferedReader()?.use { it.readText() } }.getOrNull()
+                parseRefusal(answer)?.let { throw RefusedException(it) }
+                throw IOException("Supabase answered $status to $method $path")
+            }
             return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {
             connection.disconnect()
@@ -134,9 +162,19 @@ class SupabaseRest(
     private companion object {
         const val TIMEOUT_MILLIS = 15_000
         const val UPLOAD_TIMEOUT_MILLIS = 120_000
+        const val FUNCTION_TIMEOUT_MILLIS = 60_000
         const val PHOTO_URL_SECONDS = 7 * 24 * 60 * 60
     }
 }
+
+/** What one of Curolia's own database functions said when it refused, or null for any other error. */
+fun parseRefusal(answer: String?): String? {
+    val error = runCatching { JSONObject(answer ?: return null) }.getOrNull() ?: return null
+    return error.optString("message").takeIf { error.optString("code") == RAISED_BY_FUNCTION && it.isNotBlank() }
+}
+
+/** Postgres' code for `raise exception` in a function. */
+private const val RAISED_BY_FUNCTION = "P0001"
 
 /** Storage's answer to a request for signed addresses, as a map from path to full address. */
 fun parseSignedUrls(json: String, storageUrl: String): Map<String, String> {
