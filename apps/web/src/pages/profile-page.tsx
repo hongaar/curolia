@@ -1,6 +1,7 @@
 import { PageBackButton } from "@/components/layout/page-back-button";
 import { ProfileVisibilitySettings } from "@/components/profile/profile-visibility-controls";
 import { UserAvatar } from "@/components/user-avatar";
+import { fitImage } from "@/lib/fit-image";
 import { publicProfileHref } from "@/lib/profile-route";
 import { saveProfile } from "@/lib/save-profile";
 import { supabase } from "@/lib/supabase";
@@ -39,19 +40,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
-const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+const MAX_AVATAR_SIDE = 1024;
 const MAX_PROFILE_BIO_LENGTH = 500;
-
-const MIME_TO_EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/gif": "gif",
-  "image/webp": "webp",
-};
-
-function extFromImageFile(file: File): string | null {
-  return MIME_TO_EXT[file.type] ?? null;
-}
 
 function ProfileEditor({
   profile,
@@ -97,22 +87,25 @@ function ProfileEditor({
   }
 
   async function uploadAvatar(file: File) {
-    const ext = extFromImageFile(file);
-    if (!ext) {
-      toast.error("Please choose a JPEG, PNG, GIF, or WebP image.");
-      return;
-    }
-    if (file.size > MAX_AVATAR_BYTES) {
-      toast.error("Image must be 2 MB or smaller.");
-      return;
-    }
+    // Cleared first, so that the same file can be chosen again after a failure.
+    if (fileInputRef.current) fileInputRef.current.value = "";
     setUploading(true);
-    const path = `${user.id}/avatar.${ext}`;
+    let image: Awaited<ReturnType<typeof fitImage>>;
+    try {
+      image = await fitImage(file, MAX_AVATAR_SIDE);
+    } catch (e) {
+      setUploading(false);
+      toast.error(
+        e instanceof Error ? e.message : "Could not read this image.",
+      );
+      return;
+    }
+    const path = `${user.id}/avatar.${image.ext}`;
     const { error: uploadError } = await supabase.storage
       .from("avatars")
-      .upload(path, file, {
+      .upload(path, image.blob, {
         upsert: true,
-        contentType: file.type || `image/${ext === "jpg" ? "jpeg" : ext}`,
+        contentType: image.blob.type,
       });
     if (uploadError) {
       setUploading(false);
@@ -136,7 +129,6 @@ function ProfileEditor({
     setAvatarUrl(publicUrl);
     toast.success("Photo updated");
     await qc.invalidateQueries({ queryKey: ["profile", user.id] });
-    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   async function removeAvatar() {

@@ -1,14 +1,8 @@
+import { fitImage } from "@/lib/fit-image";
 import { supabase } from "@/lib/supabase";
 import type { Photo } from "@/types/database";
 
-export const MAX_MAP_COVER_BYTES = 2 * 1024 * 1024;
-
-const COVER_MIME_TO_EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/gif": "gif",
-  "image/webp": "webp",
-};
+const MAX_MAP_COVER_SIDE = 2048;
 
 const COVER_EXT_TO_MIME: Record<string, string> = {
   jpg: "image/jpeg",
@@ -18,10 +12,6 @@ const COVER_EXT_TO_MIME: Record<string, string> = {
   webp: "image/webp",
 };
 
-export function extFromCoverFile(file: File): string | null {
-  return COVER_MIME_TO_EXT[file.type] ?? null;
-}
-
 export function extFromStoragePath(path: string): string | null {
   const match = path.trim().match(/\.([a-z0-9]+)$/i);
   if (!match) return null;
@@ -30,7 +20,7 @@ export function extFromStoragePath(path: string): string | null {
   return COVER_EXT_TO_MIME[ext] ? ext : null;
 }
 
-export function coverMimeForExt(ext: string): string {
+function coverMimeForExt(ext: string): string {
   return COVER_EXT_TO_MIME[ext] ?? `image/${ext === "jpg" ? "jpeg" : ext}`;
 }
 
@@ -46,21 +36,14 @@ export function mapCoverPublicUrl(
   return `${pub.publicUrl}${separator}v=${versionMs}`;
 }
 
-export async function uploadMapCoverBlob(
-  mapId: string,
-  blob: Blob,
-  ext: string,
-): Promise<string> {
-  if (blob.size > MAX_MAP_COVER_BYTES) {
-    throw new Error("Image must be 2 MB or smaller.");
-  }
+async function uploadMapCover(mapId: string, image: Blob): Promise<string> {
+  const { blob, ext } = await fitImage(image, MAX_MAP_COVER_SIDE);
   const path = `${mapId}/cover.${ext}`;
-  const contentType = coverMimeForExt(ext);
   const { error: uploadError } = await supabase.storage
     .from("map-covers")
     .upload(path, blob, {
       upsert: true,
-      contentType,
+      contentType: blob.type,
     });
   if (uploadError) throw uploadError;
   return mapCoverPublicUrl(path);
@@ -82,7 +65,10 @@ export async function setMapCoverFromPinPhoto(
   if (downloadError) throw downloadError;
   if (!data) throw new Error("Could not read photo.");
 
-  const publicUrl = await uploadMapCoverBlob(mapId, data, ext);
+  const publicUrl = await uploadMapCover(
+    mapId,
+    data.slice(0, data.size, coverMimeForExt(ext)),
+  );
   const { error: dbError } = await supabase
     .from("maps")
     .update({
@@ -99,11 +85,7 @@ export async function setMapCoverFromFile(
   mapId: string,
   file: File,
 ): Promise<string> {
-  const ext = extFromCoverFile(file);
-  if (!ext) {
-    throw new Error("Please choose a JPEG, PNG, GIF, or WebP image.");
-  }
-  const publicUrl = await uploadMapCoverBlob(mapId, file, ext);
+  const publicUrl = await uploadMapCover(mapId, file);
   const { error: dbError } = await supabase
     .from("maps")
     .update({
