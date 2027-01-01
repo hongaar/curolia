@@ -36,8 +36,6 @@ async function secretKey(ref: string): Promise<string> {
     keys.find(({ type, api_key }) => type === "secret" && api_key) ??
     keys.find(({ name, api_key }) => name === "service_role" && api_key);
   if (!key?.api_key) throw new Error("The project has no secret API key.");
-  // Hides the key should it ever end up in the workflow's log.
-  if (process.env.GITHUB_ACTIONS) console.log(`::add-mask::${key.api_key}`);
   return key.api_key;
 }
 
