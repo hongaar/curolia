@@ -111,7 +111,8 @@ function ProfileEditor({
       );
       return;
     }
-    const publicUrl = images.publicUrl("avatars", path);
+    // A new photo is stored in the place of the old one, so it needs a new address to be loaded.
+    const publicUrl = `${images.publicUrl("avatars", path)}?v=${Date.now()}`;
     const { error: dbError } = await supabase
       .from("profiles")
       .update({

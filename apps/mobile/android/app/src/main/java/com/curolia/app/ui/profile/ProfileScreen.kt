@@ -96,8 +96,6 @@ fun ProfileRoute(host: String, source: ProfileSource, onAsk: AskForAnswer, onBac
     var state by remember { mutableStateOf<ProfileState>(ProfileState.Loading) }
     var attempt by remember { mutableIntStateOf(0) }
     var email by remember { mutableStateOf<String?>(null) }
-    // The photo keeps its address when it is replaced, so its picture is asked for anew by number.
-    var photoVersion by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val changed = { onAsk("profileChanged", JSONObject()) { _, _ -> } }
@@ -128,7 +126,6 @@ fun ProfileRoute(host: String, source: ProfileSource, onAsk: AskForAnswer, onBac
                 state = result.fold(
                     onSuccess = { url ->
                         Log.i("CuroliaProfile", "Photo updated")
-                        photoVersion++
                         changed()
                         now.copy(profile = now.profile.copy(avatarUrl = url), photoWork = null)
                     },
@@ -207,7 +204,7 @@ fun ProfileRoute(host: String, source: ProfileSource, onAsk: AskForAnswer, onBac
         onBack = onBack,
         photo = { url, modifier ->
             AsyncImage(
-                model = "$url?v=$photoVersion",
+                model = url,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = modifier,
