@@ -28,6 +28,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import androidx.core.locationbutton.compose.LocationButton
 import androidx.core.locationbutton.compose.LocationButtonTextType
+import com.curolia.app.nav.LocalScreenInFront
 import kotlin.coroutines.resume
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
@@ -111,14 +112,16 @@ private fun allowed(context: Context) =
 /**
  * The map's "My location" button. Up to Android 16 it is our own button, which asks for the
  * permission. From Android 17 it is the button Android draws itself: a tap on it is the
- * permission. Android ignores taps on that one while anything covers it.
+ * permission. Android draws that one in a layer above the whole app, so while a sheet or another
+ * screen covers the map ([covered]), a button of ours that looks like it takes its place.
  */
 @Composable
-fun LocateButton(onLocated: (LngLat) -> Unit) {
+fun LocateButton(covered: Boolean, onLocated: (LngLat) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     fun tell(message: String) = Toast.makeText(context, message, Toast.LENGTH_LONG).show()
     fun answered(granted: Boolean) {
+        Log.i("CuroliaMap", "Location ${if (granted) "allowed" else "denied"}")
         if (!granted) return tell(LOCATION_DENIED)
         scope.launch {
             when (val located = ownPosition(context)) {
@@ -133,7 +136,9 @@ fun LocateButton(onLocated: (LngLat) -> Unit) {
             }
         }
     }
-    if (Build.VERSION.SDK_INT >= SYSTEM_BUTTON_SDK) {
+    if (Build.VERSION.SDK_INT >= SYSTEM_BUTTON_SDK && (covered || !LocalScreenInFront.current)) {
+        RoundButton(LocateIcon, "My location") {}
+    } else if (Build.VERSION.SDK_INT >= SYSTEM_BUTTON_SDK) {
         Box(Modifier.size(ROUND_BUTTON_SIZE), contentAlignment = Alignment.Center) {
             // A button of ours without an icon lies below it, for the shadow that Android's lacks.
             Box(Modifier.floating(CircleShape).size(ROUND_BUTTON_SIZE))
@@ -148,7 +153,10 @@ fun LocateButton(onLocated: (LngLat) -> Unit) {
                 iconTint = MaterialTheme.colorScheme.onSurface,
                 textType = LocationButtonTextType.None,
                 clickablePadding = PaddingValues(SYSTEM_BUTTON_ROOM),
-                onError = { tell(LOCATION_FAILED) },
+                onError = {
+                    Log.w("CuroliaMap", "Android's location button failed", it)
+                    tell(LOCATION_FAILED)
+                },
                 onPermissionResult = ::answered,
             )
         }

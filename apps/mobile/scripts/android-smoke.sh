@@ -114,6 +114,11 @@ sign_up() {
     adb shell run-as "$package" cat shared_prefs/session.xml | python3 "$here/android-seed-pins.py" || return 1
   fi
 
+  if [ "${ANDROID_SMOKE_ONLY:-}" = "location" ]; then
+    map_location
+    return
+  fi
+
   native_screen || return 1
 
   adb shell am force-stop "$package"
@@ -660,6 +665,10 @@ map_speed() {
 # Asks the native map for the phone's position, which the emulator is told first.
 map_location() {
   adb emu geo fix 12.4964 41.9028 > /dev/null
+  if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 37 ]; then
+    system_location
+    return
+  fi
   wait_for "native:My location" && tap "native:My location" || return 1
   wait_for "While using the app" && tap "While using the app" || return 1
   # The emulator may need a moment before it has a position to give, so ask a few times.
@@ -677,6 +686,23 @@ map_location() {
   adb shell dumpsys location | grep -i -m 12 "last location\|provider \[\|enabled" | sed 's/^/  /'
   echo "The map did not get the phone's position."
   return 1
+}
+
+# Taps the button Android 17 draws itself. It is not in the screen's text, so this taps the place
+# below "Fit pins" where it stands.
+system_location() {
+  local x y step
+  wait_for "native:Fit pins" || return 1
+  sleep 5
+  report location-button
+  read -r x y < <(python3 "$here/android-screen.py" point "$out/screen.xml" "native:Fit pins")
+  step=$(($(adb shell wm density | tail -1 | tr -dc 0-9) * 52 / 160))
+  echo "Tapping $x $((y + step))"
+  adb shell input tap "$x" "$((y + step))"
+  sleep 5
+  read_screen || true
+  report location-asked
+  adb logcat -d | grep -iE "LocationButton|CuroliaMap|permissionui|untrusted|obscured" | tail -60
 }
 
 # Opens notifications, which Android draws itself, and goes back to the web view's map.
