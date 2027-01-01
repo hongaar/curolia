@@ -23,6 +23,11 @@ additional_redirect_urls = [
 [auth.email]
 enable_confirmations = false
 
+# Refuses Google Play's test robot. The staging and deploy workflows turn it on for the hosted projects.
+[auth.hook.before_user_created]
+enabled = true
+uri = "pg-functions://postgres/private/refuse_test_robot_sign_up"
+
 [auth.email.template.recovery]
 subject = "Reset your Curolia password"
 content_path = "./supabase/templates/recovery.html"
