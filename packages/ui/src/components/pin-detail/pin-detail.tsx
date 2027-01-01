@@ -28,6 +28,8 @@ export function PinDetailCover({
   photoCount = 1,
   onOpen,
   actions,
+  caption,
+  captionEnd,
 }: {
   src?: string | null;
   alt: string;
@@ -37,7 +39,12 @@ export function PinDetailCover({
   onOpen?: () => void;
   /** Buttons over the top right corner (close, open page, edit). */
   actions?: React.ReactNode;
+  /** Text over the bottom left of the photo; takes the place of the count. */
+  caption?: React.ReactNode;
+  /** Controls over the bottom right, beside the caption. */
+  captionEnd?: React.ReactNode;
 }) {
+  const hasCaption = Boolean(src && (caption || captionEnd));
   return (
     <div
       className={cn(styles.cover, coverSurfaceClass[surface])}
@@ -59,7 +66,15 @@ export function PinDetailCover({
       ) : (
         <div className={styles.coverPlaceholder} aria-hidden />
       )}
-      {src && photoCount > 1 ? (
+      {hasCaption ? (
+        <div className={styles.coverCaption}>
+          <div className={styles.coverCaptionMain}>{caption}</div>
+          {captionEnd ? (
+            <div className={styles.coverCaptionEnd}>{captionEnd}</div>
+          ) : null}
+        </div>
+      ) : null}
+      {src && photoCount > 1 && !hasCaption ? (
         <span className={styles.coverCount} aria-hidden>
           <ImagesIcon />
           {photoCount}
@@ -67,6 +82,41 @@ export function PinDetailCover({
       ) : null}
     </div>
   );
+}
+
+/** The pin's place, written over its cover photo. */
+export function PinDetailCoverPlace({
+  icon,
+  children,
+}: {
+  icon?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <span className={styles.coverPlace}>
+      {icon}
+      <span className={styles.badgeText}>{children}</span>
+    </span>
+  );
+}
+
+/** The pin's title, written over its cover photo. */
+export function PinDetailCoverTitle({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return <h2 className={styles.coverTitle}>{children}</h2>;
+}
+
+/** Days, weather or place as one quiet line above the pin's text. */
+export function PinDetailMeta({ children }: { children: React.ReactNode }) {
+  return <p className={styles.meta}>{children}</p>;
+}
+
+/** Keeps the quiet line close to the text it introduces. */
+export function PinDetailText({ children }: { children: React.ReactNode }) {
+  return <div className={styles.textBlock}>{children}</div>;
 }
 
 /**
