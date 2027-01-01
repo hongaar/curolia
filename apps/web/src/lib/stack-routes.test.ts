@@ -15,6 +15,7 @@ describe("isStackRoute", () => {
     expect(isStackRoute("/notifications")).toBe(true);
     expect(isStackRoute("/invitations")).toBe(true);
     expect(isStackRoute("/whats-new")).toBe(true);
+    expect(isStackRoute("/developers/keys")).toBe(true);
   });
 
   it("matches map settings and pin detail", () => {

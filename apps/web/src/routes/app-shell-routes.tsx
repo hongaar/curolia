@@ -1,3 +1,4 @@
+import { featureFlags } from "@/lib/feature-flags";
 import { ApiKeysPage } from "@/pages/api-keys-page";
 import { InvitationsPage } from "@/pages/invitations-page";
 import { NotificationsPage } from "@/pages/notifications-page";
@@ -59,7 +60,17 @@ export const appShellRouteElements = (
     />
     <Route path="invitations" element={<InvitationsPage />} />
     <Route path="whats-new" element={<WhatsNewRoute />} />
-    <Route path="developers/keys" element={<ApiKeysPage />} />
+    <Route
+      path="developers/keys"
+      element={
+        <NativeScreenRoute
+          name="apiKeys"
+          enabled={featureFlags.nativeSmallPages}
+        >
+          <ApiKeysPage />
+        </NativeScreenRoute>
+      }
+    />
     <Route path=":profileSlug" element={<PublicProfilePage />} />
   </>
 );

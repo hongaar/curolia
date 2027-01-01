@@ -106,7 +106,7 @@ jobs:
             -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             -H "Content-Type: application/json" \
-            -d '{"hook_before_user_created_enabled": true, "hook_before_user_created_uri": "pg-functions://postgres/private/refuse_test_robot_sign_up", "passkey_enabled": true, "webauthn_rp_display_name": "Curolia", "webauthn_rp_id": "curolia.com", "webauthn_rp_origins": "https://curolia.com"}' ||
+            -d '{"hook_before_user_created_enabled": true, "hook_before_user_created_uri": "pg-functions://postgres/private/refuse_test_robot_sign_up", "security_update_password_require_current_password": true, "passkey_enabled": true, "webauthn_rp_display_name": "Curolia", "webauthn_rp_id": "curolia.com", "webauthn_rp_origins": "https://curolia.com"}' ||
             { jq -r '.message // empty' response.json; exit 1; }
 
       - name: Deploy Edge Functions

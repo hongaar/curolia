@@ -8,12 +8,15 @@ import type { ReactNode } from "react";
  */
 export function NativeScreenRoute({
   name,
+  enabled = true,
   children,
 }: {
   name: NativeScreenName;
+  /** The feature flag of a screen that is not for everyone yet. */
+  enabled?: boolean;
   children: ReactNode;
 }) {
-  const native = hasNativeScreens();
+  const native = enabled && hasNativeScreens();
   useNativeScreen(name, { enabled: native });
   return native ? null : children;
 }

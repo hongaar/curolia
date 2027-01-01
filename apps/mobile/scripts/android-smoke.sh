@@ -67,8 +67,12 @@ report() {
   adb exec-out screencap -p > "$out/$1.png"
   echo "Screenshot: $1"
   echo "Text on screen ($1):"
-  python3 "$here/android-screen.py" texts "$out/screen.xml" | sed 's/^/  /'
+  # Never an API key, which the screen shows once when it is made.
+  python3 "$here/android-screen.py" texts "$out/screen.xml" | sed -e 's/cur_live_[0-9a-f]*/cur_live_…/g' -e 's/^/  /'
 }
+
+# The new account's password, which the settings ask for when it is changed.
+password="Check-$RANDOM-$RANDOM"
 
 # Signs up on the screen Android draws itself. Signing in first, to an account that does not
 # exist yet, shows that the web app's answer reaches the screen.
@@ -78,7 +82,7 @@ native_sign_up() {
   tap "native:field:1" && sleep 1 && adb shell input text "$1" || return 1
   # The keyboard covers the password field, so it is reached with Tab instead of a tap.
   adb shell input keyevent TAB && sleep 1 || return 1
-  adb shell input text "Check-$RANDOM-$RANDOM" || return 1
+  adb shell input text "$password" || return 1
   adb shell input keyevent ENTER
   wait_for "native:Invalid login credentials" || return 1
   report sign-in
@@ -99,7 +103,7 @@ sign_up() {
     tap "Sign up" && wait_for "Create account" || return 1
     tap "field:1" && sleep 1 && adb shell input text "$email" || return 1
     # The keyboard moves the page, so the next field is reached with Tab instead of a tap.
-    adb shell input keyevent TAB && sleep 1 && adb shell input text "Check-$RANDOM-$RANDOM" || return 1
+    adb shell input keyevent TAB && sleep 1 && adb shell input text "$password" || return 1
     adb shell input keyevent ENTER
   fi
   wait_for "$signed_in" || return 1
@@ -185,6 +189,49 @@ map_controls() {
   if [ "${ANDROID_SMOKE_NATIVE_PUBLIC_PROFILE:-}" = "1" ]; then
     public_profile || return 1
   fi
+  if [ "${ANDROID_SMOKE_NATIVE_SMALL_PAGES:-}" = "1" ]; then
+    small_pages || return 1
+  fi
+}
+
+# Opens "About" from the account menu and from there a text, the licenses, the API docs with one
+# endpoint, and the API keys, where it makes a key and revokes it. All are drawn by Android itself.
+small_pages() {
+  wait_for "native:Account" && tap "native:Account" && wait_for "native:About" || return 1
+  tap "native:About" && wait_for "native:Privacy Policy" || return 1
+  report about
+  tap "native:Privacy Policy" && wait_for "native:Back" && wait_for "native:Privacy Policy" || return 1
+  report privacy
+  adb shell input keyevent BACK
+  wait_for "native:Open source licenses" && tap "native:Open source licenses" && wait_for "native:Map tiles and data" || return 1
+  # The web app's packages, which it passes after the screen has opened.
+  scroll_to "native:View all*" 7 4 && report licenses || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Developers & API" && tap "native:Developers & API" && wait_for "native:Getting started" || return 1
+  report developers
+  scroll_to "native:GET" 7 3 && tap "native:GET" && wait_for "native:Example request" || return 1
+  report api-endpoint
+  # Closes the endpoint and leads back to the docs, not to the map.
+  adb shell input keyevent BACK
+  wait_for "native:GET" && scroll_to "native:Manage API keys" 3 7 || return 1
+  tap "native:Manage API keys" && wait_for "native:Create a key" || return 1
+  # The list of keys is below the form, past the edge of a small screen.
+  scroll_to "native:No API keys yet." 7 4 && scroll_to "native:Create a key" 3 7 || return 1
+  tap "native:field:1" && sleep 1 && adb shell input text "Check" || return 1
+  adb shell input keyevent BACK
+  scroll_to "native:Create API key" 7 4 && tap "native:Create API key" || return 1
+  wait_for "native:New API key" && wait_for "native:Done" && tap "native:Done" || return 1
+  scroll_to "native:Revoke*" 7 4 || return 1
+  report api-keys
+  tap "native:Revoke*" && wait_for "native:Revoke key" && tap "native:Revoke key" || return 1
+  scroll_to "native:No API keys yet." 7 4 || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Curolia API" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:About Curolia" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Opened About, a text, the licenses, the API docs and the API keys, and made and revoked a key."
 }
 
 # Opens the person's own public profile, which Android draws itself, from What's new.
@@ -398,8 +445,30 @@ profile() {
   echo "Opened the native profile from the account menu, made it unlisted and saved a name."
 }
 
+# Opens and fills in the password form at the end of the native settings; the web app changes the password.
+change_password() {
+  scroll_to "native:Change password" 7 3 && tap "native:Change password" || return 1
+  scroll_to "native:Current password" 7 5 || return 1
+  tap "native:Current password" && sleep 1 && adb shell input text "$password" || return 1
+  # The keyboard covers the next fields, so they are reached with Tab instead of a tap.
+  adb shell input keyevent TAB && sleep 1 && adb shell input text "New-$password" || return 1
+  adb shell input keyevent TAB && sleep 1 && adb shell input text "New-$password" || return 1
+  adb shell input keyevent ENTER
+  for _ in 1 2 3 4 5; do
+    sleep 2
+    adb logcat -d -s CuroliaSettings | grep -q "Password changed" && break
+  done
+  if ! adb logcat -d -s CuroliaSettings | grep -q "Password changed"; then
+    echo "The password was not changed."
+    return 1
+  fi
+  scroll_to "native:Password changed*" 7 5 || return 1
+  report settings-password
+}
+
 # Opens the account menu on the native map and the settings Android draws itself, chooses the
-# dark theme, which goes to the web app and comes back, and saves a notification choice.
+# dark theme, which goes to the web app and comes back, saves a notification choice and changes
+# the password.
 settings() {
   wait_for "native:Account" && tap "native:Account" && wait_for "native:Sign out" || return 1
   report account-menu
@@ -413,17 +482,21 @@ settings() {
     echo "The web app did not take the theme chosen on the native screen."
     return 1
   fi
+  # With push notifications on, the app asks Android's permission once the account changes, and that
+  # question would cover the screen. This answers it beforehand, as "Don't allow" for good.
+  adb shell pm set-permission-flags "$package" android.permission.POST_NOTIFICATIONS user-fixed || return 1
   # Reads the screen again before each tap: the line under the theme is gone, so the rest moved up.
   wait_for "native:Push notifications" && tap "native:Push notifications" || return 1
   # The button may be below the screen's edge, where the screen's text does not list it.
   scroll_to "native:Save notification preferences" 7 4 && tap "native:Save notification preferences" || return 1
   scroll_to "native:Notification preferences saved" 7 5 || return 1
   report settings
+  change_password || return 1
   # Back to how it was, for whoever looks at later pictures.
   scroll_to "native:System" 3 8 && tap "native:System" && wait_for "native:Active appearance*" || return 1
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
-  echo "Opened the native settings from the account menu, chose a theme and saved a notification choice."
+  echo "Opened the native settings from the account menu, chose a theme, saved a notification choice and changed the password."
 }
 
 # Switches to the gallery and the blog, which Android draws itself, and back to the map.
