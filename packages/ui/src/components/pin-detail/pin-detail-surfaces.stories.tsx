@@ -132,14 +132,18 @@ const FULL_PIN: DemoPin = {
  * - `placeOnCover`: the place is on the photo, the days a quiet line above the text.
  * - `quiet`: as `placeOnCover`, and the weather joins the days; only tags are badges.
  * - `titleOnCover`: as `quiet`, with the title on the photo too.
+ * - `cleanCover`: nothing written on the photo; tags and place are badges, and
+ *   days and weather share the quiet line.
  */
-type DemoVariant = "badges" | "placeOnCover" | "quiet" | "titleOnCover";
+type DemoVariant =
+  "badges" | "placeOnCover" | "quiet" | "titleOnCover" | "cleanCover";
 
 const VARIANTS: DemoVariant[] = [
   "badges",
   "placeOnCover",
   "quiet",
   "titleOnCover",
+  "cleanCover",
 ];
 
 function PinDemoBody({
@@ -185,9 +189,12 @@ function PinDemoBody({
   const hasActions = pin.canEdit || !onPage;
   const allBadges = variant === "badges";
   const coverShown = Boolean(cover) && !pin.coverLoading;
-  const placeOnCover = !allBadges && coverShown && Boolean(pin.place);
+  const cleanCover = variant === "cleanCover";
+  const placeBadge = allBadges || cleanCover;
+  const placeOnCover = !placeBadge && coverShown && Boolean(pin.place);
   const titleOnCover = variant === "titleOnCover" && coverShown;
-  const weatherInLine = variant === "quiet" || variant === "titleOnCover";
+  const weatherInLine =
+    variant === "quiet" || variant === "titleOnCover" || cleanCover;
   const weather =
     pin.weather && pin.weather !== "loading" ? (
       <>
@@ -199,13 +206,14 @@ function PinDemoBody({
     : [
         pin.days,
         weatherInLine ? weather : null,
-        placeOnCover ? null : pin.place,
+        placeOnCover || placeBadge ? null : pin.place,
       ].filter(Boolean);
   const showWeatherBadge = Boolean(pin.weather) && !weatherInLine;
   const badges =
     (pin.tags?.length ?? 0) > 0 ||
     showWeatherBadge ||
-    (allBadges && (pin.days || pin.place));
+    (allBadges && pin.days) ||
+    (placeBadge && pin.place);
   const nav = inTrip ? (
     <PinSequenceNavCompact
       previous={endpoint(stops[index - 1])}
@@ -224,7 +232,7 @@ function PinDemoBody({
           src={pin.coverLoading ? null : cover?.url}
           alt={pin.title}
           surface={surface}
-          photoCount={photos.length}
+          photoCount={cleanCover ? 1 : photos.length}
           actions={hasActions ? actions : null}
           caption={
             titleOnCover ? (
@@ -282,7 +290,7 @@ function PinDemoBody({
                   {pin.weather.text}
                 </PinDetailBadge>
               ) : null}
-              {allBadges && pin.place ? (
+              {placeBadge && pin.place ? (
                 <PinDetailBadge icon={<MapPinIcon />}>
                   {pin.place}
                 </PinDetailBadge>
