@@ -120,7 +120,11 @@ internal fun PinDetails(
                     Modifier.matchParentSize().clickable(onClickLabel = "Open photo") { onPhoto(pin.photos.indexOf(cover)) },
                     false,
                 )
-                Row(top.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // On the sheet (which has Close) the buttons start below the strip of its drag handle.
+                Row(
+                    top.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = if (onClose != null) HANDLE_STRIP else 12.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     if (onBack != null) FloatingButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
                     Spacer(Modifier.weight(1f))
                     if (onEdit != null) FloatingEdit(onEdit)
@@ -142,7 +146,7 @@ internal fun PinDetails(
             }
         } else {
             Row(
-                top.fillMaxWidth().padding(start = if (onBack != null) 8.dp else SIDE, end = 8.dp, top = 8.dp),
+                top.fillMaxWidth().padding(start = if (onBack != null) 8.dp else SIDE, end = 8.dp, top = if (onClose != null) HANDLE_STRIP else 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (onBack != null) PlainButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
@@ -263,6 +267,9 @@ private fun screenReaderOn(): Boolean {
         (context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)?.isTouchExplorationEnabled == true
     }
 }
+
+/** The height the sheet's drag handle takes at its top, which the buttons keep clear of. */
+private val HANDLE_STRIP = 24.dp
 
 /** How far a swipe must go before it leads to the next pin. */
 private val SWIPE_ON = 72.dp
