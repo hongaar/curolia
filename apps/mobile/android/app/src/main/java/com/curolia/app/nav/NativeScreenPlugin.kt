@@ -245,7 +245,7 @@ class NativeScreenPlugin : Plugin() {
             val maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }
             val source = remember { MapSource(rest()) }
             val places = remember { PlaceSource() }
-            MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(rest()) }, timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", onAsk = ::ask, onNavigate = ::navigate)
+            MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(rest()) }, timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), onAsk = ::ask, onNavigate = ::navigate)
         },
         // Kept, so that coming back from a pin finds the list where it was left.
         "blog" to Screen(keep = true) { params -> ListRoute(MapView.Blog, listMap(params), remember { ListSource(rest()) }, remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }, onNavigate = ::navigate) },

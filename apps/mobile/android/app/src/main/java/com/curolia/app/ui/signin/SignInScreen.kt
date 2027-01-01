@@ -1,8 +1,25 @@
 package com.curolia.app.ui.signin
 
 import android.util.Log
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import com.curolia.app.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,9 +38,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,7 +52,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -119,10 +135,11 @@ fun SignInScreen(
     onBack: () -> Unit,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
-    SignInFrame("Welcome", subtitle = null, onBack) {
+    SignInFrame("Welcome", subtitle = null) {
         Row(
             Modifier
-                .clip(RoundedCornerShape(50))
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .padding(4.dp),
         ) {
@@ -131,39 +148,48 @@ fun SignInScreen(
                 Text(
                     tab.label,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (chosen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    color = if (chosen) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable(enabled = !state.busy) { onTab(tab) }
-                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                        .weight(1f)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(if (chosen) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant)
+                        .selectable(selected = chosen, enabled = !state.busy, role = Role.Tab) { onTab(tab) }
+                        .padding(vertical = 8.dp),
                 )
             }
         }
         EmailField(state.email, onEmail, enabled = !state.busy, last = false, onDone = {})
-        OutlinedTextField(
-            value = state.password,
-            onValueChange = onPassword,
-            label = { Text("Password") },
-            singleLine = true,
-            enabled = !state.busy,
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(
-                onDone = {
-                    // Out of the way of the answer and the button.
-                    keyboard?.hide()
-                    onSubmit()
-                },
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        Labeled("Password") {
+            OutlinedTextField(
+                value = state.password,
+                onValueChange = onPassword,
+                singleLine = true,
+                enabled = !state.busy,
+                shape = FieldShape,
+                colors = fieldColors(),
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        // Out of the way of the answer and the button.
+                        keyboard?.hide()
+                        onSubmit()
+                    },
+                ),
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Password" },
+            )
+        }
         state.message?.let { Notice(it) }
-        Button(onClick = onSubmit, enabled = state.ready, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = onSubmit, enabled = state.ready, shape = FieldShape, modifier = Modifier.fillMaxWidth()) {
             Text(if (state.busy) "One moment…" else state.tab.action)
         }
         if (state.tab == SignInTab.SignIn) {
             TextButton(onClick = onForgot, enabled = !state.busy) { Text("Forgot password?") }
+        }
+        TextButton(onClick = onBack, enabled = !state.busy) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
+            Text("Back to homepage", Modifier.padding(start = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -208,23 +234,21 @@ fun ForgotPasswordScreen(
     onBack: () -> Unit,
 ) {
     SignInFrame(
-        "Forgot your password?",
-        subtitle = "Enter your email and we will send you a link to reset your password.",
-        onBack,
-    ) {
-        if (state.sent) {
-            Text(
-                "If an account exists for that email, we sent a password reset link. Check your inbox and " +
-                    "follow the link to choose a new password.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        // Once the link is sent the card says only that, as on the web.
+        if (state.sent) "Check your inbox" else "Forgot your password?",
+        subtitle = if (state.sent) {
+            "If an account exists for that email, we sent a password reset link. Follow the link to choose a new password."
         } else {
+            "Enter your email and we will send you a link to reset your password."
+        },
+    ) {
+        if (!state.sent) {
             EmailField(state.email, onEmail, enabled = !state.busy, last = true, onDone = onSubmit)
             state.problem?.let { Notice(it) }
             Button(
                 onClick = onSubmit,
                 enabled = !state.busy && state.email.isNotBlank(),
+                shape = FieldShape,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(if (state.busy) "One moment…" else "Send reset link")
@@ -234,63 +258,121 @@ fun ForgotPasswordScreen(
     }
 }
 
+/**
+ * The web's sign in page at phone size (`SignInShell`): the contour map, the logo and the
+ * form in a card.
+ */
 @Composable
-private fun SignInFrame(title: String, subtitle: String?, onBack: () -> Unit, content: @Composable () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState()),
-    ) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
-            Icon(
-                Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
-                tint = MaterialTheme.colorScheme.onBackground,
-            )
-        }
+private fun SignInFrame(title: String, subtitle: String?, content: @Composable () -> Unit) {
+    // The map and logo come in the theme's two looks, like the web's pictures.
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Image(
+            painterResource(if (dark) R.drawable.contour_map_dark else R.drawable.contour_map),
+            contentDescription = null,
+            modifier = Modifier.matchParentSize(),
+            alignment = Alignment.TopCenter,
+            contentScale = ContentScale.Crop,
+        )
         Column(
-            Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
+            Row(
+                Modifier.padding(top = 20.dp, bottom = 40.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Image(
+                    painterResource(if (dark) R.drawable.logo_dark else R.drawable.logo),
+                    contentDescription = null,
+                    modifier = Modifier.size(36.dp),
                 )
-                if (subtitle != null) {
-                    Text(
-                        subtitle,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text("Curolia", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
             }
-            content()
+            val shape = RoundedCornerShape(20.dp)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 448.dp)
+                    .align(Alignment.CenterHorizontally)
+                    .shadow(12.dp, shape)
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                    if (subtitle != null) {
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+                content()
+            }
+            Spacer(Modifier.height(32.dp))
         }
     }
 }
 
+/** A field with its name above it, as the web's forms have. */
+@Composable
+private fun Labeled(label: String, field: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+        field()
+    }
+}
+
+private val FieldShape = RoundedCornerShape(12.dp)
+
+/** A quiet border until the field is chosen, as on the web. */
+@Composable
+private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+    disabledBorderColor = MaterialTheme.colorScheme.outlineVariant,
+)
+
 @Composable
 private fun EmailField(value: String, onValue: (String) -> Unit, enabled: Boolean, last: Boolean, onDone: () -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValue,
-        label = { Text("Email") },
-        singleLine = true,
-        enabled = enabled,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Email,
-            imeAction = if (last) ImeAction.Done else ImeAction.Next,
-        ),
-        keyboardActions = KeyboardActions(onDone = { onDone() }),
-        modifier = Modifier.fillMaxWidth(),
-    )
+    Labeled("Email") {
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValue,
+            singleLine = true,
+            enabled = enabled,
+            shape = FieldShape,
+            colors = fieldColors(),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Email,
+                imeAction = if (last) ImeAction.Done else ImeAction.Next,
+            ),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Email" },
+        )
+    }
 }
 
 @Composable
 private fun Notice(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
+    Text(text, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
 }
