@@ -28,6 +28,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.verticalScroll
+import com.curolia.app.ui.pin.PinDetail
+import com.curolia.app.ui.pin.PinDetails
+import com.curolia.app.ui.pin.PinSource
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
@@ -112,6 +116,8 @@ fun MapRoute(
     places: PlaceSource,
     /** Whether the person may add pins to this map. */
     canAdd: Boolean = false,
+    /** Reads the open pin's details for its sheet. */
+    pinSource: PinSource? = null,
     /** Whether maps with dated pins get the timeline panel (the web's flag `timelineView`). */
     timeline: Boolean = false,
     /** Whether someone is signed in, and so has an account menu. */
@@ -168,6 +174,14 @@ fun MapRoute(
     val hasTimeline = timeline && remember(pins) { hasTimeline(pins) }
     val timelineShown = hasTimeline && timelineOpen
     val items = remember(shown, covers, timelineShown) { if (timelineShown) timelineItems(shown, covers) else emptyList() }
+    // The sheet starts with what the map knows of the pin and gets the rest when it is read.
+    var detail by remember(open.id) { mutableStateOf<PinDetail?>(null) }
+    LaunchedEffect(pin?.id, Changes.pins, timelineShown) {
+        val id = pin?.id
+        if (detail?.id != id) detail = null
+        if (id == null || timelineShown || pinSource == null) return@LaunchedEffect
+        detail = withContext(Dispatchers.IO) { runCatching { pinSource.pin(id) }.getOrNull() } ?: detail
+    }
     val dark = isSystemInDarkTheme()
     val colors = MarkerColors(
         fill = MaterialTheme.colorScheme.primary.toArgb(),
@@ -220,7 +234,15 @@ fun MapRoute(
         },
         onCloseGroup = { group = null },
         pin = pin,
+        pinDetail = detail,
         onClosePin = { pinId = null },
+        onNeighborPin = { slug ->
+            pins.firstOrNull { it.slug == slug }?.let { neighbor ->
+                // A tag filter may be hiding the pin before or after this one.
+                if (shown.none { it.id == neighbor.id }) TagFilters.choose(open.id, emptySet())
+                pinId = neighbor.id
+            }
+        },
         timeline = if (hasTimeline) {
             MapTimeline(timelineShown, items, if (pins.isEmpty()) "No pins yet. Add one and it shows up here." else "No pins match the current filters.")
         } else {
@@ -305,8 +327,8 @@ enum class MapMenu { Maps, Tags, Account }
  * Android's version of the map in `apps/web/src/pages/map-page.tsx`: the map with the controls
  * over it. The map itself is passed in, so pictures of this screen can use a stand-in.
  * [group] is a tapped group of pins that zooming cannot pull apart; they are listed to pick from.
- * [pin] is the open pin, shown in a sheet over the lower half. Dragging the sheet up, or its
- * button, opens the pin's own page, which is the sheet's full height until that page is native.
+ * [pin] is the open pin, shown in a sheet over the lower half with the details of its page.
+ * Dragging the sheet up, or its handle, opens the pin's own page, which is the sheet's full height.
  * The name of the map opens the list of [maps] to switch to; [tags] can be chosen as [filter].
  * The button at the bottom left opens [search] in a bar over the top, as on the web's phone layout.
  * With [canAdd], "Add pin" puts a marker in the middle ([adding]); the map moves under it.
@@ -327,11 +349,15 @@ fun MapScreen(
     onPickPin: (MapPin) -> Unit = {},
     onCloseGroup: () -> Unit = {},
     pin: MapPin? = null,
+    /** The open pin's own details, once they have been read; the sheet starts with what the map knows. */
+    pinDetail: PinDetail? = null,
     onClosePin: () -> Unit = {},
+    /** Previous or next on the sheet: opens that pin of the map, by its slug. */
+    onNeighborPin: (slug: String) -> Unit = {},
     timeline: MapTimeline? = null,
     onTimeline: (expanded: Boolean) -> Unit = {},
     onTimelinePin: (id: String) -> Unit = {},
-    /** Draws a pin's cover on the timeline; the screen itself loads nothing. */
+    /** Draws a pin's photo on the timeline and the sheet; the screen itself loads nothing. */
     photo: @Composable (url: String, Modifier) -> Unit = { _, _ -> },
     maps: List<MapChoice> = emptyList(),
     tags: List<PinTag> = emptyList(),
@@ -467,7 +493,14 @@ fun MapScreen(
             }
         }
         if (pin != null && !expanded) {
-            PinSheet(pin, onOpen = { onNavigate("${open.path}/pin/${pin.slug}") }, onClose = onClosePin)
+            PinSheet(
+                pinDetail?.takeIf { it.id == pin.id } ?: pin.known(),
+                onOpen = { onNavigate("${open.path}/pin/${pin.slug}") },
+                onClose = onClosePin,
+                onEdit = if (canAdd) ({ onNavigate("${open.path}/pin/${pin.slug}/edit") }) else null,
+                onNeighbor = onNeighborPin,
+                photo = photo,
+            )
         }
         if (group != null && colors != null) GroupSheet(group, colors, onPickPin, onCloseGroup)
         when (menu) {
@@ -802,15 +835,22 @@ internal fun BoxScope.TagsSheet(tags: List<PinTag>, filter: Set<String>, onFilte
 private val SHEET_DRAG = 56.dp
 
 /**
- * The open pin over the lower half of the map. Up opens the pin's page, down closes the sheet.
- * The map above it stays usable.
+ * The open pin over the lower half of the map, with the details of the pin's page. Up, the
+ * handle or a tap on a photo opens that page; down closes the sheet. The map above it stays usable.
  */
 @Composable
-private fun BoxScope.PinSheet(pin: MapPin, onOpen: () -> Unit, onClose: () -> Unit) {
+private fun BoxScope.PinSheet(
+    pin: PinDetail,
+    onOpen: () -> Unit,
+    onClose: () -> Unit,
+    onEdit: (() -> Unit)?,
+    onNeighbor: (slug: String) -> Unit,
+    photo: @Composable (url: String, Modifier) -> Unit,
+) {
     val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     val threshold = with(LocalDensity.current) { SHEET_DRAG.toPx() }
     var dragged by remember(pin.id) { mutableFloatStateOf(0f) }
-    Column(
+    Box(
         Modifier
             .align(Alignment.BottomCenter)
             .fillMaxWidth()
@@ -832,63 +872,41 @@ private fun BoxScope.PinSheet(pin: MapPin, onOpen: () -> Unit, onClose: () -> Un
             )
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
     ) {
+        // Laid out at its own height and cut off at the sheet's; the page shows the rest.
+        Column(Modifier.verticalScroll(rememberScrollState(), enabled = false)) {
+            PinDetails(
+                pin,
+                onBack = null,
+                onClose = onClose,
+                onEdit = onEdit,
+                onPin = onNeighbor,
+                onLink = { onOpen() },
+                photo = { item, modifier, _ -> photo(item.url, modifier) },
+                onPhoto = { onOpen() },
+                ground = MaterialTheme.colorScheme.surface,
+            )
+        }
         Box(
             Modifier
-                .padding(top = 8.dp)
-                .align(Alignment.CenterHorizontally)
-                .size(width = 36.dp, height = 4.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.outlineVariant),
-        )
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                pin.name,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                .align(Alignment.TopCenter)
+                .size(width = 72.dp, height = 24.dp)
+                .clickable(onClickLabel = "Open pin", onClick = onOpen)
+                .semantics { contentDescription = "Open pin" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                Modifier
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    // On a cover photo the handle is light, as the buttons beside it.
+                    .background(if (pin.cover != null) MaterialTheme.colorScheme.surface.copy(alpha = 0.92f) else MaterialTheme.colorScheme.outlineVariant),
             )
-            IconButton(onClick = onClose) {
-                Icon(Icons.Filled.Close, contentDescription = "Close", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
         }
-        Column(Modifier.weight(1f).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            val dates = pinDates(pin.date, pin.endDate)
-            if (dates != null) {
-                Text(dates, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (pin.tags.isNotEmpty()) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (tag in pin.tags) TagChip(tag)
-                }
-            }
-            if (pin.description != null) {
-                Text(
-                    plainText(pin.description),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-            }
-        }
-        Text(
-            "Open pin",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onPrimary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .padding(horizontal = 20.dp, vertical = 12.dp)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(50))
-                .background(MaterialTheme.colorScheme.primary)
-                .clickable(onClick = onOpen)
-                .padding(vertical = 12.dp),
-        )
     }
 }
+
+/** What the map knows of a pin, for the sheet until the pin's own details have been read. */
+private fun MapPin.known() = PinDetail(id, slug, title, date, endDate, description, tags = tags)
 
 /** A tag in its own color, as on the web's pin. */
 @Composable
