@@ -274,7 +274,7 @@ class NativeScreenPlugin : Plugin() {
             )
         },
         "whatsNew" to Screen { WhatsNewRoute(remember { WhatsNewSource(rest()) }, onBack = ::back, onNavigate = ::navigate) },
-        "settings" to Screen { SettingsRoute(remember { SettingsSource(rest()) }, onAsk = ::ask, onBack = ::back) },
+        "settings" to Screen { SettingsRoute(remember { SettingsSource(rest()) }, onAsk = ::askForAnswer, onBack = ::back) },
         "invitation" to Screen { params ->
             InvitationRoute(
                 hasToken = params.getString("token") == "1",
