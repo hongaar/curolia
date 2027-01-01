@@ -411,7 +411,7 @@ Production checklist:
 
 The texts and photos of the landing pages are files in `packages/site/content/`. Edit them by hand, or with the content editor ([Sveltia CMS](https://sveltiacms.app/)), which shows the page beside the form and updates it while you type.
 
-- **Online:** open `/admin/index.html` on [next.curolia.com](https://next.curolia.com/admin/index.html), choose **Sign In Using Access Token** and paste a GitHub token for this repository with read and write access to **Contents** and **Pull requests**. **Save** opens a pull request with your draft, where the checks run; **Publish** merges it. Staging shows it a few minutes later, production with the next release.
+- **Online:** open [next.curolia.com/admin](https://next.curolia.com/admin), choose **Sign In Using Access Token** and paste a GitHub token for this repository with read and write access to **Contents** and **Pull requests**. **Save** opens a pull request with your draft, where the checks run; **Publish** merges it. Staging shows it a few minutes later, production with the next release.
 - **On your computer:** run `npm run dev -w @curolia/web`, open `http://localhost:5173/admin/index.html` in Chrome or Edge and choose **Work with Local Repository**. Saving writes the files in your checkout; commit them as usual.
 
 **Stories** have their own list in the editor. A new story first asks for the address of a pin on a public map: paste it to copy the pin's title, date, place and text, then press **Copy photos from the pin** to copy its photos. Leave the question empty to write a story by hand. Either way every field can be changed afterwards. A landing page shows a story once a **Story** section on that page names it.
