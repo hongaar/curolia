@@ -1,4 +1,7 @@
+import { useNativeScreen } from "@/hooks/use-native-screen";
 import { usePageTitle } from "@/hooks/use-page-title";
+import { featureFlags } from "@/lib/feature-flags";
+import { hasNativeScreens } from "@/lib/native-screen";
 import { formatPageTitle } from "@/lib/page-title";
 import { preloadAppAreaWhenIdle } from "@/lib/preload-app-area";
 import { useCaptcha } from "@/components/auth/use-captcha";
@@ -39,6 +42,24 @@ export function LoginPage() {
   const { captcha, withCaptcha } = useCaptcha();
 
   useEffect(() => preloadAppAreaWhenIdle(), []);
+
+  // The Android app draws this form itself and leaves the request to this page, which stays
+  // underneath. Once signed in, the redirect below closes the route and with it the screen.
+  useNativeScreen("signIn", {
+    enabled: featureFlags.nativeSignIn && hasNativeScreens() && !user,
+    params: { tab: defaultTab },
+    onAsk: async (what, data) => {
+      const { email, password } = data as { email: string; password: string };
+      if (what !== "signIn" && what !== "signUp") {
+        throw new Error(`Nothing answers "${what}"`);
+      }
+      const request = what === "signUp" ? signUp : signIn;
+      const { error } = await withCaptcha((token) =>
+        request(email, password, token),
+      );
+      if (error) throw error;
+    },
+  });
 
   if (!loading && user) {
     return <Navigate to={nextPath ?? "/"} replace />;

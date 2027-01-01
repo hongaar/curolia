@@ -61,6 +61,11 @@ const definitions = {
       "In the Android app, change a pin's title, days, text and tags on a native screen instead of in the web view. Unfinished: the place, photos and links still open the web's form. Off: the web's form.",
     defaultValue: false,
   },
+  nativeSignIn: {
+    description:
+      "In the Android app, draw sign in, sign up and forgot password with native code instead of in the web view. Unfinished: the logo and the map behind the form are missing. Off: the web pages.",
+    defaultValue: false,
+  },
 } satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlag = keyof typeof definitions;

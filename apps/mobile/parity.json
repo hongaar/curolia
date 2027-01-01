@@ -13,7 +13,8 @@
       "android": "webview"
     },
     "forgot-password-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/signin/SignInScreenshotTest.kt"
     },
     "gallery-page": {
       "android": "webview"
@@ -22,7 +23,8 @@
       "android": "webview"
     },
     "login-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/signin/SignInScreenshotTest.kt"
     },
     "map-page": {
       "android": "webview"
