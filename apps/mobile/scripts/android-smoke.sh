@@ -150,7 +150,7 @@ map_controls() {
   fi
 }
 
-# Opens the profile Android draws itself from the account menu, makes the profile public and
+# Opens the profile Android draws itself from the account menu, makes the profile unlisted and
 # saves a name, which the web app does.
 profile() {
   wait_for "native:Account" && tap "native:Account" && wait_for "native:Sign out" || return 1
@@ -159,13 +159,14 @@ profile() {
   tap "native:field:1" && sleep 1 && adb shell input text "Anna" || return 1
   # Closes the keyboard, which covers the lower half of the form.
   adb shell input keyevent BACK
-  scroll_to "native:Public" 7 4 && tap "native:Public" || return 1
+  # A new profile is public.
+  scroll_to "native:Unlisted" 7 4 && tap "native:Unlisted" || return 1
   for _ in 1 2 3 4 5; do
     sleep 2
-    adb logcat -d -s CuroliaProfile | grep -q "Profile is now public" && break
+    adb logcat -d -s CuroliaProfile | grep -q "Profile is now unlisted" && break
   done
-  if ! adb logcat -d -s CuroliaProfile | grep -q "Profile is now public"; then
-    echo "The profile was not made public."
+  if ! adb logcat -d -s CuroliaProfile | grep -q "Profile is now unlisted"; then
+    echo "The profile was not made unlisted."
     return 1
   fi
   scroll_to "native:Save changes" 7 4 && tap "native:Save changes" || return 1
@@ -173,7 +174,7 @@ profile() {
   report profile-saved
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
-  echo "Opened the native profile from the account menu, made it public and saved a name."
+  echo "Opened the native profile from the account menu, made it unlisted and saved a name."
 }
 
 # Opens the account menu on the native map and the settings Android draws itself, chooses the
