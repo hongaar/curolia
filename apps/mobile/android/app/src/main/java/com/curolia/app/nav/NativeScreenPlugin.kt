@@ -38,6 +38,8 @@ import com.curolia.app.ui.settings.SettingsSource
 import com.curolia.app.ui.signin.ForgotPasswordRoute
 import com.curolia.app.ui.signin.SignInRoute
 import com.curolia.app.ui.signin.SignInTab
+import com.curolia.app.ui.whatsnew.WhatsNewRoute
+import com.curolia.app.ui.whatsnew.WhatsNewSource
 import com.curolia.app.ui.theme.AppAppearance
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.getcapacitor.JSObject
@@ -203,6 +205,7 @@ class NativeScreenPlugin : Plugin() {
                 onNavigate = ::navigate,
             )
         },
+        "whatsNew" to Screen { WhatsNewRoute(remember { WhatsNewSource(rest()) }, onBack = ::back, onNavigate = ::navigate) },
         "settings" to Screen { SettingsRoute(remember { SettingsSource(rest()) }, onAsk = ::ask, onBack = ::back) },
         "invitation" to Screen { params ->
             InvitationRoute(
