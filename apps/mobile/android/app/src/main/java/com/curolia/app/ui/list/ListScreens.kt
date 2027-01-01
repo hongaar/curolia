@@ -63,6 +63,10 @@ import com.curolia.app.ui.map.TagIcon
 import com.curolia.app.ui.map.TagChip
 import com.curolia.app.ui.map.TagsSheet
 import com.curolia.app.ui.map.ViewTabs
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.Icons
+import com.curolia.app.ui.map.MapsSheet
+import com.curolia.app.ui.map.MapChoice
 import com.curolia.app.ui.map.pinDates
 import com.curolia.app.ui.pin.MarkdownText
 import com.curolia.app.ui.pin.PhotoGrid
@@ -84,23 +88,28 @@ private const val SORTS = "list-sorts"
 
 /** The blog or the gallery of a map with its data. */
 @Composable
-fun ListRoute(view: MapView, map: ListMap, source: ListSource, onNavigate: (path: String) -> Unit) {
-    var state by remember(map.id) { mutableStateOf<ListState>(ListState.Loading) }
+fun ListRoute(view: MapView, map: ListMap, source: ListSource, maps: List<MapChoice> = emptyList(), onNavigate: (path: String) -> Unit) {
+    // Pins that were read before are shown at once and read again behind that.
+    var state by remember(map.id) { mutableStateOf<ListState>(source.remembered(map.id)?.let(ListState::Loaded) ?: ListState.Loading) }
     var attempt by remember(map.id) { mutableIntStateOf(0) }
     val context = LocalContext.current
     val kept = remember(context) { context.getSharedPreferences(SORTS, Context.MODE_PRIVATE) }
     var sort by remember(map.id) { mutableStateOf(parseListSort(kept.getString(map.id, null))) }
 
     LaunchedEffect(map.id, attempt, Changes.pins) {
-        state = ListState.Loading
-        state = withContext(Dispatchers.IO) {
-            runCatching { ListState.Loaded(source.pins(map.id)) }.getOrDefault(ListState.Failed)
+        // After a pin changed, what was read is out of date and is not shown meanwhile.
+        if (state !is ListState.Loaded || source.remembered(map.id) == null) state = ListState.Loading
+        val read = withContext(Dispatchers.IO) {
+            runCatching<ListState> { ListState.Loaded(source.pins(map.id)) }.getOrDefault(ListState.Failed)
         }
+        // What is shown stays when reading it again fails.
+        if (read is ListState.Loaded || state !is ListState.Loaded) state = read
     }
 
     ListScreen(
         view = view,
         map = map,
+        maps = maps,
         state = state,
         onNavigate = onNavigate,
         onRetry = { attempt++ },
@@ -121,7 +130,7 @@ fun ListRoute(view: MapView, map: ListMap, source: ListSource, onNavigate: (path
 }
 
 /** The lists that open from the header. */
-enum class ListMenu { Order, Tags }
+enum class ListMenu { Order, Tags, Maps }
 
 /**
  * Android's version of `apps/web/src/pages/blog-page.tsx` and `gallery-page.tsx`: the map's pins
@@ -144,6 +153,8 @@ fun ListScreen(
     onFilter: (Set<String>) -> Unit = {},
     /** The list that is open from the start, for pictures of this screen. */
     opened: ListMenu? = null,
+    /** The person's maps to switch to, as on the map. */
+    maps: List<MapChoice> = emptyList(),
 ) {
     var menu by remember { mutableStateOf(opened) }
     val onPin: (ListPin) -> Unit = { onNavigate("${map.path}/pin/${it.slug}") }
@@ -160,6 +171,7 @@ fun ListScreen(
                 ListHeader(
                     inset = if (view == MapView.Gallery && pins.isNotEmpty()) 0.dp else 16.dp,
                     map = map,
+                    onMaps = { menu = ListMenu.Maps },
                     sort = sort.takeIf { all.size > 1 },
                     onOrder = { menu = ListMenu.Order },
                     onDirection = { onSort(sort.copy(newestFirst = !sort.newestFirst)) },
@@ -178,7 +190,7 @@ fun ListScreen(
                 view == MapView.Gallery -> Gallery(pins, header, onPin, photo)
                 else -> Blog(pins, header, onPin, onLink, photo)
             }
-            ViewTabs(view, map.path, onNavigate, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp))
+            ViewTabs(view, map.path, onNavigate, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp), map.views)
         }
         when (menu) {
             ListMenu.Order -> ListSheet("Order", onClose = { menu = null }) {
@@ -194,6 +206,7 @@ fun ListScreen(
                 }
             }
             ListMenu.Tags -> TagsSheet(tags, chosen, onFilter) { menu = null }
+            ListMenu.Maps -> MapsSheet(map.id, map.name, map.path, maps, onNavigate) { menu = null }
             null -> Unit
         }
     }
@@ -203,6 +216,8 @@ fun ListScreen(
 private fun ListHeader(
     inset: Dp,
     map: ListMap,
+    /** Opens the list of maps to switch to. */
+    onMaps: () -> Unit,
     /** The order to show and change, or null when there is nothing to order. */
     sort: ListSort?,
     onOrder: () -> Unit,
@@ -212,12 +227,21 @@ private fun ListHeader(
     onTags: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = 20.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            map.name,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
+        // The map's name opens the list of maps, as it does on the map.
+        Row(
+            Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Select map", onClick = onMaps),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                map.name,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (map.description != null) {
             Text(map.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

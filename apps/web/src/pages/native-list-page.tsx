@@ -2,6 +2,7 @@ import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
 import { useMapViewAccess } from "@/hooks/use-map-view-access";
 import { useNativeScreen } from "@/hooks/use-native-screen";
 import { mapRouteForMap } from "@/lib/map-route";
+import { nativeMapChoices, nativeMapViews } from "@/lib/native-map-params";
 import { useMap } from "@/providers/map-context";
 import { useParams } from "react-router-dom";
 
@@ -16,7 +17,7 @@ export function NativeListPage({ view }: { view: "blog" | "gallery" }) {
   }>();
   useMapSlugRouteSync(profileSlug, mapSlug);
   useMapViewAccess();
-  const { activeMap } = useMap();
+  const { activeMap, memberMaps } = useMap();
   const route = activeMap ? mapRouteForMap(activeMap) : null;
 
   useNativeScreen(view, {
@@ -28,6 +29,8 @@ export function NativeListPage({ view }: { view: "blog" | "gallery" }) {
             name: activeMap.name,
             description: activeMap.description,
             path: `/${route.profileSlug}/${route.mapSlug}`,
+            views: nativeMapViews(activeMap),
+            maps: nativeMapChoices(memberMaps),
           }
         : null,
   });

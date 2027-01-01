@@ -49,12 +49,18 @@ class SupabaseRest(
 
     /**
      * Addresses that show photos kept in the `pin-photos` storage for a week, by their path
-     * (`signPinPhotoPaths` on the web). A path that cannot be signed is left out.
+     * (`signPinPhotoPaths` on the web). A path that cannot be signed is left out. A path keeps
+     * the address it got first while the app runs (see [SignedPhotos]).
      */
     fun signedPhotoUrls(paths: List<String>): Map<String, String> {
-        if (paths.isEmpty()) return emptyMap()
-        val body = JSONObject().put("expiresIn", PHOTO_URL_SECONDS).put("paths", JSONArray(paths))
-        return parseSignedUrls(request("POST", "/storage/v1/object/sign/pin-photos", body.toString()), "$supabaseUrl/storage/v1")
+        val now = System.currentTimeMillis()
+        val known = paths.mapNotNull { path -> SignedPhotos.known(path, now)?.let { path to it } }.toMap()
+        val missing = paths.filterNot { it in known }
+        if (missing.isEmpty()) return known
+        val body = JSONObject().put("expiresIn", PHOTO_URL_SECONDS).put("paths", JSONArray(missing))
+        val signed = parseSignedUrls(request("POST", "/storage/v1/object/sign/pin-photos", body.toString()), "$supabaseUrl/storage/v1")
+        SignedPhotos.keep(signed, now)
+        return known + signed
     }
 
     /** Puts a file in the `pin-photos` storage at [path]; a file that is already there is kept. */
@@ -124,4 +130,23 @@ fun parseSignedUrls(json: String, storageUrl: String): Map<String, String> {
     return (0 until rows.length()).map { rows.getJSONObject(it) }
         .filter { !it.isNull("signedURL") && !it.isNull("path") }
         .associate { it.getString("path") to storageUrl + it.getString("signedURL") }
+}
+
+/**
+ * The signed address each stored photo got, for as long as the app runs. A photo signed again
+ * gets a new address, which the picture loader takes for a new photo and loads again, so every
+ * screen asks here first and a photo that was shown once is shown at once the next time.
+ */
+internal object SignedPhotos {
+    /** Well within the week an address works. */
+    private const val KEPT_MILLIS = 24 * 60 * 60 * 1000L
+    private val signed = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Long>>()
+
+    fun known(path: String, now: Long): String? = signed[path]?.takeIf { now - it.second < KEPT_MILLIS }?.first
+
+    fun keep(addresses: Map<String, String>, now: Long) {
+        for ((path, address) in addresses) signed[path] = address to now
+    }
+
+    fun forget() = signed.clear()
 }

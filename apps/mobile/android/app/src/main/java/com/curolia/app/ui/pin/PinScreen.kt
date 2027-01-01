@@ -68,6 +68,7 @@ import coil3.compose.AsyncImage
 import com.curolia.app.ui.map.TagChip
 import com.curolia.app.ui.map.pinDates
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val LOG_TAG = "CuroliaPin"
@@ -90,17 +91,22 @@ fun PinRoute(
     onBack: () -> Unit,
     onNavigate: (path: String) -> Unit,
 ) {
-    var state by remember(id) { mutableStateOf<PinState>(PinState.Loading) }
+    // A pin that was read before is shown at once and read again behind it.
+    var state by remember(id) { mutableStateOf<PinState>(source.remembered(id)?.let(PinState::Loaded) ?: PinState.Loading) }
     var attempt by remember(id) { mutableIntStateOf(0) }
     val context = LocalContext.current
 
     LaunchedEffect(id, attempt) {
-        state = PinState.Loading
-        state = withContext(Dispatchers.IO) {
+        // After a pin changed, what was read is out of date and is not shown meanwhile.
+        if (state !is PinState.Loaded || source.remembered(id) == null) state = PinState.Loading
+        val read = withContext(Dispatchers.IO) {
             runCatching { source.pin(id)?.let(PinState::Loaded) ?: PinState.Failed }
                 .onFailure { Log.w("CuroliaPin", "Pin not loaded: ${it.javaClass.simpleName} ${it.message}") }
                 .getOrDefault(PinState.Failed)
         }
+        // What is shown stays when reading it again fails.
+        if (read is PinState.Loaded || state !is PinState.Loaded) state = read
+        (state as? PinState.Loaded)?.pin?.let { shown -> launch(Dispatchers.IO) { source.readNeighbors(shown) } }
         // People who may change the pin get weather the web app has not stored yet, as on the web.
         val pin = (state as? PinState.Loaded)?.pin
         if (pin != null && pin.weather == null && editPath != null) {
@@ -125,7 +131,7 @@ fun PinRoute(
                 contentScale = if (whole) ContentScale.Fit else ContentScale.Crop,
                 modifier = modifier,
                 // The Android check reads these lines to see that a photo arrived.
-                onSuccess = { Log.i(LOG_TAG, "Photo shown") },
+                onSuccess = { if (!photo.id.startsWith(LINK_PICTURE)) Log.i(LOG_TAG, "Photo shown") },
                 onError = { Log.w(LOG_TAG, "Photo not shown: ${it.result.throwable.message}") },
             )
         },

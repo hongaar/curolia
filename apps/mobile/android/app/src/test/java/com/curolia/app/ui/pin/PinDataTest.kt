@@ -4,6 +4,8 @@ import com.curolia.app.data.parseSignedUrls
 import com.curolia.app.ui.map.parseHexColor
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -98,10 +100,11 @@ class PinDataTest {
     @Test
     fun `reads links and leaves out one without an address`() {
         val links = parseLinks(
-            """[{"id":"1","url":"https://www.example.com/menu","title":null,"description":" Good food "},
+            """[{"id":"1","url":"https://www.example.com/menu","title":null,"description":" Good food ","image_url":"https://www.example.com/menu.jpg"},
                 {"id":"2","url":"","title":"Nothing","description":null}]""",
         )
-        assertEquals(listOf(PinLink("1", "https://www.example.com/menu", "example.com", "example.com", "Good food")), links)
+        assertEquals(listOf(PinLink("1", "https://www.example.com/menu", "example.com", "example.com", "Good food", "https://www.example.com/menu.jpg")), links)
+        assertEquals(PinPhoto("link-1", "https://www.example.com/menu.jpg"), links.single().picture)
     }
 
     private val trip = """[{"id":"c","slug":"third","title":"Third","date":"2026-03-06"},
@@ -150,5 +153,19 @@ class PinDataTest {
         assertEquals("b", PinDetail("1", "x", null, photos = photos, coverId = "b").cover?.id)
         assertEquals("a", PinDetail("1", "x", null, photos = photos, coverId = "gone").cover?.id)
         assertEquals(null, PinDetail("1", "x", null).cover)
+    }
+
+    @Test
+    fun `a pin that was read is remembered until a pin changes`() {
+        val pin = PinDetail("p1", "rome", "Rome", mapId = "m1")
+        ReadPins.keep(pin, readAt = 7)
+        assertEquals(pin, ReadPins.of("p1", now = 7))
+        assertTrue(ReadPins.has("m1", "rome", now = 7))
+        assertFalse(ReadPins.has("m2", "rome", now = 7))
+        assertNull(ReadPins.of("p1", now = 8))
+        // A pin read after the change starts the memory anew.
+        ReadPins.keep(PinDetail("p2", "lisbon", "Lisbon", mapId = "m1"), readAt = 8)
+        assertNull(ReadPins.of("p1", now = 8))
+        assertFalse(ReadPins.has("m1", "rome", now = 8))
     }
 }

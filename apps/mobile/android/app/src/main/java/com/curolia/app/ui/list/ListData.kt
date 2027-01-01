@@ -1,6 +1,8 @@
 package com.curolia.app.ui.list
 
 import com.curolia.app.data.SupabaseRest
+import com.curolia.app.ui.map.MapView
+import com.curolia.app.data.Changes
 import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.map.parseTag
 import com.curolia.app.ui.pin.PinPhoto
@@ -17,6 +19,8 @@ data class ListMap(
     val description: String?,
     /** The map's address in the app, such as `/anna/italy`. */
     val path: String,
+    /** The views the map has turned on. */
+    val views: Set<MapView> = MapView.entries.toSet(),
 )
 
 /** A pin as the blog and the gallery show it. */
@@ -144,7 +148,15 @@ private const val SIGN_AT_ONCE = 100
 
 /** Reads a map's pins with their photos as the signed-in person. Calls block. */
 class ListSource(private val rest: SupabaseRest) {
+    /** The map's pins as they were read last, to show at once while [pins] reads them again. */
+    fun remembered(mapId: String): List<ListPin>? = ReadLists.of(mapId)
+
     fun pins(mapId: String): List<ListPin> {
+        val version = Changes.pins
+        return read(mapId).also { ReadLists.keep(mapId, it, version) }
+    }
+
+    private fun read(mapId: String): List<ListPin> {
         val pins = parseListPins(rest.get("pins?select=$LIST_PIN_COLUMNS&map_id=eq.$mapId"))
         val photos = photosByPin(
             rest.get("photos?select=id,pin_id,storage_path,external_ref,width,height,is_cover&map_id=eq.$mapId&order=sort_order"),
@@ -156,5 +168,29 @@ class ListSource(private val rest: SupabaseRest) {
             val cover = coverPhoto(own)?.let { photosToShow(listOf(it), signed).firstOrNull() }
             pin.copy(photos = photosToShow(own, signed), cover = cover)
         }
+    }
+}
+
+/**
+ * Each map's pins as the blog and gallery last read them, until a pin changes on this phone.
+ * The two are screens of their own, so without this every switch between them starts empty.
+ */
+internal object ReadLists {
+    private const val MAPS_KEPT = 3
+    private var version = -1
+    private val lists = object : LinkedHashMap<String, List<ListPin>>(MAPS_KEPT, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<ListPin>>?) = size > MAPS_KEPT
+    }
+
+    @Synchronized
+    fun of(mapId: String, now: Int = Changes.pins): List<ListPin>? = if (version == now) lists[mapId] else null
+
+    @Synchronized
+    fun keep(mapId: String, pins: List<ListPin>, readAt: Int) {
+        if (version != readAt) {
+            lists.clear()
+            version = readAt
+        }
+        lists[mapId] = pins
     }
 }

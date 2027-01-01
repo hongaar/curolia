@@ -1,10 +1,12 @@
 package com.curolia.app.ui.pin
 
+import com.curolia.app.data.Changes
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.map.parseTag
 import java.net.URI
 import java.net.URLDecoder
+import java.net.URLEncoder
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -105,7 +107,21 @@ fun placeLabel(geocode: JSONObject?, pattern: String?): String? {
 }
 
 /** A link kept with a pin. */
-data class PinLink(val id: String, val url: String, val title: String, val domain: String, val description: String? = null)
+data class PinLink(
+    val id: String,
+    val url: String,
+    val title: String,
+    val domain: String,
+    val description: String? = null,
+    /** The address of the picture the linked page gives for itself, when it has one. */
+    val image: String? = null,
+) {
+    /** The link's picture in the shape the screens draw photos in. */
+    val picture: PinPhoto? get() = image?.let { PinPhoto(LINK_PICTURE + id, it) }
+}
+
+/** How the id of a link's picture starts, which tells it from the pin's own photos. */
+const val LINK_PICTURE = "link-"
 
 /** A link's host without "www.", as the web shows it (`linkDisplayDomain`). */
 fun linkDomain(url: String): String =
@@ -152,7 +168,7 @@ fun parseLinks(json: String): List<PinLink> {
     val rows = JSONArray(json)
     return (0 until rows.length()).map { rows.getJSONObject(it) }.mapNotNull { row ->
         val url = row.text("url") ?: return@mapNotNull null
-        PinLink(row.getString("id"), url, linkTitle(row.text("title"), url), linkDomain(url), row.text("description"))
+        PinLink(row.getString("id"), url, linkTitle(row.text("title"), url), linkDomain(url), row.text("description"), row.text("image_url"))
     }
 }
 
@@ -259,13 +275,36 @@ class PinSource(
     /** Asks the weather service at an address; tests answer for it. */
     private val weatherService: (address: String) -> String = ::askWeatherService,
 ) {
+    /** The pin as it was read last, to show at once while [pin] reads it again. */
+    fun remembered(id: String): PinDetail? = ReadPins.of(id)
+
     fun pin(id: String): PinDetail? {
+        val version = Changes.pins
+        return read(id)?.also { ReadPins.keep(it, version) }
+    }
+
+    /**
+     * Reads the pins before and after [pin] in its trip ahead, so that previous and next show
+     * them at once. Nothing is read for a neighbor that was read before.
+     */
+    fun readNeighbors(pin: PinDetail) {
+        val mapId = pin.mapId ?: return
+        for (slug in listOfNotNull(pin.trip?.previous?.slug, pin.trip?.next?.slug)) {
+            if (ReadPins.has(mapId, slug)) continue
+            runCatching {
+                val rows = JSONArray(rest.get("pins?select=id&map_id=eq.$mapId&slug=eq.${URLEncoder.encode(slug, "UTF-8")}"))
+                rows.optJSONObject(0)?.optString("id")?.takeIf { it.isNotEmpty() }?.let { pin(it) }
+            }
+        }
+    }
+
+    private fun read(id: String): PinDetail? {
         val pin = parsePinDetail(rest.get("pins?select=$PIN_DETAIL_COLUMNS&id=eq.$id")) ?: return null
         val photos = parsePhotos(
             rest.get("photos?select=id,storage_path,external_ref,width,height,is_cover&pin_id=eq.$id&order=sort_order"),
         )
         val signed = rest.signedPhotoUrls(photos.mapNotNull { it.storagePath })
-        val links = parseLinks(rest.get("pin_links?select=id,url,title,description&pin_id=eq.$id&order=sort_order,created_at"))
+        val links = parseLinks(rest.get("pin_links?select=id,url,title,description,image_url&pin_id=eq.$id&order=sort_order,created_at"))
         val trip = pin.mapId?.let { mapId ->
             tripPlace(rest.get("pins?select=$TRIP_COLUMNS&map_id=eq.$mapId&date=not.is.null"), id)
         }
@@ -313,5 +352,37 @@ class PinSource(
             .put("data", data)
         rest.upsert("plugin_entity_data", "entity_type,entity_id,plugin_type_id", row)
         return storedWeather(JSONArray().put(JSONObject().put("data", data)).toString(), asked, lat, lng)
+            ?.also { weather -> ReadPins.of(pin.id)?.let { ReadPins.keep(it.copy(weather = weather), Changes.pins) } }
+    }
+}
+
+/** The most pins kept as they were read. */
+private const val PINS_KEPT = 50
+
+/**
+ * The pins as they were last read, for as long as the app runs and until a pin changes on this
+ * phone. The sheet and the page show a pin from here at once, so opening a pin a second time
+ * does not draw it empty first, and then read it again for what changed elsewhere.
+ */
+internal object ReadPins {
+    private var version = -1
+    private val pins = object : LinkedHashMap<String, PinDetail>(PINS_KEPT, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, PinDetail>?) = size > PINS_KEPT
+    }
+
+    @Synchronized
+    fun of(id: String, now: Int = Changes.pins): PinDetail? = if (version == now) pins[id] else null
+
+    @Synchronized
+    fun has(mapId: String, slug: String, now: Int = Changes.pins): Boolean =
+        version == now && pins.values.any { it.mapId == mapId && it.slug == slug }
+
+    @Synchronized
+    fun keep(pin: PinDetail, readAt: Int) {
+        if (version != readAt) {
+            pins.clear()
+            version = readAt
+        }
+        pins[pin.id] = pin
     }
 }
