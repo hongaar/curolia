@@ -156,7 +156,7 @@ jobs:
       # Testers see the screens that Android draws itself, which are still switched off in releases.
       - name: Turn on the native screens
         run: |
-          for flag in NATIVE_MAP NATIVE_PIN NATIVE_PIN_EDIT NATIVE_LISTS NATIVE_SIGN_IN NATIVE_SETTINGS NATIVE_PROFILE NATIVE_MAP_SETTINGS NATIVE_INVITATIONS NATIVE_WHATS_NEW; do
+          for flag in NATIVE_MAP NATIVE_PIN NATIVE_PIN_EDIT NATIVE_LISTS NATIVE_SIGN_IN NATIVE_SETTINGS NATIVE_PROFILE NATIVE_MAP_SETTINGS NATIVE_INVITATIONS NATIVE_WHATS_NEW NATIVE_PLUGINS; do
             echo "VITE_FEATURE_$flag=true" >> "$GITHUB_ENV"
           done
 

@@ -1,5 +1,4 @@
 import { PageBackButton } from "@/components/layout/page-back-button";
-import type { Json } from "@/lib/database.types";
 import {
   fetchPluginOAuthLinkStatus,
   unlinkPluginOAuth,
@@ -7,6 +6,7 @@ import {
 import { startPluginOAuth } from "@/lib/plugin-oauth-start";
 import { getPluginSetupInfo } from "@/lib/plugin-setup-status";
 import { supabase } from "@/lib/supabase";
+import { fetchUserPlugins, setPluginEnabled } from "@/lib/user-plugins";
 import { pluginList } from "@/plugins/registry";
 import { useAuth } from "@/providers/auth-provider";
 import type { UserPlugin } from "@/types/database";
@@ -270,13 +270,7 @@ export function PluginsPage() {
   const userPluginsQuery = useQuery({
     queryKey: ["user_plugins", user?.id],
     queryFn: async () => {
-      if (!user) return [];
-      const { data, error } = await supabase
-        .from("user_plugins")
-        .select("*")
-        .eq("user_id", user.id);
-      if (error) throw error;
-      return (data ?? []) as UserPlugin[];
+      return user ? fetchUserPlugins(user.id) : [];
     },
     enabled: Boolean(user),
   });
@@ -349,24 +343,16 @@ export function PluginsPage() {
     const up = userPluginsQuery.data?.find(
       (c) => c.plugin_type_id === pluginTypeId,
     );
-    const existingConfig = (up?.config ?? {}) as NonNullable<Json>;
-    const { error } = await supabase.from("user_plugins").upsert(
-      {
-        user_id: user.id,
-        plugin_type_id: pluginTypeId,
-        enabled,
-        config: existingConfig,
-        status: enabled ? (up?.status ?? "pending") : "disabled",
-      },
-      { onConflict: "user_id,plugin_type_id" },
-    );
-    if (!error) {
-      await qc.invalidateQueries({ queryKey: ["user_plugins", user.id] });
-      await qc.invalidateQueries({
-        queryKey: ["plugin_oauth_link_status"],
-        exact: false,
-      });
+    try {
+      await setPluginEnabled(user.id, up, pluginTypeId, enabled);
+    } catch {
+      return;
     }
+    await qc.invalidateQueries({ queryKey: ["user_plugins", user.id] });
+    await qc.invalidateQueries({
+      queryKey: ["plugin_oauth_link_status"],
+      exact: false,
+    });
   }
 
   async function onRefreshAccountPanels() {

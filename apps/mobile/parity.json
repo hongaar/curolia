@@ -65,7 +65,8 @@
       "android": "webview"
     },
     "plugins-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/plugins/PluginsScreenshotTest.kt"
     },
     "profile-page": {
       "android": "native",
