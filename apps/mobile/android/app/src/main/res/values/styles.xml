@@ -21,6 +21,9 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <!-- The logo while the app opens; MainActivity takes it away once the first screen is there. -->
+        <item name="windowSplashScreenBackground">@color/opening_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/opening_logo</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

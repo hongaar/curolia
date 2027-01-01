@@ -64,7 +64,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -113,6 +112,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import com.curolia.app.nav.LocalScreenInFront
 import org.json.JSONObject
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material.icons.outlined.Info
+import com.curolia.app.R
+import com.curolia.app.ui.theme.AppAppearance
 import com.curolia.app.ui.theme.CuroliaTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -202,7 +207,8 @@ fun MapRoute(
         if (weather != null && detail?.id == id) detail = detail?.copy(weather = weather)
     }
     val reacting = rememberCoroutineScope()
-    val dark = isSystemInDarkTheme()
+    // The theme chosen in the app, which the controls over the map follow too.
+    val dark = AppAppearance.dark()
     val colors = MarkerColors(
         fill = MaterialTheme.colorScheme.primary.toArgb(),
         badge = MaterialTheme.colorScheme.onBackground.toArgb(),
@@ -356,7 +362,7 @@ private const val TIMELINE_PART = 0.3f
 data class AddingPin(val sending: Boolean = false, val problem: String? = null)
 
 /** The lists that open from the map's controls. */
-enum class MapMenu { Maps, Tags, Account }
+enum class MapMenu { Maps, Tags, Account, Credits }
 
 /**
  * Android's version of the map in `apps/web/src/pages/map-page.tsx`: the map with the controls
@@ -443,6 +449,12 @@ fun MapScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // Straight on the map, as on the web's phone map, in the colors that suit the map below it.
+                Image(
+                    painterResource(if (darkMap(open.style)) R.drawable.logo_dark else R.drawable.logo),
+                    contentDescription = "Curolia",
+                    modifier = Modifier.padding(horizontal = 2.dp).size(32.dp),
+                )
                 Box(Modifier.weight(1f)) {
                     Row(
                         Modifier
@@ -490,6 +502,7 @@ fun MapScreen(
             // The keyboard would push the bottom controls up into the search results.
             if (search == null && adding == null) {
                 ViewTabs(MapView.Map, open.path, onNavigate, Modifier.align(Alignment.BottomCenter), open.views)
+                if (pin == null) CreditsButton(open.style, Modifier.align(Alignment.BottomStart)) { onMenu(MapMenu.Credits) }
             }
         }
         if (adding != null) AddPinHere(adding, onCancel = { onAdding(false) }, onAddHere = onAddHere)
@@ -565,6 +578,7 @@ fun MapScreen(
             MapMenu.Maps -> MapsSheet(open.id, open.name, open.path, maps, onNavigate) { onMenu(null) }
             MapMenu.Tags -> TagsSheet(tags, filter, onFilter) { onMenu(null) }
             MapMenu.Account -> AccountSheet(person, onNavigate, onSignOut) { onMenu(null) }
+            MapMenu.Credits -> CreditsSheet(open.style) { onMenu(null) }
             null -> Unit
         }
         if (search != null && colors != null) SearchPanel(search, colors, onSearch, onFoundPin, onFoundPlace)
@@ -839,6 +853,53 @@ internal fun BoxScope.MapsSheet(openId: String, openName: String, openPath: Stri
     }
 }
 
+/** Whether the map drawn in [style] is dark, whatever the theme: satellite always is, the street map never. */
+@Composable
+private fun darkMap(style: String): Boolean = when (style) {
+    "satellite" -> true
+    "street" -> false
+    else -> MaterialTheme.colorScheme.background.luminance() < 0.5f
+}
+
+/** Where the map comes from, in the corner where MapLibre's own logo and button would be. */
+@Composable
+private fun CreditsButton(style: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val dark = darkMap(style)
+    // As high as the view switch beside it, so that the two line up; the icon itself stays small.
+    Box(modifier.size(44.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(20.dp).background((if (dark) Color.Black else Color.White).copy(alpha = 0.5f), CircleShape))
+        Icon(
+            Icons.Outlined.Info,
+            contentDescription = "Map credits",
+            tint = (if (dark) Color.White else Color.Black).copy(alpha = 0.75f),
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/** Who the map is from and the address that says more, as in the web's About dialog. */
+internal data class MapCredit(val name: String, val detail: String, val address: String)
+
+internal fun mapCredits(style: String): List<MapCredit> = listOfNotNull(
+    MapCredit("Esri", "Satellite imagery © Esri", "https://www.esri.com/en-us/legal/terms/full-master-agreement").takeIf { style == "satellite" },
+    MapCredit("OpenStreetMap", "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright").takeIf { style != "satellite" },
+    MapCredit("OpenFreeMap", "Map tiles and styles", "https://openfreemap.org").takeIf { style != "satellite" },
+    MapCredit("OpenMapTiles", "Map design © OpenMapTiles", "https://www.openmaptiles.org/").takeIf { style != "satellite" },
+    MapCredit("MapLibre", "Draws the map", "https://maplibre.org"),
+)
+
+@Composable
+private fun BoxScope.CreditsSheet(style: String, onClose: () -> Unit) {
+    val browser = LocalUriHandler.current
+    ListSheet("About this map", onClose) {
+        items(mapCredits(style), key = { it.name }) { credit ->
+            SheetRow(credit.name, detail = credit.detail, onClick = { browser.openUri(credit.address) }) {
+                Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
 /** The web app's account menu. "About" is not in it yet: that is a dialog of the web app. */
 @Composable
 private fun BoxScope.AccountSheet(person: String?, onNavigate: (String) -> Unit, onSignOut: () -> Unit, onClose: () -> Unit) {
@@ -1030,7 +1091,7 @@ internal fun TagChip(tag: PinTag) {
 }
 
 @Composable
-private fun Modifier.floating(shape: androidx.compose.ui.graphics.Shape): Modifier =
+internal fun Modifier.floating(shape: androidx.compose.ui.graphics.Shape): Modifier =
     shadow(6.dp, shape)
         .clip(shape)
         .background(MaterialTheme.colorScheme.surface)

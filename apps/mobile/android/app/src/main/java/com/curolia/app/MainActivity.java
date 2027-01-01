@@ -3,9 +3,14 @@ package com.curolia.app;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
 import android.view.View;
 import android.webkit.WebView;
 import androidx.core.graphics.Insets;
+import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -20,8 +25,28 @@ public class MainActivity extends BridgeActivity {
     private String pendingShareText = null;
     private Insets safeAreaInsets = null;
 
+    /** The logo shows at most this long, so that a web app that fails to load is not hidden by it. */
+    private static final long OPENING_MILLIS = 8000;
+
+    private final long startedAt = SystemClock.elapsedRealtime();
+    private boolean opening = true;
+
+    /**
+     * Takes Android's opening screen with the logo away. Until then it covers the web app while
+     * that loads, which has a logo of its own. {@code what} is the screen that is ready, for the log.
+     */
+    public void opened(String what) {
+        if (!opening) return;
+        opening = false;
+        Log.i("CuroliaLaunch", "Opened with " + what + " after " + (SystemClock.elapsedRealtime() - startedAt) + " ms");
+        // Android asks again when it draws a frame, which nothing may cause by itself.
+        getWindow().getDecorView().invalidate();
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        SplashScreen.installSplashScreen(this).setKeepOnScreenCondition(() -> opening);
+        new Handler(Looper.getMainLooper()).postDelayed(() -> opened("nothing ready yet"), OPENING_MILLIS);
         // Render behind system bars; web content applies its own safe-area offsets.
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setStatusBarColor(Color.TRANSPARENT);

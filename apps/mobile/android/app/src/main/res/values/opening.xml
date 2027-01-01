@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The theme's background (see ui/theme/Tokens.kt), which a test compares. -->
+    <color name="opening_background">#FBF0DD</color>
+</resources>

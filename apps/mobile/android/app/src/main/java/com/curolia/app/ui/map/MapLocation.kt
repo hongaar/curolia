@@ -12,10 +12,15 @@ import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -36,6 +41,9 @@ private const val LOCATE_TIMEOUT_MILLIS = 12_000L
 
 /** From this Android version on, precise location only comes through the button Android draws. */
 private const val SYSTEM_BUTTON_SDK = 37
+
+/** The room Android keeps on each side of the button it draws; 4 dp is the least it accepts. */
+private val SYSTEM_BUTTON_ROOM = 4.dp
 
 /** The web app's words for what can go wrong. */
 const val LOCATION_DENIED = "Location permission denied."
@@ -126,18 +134,24 @@ fun LocateButton(onLocated: (LngLat) -> Unit) {
         }
     }
     if (Build.VERSION.SDK_INT >= SYSTEM_BUTTON_SDK) {
-        LocationButton(
-            modifier = Modifier.size(ROUND_BUTTON_SIZE),
-            backgroundColor = MaterialTheme.colorScheme.surface,
-            strokeColor = MaterialTheme.colorScheme.outlineVariant,
-            strokeWidth = 1.dp,
-            cornerRadius = ROUND_BUTTON_SIZE / 2,
-            pressedCornerRadius = ROUND_BUTTON_SIZE / 2,
-            iconTint = MaterialTheme.colorScheme.onSurface,
-            textType = LocationButtonTextType.None,
-            onError = { tell(LOCATION_FAILED) },
-            onPermissionResult = ::answered,
-        )
+        Box(Modifier.size(ROUND_BUTTON_SIZE), contentAlignment = Alignment.Center) {
+            // A button of ours without an icon lies below it, for the shadow that Android's lacks.
+            Box(Modifier.floating(CircleShape).size(ROUND_BUTTON_SIZE))
+            LocationButton(
+                // Android keeps room around what it draws, so it gets that much more than our buttons.
+                modifier = Modifier.requiredSize(ROUND_BUTTON_SIZE + SYSTEM_BUTTON_ROOM * 2),
+                backgroundColor = MaterialTheme.colorScheme.surface,
+                strokeColor = MaterialTheme.colorScheme.outlineVariant,
+                strokeWidth = 1.dp,
+                cornerRadius = ROUND_BUTTON_SIZE / 2,
+                pressedCornerRadius = ROUND_BUTTON_SIZE / 2,
+                iconTint = MaterialTheme.colorScheme.onSurface,
+                textType = LocationButtonTextType.None,
+                clickablePadding = PaddingValues(SYSTEM_BUTTON_ROOM),
+                onError = { tell(LOCATION_FAILED) },
+                onPermissionResult = ::answered,
+            )
+        }
     } else {
         val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
             answered(answers.values.any { it })

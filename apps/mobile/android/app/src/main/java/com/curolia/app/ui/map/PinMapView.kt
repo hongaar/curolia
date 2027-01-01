@@ -176,6 +176,9 @@ fun PinMapView(
     LaunchedEffect(mapView) {
         mapView.getMapAsync { ready ->
             ready.uiSettings.isRotateGesturesEnabled = false
+            // The screen shows where the map comes from with its own button (`CreditsButton`).
+            ready.uiSettings.isLogoEnabled = false
+            ready.uiSettings.isAttributionEnabled = false
             ready.uiSettings.isTiltGesturesEnabled = false
             ready.addOnCameraMoveListener { ready.style?.let { regroup(ready, it) } }
             ready.addOnCameraMoveStartedListener { reason ->

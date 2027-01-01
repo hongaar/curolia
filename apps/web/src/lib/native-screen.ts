@@ -17,6 +17,8 @@ export type NativeScreenPlugin = {
     event: "ask",
     listener: (data: NativeScreenAsk) => void,
   ): Promise<Listener>;
+  /** The web app shows its first screen, so Android's opening screen with the logo can go. */
+  ready(): Promise<void>;
   /** The chosen theme: "light", "dark" or "system". */
   theme(options: { theme: string }): Promise<void>;
   answer(options: { id: string; ok: boolean; message?: string }): Promise<void>;
@@ -68,6 +70,21 @@ let opened = 0;
  */
 export function isNativeScreenOpen(): boolean {
   return open.size > 0;
+}
+
+/** How many routes will open a native screen once they know what it needs, such as which map. */
+let expected = 0;
+
+/** Counts a native screen as on its way, until the function it returns is called. */
+export function expectNativeScreen(): () => void {
+  expected += 1;
+  return () => {
+    expected -= 1;
+  };
+}
+
+export function isNativeScreenExpected(): boolean {
+  return expected > 0;
 }
 
 /**

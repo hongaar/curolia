@@ -27,6 +27,9 @@ fun PlaceMapView(style: MapStyle, start: LngLat, onCenter: (LngLat) -> Unit, mod
     LaunchedEffect(mapView, style) {
         mapView.getMapAsync { map ->
             map.uiSettings.isRotateGesturesEnabled = false
+            // MapLibre's button that says where the map comes from stays, in the place of its logo.
+            map.uiSettings.isLogoEnabled = false
+            map.uiSettings.setAttributionMargins(map.uiSettings.logoMarginLeft, map.uiSettings.attributionMarginTop, map.uiSettings.attributionMarginRight, map.uiSettings.attributionMarginBottom)
             map.uiSettings.isTiltGesturesEnabled = false
             map.cameraPosition = CameraPosition.Builder().target(LatLng(start.lat, start.lng)).zoom(PLACE_ZOOM).build()
             map.addOnCameraIdleListener {

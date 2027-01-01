@@ -117,8 +117,21 @@ sign_up() {
   native_screen || return 1
 
   adb shell am force-stop "$package"
-  adb shell am start -W -n "$package/.MainActivity" > /dev/null
+  adb shell am start -n "$package/.MainActivity" > /dev/null
+  # What the person sees while the app opens: one logo, then the first screen.
+  for picture in 1 2 3 4 5 6; do
+    adb exec-out screencap -p > "$out/opening-$picture.png"
+  done
   wait_for "$signed_in" || return 1
+  local opened="Opened with" launches
+  [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ] && opened="Opened with the native screen map"
+  # One line for each start: the last one is this restart's.
+  launches=$(adb logcat -d -s CuroliaLaunch | grep "Opened with" || true)
+  echo "$launches"
+  if [ "$(echo "$launches" | wc -l)" -lt 2 ] || ! echo "$launches" | tail -1 | grep -q "$opened"; then
+    echo "The opening screen with the logo did not make place for the first screen."
+    return 1
+  fi
   # Time for the map's tiles and pins, so the last picture shows them.
   sleep 15
   echo "Signed up, and still signed in after a restart."
@@ -146,7 +159,10 @@ map_controls() {
   tap "native:Food" && wait_for "native:Show all pins" || return 1
   report tag-filter
   adb shell input keyevent BACK
-  echo "Opened the list of maps and filtered the map by a tag."
+  wait_for "native:Map credits" && tap "native:Map credits" && wait_for "native:OpenStreetMap" || return 1
+  report map-credits
+  adb shell input keyevent BACK
+  echo "Opened the list of maps and credits, and filtered the map by a tag."
   map_search || return 1
   map_location || return 1
   map_speed || return 1
