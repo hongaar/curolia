@@ -1,6 +1,8 @@
 .masonry {
-  column-gap: var(--space-3);
-  column-count: 2;
+  --masonry-gap: var(--space-3);
+  --masonry-columns: 2;
+  column-gap: var(--masonry-gap);
+  column-count: var(--masonry-columns);
   /* Keep columns from becoming the scroll container so ancestor
      scrollTo({ behavior: "smooth" }) still runs in Chromium. */
   overflow: clip;
@@ -9,52 +11,68 @@
   overflow-clip-margin: 4rem;
 }
 
+/* Until the cards are placed (server-rendered pages), CSS columns hold them.
+   `useMasonryLayout` then sets the column and top margin of each card. The
+   cards all stay in the first grid cell and are shifted sideways, so that
+   their width never depends on the column they were given. */
+.masonry[data-placed] {
+  display: grid;
+  grid-template-columns: repeat(var(--masonry-columns), minmax(0, 1fr));
+  align-items: start;
+}
+
+.masonry[data-placed] > * {
+  position: relative;
+  left: calc(var(--masonry-column, 0) * (100% + var(--masonry-gap)));
+  grid-area: 1 / 1;
+}
+
 .masonry[data-columns="4"] {
-  column-count: 2;
+  --masonry-columns: 2;
 }
 
 @media (min-width: 40rem) {
   .masonry {
-    column-count: 2;
-    column-gap: var(--space-4);
+    --masonry-columns: 2;
+    --masonry-gap: var(--space-4);
   }
 
   .masonry[data-columns="4"] {
-    column-count: 2;
+    --masonry-columns: 2;
   }
 }
 
 @media (min-width: 64rem) {
   .masonry[data-columns="4"] {
-    column-count: 3;
+    --masonry-columns: 3;
   }
 }
 
 @media (min-width: 80rem) {
   .masonry {
-    column-count: 3;
-    column-gap: var(--space-5);
+    --masonry-columns: 3;
+    --masonry-gap: var(--space-5);
   }
 
   .masonry[data-columns="4"] {
-    column-count: 4;
+    --masonry-columns: 4;
   }
 }
 
 /* Profile grid sits beside a ~22rem aside, so it widens later than the feed. */
 @media (min-width: 100rem) {
   .masonry {
-    column-count: 4;
+    --masonry-columns: 4;
   }
 }
 
 @media (min-width: 125rem) {
   .masonry {
-    column-count: 5;
+    --masonry-columns: 5;
   }
 
   .masonry[data-columns="4"] {
-    column-count: 5;
+    --masonry-columns: 5;
   }
 }
 

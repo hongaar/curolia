@@ -56,6 +56,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.curolia.app.ui.edit.readPicked
+import com.curolia.app.ui.edit.smallerJpeg
 import com.curolia.app.ui.signin.AskForAnswer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -119,8 +120,9 @@ fun ProfileRoute(host: String, source: ProfileSource, onAsk: AskForAnswer, onBac
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 val picked = readPicked(context, uri) ?: return@withContext Result.failure(Exception("The photo cannot be read."))
-                avatarProblem(picked)?.let { return@withContext Result.failure(Exception(it)) }
-                runCatching { source.uploadAvatar(picked) }.recoverCatching { throw Exception("Could not upload the photo.") }
+                val photo = if (fitsAsAvatar(picked)) picked else smallerJpeg(context, picked, MAX_AVATAR_SIDE)
+                if (photo == null) return@withContext Result.failure(Exception("The photo cannot be read."))
+                runCatching { source.uploadAvatar(photo) }.recoverCatching { throw Exception("Could not upload the photo.") }
             }
             editing()?.let { now ->
                 state = result.fold(

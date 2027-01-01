@@ -1,11 +1,22 @@
 package com.curolia.app.ui.edit
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
 import android.media.ExifInterface
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.core.graphics.createBitmap
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.size.Precision
+import coil3.size.Scale
+import coil3.toBitmap
 import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 
 /** Reads a photo the person chose on the phone, or null when it cannot be read. Blocks. */
 fun readPicked(context: Context, uri: Uri): PickedPhoto? {
@@ -30,6 +41,29 @@ fun readPicked(context: Context, uri: Uri): PickedPhoto? {
         width = width.takeIf { it > 0 },
         height = height.takeIf { it > 0 },
     )
+}
+
+/**
+ * The photo as a JPEG with its longer side at most [maxSide], turned the way it was taken, or
+ * null when the phone cannot read it. Small photos are not enlarged.
+ */
+suspend fun smallerJpeg(context: Context, photo: PickedPhoto, maxSide: Int): PickedPhoto? {
+    val request = ImageRequest.Builder(context)
+        .data(photo.bytes)
+        .size(maxSide)
+        .scale(Scale.FIT)
+        .precision(Precision.INEXACT)
+        .allowHardware(false)
+        .build()
+    val read = SingletonImageLoader.get(context).execute(request).image?.toBitmap() ?: return null
+    // JPEG has no transparency; without this, see-through parts turn black.
+    val flat = createBitmap(read.width, read.height)
+    Canvas(flat).apply {
+        drawColor(Color.WHITE)
+        drawBitmap(read, 0f, 0f, null)
+    }
+    val bytes = ByteArrayOutputStream().also { flat.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
+    return PickedPhoto(photo.name, "image/jpeg", bytes, flat.width, flat.height)
 }
 
 private val SIDEWAYS = setOf(

@@ -144,3 +144,43 @@ export const MasonryGrid: Story = {
   ),
   parameters: storyDocs("Gallery grid using `MapCardMasonryGrid`."),
 };
+
+/** Width / height of the covers: mostly landscape, with portraits in between. */
+const ORDER_DEMO_COVERS = [
+  [4, 3],
+  [4, 3],
+  [3, 4],
+  [4, 3],
+  [3, 4],
+  [3, 4],
+  [4, 3],
+  [4, 3],
+  [1, 1],
+  [4, 3],
+  [3, 4],
+  [4, 3],
+  [4, 3],
+  [3, 4],
+] as const;
+
+export const MasonryReadingOrder: Story = {
+  render: () => (
+    <MapCardMasonryGrid columns={4}>
+      {ORDER_DEMO_COVERS.map(([width, height], index) => (
+        <PinCard
+          key={index}
+          to={`/alex/europe/pin/${index + 1}`}
+          title={`Pin ${index + 1}`}
+          coverUrl={`data:image/svg+xml,${encodeURIComponent(
+            `<svg xmlns="http://www.w3.org/2000/svg" width="${width * 100}" height="${height * 100}"><rect width="100%" height="100%" fill="#7c9a86"/></svg>`,
+          )}`}
+          coverSize={{ width, height }}
+          dateLabel={`${index + 1} June`}
+        />
+      ))}
+    </MapCardMasonryGrid>
+  ),
+  parameters: storyDocs(
+    "Cards read from left to right, then top to bottom. A column that is much taller than the others is passed over.",
+  ),
+};
