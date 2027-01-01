@@ -7,6 +7,7 @@ import { formatPinDateRange } from "@/lib/pin-dates";
 import { resolvePinByMapSlug } from "@/lib/resolve-pin-slug";
 import { matchSsrRoute } from "@/ssr/routes";
 import { pinLocationLabel } from "@curolia/services/geocoding";
+import { imageStorage } from "@curolia/storage";
 
 /**
  * What the content editor copies when a story is pulled from a pin. Only pins
@@ -92,17 +93,10 @@ export async function loadPinStory(
   const storagePaths = rows.flatMap((row) =>
     row.storage_path ? [row.storage_path] : [],
   );
-  const signedUrls = new Map<string, string>();
-  if (storagePaths.length > 0) {
-    const { data, error } = await client.storage
-      .from("pin-photos")
-      .createSignedUrls(storagePaths, PHOTO_URL_SECONDS);
-    if (error) throw error;
-    for (const item of data ?? []) {
-      if (item.path && item.signedUrl)
-        signedUrls.set(item.path, item.signedUrl);
-    }
-  }
+  const signedUrls = await imageStorage(client).temporaryPhotoUrls(
+    storagePaths,
+    PHOTO_URL_SECONDS,
+  );
 
   const when = [
     pin.date ? formatPinDateRange(pin.date, pin.end_date, "en-GB") : "",
@@ -118,7 +112,7 @@ export async function loadPinStory(
     paragraphs: storyParagraphs(pin.description),
     photos: rows.flatMap((row) => {
       const photoUrl =
-        (row.storage_path && signedUrls.get(row.storage_path)) ||
+        (row.storage_path && signedUrls[row.storage_path]) ||
         externalPhotoDisplayUrl(
           row.external_ref as Record<string, unknown> | null,
         );

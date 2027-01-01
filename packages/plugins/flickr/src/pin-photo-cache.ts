@@ -1,4 +1,4 @@
-import { signPinPhotoPaths } from "@curolia/plugin-contract";
+import { imageStorage } from "@curolia/storage";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -49,8 +49,7 @@ export async function syncPinPhotosToCache(
   const photos = data as PinPhotoRow[];
   qc.setQueryData(["photos", pinId], photos);
 
-  const signed = await signPinPhotoPaths(
-    supabase,
+  const signed = await imageStorage(supabase).photoUrls(
     photos.flatMap((p) => (p.storage_path ? [p.storage_path] : [])),
   );
   const urls: Record<string, string> = {};

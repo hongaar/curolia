@@ -1,4 +1,5 @@
 import { imageDimensionsFromFile } from "@/lib/image-dimensions";
+import { images } from "@/lib/image-storage";
 import { supabase } from "@/lib/supabase";
 import type { Photo } from "@/types/database";
 import { useQueryClient } from "@tanstack/react-query";
@@ -25,10 +26,7 @@ async function uploadPinPhoto({
   sortOrder: number;
 }): Promise<Photo> {
   const path = `${mapId}/${pinId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]+/g, "_")}`;
-  const { error: uploadError } = await supabase.storage
-    .from("pin-photos")
-    .upload(path, file, { upsert: false });
-  if (uploadError) throw uploadError;
+  await images.upload("pin-photos", path, file);
   const dims = await imageDimensionsFromFile(file);
   const { data, error } = await supabase
     .from("photos")

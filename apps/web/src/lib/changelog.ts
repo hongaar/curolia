@@ -1,4 +1,5 @@
 import type { Database } from "@/lib/database.types";
+import { images } from "@/lib/image-storage";
 import { supabase } from "@/lib/supabase";
 
 export type ChangelogEntry =
@@ -71,12 +72,8 @@ export async function uploadChangelogImage(file: File): Promise<string> {
     throw new Error("Image must be 5 MB or smaller.");
   }
   const path = `${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage
-    .from(CHANGELOG_BUCKET)
-    .upload(path, file, { contentType: file.type });
-  if (error) throw error;
-  return supabase.storage.from(CHANGELOG_BUCKET).getPublicUrl(path).data
-    .publicUrl;
+  await images.upload(CHANGELOG_BUCKET, path, file);
+  return images.publicUrl(CHANGELOG_BUCKET, path);
 }
 
 export function formatChangelogDate(isoDate: string): string {

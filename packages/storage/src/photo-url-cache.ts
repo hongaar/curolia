@@ -1,5 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-
 /**
  * Signed URLs for the private `pin-photos` bucket, reused across renders and
  * page loads.
@@ -12,11 +10,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * lifetime is also the browser cache lifetime.
  */
 
-const BUCKET = "pin-photos";
-const STORAGE_KEY = "curolia:pin-photo-urls:v1";
+const PHOTO_URL_CACHE_KEY = "curolia:pin-photo-urls:v1";
 
 /** Token lifetime requested from Storage. */
-export const PIN_PHOTO_URL_TTL_SECONDS = 7 * 24 * 60 * 60;
+export const PHOTO_URL_TTL_SECONDS = 7 * 24 * 60 * 60;
 /** Re-sign when less than this remains, so a URL never expires mid-session. */
 const REFRESH_MARGIN_MS = 24 * 60 * 60 * 1000;
 
@@ -37,7 +34,7 @@ function load(now: number): Map<string, Entry> {
   if (memory) return memory;
   memory = new Map();
   try {
-    const raw = storage()?.getItem(STORAGE_KEY);
+    const raw = storage()?.getItem(PHOTO_URL_CACHE_KEY);
     const parsed = raw ? (JSON.parse(raw) as Record<string, Entry>) : {};
     for (const [path, entry] of Object.entries(parsed)) {
       if (
@@ -60,7 +57,7 @@ function persist(cache: Map<string, Entry>, now: number) {
     if (entry.expiresAt > now) out[path] = entry;
   }
   try {
-    storage()?.setItem(STORAGE_KEY, JSON.stringify(out));
+    storage()?.setItem(PHOTO_URL_CACHE_KEY, JSON.stringify(out));
   } catch {
     // Quota exceeded or storage disabled: the in-memory cache still works.
   }
@@ -71,14 +68,19 @@ function freshUrl(cache: Map<string, Entry>, path: string, now: number) {
   return entry && entry.expiresAt - now > REFRESH_MARGIN_MS ? entry.url : null;
 }
 
-/**
- * Signed URLs for `pin-photos` storage paths, keyed by path. Reuses cached URLs
- * that are not near expiry, signs the rest in one request, and shares
- * in-flight requests so concurrent callers get the same URL.
- */
-export async function signPinPhotoPaths(
-  client: SupabaseClient,
+type SignPaths = (
   paths: string[],
+  seconds: number,
+) => Promise<Record<string, string>>;
+
+/**
+ * Signed URLs by path. Reuses cached URLs that are not near expiry, signs the
+ * rest in one request, and shares in-flight requests so concurrent callers get
+ * the same URL.
+ */
+export async function cachedPhotoUrls(
+  paths: string[],
+  sign: SignPaths,
 ): Promise<Record<string, string>> {
   const now = Date.now();
   const cache = load(now);
@@ -105,25 +107,15 @@ export async function signPinPhotoPaths(
   }
 
   if (toSign.length > 0) {
-    const batch = client.storage
-      .from(BUCKET)
-      .createSignedUrls(toSign, PIN_PHOTO_URL_TTL_SECONDS)
-      .then(({ data, error }) => {
-        const urls = new Map<string, string>();
-        if (error) {
-          console.error("pin-photos createSignedUrls", error);
-          return urls;
-        }
-        const expiresAt = now + PIN_PHOTO_URL_TTL_SECONDS * 1000;
-        toSign.forEach((path, i) => {
-          const row = data?.[i];
-          if (row?.signedUrl && !row.error) {
-            urls.set(path, row.signedUrl);
-            cache.set(path, { url: row.signedUrl, expiresAt });
-          } else if (row?.error) {
-            console.error(path, row.error);
-          }
-        });
+    const batch = sign(toSign, PHOTO_URL_TTL_SECONDS)
+      .catch((error: unknown): Record<string, string> => {
+        console.error("Could not sign photo URLs", error);
+        return {};
+      })
+      .then((signed) => {
+        const urls = new Map(Object.entries(signed));
+        const expiresAt = now + PHOTO_URL_TTL_SECONDS * 1000;
+        for (const [path, url] of urls) cache.set(path, { url, expiresAt });
         persist(cache, Date.now());
         return urls;
       });
@@ -145,11 +137,11 @@ export async function signPinPhotoPaths(
 }
 
 /** Forget all cached signed URLs (e.g. on sign-out). */
-export function clearPinPhotoUrlCache() {
+export function clearPhotoUrlCache() {
   memory = new Map();
   inflight.clear();
   try {
-    storage()?.removeItem(STORAGE_KEY);
+    storage()?.removeItem(PHOTO_URL_CACHE_KEY);
   } catch {
     // ignore
   }
