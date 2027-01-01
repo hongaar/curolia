@@ -1,17 +1,27 @@
-name: Android 17 try
+# The "My location" button from Android 17 on, which Android draws itself. The Test workflow's
+# emulator runs Android 16 and cannot show it. Only for changes that can break the button, because
+# an emulator takes long.
+name: Android 17
 on:
-  push:
-    branches: [claude/project-thread-ul5j7e]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/android-17.yml
+      - apps/mobile/android/variables.gradle
+      - apps/mobile/android/app/src/main/AndroidManifest.xml
+      - apps/mobile/android/app/src/main/java/com/curolia/app/ui/map/MapLocation.kt
+
 permissions:
   contents: read
+
+concurrency:
+  group: android-17-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   android:
-    name: Location button on Android 17 (${{ matrix.button }})
+    name: Location button on Android 17
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        button: [old, new]
     # The staging database (see staging.yml; these values are public), because the emulator step
     # creates an account.
     env:
@@ -51,13 +61,6 @@ jobs:
       - name: Prepare native project
         run: npx turbo run sync --filter=@curolia/mobile
 
-      - name: Put the old button back
-        if: matrix.button == 'old'
-        run: |
-          f=apps/mobile/android/app/src/main/java/com/curolia/app/ui/map/MapLocation.kt
-          sed -i 's/requiredSize(ROUND_BUTTON_SIZE + SYSTEM_BUTTON_ROOM \* 2)/size(ROUND_BUTTON_SIZE)/; /clickablePadding = PaddingValues/d; /Box(Modifier.floating(CircleShape).size(ROUND_BUTTON_SIZE))/d' $f
-          git diff
-
       - name: Build
         working-directory: apps/mobile/android
         run: ./gradlew assembleDebug
@@ -73,30 +76,21 @@ jobs:
       - name: Install ImageMagick
         run: sudo apt-get install -y --no-install-recommends imagemagick
 
-      - name: Start the app on an emulator and sign up
+      - name: Sign up and use the location button
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_SMOKE_SIGN_UP: "1"
           ANDROID_SMOKE_ONLY: location
           ANDROID_SMOKE_NATIVE_MAP: "1"
-          ANDROID_SMOKE_NATIVE_PIN: "1"
-          ANDROID_SMOKE_NATIVE_PIN_EDIT: "1"
-          ANDROID_SMOKE_NATIVE_LISTS: "1"
           ANDROID_SMOKE_NATIVE_SIGN_IN: "1"
-          ANDROID_SMOKE_NATIVE_SETTINGS: "1"
-          ANDROID_SMOKE_NATIVE_PROFILE: "1"
-          ANDROID_SMOKE_NATIVE_MAP_SETTINGS: "1"
-          ANDROID_SMOKE_NATIVE_WHATS_NEW: "1"
-          ANDROID_SMOKE_NATIVE_PLUGINS: "1"
-          ANDROID_SMOKE_NATIVE_PUBLIC_PROFILE: "1"
         with:
           api-level: "37.0"
           target: google_apis
           arch: x86_64
+          # A real phone's screen: Android ignores taps on the button when the picture is scaled.
           profile: pixel_7
           disable-animations: true
-          script: |
-            apps/mobile/scripts/android-smoke.sh apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk android-smoke
+          script: apps/mobile/scripts/android-smoke.sh apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk android-smoke
 
       # Agents cannot download the files below, so they read the screenshots from this step's log
       # (apps/mobile/scripts/android-log-pictures.sh). People can leave it folded.
@@ -108,6 +102,6 @@ jobs:
         if: ${{ always() && !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: android-17-${{ matrix.button }}
+          name: android-17
           path: android-smoke
           if-no-files-found: ignore
