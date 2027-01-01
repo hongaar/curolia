@@ -1,5 +1,6 @@
 package com.curolia.app.ui.map
 
+import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -54,6 +55,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+/** Whether the phone last left the timeline open, for all maps, as the web keeps it in the browser. */
+object TimelineChoice {
+    fun open(context: Context): Boolean = prefs(context).getBoolean(KEY, false)
+
+    fun keep(context: Context, open: Boolean) = prefs(context).edit().putBoolean(KEY, open).apply()
+
+    private fun prefs(context: Context) = context.getSharedPreferences("map-timeline", Context.MODE_PRIVATE)
+
+    private const val KEY = "open"
+}
 
 /** The web's rem, which the timeline's gaps are counted in. */
 private const val REM = 16

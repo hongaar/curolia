@@ -150,6 +150,10 @@ import {
   useState,
   type SetStateAction,
 } from "react";
+import {
+  readTimelineExpanded,
+  writeTimelineExpanded,
+} from "@/lib/map-timeline-storage";
 import { usePublishMapQuickSettings } from "@/lib/map-quick-settings-slot";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -198,7 +202,12 @@ export function MapPage() {
   const isBlogView = mapViewSegmentFromPathname(location.pathname) === "blog";
   const isGalleryView =
     mapViewSegmentFromPathname(location.pathname) === "gallery";
-  const [timelineExpanded, setTimelineExpanded] = useState(false);
+  const [timelineExpanded, setTimelineExpanded] =
+    useState(readTimelineExpanded);
+  const onTimelineExpandedChange = useCallback((expanded: boolean) => {
+    setTimelineExpanded(expanded);
+    writeTimelineExpanded(expanded);
+  }, []);
   const showBlogPanel = isBlogView && isWideEnough;
   const showGalleryPanel = isGalleryView && isWideEnough;
   const showContentSidePanel = showBlogPanel || showGalleryPanel;
@@ -1642,7 +1651,7 @@ export function MapPage() {
           <Suspense fallback={null}>
             <MapTimelineHandle
               expanded={timelineExpanded}
-              onExpandedChange={setTimelineExpanded}
+              onExpandedChange={onTimelineExpandedChange}
             />
           </Suspense>
         ) : null}

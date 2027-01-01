@@ -19,12 +19,31 @@ status=0
 
 mkdir -p "$out"
 
+# Saves what is on screen now. uiautomator reports success when it could not read a busy screen and
+# leaves its last file in place, so that file goes first: an old screen must not pass for this one.
+read_screen() {
+  adb shell rm -f /sdcard/screen.xml
+  adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1 || return 1
+  adb exec-out cat /sdcard/screen.xml > "$out/screen-now.xml" 2> /dev/null || return 1
+  grep -q "</hierarchy>" "$out/screen-now.xml" || return 1
+  mv "$out/screen-now.xml" "$out/screen.xml"
+}
+
+# The same, for a step that needs the screen as it is after the one before it.
+reread_screen() {
+  for _ in 1 2 3 4 5; do
+    if read_screen; then return 0; fi
+    sleep 1
+  done
+  echo "The screen could not be read."
+  return 1
+}
+
 # Looks at the screen until one of its texts matches, for at most two minutes.
 wait_for() {
   for _ in $(seq 1 30); do
     sleep 4
-    adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1 || continue
-    adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+    read_screen || continue
     if python3 "$here/android-screen.py" has "$out/screen.xml" "$1"; then return 0; fi
   done
   echo "\"$1\" did not appear on screen."
@@ -334,8 +353,7 @@ drag() {
 scroll_to() {
   for _ in 1 2 3 4 5 6; do
     sleep 2
-    if adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1; then
-      adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+    if reread_screen; then
       if python3 "$here/android-screen.py" has "$out/screen.xml" "$1"; then return 0; fi
     fi
     drag "$2" "$3"
@@ -369,8 +387,7 @@ pin_links() {
   report pin-link
   tap "native:Remove example.org" || return 1
   sleep 6
-  adb shell uiautomator dump /sdcard/screen.xml > /dev/null
-  adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+  reread_screen || return 1
   if python3 "$here/android-screen.py" has "$out/screen.xml" "native:Remove example.org"; then
     echo "The removed link is still on the form."
     return 1
@@ -439,7 +456,7 @@ pin_photos() {
   }
   tap "native:Photo taken*" || return 1
   sleep 3
-  adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1 && adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+  reread_screen || true
   report photo-picker
   local confirm
   for confirm in "native:Add (1)" "native:Add" "native:Done" "native:Done (1)" ""; do
@@ -478,15 +495,20 @@ map_timeline() {
   tap "native:Rome" && wait_for "native:Back" || return 1
   adb shell input keyevent BACK
   wait_for "native:March 2026" || return 1
+  # The phone remembers that it is open.
+  adb shell am force-stop "$package"
+  adb shell am start -W -n "$package/.MainActivity" > /dev/null
+  wait_for "native:March 2026" || return 1
+  sleep 8
+  report timeline-restarted
   tap "native:Timeline" || return 1
   sleep 3
-  adb shell uiautomator dump /sdcard/screen.xml > /dev/null
-  adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+  reread_screen || return 1
   if python3 "$here/android-screen.py" has "$out/screen.xml" "native:March 2026"; then
     echo "The timeline did not close."
     return 1
   fi
-  echo "Opened the timeline below the native map, chose a pin on it and opened its page."
+  echo "Opened the timeline below the native map, chose a pin on it, opened its page, and found it still open after a restart."
 }
 
 # Adds a pin in the middle of the native map and sees the native form open for it.
@@ -601,8 +623,7 @@ native_screen() {
   report native-screen
   adb shell input keyevent BACK
   sleep 3
-  adb shell uiautomator dump /sdcard/screen.xml > /dev/null
-  adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+  reread_screen || return 1
   if python3 "$here/android-screen.py" has "$out/screen.xml" "$native"; then
     echo "The native screen is still there after going back."
     return 1
