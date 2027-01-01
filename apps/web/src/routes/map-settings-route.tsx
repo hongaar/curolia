@@ -17,10 +17,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { useMap } from "@/providers/map-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-
-/** Added to the address to get the web's page, which also has the plugins with more than switches. */
-export const FULL_MAP_SETTINGS = "form=full";
+import { useNavigate, useParams } from "react-router-dom";
 
 /**
  * A map's settings: the Android app's own screen behind the flag `nativeMapSettings`, else the
@@ -34,17 +31,13 @@ export function MapSettingsRoute() {
     profileSlug: string;
     mapSlug: string;
   }>();
-  const [search] = useSearchParams();
   const { user } = useAuth();
   const { maps, memberMaps, setActiveMapId } = useMap();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   useMapSlugRouteSync(profileSlug, mapSlug);
 
-  const wanted =
-    featureFlags.nativeMapSettings &&
-    hasNativeScreens() &&
-    search.get("form") !== "full";
+  const wanted = featureFlags.nativeMapSettings && hasNativeScreens();
 
   // A renamed map is no longer at this address, so it is remembered by its id until the
   // address has followed it.
@@ -85,7 +78,6 @@ export function MapSettingsRoute() {
             id: map.id,
             owner: isOwner ? "1" : "0",
             link: `${siteOrigin()}${publicMapLinkHref(route)}`,
-            full: `${settingsPath}?${FULL_MAP_SETTINGS}`,
             ...(userPluginsQuery.data && {
               plugins: JSON.stringify(
                 plugins

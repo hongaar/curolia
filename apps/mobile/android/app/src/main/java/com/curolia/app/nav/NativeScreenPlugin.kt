@@ -23,6 +23,7 @@ import com.curolia.app.ui.map.MapSource
 import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.parseMapChoices
 import com.curolia.app.ui.map.parseViews
+import com.curolia.app.ui.mapsettings.GoogleMapsSource
 import com.curolia.app.ui.mapsettings.MapCoverSource
 import com.curolia.app.ui.mapsettings.MapPluginsSource
 import com.curolia.app.ui.mapsettings.MapSettingsRoute
@@ -273,7 +274,6 @@ class NativeScreenPlugin : Plugin() {
             MapSettingsRoute(
                 mapId = params.getString("id")!!,
                 owner = params.getString("owner") == "1",
-                fullPath = params.getString("full")!!,
                 link = params.getString("link")!!,
                 plugins = params.getString("plugins")?.let { remember(it) { parseMapPlugins(it) } },
                 source = remember { MapSettingsSource(rest()) },
@@ -281,9 +281,9 @@ class NativeScreenPlugin : Plugin() {
                 sharingSource = remember { MapSharingSource(rest()) },
                 pluginsSource = remember { MapPluginsSource(rest()) },
                 polarsteps = remember { PolarstepsSource(rest()) },
+                googleMaps = remember { GoogleMapsSource(rest()) },
                 onAsk = ::ask,
                 onBack = ::back,
-                onNavigate = ::navigate,
             )
         },
         "profile" to Screen { params ->

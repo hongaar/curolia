@@ -219,7 +219,7 @@ fun PolarstepsSection(
 
 /** How far an import is. */
 @Composable
-internal fun ImportProgress(job: ImportJob, hint: String) {
+internal fun ImportProgress(job: ImportJob, hint: String, counted: Boolean = true) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(job.phase ?: "Importing…", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
         // Empty until the number of steps is known, as on the web.
@@ -227,7 +227,7 @@ internal fun ImportProgress(job: ImportJob, hint: String) {
             progress = { if (job.total > 0) job.processed / job.total.toFloat() else 0f },
             modifier = Modifier.fillMaxWidth(),
         )
-        if (job.total > 0) Hint("${job.processed} of ${job.total}")
+        if (counted && job.total > 0) Hint("${job.processed} of ${job.total}")
         Hint(hint)
     }
 }

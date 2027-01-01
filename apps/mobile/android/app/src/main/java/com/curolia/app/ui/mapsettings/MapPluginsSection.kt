@@ -55,9 +55,8 @@ fun MapPluginsRoute(
     plugins: List<MapPlugin>?,
     source: MapPluginsSource,
     polarsteps: PolarstepsSource,
+    googleMaps: GoogleMapsSource,
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit,
-    /** Opens the web's page, for the plugins this screen does not know. */
-    onMore: () -> Unit,
 ) {
     var state by remember(mapId) { mutableStateOf(MapPluginsState()) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -99,13 +98,15 @@ fun MapPluginsRoute(
             state = state.copy(told = plugin, notice = "Copied feed URL", problem = null)
         },
         more = { plugin ->
-            if (plugin.id == "polarsteps") {
-                PolarstepsRoute(mapId, polarsteps) {
-                    onAsk("pinsImported", JSONObject()) {}
-                    Changes.pinsChanged()
-                }
-            } else {
-                OutlinedButton(onClick = onMore) { Text("Set up ${plugin.title}") }
+            val imported = {
+                onAsk("pinsImported", JSONObject()) {}
+                Changes.pinsChanged()
+            }
+            when (plugin.id) {
+                "polarsteps" -> PolarstepsRoute(mapId, polarsteps, imported)
+                "google_maps_saved_lists" -> GoogleMapsRoute(mapId, googleMaps, imported)
+                // A plugin that is newer than this app.
+                else -> Hint("Set this plugin up on the Curolia website.")
             }
         },
         onRetry = { attempt++ },

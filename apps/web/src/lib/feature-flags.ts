@@ -78,7 +78,7 @@ const definitions = {
   },
   nativeMapSettings: {
     description:
-      "In the Android app, draw a map's settings (name, icon, style, description, cover, views, route lines and sharing) with native code instead of in the web view. Unfinished: importing Google Maps lists opens the web page. Off: the web page.",
+      "In the Android app, draw a map's settings (name, icon, style, description, cover, views, route lines, sharing and plugins) with native code instead of in the web view. Off: the web page.",
     defaultValue: false,
   },
   nativeInvitations: {

@@ -94,9 +94,13 @@ fun parseImportSummary(summary: JSONObject) = ImportSummary(
     photosFailed = summary.optInt("photosFailed"),
 )
 
-private fun text(of: JSONObject, name: String): String? = if (of.isNull(name)) null else of.getString(name).takeIf { it.isNotBlank() }
+internal fun text(of: JSONObject, name: String): String? = if (of.isNull(name)) null else of.getString(name).takeIf { it.isNotBlank() }
 
 private fun moment(iso: String): Instant? = runCatching { Instant.parse(iso) }.getOrNull()
+
+/** A moment as people here write it, or null when it is not one. */
+internal fun momentText(iso: String?, zone: ZoneId): String? = iso?.let(::moment)?.atZone(zone)
+    ?.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))
 
 /** "3 pins added, 1 skipped, 12 photos", as the web's `formatImportSummary`. */
 fun summaryText(summary: ImportSummary): String = buildList {
@@ -112,7 +116,7 @@ fun summaryText(summary: ImportSummary): String = buildList {
 fun polarstepsStatusLine(status: PolarstepsStatus, zone: ZoneId = ZoneId.systemDefault()): String {
     if (status.running) return status.job?.phase ?: "Import in progress…"
     if (status.last != null) {
-        val at = status.lastAt?.let(::moment)?.atZone(zone)?.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))
+        val at = momentText(status.lastAt, zone)
         return if (at == null) summaryText(status.last) else "Last import $at: ${summaryText(status.last)}"
     }
     if (status.imported.isNotEmpty()) return "${count(status.imported.size, "trip")} added to this map"

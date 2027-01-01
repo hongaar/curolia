@@ -75,14 +75,12 @@ sealed interface MapSettingsState {
  * A map's settings with their data. The form saves straight to the database and then tells the
  * web app ([onAsk] `mapChanged`), which reads its maps again and follows the map to its new
  * address when the name changed. The cover photo ([MapCoverWork]), sharing ([MapSharingRoute])
- * and the plugins ([MapPluginsRoute]) are saved at once, apart from the form. The import
- * from Google Maps is on the web's page ([fullPath]).
+ * and the plugins ([MapPluginsRoute]) are saved at once, apart from the form.
  */
 @Composable
 fun MapSettingsRoute(
     mapId: String,
     owner: Boolean,
-    fullPath: String,
     link: String,
     /** The person's plugins with settings for a map; null until the web app knows them. */
     plugins: List<MapPlugin>?,
@@ -91,9 +89,9 @@ fun MapSettingsRoute(
     sharingSource: MapSharingSource,
     pluginsSource: MapPluginsSource,
     polarsteps: PolarstepsSource,
+    googleMaps: GoogleMapsSource,
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit,
     onBack: () -> Unit,
-    onNavigate: (path: String) -> Unit,
 ) {
     var state by remember(mapId) { mutableStateOf<MapSettingsState>(MapSettingsState.Loading) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -138,7 +136,7 @@ fun MapSettingsRoute(
             onBack = onBack,
             cover = { icon -> MapCoverSection(cover, icon, owner) },
             sharing = { MapSharingRoute(mapId, owner, link, sharingSource, onAsk) },
-            plugins = { MapPluginsRoute(mapId, plugins, pluginsSource, polarsteps, onAsk, onMore = { onNavigate(fullPath) }) },
+            plugins = { MapPluginsRoute(mapId, plugins, pluginsSource, polarsteps, googleMaps, onAsk) },
         )
         MapCoverChooser(cover)
     }

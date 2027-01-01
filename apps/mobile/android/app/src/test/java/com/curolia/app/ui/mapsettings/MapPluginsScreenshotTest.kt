@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -76,11 +77,41 @@ class MapPluginsScreenshotTest {
         height = 260,
     )
 
-    private fun captureImport(state: PolarstepsState, height: Int) {
+    private val googleMaps = GoogleMapsState(
+        GoogleMapsStatus(linked = true, downloaded = true, listCount = 3, imported = setOf("starred")),
+        open = true,
+        lists = listOf(
+            GoogleList(GoogleListKind.Starred, "Starred places", 41),
+            GoogleList(GoogleListKind.Collection, "Want to go", 12),
+            GoogleList(GoogleListKind.MyMap, "Japan 2025", 1),
+        ),
+        selected = setOf("want-to-go"),
+    )
+
+    @Test
+    fun googleMaps() = captureGoogle(googleMaps, height = 480)
+
+    @Test
+    fun googleMapsNotDownloaded() = captureGoogle(
+        GoogleMapsState(GoogleMapsStatus(linked = true), open = true, problem = "The download could not be started. Try again."),
+        height = 300,
+    )
+
+    @Test
+    fun googleMapsDownloading() = captureGoogle(
+        GoogleMapsState(GoogleMapsStatus(linked = true, download = GoogleDownload(ImportStage.Running, "Exporting saved lists…", 40))),
+        height = 200,
+    )
+
+    private fun captureGoogle(state: GoogleMapsState, height: Int) = captureCard(height) { GoogleMapsSection(state, {}, {}, { _, _ -> }, {}, {}) }
+
+    private fun captureImport(state: PolarstepsState, height: Int) = captureCard(height) { PolarstepsSection(state, {}, {}, {}, { _, _ -> }, {}, {}) }
+
+    private fun captureCard(height: Int, content: @Composable () -> Unit) {
         compose.setContent {
             CuroliaTheme(dark = false) {
                 Box(Modifier.size(360.dp, height.dp).background(MaterialTheme.colorScheme.background).padding(16.dp)) {
-                    PolarstepsSection(state, {}, {}, {}, { _, _ -> }, {}, {})
+                    content()
                 }
             }
         }
