@@ -210,15 +210,17 @@ small_pages() {
   # Closes the endpoint and leads back to the docs, not to the map.
   adb shell input keyevent BACK
   wait_for "native:GET" && scroll_to "native:Manage API keys" 3 7 || return 1
-  tap "native:Manage API keys" && wait_for "native:Create a key" && wait_for "native:No API keys yet." || return 1
+  tap "native:Manage API keys" && wait_for "native:Create a key" || return 1
+  # The list of keys is below the form, past the edge of a small screen.
+  scroll_to "native:No API keys yet." 7 4 && scroll_to "native:Create a key" 3 7 || return 1
   tap "native:field:1" && sleep 1 && adb shell input text "Check" || return 1
   adb shell input keyevent BACK
-  wait_for "native:Create API key" && tap "native:Create API key" || return 1
+  scroll_to "native:Create API key" 7 4 && tap "native:Create API key" || return 1
   wait_for "native:New API key" && wait_for "native:Done" && tap "native:Done" || return 1
   scroll_to "native:Revoke*" 7 4 || return 1
   report api-keys
   tap "native:Revoke*" && wait_for "native:Revoke key" && tap "native:Revoke key" || return 1
-  wait_for "native:No API keys yet." || return 1
+  scroll_to "native:No API keys yet." 7 4 || return 1
   adb shell input keyevent BACK
   wait_for "native:Curolia API" || return 1
   adb shell input keyevent BACK
