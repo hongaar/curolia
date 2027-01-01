@@ -194,6 +194,7 @@ fun MapRoute(
         val weather = withContext(Dispatchers.IO) { runCatching { pinSource.freshWeather(read) }.getOrNull() }
         if (weather != null && detail?.id == id) detail = detail?.copy(weather = weather)
     }
+    val reacting = rememberCoroutineScope()
     val dark = isSystemInDarkTheme()
     val colors = MarkerColors(
         fill = MaterialTheme.colorScheme.primary.toArgb(),
@@ -247,6 +248,18 @@ fun MapRoute(
         onCloseGroup = { group = null },
         pin = pin,
         pinDetail = detail,
+        onReact = { emoji ->
+            val before = detail
+            val reactions = before?.reactions
+            if (before != null && reactions != null && pinSource != null) {
+                // Shown at once; what is stored takes its place, also when storing failed.
+                detail = before.copy(reactions = reactions.toggled(emoji))
+                reacting.launch {
+                    val stored = withContext(Dispatchers.IO) { runCatching { pinSource.react(before, emoji) }.getOrNull() }
+                    if (detail?.id == before.id) detail = detail?.copy(reactions = stored ?: reactions)
+                }
+            }
+        },
         onClosePin = { pinId = null },
         onNeighborPin = { slug ->
             pins.firstOrNull { it.slug == slug }?.let { neighbor ->
@@ -364,6 +377,8 @@ fun MapScreen(
     pin: MapPin? = null,
     /** The open pin's own details, once they have been read; the sheet starts with what the map knows. */
     pinDetail: PinDetail? = null,
+    /** A tapped reaction on the open pin's sheet, by its emoji. */
+    onReact: (String) -> Unit = {},
     onClosePin: () -> Unit = {},
     /** Previous or next on the sheet: opens that pin of the map, by its slug. */
     onNeighborPin: (slug: String) -> Unit = {},
@@ -517,6 +532,7 @@ fun MapScreen(
                 onClose = onClosePin,
                 onEdit = if (canAdd) ({ onNavigate("${open.path}/pin/${pin.slug}/edit") }) else null,
                 onNeighbor = onNeighborPin,
+                onReact = onReact,
                 photo = photo,
             )
         }
@@ -874,6 +890,7 @@ private fun BoxScope.PinSheet(
     onClose: () -> Unit,
     onEdit: (() -> Unit)?,
     onNeighbor: (slug: String) -> Unit,
+    onReact: (String) -> Unit,
     photo: @Composable (url: String, Modifier) -> Unit,
 ) {
     val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
@@ -934,6 +951,7 @@ private fun BoxScope.PinSheet(
                 photo = { item, modifier, _ -> photo(item.url, modifier) },
                 onPhoto = { open() },
                 ground = MaterialTheme.colorScheme.surface,
+                onReact = onReact,
             )
         }
         Box(

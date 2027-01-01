@@ -177,6 +177,9 @@ map_controls() {
   fi
   if [ "${ANDROID_SMOKE_NATIVE_PLUGINS:-}" = "1" ]; then
     plugins || return 1
+    if [ "${ANDROID_SMOKE_NATIVE_PIN:-}" = "1" ]; then
+      pin_reaction || return 1
+    fi
   fi
   if [ "${ANDROID_SMOKE_NATIVE_PUBLIC_PROFILE:-}" = "1" ]; then
     public_profile || return 1
@@ -203,7 +206,8 @@ plugins() {
   wait_for "native:Account" && tap "native:Account" && wait_for "native:Plugins" || return 1
   tap "native:Plugins" && wait_for "native:Enable *" || return 1
   report plugins
-  tap "native:Enable *" || return 1
+  # Reactions, so that the pin's page has something of a plugin to show afterwards.
+  scroll_to "native:Enable Reactions" 7 4 && tap "native:Enable Reactions" || return 1
   for _ in 1 2 3 4 5; do
     sleep 2
     adb logcat -d -s CuroliaPlugins | grep -q "is now on" && break
@@ -217,6 +221,31 @@ plugins() {
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
   echo "Opened the native plugins list from the account menu and turned a plugin on."
+}
+
+# Reacts to a pin on its native page, now that the Reactions plugin is on.
+pin_reaction() {
+  wait_for "native:Search" && tap "native:Search" && wait_for "native:Close search" || return 1
+  adb shell input text "Rome"
+  wait_for "native:Pins" || return 1
+  tap "native:Rome" && wait_for "native:Open pin" || return 1
+  tap "native:Open pin" && wait_for "native:Back" || return 1
+  # The first of the offered reactions.
+  scroll_to "native:React *" 7 4 && tap "native:React *" || return 1
+  for _ in 1 2 3 4 5; do
+    sleep 2
+    adb logcat -d -s CuroliaPin | grep -q "Reaction stored" && break
+  done
+  if ! adb logcat -d -s CuroliaPin | grep -q "Reaction stored"; then
+    echo "The reaction was not stored."
+    return 1
+  fi
+  report pin-reaction
+  adb shell input keyevent BACK
+  wait_for "native:Open pin" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Reacted to a pin on its native page."
 }
 
 # Opens What's new, which Android draws itself, from the account menu.

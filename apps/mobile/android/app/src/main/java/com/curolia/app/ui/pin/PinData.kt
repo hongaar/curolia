@@ -7,6 +7,7 @@ import com.curolia.app.ui.map.parseTag
 import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.util.concurrent.CompletableFuture
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -49,6 +50,8 @@ data class PinDetail(
     val weather: PinWeather? = null,
     /** The photo chosen as the pin's cover, when one is. */
     val coverId: String? = null,
+    /** The pin's reactions, when its map has the Reactions plugin on. */
+    val reactions: PinReactions? = null,
 ) {
     val name: String get() = title ?: "Untitled place"
 
@@ -300,6 +303,8 @@ class PinSource(
 
     private fun read(id: String): PinDetail? {
         val pin = parsePinDetail(rest.get("pins?select=$PIN_DETAIL_COLUMNS&id=eq.$id")) ?: return null
+        // Beside the rest, so that a pin with reactions is not shown later than one without.
+        val reactions = CompletableFuture.supplyAsync { runCatching { reactions(pin) }.getOrNull() }
         val photos = parsePhotos(
             rest.get("photos?select=id,storage_path,external_ref,width,height,is_cover&pin_id=eq.$id&order=sort_order"),
         )
@@ -315,7 +320,44 @@ class PinSource(
             coverId = photos.firstOrNull { it.cover }?.id,
             // The pin is worth showing without its weather.
             weather = runCatching { weather(pin) }.getOrNull(),
+            reactions = reactions.join(),
         )
+    }
+
+    /** The pin's reactions, or null when its map has the Reactions plugin off. */
+    private fun reactions(pin: PinDetail): PinReactions? {
+        val mapId = pin.mapId ?: return null
+        val on = rest.rpc("is_pin_interaction_plugin_enabled", JSONObject().put("p_map_id", mapId).put("p_plugin_type_id", "reactions"))
+        if (on.trim() != "true") return null
+        val me = rest.userId()
+        val rows = rest.get("pin_reactions?select=id,user_id,emoji&pin_id=eq.${pin.id}")
+        return PinReactions(groupReactions(rows, me), me != null && mayReact(mapId, me))
+    }
+
+    /** Members of the map may react, and anyone on a map that is not private and allows it (`useReactionPolicy`). */
+    private fun mayReact(mapId: String, me: String): Boolean {
+        if (JSONArray(rest.get("map_members?select=user_id&map_id=eq.$mapId&user_id=eq.$me")).length() > 0) return true
+        val visibility = JSONArray(rest.get("maps?select=visibility&id=eq.$mapId")).optJSONObject(0)?.optString("visibility")
+        if (visibility == null || visibility == "private") return false
+        val plugin = JSONArray(rest.get("map_plugins?select=config&map_id=eq.$mapId&plugin_type_id=eq.reactions")).optJSONObject(0)
+        return plugin?.optJSONObject("config")?.opt("allowAnonymousReactions") == true
+    }
+
+    /**
+     * Adds the person's reaction with [emoji] to the pin, or takes it back when they chose it
+     * before, and answers with the pin's reactions as they are stored then.
+     */
+    fun react(pin: PinDetail, emoji: String): PinReactions? {
+        val me = rest.userId() ?: return pin.reactions
+        val chosen = pin.reactions?.shown?.firstOrNull { it.emoji == emoji && it.mine }
+        if (chosen != null) {
+            val which = chosen.id?.let { "id=eq.$it" } ?: "emoji=eq.${URLEncoder.encode(emoji, "UTF-8")}&user_id=eq.$me"
+            rest.delete("pin_reactions?pin_id=eq.${pin.id}&$which")
+        } else {
+            val row = JSONObject().put("pin_id", pin.id).put("map_id", pin.mapId).put("emoji", emoji).put("user_id", me)
+            rest.insert("pin_reactions", JSONArray().put(row))
+        }
+        return reactions(pin)?.also { stored -> ReadPins.of(pin.id)?.let { ReadPins.keep(it.copy(reactions = stored), Changes.pins) } }
     }
 
     /** The weather the web app or this app stored for the pin. */

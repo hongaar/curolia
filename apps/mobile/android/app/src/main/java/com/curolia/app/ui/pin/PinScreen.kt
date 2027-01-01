@@ -111,6 +111,7 @@ fun PinRoute(
     var state by remember(id) { mutableStateOf<PinState>(source.remembered(id)?.let(PinState::Loaded) ?: PinState.Loading) }
     var attempt by remember(id) { mutableIntStateOf(0) }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(id, attempt) {
         // After a pin changed, what was read is out of date and is not shown meanwhile.
@@ -137,6 +138,21 @@ fun PinRoute(
         onEdit = editPath?.let { path -> { onNavigate(path) } },
         onRetry = { attempt++ },
         onPin = { slug -> onNavigate(pinsPath + slug) },
+        onReact = { emoji ->
+            val before = (state as? PinState.Loaded)?.pin
+            val reactions = before?.reactions
+            if (before != null && reactions != null) {
+                // Shown at once; what is stored takes its place, also when storing failed.
+                state = PinState.Loaded(before.copy(reactions = reactions.toggled(emoji)))
+                scope.launch {
+                    val stored = withContext(Dispatchers.IO) { runCatching { source.react(before, emoji) }.getOrNull() }
+                    // The Android check reads this line.
+                    if (stored != null) Log.i(LOG_TAG, "Reaction stored")
+                    val shown = (state as? PinState.Loaded)?.pin
+                    if (shown?.id == before.id) state = PinState.Loaded(shown.copy(reactions = stored ?: reactions))
+                }
+            }
+        },
         onLink = { address ->
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) }
         },
@@ -167,6 +183,8 @@ fun PinScreen(
     onLink: (String) -> Unit,
     /** Draws a photo, whole or cut to fill its place; the screen itself loads nothing. */
     photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
+    /** A tapped reaction, by its emoji. */
+    onReact: (String) -> Unit = {},
     /** The photo that is open over the whole screen at first, by its place in the list. */
     openPhoto: Int? = null,
 ) {
@@ -182,7 +200,7 @@ fun PinScreen(
         ) {
             when (state) {
                 is PinState.Loaded -> Column(Modifier.nestedScroll(pull).verticalScroll(rememberScrollState())) {
-                    PinDetails(state.pin, onBack, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it })
+                    PinDetails(state.pin, onBack, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it }, onReact = onReact)
                 }
                 else -> {
                     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -75,6 +75,8 @@ internal fun PinDetails(
     onPhoto: (Int) -> Unit,
     /** The color behind the details, which the trip's dots are cut out of. */
     ground: Color = MaterialTheme.colorScheme.background,
+    /** A tapped reaction, by its emoji; null where reactions cannot be changed. */
+    onReact: ((String) -> Unit)? = null,
 ) {
     val cover = pin.cover
     Column {
@@ -181,6 +183,9 @@ internal fun PinDetails(
             val others = pin.photos.filter { it.id != cover?.id }
             if (others.isNotEmpty()) OtherPhotos(others, photo) { onPhoto(pin.photos.indexOf(it)) }
             if (pin.links.isNotEmpty()) LinkList(pin.links, onLink, photo)
+            if (pin.reactions != null && (pin.reactions.canReact || pin.reactions.shown.isNotEmpty())) {
+                ReactionBar(pin.reactions, onReact)
+            }
             if (pin.footer != null) {
                 Text(pin.footer, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

@@ -81,6 +81,17 @@ class PinScreenshotTest {
     @Test
     fun linksDark() = capture(dark = true, PinState.Loaded(pin.copy(description = null, photos = emptyList(), tags = emptyList())))
 
+    private val reactions = PinReactions(
+        listOf(Reaction("👍", 3, mine = true), Reaction("🔥", 1)),
+        canReact = true,
+    )
+
+    @Test
+    fun reactions() = capture(dark = false, PinState.Loaded(pin.copy(description = null, photos = emptyList(), links = emptyList(), reactions = reactions)))
+
+    @Test
+    fun reactionsDark() = capture(dark = true, PinState.Loaded(pin.copy(description = null, photos = emptyList(), links = emptyList(), reactions = reactions)))
+
     @Test
     fun viewer() = capture(dark = false, PinState.Loaded(pin), openPhoto = 1)
 
