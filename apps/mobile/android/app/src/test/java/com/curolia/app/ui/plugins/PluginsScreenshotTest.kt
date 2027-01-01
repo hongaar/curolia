@@ -13,25 +13,27 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w360dp-h760dp-mdpi")
 class PluginsScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
     private val plugins = listOf(
-        PluginChoice("weather", "Weather", "Shows the weather of the day on a pin.", experimental = false, enabled = true, hasSetup = false),
-        PluginChoice("google-photos", "Google Photos", "Add photos from your Google Photos library to a pin.", experimental = false, enabled = true, hasSetup = true),
-        PluginChoice("ical", "Calendar", "Import pins from a calendar.", experimental = false, enabled = false, hasSetup = true),
-        PluginChoice("lab", "Lab", "Something we are trying out.", experimental = true, enabled = false, hasSetup = false),
+        PluginChoice("weather", "Weather", "Shows the weather of the day on a pin.", experimental = false, enabled = true),
+        PluginChoice("google_photos", "Google Photos", "Add photos from your Google Photos library to a pin.", experimental = false, enabled = true),
+        PluginChoice("ical", "Calendar", "Import pins from a calendar.", experimental = false, enabled = false),
+        PluginChoice("lab", "Lab", "Something we are trying out.", experimental = true, enabled = false),
     )
 
     @Test
     fun readsTheWebAppsList() {
         val parsed = parsePluginChoices(
-            """[{"id":"weather","name":"Weather","description":"Shows the weather of the day on a pin.","experimental":false,"enabled":true,"setup":false}]""",
+            """[{"id":"weather","name":"Weather","description":"Shows the weather of the day on a pin.","experimental":false,"enabled":true}]""",
         )
         assertEquals(listOf(plugins[0]), parsed)
     }
@@ -45,11 +47,45 @@ class PluginsScreenshotTest {
     @Test
     fun experimental() = capture(dark = false, problem = "Could not change the plugin. Try again.", showExperimental = true)
 
-    private fun capture(dark: Boolean, problem: String? = null, showExperimental: Boolean = false) {
+    @Test
+    fun accountToLink() = capture(dark = false, open = "google_photos", setupState = PluginSetupState(link = AccountLink(false)))
+
+    @Test
+    fun accountLinked() = capture(
+        dark = true,
+        open = "google_photos",
+        setupState = PluginSetupState(link = AccountLink(true, "anna@example.com"), notice = "Account linked"),
+    )
+
+    @Test
+    fun choice() = capture(
+        dark = false,
+        plugins = listOf(PluginChoice("wikidata", "Wikipedia", "Articles about the place of a pin.", experimental = false, enabled = true)),
+        open = "wikidata",
+        setupState = PluginSetupState(chosen = "nl", notice = "Wikipedia language saved"),
+    )
+
+    private fun capture(
+        dark: Boolean,
+        problem: String? = null,
+        showExperimental: Boolean = false,
+        plugins: List<PluginChoice> = this.plugins,
+        open: String? = null,
+        setupState: PluginSetupState = PluginSetupState(),
+    ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
                 Box(Modifier.size(360.dp, 760.dp)) {
-                    PluginsScreen(plugins, changing = null, problem = problem, onToggle = { _, _ -> }, onSetUp = {}, onBack = {}, showExperimentalAtStart = showExperimental)
+                    PluginsScreen(
+                        plugins,
+                        changing = null,
+                        problem = problem,
+                        onToggle = { _, _ -> },
+                        onBack = {},
+                        setup = { _, setup -> PluginSetupSection(setup, setupState, {}, {}, {}, {}) },
+                        showExperimentalAtStart = showExperimental,
+                        openAtStart = open,
+                    )
                 }
             }
         }

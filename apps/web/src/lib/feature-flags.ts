@@ -93,7 +93,7 @@ const definitions = {
   },
   nativePlugins: {
     description:
-      "In the Android app, draw the list of plugins and their switches with native code instead of in the web view. Linking an account and a plugin's own options stay on the web page. Off: the web page.",
+      "In the Android app, draw the list of plugins, their switches, linked accounts and options with native code instead of in the web view. Off: the web page.",
     defaultValue: false,
   },
   nativePublicProfile: {

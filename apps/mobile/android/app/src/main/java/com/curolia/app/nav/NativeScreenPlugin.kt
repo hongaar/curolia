@@ -44,6 +44,7 @@ import com.curolia.app.ui.settings.SettingsSource
 import com.curolia.app.ui.signin.ForgotPasswordRoute
 import com.curolia.app.ui.signin.SignInRoute
 import com.curolia.app.ui.signin.SignInTab
+import com.curolia.app.ui.plugins.PluginSetupSource
 import com.curolia.app.ui.plugins.PluginsRoute
 import com.curolia.app.ui.plugins.parsePluginChoices
 import com.curolia.app.ui.publicprofile.PublicProfileRoute
@@ -245,10 +246,9 @@ class NativeScreenPlugin : Plugin() {
         "plugins" to Screen { params ->
             PluginsRoute(
                 plugins = remember(params.getString("plugins")) { parsePluginChoices(params.getString("plugins") ?: "[]") },
-                fullPath = params.getString("full")!!,
+                setupSource = remember { PluginSetupSource(rest()) },
                 onAsk = ::askForAnswer,
                 onBack = ::back,
-                onNavigate = ::navigate,
             )
         },
         "publicProfile" to Screen { params ->
