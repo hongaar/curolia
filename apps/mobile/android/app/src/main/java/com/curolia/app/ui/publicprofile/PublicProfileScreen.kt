@@ -1,5 +1,7 @@
 package com.curolia.app.ui.publicprofile
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormOutlinedButton
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,11 +20,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -185,7 +185,7 @@ fun PublicProfileScreen(
                 ProfileKind.RestrictedSignedOut -> item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Notice("Restricted profile", "Sign in to see who this is and request to follow them.")
-                        Button(onClick = { onNavigate(profile.loginPath) }) { Text("Sign in") }
+                        FormButton(onClick = { onNavigate(profile.loginPath) }) { Text("Sign in") }
                     }
                 }
                 ProfileKind.Restricted -> {
@@ -213,7 +213,7 @@ fun PublicProfileScreen(
                     }
                     item {
                         if (profile.owner) {
-                            OutlinedButton(onClick = { onNavigate("/profile") }) { Text("Edit profile") }
+                            FormOutlinedButton(onClick = { onNavigate("/profile") }) { Text("Edit profile") }
                         } else {
                             FollowButton(profile, busy, problem, onFollow)
                         }
@@ -270,9 +270,9 @@ private fun FollowButton(profile: PublicProfile, busy: Boolean, problem: String?
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         val label = followLabel(profile)
         if (profile.canFollow && profile.follow != null) {
-            OutlinedButton(onClick = onFollow, enabled = !busy) { Text(label) }
+            FormOutlinedButton(onClick = onFollow, enabled = !busy) { Text(label) }
         } else {
-            Button(onClick = onFollow, enabled = !busy) { Text(label) }
+            FormButton(onClick = onFollow, enabled = !busy) { Text(label) }
         }
         if (problem != null) {
             Text(problem, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)

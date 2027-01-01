@@ -1,5 +1,7 @@
 package com.curolia.app.ui.settings
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormOutlinedButton
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -16,11 +18,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -148,9 +148,9 @@ fun SettingsScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (choice in Appearance.entries) {
                         if (choice == appearance) {
-                            Button(onClick = {}) { Text(choice.label) }
+                            FormButton(onClick = {}) { Text(choice.label) }
                         } else {
-                            OutlinedButton(onClick = { onAppearance(choice) }) { Text(choice.label) }
+                            FormOutlinedButton(onClick = { onAppearance(choice) }) { Text(choice.label) }
                         }
                     }
                 }
@@ -187,7 +187,7 @@ fun SettingsScreen(
                         prefs.notice?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
                         }
-                        Button(onClick = onSave, enabled = !prefs.saving) {
+                        FormButton(onClick = onSave, enabled = !prefs.saving) {
                             Text(if (prefs.saving) "Saving…" else "Save notification preferences")
                         }
                     }

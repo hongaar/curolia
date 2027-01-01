@@ -1,5 +1,8 @@
 package com.curolia.app.ui.profile
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormField
+import com.curolia.app.ui.form.FormOutlinedButton
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -27,12 +30,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -275,7 +275,7 @@ private fun ProfileForm(
     photo: @Composable (url: String, Modifier) -> Unit,
 ) {
     val draft = state.draft
-    OutlinedTextField(
+    FormField(
         value = draft.displayName,
         onValueChange = { onDraft(draft.copy(displayName = it)) },
         label = { Text("Display name") },
@@ -285,7 +285,7 @@ private fun ProfileForm(
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
         modifier = Modifier.fillMaxWidth(),
     )
-    OutlinedTextField(
+    FormField(
         value = draft.bio,
         onValueChange = { onDraft(draft.copy(bio = it.take(MAX_BIO_LENGTH))) },
         label = { Text("Bio") },
@@ -318,7 +318,7 @@ private fun ProfileForm(
             }
             Column {
                 val idle = state.photoWork == null && !state.saving
-                OutlinedButton(onClick = onUpload, enabled = idle) { Text(state.photoWork ?: "Upload photo") }
+                FormOutlinedButton(onClick = onUpload, enabled = idle) { Text(state.photoWork ?: "Upload photo") }
                 TextButton(onClick = onRemovePhoto, enabled = idle && state.profile.avatarUrl != null) { Text("Remove photo") }
             }
         }
@@ -326,7 +326,7 @@ private fun ProfileForm(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedTextField(
+        FormField(
             value = draft.slug,
             onValueChange = { onDraft(draft.copy(slug = it)) },
             label = { Text("Profile URL") },
@@ -382,7 +382,7 @@ private fun ProfileForm(
     state.notice?.let {
         Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
     }
-    Button(onClick = onSave, enabled = !state.saving) { Text(if (state.saving) "Saving…" else "Save changes") }
+    FormButton(onClick = onSave, enabled = !state.saving) { Text(if (state.saving) "Saving…" else "Save changes") }
 }
 
 @Composable

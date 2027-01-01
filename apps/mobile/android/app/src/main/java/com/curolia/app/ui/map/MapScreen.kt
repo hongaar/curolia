@@ -1,5 +1,7 @@
 package com.curolia.app.ui.map
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormOutlinedButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -110,8 +112,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.min
 import coil3.compose.AsyncImage
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import com.curolia.app.nav.LocalScreenInFront
 import org.json.JSONObject
 import com.curolia.app.ui.theme.CuroliaTheme
@@ -605,8 +605,8 @@ private fun BoxScope.AddPinHere(adding: AddingPin, onCancel: () -> Unit, onAddHe
             color = if (adding.problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onCancel, enabled = !adding.sending) { Text("Cancel") }
-            Button(onClick = onAddHere, enabled = !adding.sending, modifier = Modifier.weight(1f)) {
+            FormOutlinedButton(onClick = onCancel, enabled = !adding.sending) { Text("Cancel") }
+            FormButton(onClick = onAddHere, enabled = !adding.sending, modifier = Modifier.weight(1f)) {
                 Text(if (adding.sending) "Adding…" else "Add pin here", maxLines = 1)
             }
         }
