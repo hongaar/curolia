@@ -150,22 +150,23 @@ fun PinScreen(
                 .background(MaterialTheme.colorScheme.background)
                 .windowInsetsPadding(WindowInsets.safeDrawing),
         ) {
-            Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
-                }
-                Spacer(Modifier.weight(1f))
-                if (onEdit != null && state is PinState.Loaded) {
-                    TextButton(onClick = onEdit) { Text("Edit") }
-                }
-            }
             when (state) {
-                PinState.Loading -> Message("Loading…")
-                PinState.Failed -> Column {
-                    Message("This pin could not be loaded.")
-                    TextButton(onClick = onRetry, modifier = Modifier.padding(horizontal = 4.dp)) { Text("Try again") }
+                is PinState.Loaded -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                    PinDetails(state.pin, onBack, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it })
                 }
-                is PinState.Loaded -> PinBody(state.pin, onPin, onLink, photo, onPhoto = { viewing = it })
+                else -> {
+                    Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
+                        }
+                    }
+                    if (state == PinState.Loading) {
+                        Message("Loading…")
+                    } else {
+                        Message("This pin could not be loaded.")
+                        TextButton(onClick = onRetry, modifier = Modifier.padding(horizontal = 4.dp)) { Text("Try again") }
+                    }
+                }
             }
         }
         val open = viewing
@@ -255,139 +256,9 @@ private fun Zoomable(shown: Boolean, onZoomed: (Boolean) -> Unit, modifier: Modi
     ) { content() }
 }
 
-@Composable
-private fun PinBody(
-    pin: PinDetail,
-    onPin: (String) -> Unit,
-    onLink: (String) -> Unit,
-    photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
-    onPhoto: (Int) -> Unit,
-) {
-    Column(
-        Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                pin.name,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            for (line in listOfNotNull(pinDates(pin.date, pin.endDate), pin.place)) {
-                Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        if (pin.trip != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TripRow(pin.trip, onPin)
-                TripTimeline(pin.trip.stops, pin.trip.number - 1, onPin)
-            }
-        }
-        if (pin.tags.isNotEmpty()) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (tag in pin.tags) TagChip(tag)
-            }
-        }
-        if (pin.description != null) MarkdownText(pin.description, onLink)
-        if (pin.photos.isNotEmpty()) PhotoGrid(pin.photos, photo, onPhoto)
-        if (pin.links.isNotEmpty()) LinkList(pin.links, onLink)
-        if (pin.footer != null) {
-            Text(pin.footer, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-/** The pins before and after this one in order of their days, with this pin's number between them. */
-@Composable
-private fun TripRow(trip: TripPlace, onPin: (String) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TripStopButton(trip.previous, "Previous pin", Icons.AutoMirrored.Filled.KeyboardArrowLeft, before = true, onPin, Modifier.weight(1f))
-        Text(
-            "${trip.number} of ${trip.count}",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TripStopButton(trip.next, "Next pin", Icons.AutoMirrored.Filled.KeyboardArrowRight, before = false, onPin, Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun TripStopButton(
-    stop: TripStop?,
-    label: String,
-    icon: ImageVector,
-    before: Boolean,
-    onPin: (String) -> Unit,
-    modifier: Modifier,
-) {
-    if (stop == null) return Box(modifier)
-    val shape = RoundedCornerShape(50)
-    Row(
-        modifier
-            .clip(shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .clickable(onClickLabel = label) { onPin(stop.slug) }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = if (before) Arrangement.Start else Arrangement.End,
-    ) {
-        if (before) Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            stop.name,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
-        if (!before) Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** The pin's links: name, site and, when the page gave one, a short description. */
-@Composable
-private fun LinkList(links: List<PinLink>, onLink: (String) -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
-    ) {
-        for ((index, link) in links.withIndex()) {
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Column(
-                Modifier.fillMaxWidth().clickable(onClickLabel = "Open link") { onLink(link.url) }.padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    link.title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(link.domain, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1)
-                if (link.description != null) {
-                    Text(
-                        link.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-    }
-}
-
 private const val PHOTOS_IN_A_ROW = 3
 
-/** The first photo large, in its own shape, and the others as squares, three in a row. */
+/** The first photo large, in its own shape, and the others as squares, three in a row; the blog's. */
 @Composable
 internal fun PhotoGrid(
     photos: List<PinPhoto>,

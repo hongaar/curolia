@@ -40,8 +40,13 @@ data class PinDetail(
     /** Who made or last changed the pin and when, such as "Created 4 Mar 2026, 14:05 by Anna". */
     val footer: String? = null,
     val mapId: String? = null,
+    /** The photo chosen as the pin's cover, when one is. */
+    val coverId: String? = null,
 ) {
     val name: String get() = title ?: "Untitled place"
+
+    /** The chosen cover, else the first photo (`pinCoverPhoto` on the web). */
+    val cover: PinPhoto? get() = photos.firstOrNull { it.id == coverId } ?: photos.firstOrNull()
 }
 
 /** The columns the pin's page needs. */
@@ -253,6 +258,6 @@ class PinSource(private val rest: SupabaseRest) {
         val trip = pin.mapId?.let { mapId ->
             tripPlace(rest.get("pins?select=$TRIP_COLUMNS&map_id=eq.$mapId&date=not.is.null"), id)
         }
-        return pin.copy(photos = photosToShow(photos, signed), links = links, trip = trip)
+        return pin.copy(photos = photosToShow(photos, signed), links = links, trip = trip, coverId = photos.firstOrNull { it.cover }?.id)
     }
 }

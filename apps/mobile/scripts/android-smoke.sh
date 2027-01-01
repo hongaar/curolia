@@ -510,7 +510,7 @@ pin_page() {
   wait_for "native:Search" && tap "native:Search" && wait_for "native:Close search" || return 1
   adb shell input text "Lisb"
   wait_for "native:Pins" && tap "native:Lisbon" && wait_for "native:Open pin" || return 1
-  tap "native:Open pin" && wait_for "native:Edit" || return 1
+  tap "native:Open pin" && wait_for "native:Back" || return 1
   for _ in $(seq 1 6); do
     sleep 5
     adb logcat -d -s CuroliaPin | grep -q "Photo shown" && break
@@ -533,7 +533,7 @@ pin_page() {
   adb shell input keyevent BACK
   wait_for "native:The tram" || return 1
   # Rome is the pin before Lisbon in the order of days.
-  tap "native:Rome" && wait_for "native:2 March 2026" || return 1
+  tap "native:Previous pin*" && wait_for "native:2 March 2026" || return 1
   report pin-neighbor
   # Back leads through the pins that were opened, then to the map.
   adb shell input keyevent BACK

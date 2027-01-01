@@ -12,6 +12,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
@@ -82,15 +84,23 @@ fun nearestStop(middles: List<Float>, x: Float): Int? = middles.indices.minByOrN
 
 /**
  * The trip as a line of dots, one for each pin with a day, in the color of its first tag
- * (`TripTimeline` in `packages/ui`). The open pin's dot is larger with a ring; a tap on another
+ * (`TripTimeline` in `packages/ui`), on the orange dotted line of the map's route. The open pin's dot is larger with a ring; a tap on another
  * opens that pin.
  */
 @Composable
-fun TripTimeline(stops: List<TimelineStop>, current: Int, onPin: (String) -> Unit, modifier: Modifier = Modifier) {
+fun TripTimeline(
+    stops: List<TimelineStop>,
+    current: Int,
+    onPin: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    /** The color behind the line, which keeps the dots apart from it. */
+    ground: Color = MaterialTheme.colorScheme.background,
+) {
     if (stops.size < 2) return
     val gaps = timelineDayGaps(stops.map { it.date })
-    val surface = MaterialTheme.colorScheme.background
-    val line = MaterialTheme.colorScheme.outlineVariant
+    val surface = ground
+    // The orange dotted line of the map's route.
+    val line = MaterialTheme.colorScheme.tertiary
     val usual = MaterialTheme.colorScheme.primary
     val latest by rememberUpdatedState(stops to onPin)
     Canvas(
@@ -111,7 +121,15 @@ fun TripTimeline(stops: List<TimelineStop>, current: Int, onPin: (String) -> Uni
         val layout = timelineLayout(gaps, current, size.width, density)
         val y = size.height / 2f
         for (stretch in layout.lines) {
-            drawLine(line, Offset(stretch.start, y), Offset(stretch.endInclusive, y), strokeWidth = 2.dp.toPx())
+            drawLine(
+                line,
+                Offset(stretch.start, y),
+                Offset(stretch.endInclusive, y),
+                strokeWidth = 2.dp.toPx(),
+                cap = StrokeCap.Round,
+                // A dash without length and a round end make a dot.
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 5.dp.toPx())),
+            )
         }
         // The current stop last, so that it stays whole where a crowded trip overlaps.
         for (index in stops.indices.sortedBy { it == current }) {
@@ -123,7 +141,7 @@ fun TripTimeline(stops: List<TimelineStop>, current: Int, onPin: (String) -> Uni
                 drawCircle(color, 6.dp.toPx(), middle)
             } else {
                 drawCircle(surface, 5.dp.toPx(), middle)
-                drawCircle(lerp(surface, color, 0.55f), 3.dp.toPx(), middle)
+                drawCircle(color, 3.5.dp.toPx(), middle)
             }
         }
     }

@@ -152,6 +152,28 @@ class MapScreenshotTest {
     @Test
     fun pinDark() = capture(dark = true, name = "Italy 2026", pin = pin)
 
+    /** The sheet once the pin's own details are read: its cover, its place in the trip and where it is. */
+    @Test
+    fun pinDetails() = capture(dark = false, name = "Italy 2026", pin = pin, pinDetail = details, canAdd = true)
+
+    @Test
+    fun pinDetailsDark() = capture(dark = true, name = "Italy 2026", pin = pin, pinDetail = details, canAdd = true)
+
+    private val details get() = com.curolia.app.ui.pin.PinDetail(
+        "1", "trattoria", "Trattoria da Enzo", "2026-03-04", null, "We had **the best** carbonara here.",
+        place = "Trastevere, Rome, Italy",
+        tags = pin.tags.take(1),
+        photos = listOf(com.curolia.app.ui.pin.PinPhoto("a", "a"), com.curolia.app.ui.pin.PinPhoto("b", "b"), com.curolia.app.ui.pin.PinPhoto("c", "c")),
+        trip = com.curolia.app.ui.pin.TripPlace(
+            2, 3, com.curolia.app.ui.pin.TripStop("arrival", "Arrival"), com.curolia.app.ui.pin.TripStop("lake", "The lake"),
+            listOf(
+                com.curolia.app.ui.pin.TimelineStop("arrival", "Arrival", null, "2026-03-02"),
+                com.curolia.app.ui.pin.TimelineStop("trattoria", "Trattoria da Enzo", 0xFF6366F1.toInt(), "2026-03-04"),
+                com.curolia.app.ui.pin.TimelineStop("lake", "The lake", 0xFF10B981.toInt(), "2026-03-09"),
+            ),
+        ),
+    )
+
     @Test
     fun pinBare() = capture(dark = false, name = "Italy 2026", pin = MapPin("3", "untitled", null, 41.9, 12.5))
 
@@ -224,6 +246,7 @@ class MapScreenshotTest {
         name: String,
         group: List<MapPin>? = null,
         pin: MapPin? = null,
+        pinDetail: com.curolia.app.ui.pin.PinDetail? = null,
         menu: MapMenu? = null,
         maps: List<MapChoice> = this.maps,
         search: SearchState? = null,
@@ -244,6 +267,7 @@ class MapScreenshotTest {
                         group = group,
                         colors = markerColors(),
                         pin = pin,
+                        pinDetail = pinDetail,
                         maps = maps,
                         tags = tags,
                         filter = setOf("t1", "t2"),

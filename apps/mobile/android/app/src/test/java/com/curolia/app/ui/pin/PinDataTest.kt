@@ -142,4 +142,13 @@ class PinDataTest {
         assertEquals("Modified 6 Mar 2026, 21:14", pinFooter(changed, zone, java.util.Locale.UK))
         assertNull(pinFooter(JSONObject(), zone, java.util.Locale.UK))
     }
+
+    @Test
+    fun theCoverIsTheChosenPhotoOrElseTheFirst() {
+        val photos = listOf(PinPhoto("a", "a"), PinPhoto("b", "b"))
+        assertEquals("a", PinDetail("1", "x", null, photos = photos).cover?.id)
+        assertEquals("b", PinDetail("1", "x", null, photos = photos, coverId = "b").cover?.id)
+        assertEquals("a", PinDetail("1", "x", null, photos = photos, coverId = "gone").cover?.id)
+        assertEquals(null, PinDetail("1", "x", null).cover)
+    }
 }
