@@ -84,6 +84,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.curolia.app.data.Changes
 import android.util.Log
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.min
+import coil3.compose.AsyncImage
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
@@ -102,6 +108,8 @@ fun MapRoute(
     places: PlaceSource,
     /** Whether the person may add pins to this map. */
     canAdd: Boolean = false,
+    /** Whether maps with dated pins get the timeline panel (the web's flag `timelineView`). */
+    timeline: Boolean = false,
     /** Leaves work to the web app, here making a pin and naming its place. */
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
     onNavigate: (path: String) -> Unit,
@@ -117,6 +125,12 @@ fun MapRoute(
     var framing by remember(open.id) { mutableStateOf<Framing?>(null) }
     var own by remember { mutableStateOf<LngLat?>(null) }
     var adding by remember(open.id) { mutableStateOf<AddingPin?>(null) }
+    var timelineOpen by remember(open.id) { mutableStateOf(false) }
+    var covers by remember(open.id) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    // The photos are only read once the timeline is opened, and again when a pin changed.
+    LaunchedEffect(open.id, timelineOpen, Changes.pins) {
+        if (timelineOpen) covers = withContext(Dispatchers.IO) { runCatching { source.covers(open.id) }.getOrDefault(covers) }
+    }
     // Where the map rests. Not state: nothing is drawn from it.
     val rest = remember { arrayOfNulls<Pair<LngLat, Double>>(1) }
     val query = search?.query
@@ -135,6 +149,10 @@ fun MapRoute(
     }
     val shown = remember(pins, filter) { filterByTags(pins, filter) }
     val pin = shown.firstOrNull { it.id == pinId }
+    // Tag filters do not count, so the handle stays put while filtering.
+    val hasTimeline = timeline && remember(pins) { hasTimeline(pins) }
+    val timelineShown = hasTimeline && timelineOpen
+    val items = remember(shown, covers, timelineShown) { if (timelineShown) timelineItems(shown, covers) else emptyList() }
     val dark = isSystemInDarkTheme()
     val colors = MarkerColors(
         fill = MaterialTheme.colorScheme.primary.toArgb(),
@@ -142,8 +160,9 @@ fun MapRoute(
         onBadge = MaterialTheme.colorScheme.background.toArgb(),
     )
     // While the pin's page covers the map, the back button is that page's.
-    BackHandler(enabled = LocalScreenInFront.current && (adding != null || search != null || menu != null || group != null || pin != null)) {
+    BackHandler(enabled = LocalScreenInFront.current && (adding != null || search != null || menu != null || group != null || pin != null || timelineShown)) {
         when {
+            pin == null && timelineShown && adding == null && search == null && menu == null && group == null -> timelineOpen = false
             adding != null -> if (adding?.sending != true) adding = null
             search != null -> search = null
             menu != null -> menu = null
@@ -187,6 +206,17 @@ fun MapRoute(
         onCloseGroup = { group = null },
         pin = pin,
         onClosePin = { pinId = null },
+        timeline = if (hasTimeline) {
+            MapTimeline(timelineShown, items, if (pins.isEmpty()) "No pins yet. Add one and it shows up here." else "No pins match the current filters.")
+        } else {
+            null
+        },
+        onTimeline = { timelineOpen = it },
+        onTimelinePin = { id ->
+            // A second tap on the chosen pin opens its page.
+            if (id == pinId) shown.firstOrNull { it.id == id }?.let { onNavigate("${open.path}/pin/${it.slug}") } else pinId = id
+        },
+        photo = { url, modifier -> AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier) },
         maps = maps,
         tags = tags,
         filter = filter,
@@ -225,6 +255,7 @@ fun MapRoute(
             framing = framing,
             own = own,
             onRest = { center, zoom -> rest[0] = center to zoom },
+            sheet = !timelineShown,
         )
     }
 }
@@ -234,6 +265,16 @@ private const val SEARCH_PAUSE_MILLIS = 320L
 
 /** How far in the map goes for the phone's own position. */
 private const val OWN_POSITION_ZOOM = 14.0
+
+/** The timeline of a map that has one: whether its panel is open, and what is on it. */
+data class MapTimeline(val expanded: Boolean = false, val items: List<TimelineItem> = emptyList(), val empty: String = "")
+
+/** The room at the bottom that the view switch takes, which the other controls stay clear of. */
+private val VIEW_TABS_ROOM = 72.dp
+
+/** The timeline's panel is this high at most, and never more than this part of the screen. */
+private val TIMELINE_MOST = 200.dp
+private const val TIMELINE_PART = 0.3f
 
 /** A new pin's place is being chosen; [sending] while it is made, [problem] when that failed. */
 data class AddingPin(val sending: Boolean = false, val problem: String? = null)
@@ -250,6 +291,9 @@ enum class MapMenu { Maps, Tags }
  * The name of the map opens the list of [maps] to switch to; [tags] can be chosen as [filter].
  * The button at the bottom left opens [search] in a bar over the top, as on the web's phone layout.
  * With [canAdd], "Add pin" puts a marker in the middle ([adding]); the map moves under it.
+ * A map with a [timeline] has its handle at the bottom center. Open, the panel takes the lower
+ * part of the screen and the map the rest; a chosen pin is then marked on the line instead of
+ * opening the sheet.
  */
 @Composable
 fun MapScreen(
@@ -265,6 +309,11 @@ fun MapScreen(
     onCloseGroup: () -> Unit = {},
     pin: MapPin? = null,
     onClosePin: () -> Unit = {},
+    timeline: MapTimeline? = null,
+    onTimeline: (expanded: Boolean) -> Unit = {},
+    onTimelinePin: (id: String) -> Unit = {},
+    /** Draws a pin's cover on the timeline; the screen itself loads nothing. */
+    photo: @Composable (url: String, Modifier) -> Unit = { _, _ -> },
     maps: List<MapChoice> = emptyList(),
     tags: List<PinTag> = emptyList(),
     filter: Set<String> = emptySet(),
@@ -281,8 +330,25 @@ fun MapScreen(
     locate: @Composable () -> Unit = {},
     map: @Composable () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize()) {
-        map()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val expanded = timeline?.expanded == true && adding == null
+        val below = VIEW_TABS_ROOM + WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+        // What the open timeline takes from the map, and how far it lifts the controls.
+        val dock = if (expanded) min(TIMELINE_MOST, maxHeight * TIMELINE_PART) + below else 0.dp
+        val lift = if (expanded) dock - below else 0.dp
+        Box(Modifier.fillMaxSize().padding(bottom = dock)) { map() }
+        if (expanded && timeline != null) {
+            TimelineDock(
+                timeline.items,
+                timeline.empty,
+                activeId = pin?.id,
+                colors = colors,
+                below = below,
+                onSelect = onTimelinePin,
+                photo = photo,
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(dock),
+            )
+        }
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp)) {
             Row(
                 Modifier.fillMaxWidth().align(Alignment.TopCenter),
@@ -325,12 +391,23 @@ fun MapScreen(
             }
         }
         if (adding != null) AddPinHere(adding, onCancel = { onAdding(false) }, onAddHere = onAddHere)
-        if (pin == null && search == null && adding == null) {
+        if (timeline != null && search == null && adding == null && (expanded || pin == null)) {
+            TimelineHandle(
+                expanded,
+                onTimeline,
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    // Open, its lower edge is the panel's upper edge.
+                    .padding(bottom = if (expanded) VIEW_TABS_ROOM + lift - 1.dp else VIEW_TABS_ROOM),
+            )
+        }
+        if ((pin == null || expanded) && search == null && adding == null) {
             Box(
                 Modifier
                     .align(Alignment.BottomStart)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(start = 12.dp, bottom = 72.dp),
+                    .padding(start = 12.dp, bottom = VIEW_TABS_ROOM + lift + if (expanded) 12.dp else 0.dp),
             ) {
                 RoundButton(Icons.Filled.Search, "Search") { onSearch("") }
             }
@@ -339,7 +416,7 @@ fun MapScreen(
                 Modifier
                     .align(Alignment.BottomEnd)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(end = 12.dp, bottom = 72.dp),
+                    .padding(end = 12.dp, bottom = VIEW_TABS_ROOM + lift + if (expanded) 12.dp else 0.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (canAdd) RoundButton(Icons.Filled.Add, "Add pin") { onAdding(true) }
@@ -367,7 +444,7 @@ fun MapScreen(
                 locate()
             }
         }
-        if (pin != null) {
+        if (pin != null && !expanded) {
             PinSheet(pin, onOpen = { onNavigate("${open.path}/pin/${pin.slug}") }, onClose = onClosePin)
         }
         if (group != null && colors != null) GroupSheet(group, colors, onPickPin, onCloseGroup)

@@ -160,7 +160,7 @@ class NativeScreenPlugin : Plugin() {
             val maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }
             val source = remember { MapSource(rest()) }
             val places = remember { PlaceSource() }
-            MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", onAsk = ::ask, onNavigate = ::navigate)
+            MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", timeline = params.getString("timeline") == "1", onAsk = ::ask, onNavigate = ::navigate)
         },
         "blog" to Screen { params -> ListRoute(MapView.Blog, listMap(params), remember { ListSource(rest()) }, onNavigate = ::navigate) },
         "gallery" to Screen { params -> ListRoute(MapView.Gallery, listMap(params), remember { ListSource(rest()) }, onNavigate = ::navigate) },

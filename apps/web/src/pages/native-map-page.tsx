@@ -4,6 +4,7 @@ import { useNativeScreen } from "@/hooks/use-native-screen";
 import { useMapMemberRole } from "@/hooks/use-map-access";
 import { mapSwitchHref, pinEditHref } from "@/lib/app-paths";
 import { createPinAtLocation } from "@/lib/create-pin-at-location";
+import { featureFlags } from "@/lib/feature-flags";
 import { invalidateHomeFeed } from "@/lib/home-feed";
 import { defaultMapIcon } from "@/lib/map-display-icon";
 import { mapRouteForMap } from "@/lib/map-route";
@@ -70,6 +71,7 @@ export function NativeMapPage() {
             path: `/${route.profileSlug}/${route.mapSlug}`,
             maps,
             canAdd: canEdit ? "1" : null,
+            timeline: featureFlags.timelineView ? "1" : null,
           }
         : null,
   });

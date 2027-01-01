@@ -119,6 +119,7 @@ map_controls() {
       pin_delete || return 1
       pin_add || return 1
     fi
+    map_timeline || return 1
   fi
 }
 
@@ -289,6 +290,27 @@ pin_photos() {
   done
   echo "The photo was not removed."
   return 1
+}
+
+# Opens the timeline below the native map, chooses a pin on it and opens that pin's page.
+map_timeline() {
+  wait_for "native:Timeline" && tap "native:Timeline" && wait_for "native:March 2026" || return 1
+  tap "native:Rome" || return 1
+  sleep 4
+  report timeline
+  # A second tap on the chosen pin opens its page.
+  tap "native:Rome" && wait_for "native:Back" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:March 2026" || return 1
+  tap "native:Timeline" || return 1
+  sleep 3
+  adb shell uiautomator dump /sdcard/screen.xml > /dev/null
+  adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+  if python3 "$here/android-screen.py" has "$out/screen.xml" "native:March 2026"; then
+    echo "The timeline did not close."
+    return 1
+  fi
+  echo "Opened the timeline below the native map, chose a pin on it and opened its page."
 }
 
 # Adds a pin in the middle of the native map and sees the native form open for it.

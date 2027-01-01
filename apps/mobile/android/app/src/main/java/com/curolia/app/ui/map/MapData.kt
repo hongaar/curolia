@@ -1,6 +1,9 @@
 package com.curolia.app.ui.map
 
 import com.curolia.app.data.SupabaseRest
+import com.curolia.app.ui.list.coverPhoto
+import com.curolia.app.ui.list.photosByPin
+import com.curolia.app.ui.pin.photosToShow
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -92,12 +95,13 @@ fun filterByTags(pins: List<MapPin>, tagIds: Set<String>): List<MapPin> =
 
 /**
  * A pin's day or days as the web app words them (`formatPinDateRange`): "4 March 2026",
- * "4 – 9 March 2026", "28 March – 2 April 2026".
+ * "4 – 9 March 2026", "28 March – 2 April 2026". With [shortMonth] the months are "Mar".
  */
-fun pinDates(date: String?, endDate: String?, locale: Locale = Locale.getDefault()): String? {
+fun pinDates(date: String?, endDate: String?, locale: Locale = Locale.getDefault(), shortMonth: Boolean = false): String? {
     val start = date?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
     val end = endDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-    fun format(pattern: String, day: LocalDate) = DateTimeFormatter.ofPattern(pattern, locale).format(day)
+    fun format(pattern: String, day: LocalDate) =
+        DateTimeFormatter.ofPattern(if (shortMonth) pattern.replace("MMMM", "MMM") else pattern, locale).format(day)
     return when {
         end == null || end == start -> format("d MMMM yyyy", start)
         start.year == end.year && start.month == end.month -> "${format("d", start)} – ${format("d MMMM yyyy", end)}"
@@ -193,9 +197,24 @@ private const val SATELLITE_STYLE = """{
 }"""
 
 /** Reads a map's pins and tags as the signed-in person. Calls block. */
+/** Storage signs this many addresses in one request. */
+private const val SIGN_COVERS_AT_ONCE = 100
+
 class MapSource(private val rest: SupabaseRest) {
     fun pins(mapId: String): List<MapPin> =
         parsePins(rest.get("pins?select=$PIN_COLUMNS&map_id=eq.$mapId"))
+
+    /** The address of each pin's cover photo, for the pins that have photos. */
+    fun covers(mapId: String): Map<String, String> {
+        val photos = photosByPin(
+            rest.get("photos?select=id,pin_id,storage_path,external_ref,width,height,is_cover&map_id=eq.$mapId&order=sort_order"),
+        ).mapValues { (_, own) -> coverPhoto(own) }
+        val signed = photos.values.mapNotNull { it?.storagePath }.chunked(SIGN_COVERS_AT_ONCE)
+            .fold(emptyMap<String, String>()) { all, paths -> all + rest.signedPhotoUrls(paths) }
+        return photos.mapNotNull { (pinId, cover) ->
+            cover?.let { photosToShow(listOf(it), signed).firstOrNull() }?.let { pinId to it.url }
+        }.toMap()
+    }
 
     fun tags(mapId: String): List<PinTag> =
         parseTags(rest.get("tags?select=id,name,color,icon_emoji&map_id=eq.$mapId&order=name"))
