@@ -93,10 +93,9 @@ jobs:
           api-level: "37.0"
           target: google_apis
           arch: x86_64
+          profile: pixel_7
           disable-animations: true
           script: |
-            adb shell wm size 1080x2424
-            adb shell wm density 420
             apps/mobile/scripts/android-smoke.sh apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk android-smoke
 
       # Agents cannot download the files below, so they read the screenshots from this step's log

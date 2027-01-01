@@ -696,6 +696,9 @@ system_location() {
     adb emu geo fix 12.4964 41.9028 > /dev/null
     adb shell input tap "$x" "$((y + step))"
     if [ "$times" = 1 ]; then
+      sleep 3
+      # Android ignores a tap when it is not sure that the person sees the whole button.
+      if adb logcat -d | grep -q "ui state not trusted"; then break; fi
       wait_for "Allow" || break
       report location-asked
       tap "Allow"
@@ -708,13 +711,13 @@ system_location() {
     wait_for "native:Fit pins" || return 1
     sleep 2
   done
-  if located 3; then
+  if [ "$(adb logcat -d -s CuroliaMap | grep -c "Showing the phone's own position")" -ge 3 ]; then
     report own-location
     echo "Showed the phone's own position on the map, three times."
     return 0
   fi
   echo "Android's location button did not work at tap $times:"
-  adb logcat -d | grep -E "LocationButton|CuroliaMap" | cut -c1-250 | tail -40
+  adb logcat -d | grep -E " LocationButton| CuroliaMap" | cut -c1-250 | tail -40
   return 1
 }
 
