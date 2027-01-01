@@ -1,5 +1,7 @@
 # Last.fm plugin (`@curolia/plugin-lastfm`)
 
+> **Switched off** (`implemented: false`) because the API now requires Last.fm Pro. See [issue 332](https://github.com/hongaar/curolia/issues/332).
+
 Resolves **top scrobbled tracks** (by play count) within each pin’s **date range** using Last.fm’s **`user.getRecentTracks`** API, stores them in **`public.plugin_entity_data`**, and renders a **Last.fm** card on the **pin detail** page. Unlike Spotify’s Web API “recently played” feed, Last.fm is built around **full listening history** (scrobbles), so older pin periods can still show plays when they exist in your Last.fm profile.
 
 ## Prerequisites

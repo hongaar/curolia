@@ -25,7 +25,7 @@ const pluginGroups: {
     title: "Add context to a pin",
     text: "What the place and the day were like.",
     color: "#2e8b62",
-    ids: ["open-meteo", "wikidata", "poi", "spotify", "lastfm"],
+    ids: ["open-meteo", "wikidata", "poi", "spotify"],
   },
   {
     title: "Find your way",
