@@ -226,7 +226,9 @@ plugins() {
   # Comments and reactions, so that the pin's page has something of a plugin to show afterwards.
   scroll_to "native:Enable Comments" 7 4 && tap "native:Enable Comments" || return 1
   sleep 3
-  scroll_to "native:Enable Reactions" 7 4 && tap "native:Enable Reactions" || return 1
+  # Its row may be only half above the screen's edge, where a tap misses the switch.
+  scroll_to "native:Enable Reactions" 7 4 && drag 7 5 && wait_for "native:Enable Reactions" || return 1
+  tap "native:Enable Reactions" || return 1
   for _ in 1 2 3 4 5; do
     sleep 2
     adb logcat -d -s CuroliaPlugins | grep -q "is now on" && break
