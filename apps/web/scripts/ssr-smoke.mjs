@@ -13,7 +13,7 @@ function assert(condition, message) {
 }
 
 function rootHtml(html) {
-  const open = '<div id="root">';
+  const open = '<div id="root" data-hydrate>';
   const start = html.indexOf(open);
   if (start === -1) return "";
 
@@ -85,6 +85,11 @@ async function smokeRoute(
   assert(
     body.toLowerCase().includes(bodyIncludes.toLowerCase()),
     `${path} body should mention "${bodyIncludes}"`,
+  );
+
+  assert(
+    !html.includes("file://"),
+    `${path} links to a file on the server; import the asset instead`,
   );
 
   assertAssetStylesheets(html, paths.assetsDir);

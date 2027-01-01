@@ -10,20 +10,6 @@ import {
   type ContactPage,
   type TextPage,
 } from "@curolia/site/content";
-import {
-  AudiencePage,
-  StoryPage,
-  ContactPageContent,
-  LandingPage,
-  OpenSourceMindsetPageContent,
-  PluginsOverviewPageContent,
-  PrivacyPolicyPageContent,
-  TermsPageContent,
-} from "@curolia/site/pages";
-import type { ReactElement } from "react";
-
-import { DevelopersPage } from "@/pages/developers-page";
-import { OpenSourceLicensesPage } from "@/pages/open-source-licenses-page";
 import type { PageMeta } from "@/ssr/render-document";
 import type { StaticSsrRouteId } from "@/ssr/routes";
 import {
@@ -118,38 +104,12 @@ export function staticPageMeta(
   return STATIC_META[id];
 }
 
-export function renderStaticPage(
+/** False for an audience page or story that has no content file. */
+export function staticPageExists(
   id: StaticSsrRouteId,
   pageName?: string,
-): ReactElement | null {
-  switch (id) {
-    case "home":
-      return <LandingPage />;
-    case "contact":
-      return <ContactPageContent />;
-    case "privacy":
-      return <PrivacyPolicyPageContent />;
-    case "terms":
-      return <TermsPageContent />;
-    case "openSource":
-      return <OpenSourceMindsetPageContent />;
-    case "pluginsOverview":
-      return <PluginsOverviewPageContent />;
-    case "licenses":
-      return <OpenSourceLicensesPage />;
-    case "developers":
-      return <DevelopersPage />;
-    case "campaign": {
-      return pageName && audiencePaths.includes(`/for/${pageName}`) ? (
-        <AudiencePage id={pageName} />
-      ) : null;
-    }
-    case "story": {
-      return pageName && storyPaths.includes(`/stories/${pageName}`) ? (
-        <StoryPage name={pageName} />
-      ) : null;
-    }
-    default:
-      return null;
-  }
+): boolean {
+  if (id === "campaign") return audiencePaths.includes(`/for/${pageName}`);
+  if (id === "story") return storyPaths.includes(`/stories/${pageName}`);
+  return true;
 }

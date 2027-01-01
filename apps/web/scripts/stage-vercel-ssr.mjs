@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  rmSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -15,19 +16,28 @@ const stageDir = join(webRoot, "api/_ssr");
 const indexHtml = join(webRoot, "dist/index.html");
 const assetsDir = join(webRoot, "dist/assets");
 const entryServer = join(webRoot, "dist-ssr/entry-server.js");
+const serverChunks = join(webRoot, "dist-ssr/assets");
 
 for (const [label, path] of [
   ["dist/index.html", indexHtml],
   ["dist/assets", assetsDir],
   ["dist-ssr/entry-server.js", entryServer],
+  ["dist-ssr/assets", serverChunks],
 ]) {
   if (!existsSync(path)) {
     throw new Error(`Missing ${label}. Run the web build before staging SSR.`);
   }
 }
 
+// Chunks have a hash in their name, so old ones would stay behind.
+rmSync(stageDir, { recursive: true, force: true });
 mkdirSync(stageDir, { recursive: true });
 cpSync(entryServer, join(stageDir, "entry-server.js"));
+// The screens behind a lazy import are files of their own.
+cpSync(serverChunks, join(stageDir, "assets"), {
+  recursive: true,
+  filter: (source) => source === serverChunks || source.endsWith(".js"),
+});
 
 const { enrichTemplateWithProductionStyles } = await import(entryServer);
 const template = readFileSync(indexHtml, "utf8");
