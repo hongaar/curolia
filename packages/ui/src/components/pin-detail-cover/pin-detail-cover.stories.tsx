@@ -3,6 +3,7 @@ import {
   CloudSunIcon,
   Link2Icon,
   MapPinIcon,
+  Navigation2Icon,
   PencilIcon,
   SunIcon,
   XIcon,
@@ -54,6 +55,8 @@ type DemoPin = {
   stops?: TripTimelineItem[];
   currentStop?: string;
   canEdit?: boolean;
+  /** The button a plugin adds, which makes the row of buttons wide. */
+  directions?: boolean;
   footer?: string;
 };
 
@@ -145,6 +148,12 @@ function PinDemoBody({
 
   const actions = (
     <>
+      {pin.directions ? (
+        <Button variant="outline" size="sm">
+          <Navigation2Icon aria-hidden />
+          Directions
+        </Button>
+      ) : null}
       {pin.canEdit ? (
         <Button variant="ghost" size="sm">
           <PencilIcon aria-hidden />
@@ -392,9 +401,11 @@ function SheetDemo({ pin, full }: { pin: DemoPin; full: boolean }) {
 
 export const BottomSheetHalf: Story = {
   parameters: storyDocs(
-    "Phone: the sheet as it opens, at half the screen. The handle lies over the cover.",
+    "Phone: the sheet as it opens, at half the screen. The handle lies over the cover, with the buttons below it.",
   ),
-  render: () => <SheetDemo pin={FULL_PIN} full={false} />,
+  render: () => (
+    <SheetDemo pin={{ ...FULL_PIN, directions: true }} full={false} />
+  ),
 };
 
 export const BottomSheetFull: Story = {
