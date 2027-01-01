@@ -1,0 +1,255 @@
+package com.curolia.app.ui.whatsnew
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.AsyncImage
+import com.curolia.app.ui.notifications.timeAgo
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+sealed interface WhatsNewState {
+    data object Loading : WhatsNewState
+    data object Failed : WhatsNewState
+    data class Loaded(val feed: Feed) : WhatsNewState
+}
+
+/** The What's new screen with its data. */
+@Composable
+fun WhatsNewRoute(source: WhatsNewSource, onBack: () -> Unit, onNavigate: (path: String) -> Unit) {
+    var state by remember { mutableStateOf<WhatsNewState>(WhatsNewState.Loading) }
+    var attempt by remember { mutableStateOf(0) }
+
+    LaunchedEffect(attempt) {
+        state = WhatsNewState.Loading
+        state = withContext(Dispatchers.IO) {
+            runCatching { WhatsNewState.Loaded(source.feed()) }.getOrDefault(WhatsNewState.Failed)
+        }
+    }
+
+    WhatsNewScreen(
+        state = state,
+        now = Instant.now(),
+        onBack = onBack,
+        onRetry = { attempt++ },
+        onNavigate = onNavigate,
+        picture = { url, modifier ->
+            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
+        },
+    )
+}
+
+/**
+ * Android's version of `apps/web/src/pages/whats-new-page.tsx`: who is signed in, the app's own
+ * news and the recently updated public maps, in one column.
+ *
+ * @param picture Draws a picture from its address; a slot, so the screen's pictures need no network.
+ */
+@Composable
+fun WhatsNewScreen(
+    state: WhatsNewState,
+    now: Instant,
+    onBack: () -> Unit,
+    onRetry: () -> Unit,
+    onNavigate: (path: String) -> Unit,
+    picture: @Composable (url: String, modifier: Modifier) -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .windowInsetsPadding(WindowInsets.safeDrawing),
+    ) {
+        IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
+        }
+        when (state) {
+            WhatsNewState.Loading -> Note("Loading what's new")
+            WhatsNewState.Failed -> Column {
+                Note("Could not load your feed.")
+                TextButton(onClick = onRetry, modifier = Modifier.padding(horizontal = 4.dp)) { Text("Try again") }
+            }
+            is WhatsNewState.Loaded -> LazyColumn(
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                val feed = state.feed
+                if (feed.person != null) {
+                    item(key = "person") { PersonRow(feed.person, onClick = { onNavigate(feed.person.path) }) }
+                }
+                item(key = "news") { Heading("What's new") }
+                if (feed.news.isEmpty()) {
+                    item(key = "no-news") { Note("No updates yet.", padded = false) }
+                } else {
+                    item(key = "news-list") { News(feed.news, picture) }
+                }
+                item(key = "maps") { Heading("Recently updated maps") }
+                if (feed.maps.isEmpty()) {
+                    item(key = "no-maps") {
+                        Note("Follow public profiles or explore public maps to fill this feed.", padded = false)
+                    }
+                }
+                items(feed.maps, key = { it.id }) { map -> MapCard(map, now, picture, onClick = { onNavigate(map.path) }) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Heading(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(top = 12.dp),
+    )
+}
+
+@Composable
+private fun Note(text: String, padded: Boolean = true) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = if (padded) Modifier.padding(16.dp) else Modifier,
+    )
+}
+
+@Composable
+private fun Modifier.card(): Modifier {
+    val shape = RoundedCornerShape(12.dp)
+    return fillMaxWidth()
+        .clip(shape)
+        .background(MaterialTheme.colorScheme.surface)
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+}
+
+@Composable
+private fun PersonRow(person: FeedPerson, onClick: () -> Unit) {
+    Row(
+        Modifier.card().clickable(onClick = onClick).padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(40.dp).background(MaterialTheme.colorScheme.primary, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                person.name.trimStart('@').take(1).uppercase(),
+                color = MaterialTheme.colorScheme.onPrimary,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                "Signed in as ${person.name}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text("View my profile", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun News(entries: List<NewsEntry>, picture: @Composable (String, Modifier) -> Unit) {
+    val dates = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
+    Column(Modifier.card().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        entries.forEach { entry ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(entry.date.format(dates), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(entry.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                if (entry.imageUrl != null) {
+                    picture(
+                        entry.imageUrl,
+                        Modifier.padding(top = 4.dp).fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(8.dp)),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MapCard(map: FeedMap, now: Instant, picture: @Composable (String, Modifier) -> Unit, onClick: () -> Unit) {
+    Column(Modifier.card().clickable(onClick = onClick)) {
+        if (map.coverUrl != null) {
+            picture(map.coverUrl, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
+        }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(map.emoji ?: "🗺️", fontSize = 20.sp)
+                Text(
+                    map.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (map.description != null) {
+                Text(
+                    map.description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                "${map.owner} · ${pinCount(map.pins)} · Updated ${timeAgo(map.updatedAt, now)}",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}

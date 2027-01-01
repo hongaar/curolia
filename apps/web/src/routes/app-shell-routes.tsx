@@ -3,13 +3,13 @@ import { InvitationsPage } from "@/pages/invitations-page";
 import { NotificationsPage } from "@/pages/notifications-page";
 import { PluginsPage } from "@/pages/plugins-page";
 import { PublicProfilePage } from "@/pages/public-profile-page";
-import { WhatsNewPage } from "@/pages/whats-new-page";
 import { MapViewRoute } from "@/routes/map-view-route";
 import { NativeScreenRoute } from "@/routes/native-screen-route";
 import { PinDetailRoute } from "@/routes/pin-detail-route";
 import { PinEditRoute } from "@/routes/pin-edit-route";
 import { MapSettingsRoute } from "@/routes/map-settings-route";
 import { SettingsRoute } from "@/routes/settings-route";
+import { WhatsNewRoute } from "@/routes/whats-new-route";
 import { ProfileRoute } from "@/routes/profile-route";
 import { PublicMapShortcutRedirect } from "@/routes/public-map-shortcut-redirect";
 import { Navigate, Route } from "react-router-dom";
@@ -58,7 +58,7 @@ export const appShellRouteElements = (
       }
     />
     <Route path="invitations" element={<InvitationsPage />} />
-    <Route path="whats-new" element={<WhatsNewPage />} />
+    <Route path="whats-new" element={<WhatsNewRoute />} />
     <Route path="developers/keys" element={<ApiKeysPage />} />
     <Route path=":profileSlug" element={<PublicProfilePage />} />
   </>

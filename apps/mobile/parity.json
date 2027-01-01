@@ -81,7 +81,8 @@
       "android": "webview"
     },
     "whats-new-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/whatsnew/WhatsNewScreenshotTest.kt"
     }
   },
   "plugins": {

@@ -42,6 +42,7 @@ export const nativeScreens = [
   "profile",
   "mapSettings",
   "invitation",
+  "whatsNew",
 ] as const;
 
 export type NativeScreenName = (typeof nativeScreens)[number];

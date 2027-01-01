@@ -161,6 +161,20 @@ map_controls() {
   if [ "${ANDROID_SMOKE_NATIVE_MAP_SETTINGS:-}" = "1" ]; then
     map_settings || return 1
   fi
+  if [ "${ANDROID_SMOKE_NATIVE_WHATS_NEW:-}" = "1" ]; then
+    whats_new || return 1
+  fi
+}
+
+# Opens What's new, which Android draws itself, from the account menu.
+whats_new() {
+  wait_for "native:Account" && tap "native:Account" && wait_for "native:What's new" || return 1
+  tap "native:What's new" && wait_for "native:Recently updated maps" || return 1
+  report whats-new
+  wait_for "native:View my profile" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Opened the native What's new from the account menu."
 }
 
 # Opens the map's settings Android draws itself from the list of maps, turns on the route lines

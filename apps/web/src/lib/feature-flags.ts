@@ -86,6 +86,11 @@ const definitions = {
       "In the Android app, draw the page that accepts or declines a map invitation with native code instead of in the web view. Off: the web page.",
     defaultValue: false,
   },
+  nativeWhatsNew: {
+    description:
+      "In the Android app, draw What's new (the app's news and recently updated public maps) with native code instead of in the web view. Off: the web page.",
+    defaultValue: false,
+  },
 } satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlag = keyof typeof definitions;
