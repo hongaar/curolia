@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -44,6 +45,17 @@ fun WelcomeScreen(onSignUp: () -> Unit, onLogIn: () -> Unit) {
             modifier = Modifier.matchParentSize(),
             alignment = Alignment.TopCenter,
             contentScale = ContentScale.Crop,
+        )
+        // The map's lines fade out behind the logo, the words and the buttons.
+        val paper = MaterialTheme.colorScheme.background
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(
+                    0f to paper.copy(alpha = 0f),
+                    0.3f to paper.copy(alpha = 0.8f),
+                    1f to paper.copy(alpha = 0.92f),
+                ),
+            ),
         )
         Column(
             Modifier
