@@ -215,7 +215,8 @@ pin_edit() {
   scroll_to "native:Lisbon" 3 8 || return 1
   # The title may only just be in view, under the bar at the top: go on to the form's start.
   drag 3 8
-  tap "native:Lisbon" || return 1
+  # Reads the screen again, so that the tap goes where the title is now.
+  wait_for "native:Lisbon" && tap "native:Lisbon" || return 1
   sleep 1
   adb shell input keyevent KEYCODE_MOVE_END
   adb shell input text "2"
