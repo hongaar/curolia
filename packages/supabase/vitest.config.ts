@@ -4,6 +4,7 @@ export default defineConfig({
   test: {
     include: [
       "../plugins/*/supabase/functions/**/*.test.ts",
+      "scripts/**/*.test.ts",
       "supabase/functions/link-metadata/**/*.test.ts",
     ],
   },

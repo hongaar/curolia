@@ -1,0 +1,41 @@
+name: Copy maps to staging
+
+# Started by hand. Copies someone's own maps from production to next.curolia.com and the
+# internal testing app. Production is only read. See Staging in README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      staging_profile:
+        description: Your profile URL name on next.curolia.com. Uses the production account with the same email address.
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    name: Copy maps
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # For the production project and a token that can read it.
+    environment: production
+    concurrency:
+      group: copy-maps-to-staging
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Copy maps
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PRODUCTION_SUPABASE_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          STAGING_PROFILE: ${{ inputs.staging_profile }}
+        run: npx tsx packages/supabase/scripts/copy-maps-to-staging.mts
