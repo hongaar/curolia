@@ -1,16 +1,25 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import { OpenSourceLicensesPageContent } from "./licenses-page";
 
 describe("OpenSourceLicensesPageContent", () => {
-  it("renders without crashing", () => {
+  it("lists the packages of every part of Curolia", () => {
     render(
       <MemoryRouter>
-        <OpenSourceLicensesPageContent />
+        <OpenSourceLicensesPageContent
+          licenseLists={{
+            website: "react",
+            android: "okhttp",
+            ios: "Capacitor",
+            server: "postgres",
+          }}
+        />
       </MemoryRouter>,
     );
-    expect(document.body).toBeTruthy();
+    for (const name of ["react", "okhttp", "Capacitor", "postgres"]) {
+      expect(screen.getByText(name)).toBeTruthy();
+    }
   });
 });

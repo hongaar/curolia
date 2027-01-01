@@ -10,4 +10,4 @@ export {
 export { AboutMapAttributionSection } from "./about-map-attribution-section";
 export { AboutVersionMeta } from "./about-version-meta";
 export { MapAttributionInline } from "./map-attribution";
-export { NpmLicensesList, type NpmLicenseEntry } from "./npm-licenses-list";
+export { LicensesList, type LicenseEntry } from "./licenses-list";

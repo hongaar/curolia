@@ -6,7 +6,11 @@ export {
   LegalSection,
   OpenSourceLicensesSummaryContent,
 } from "./legal-content";
-export type { LegalContentProps, LegalNavTarget } from "./legal-content";
+export type {
+  LegalContentProps,
+  LegalNavTarget,
+  LicenseLists,
+} from "./legal-content";
 export {
   ContactContent,
   OpenSourceMindsetContent,

@@ -1,0 +1,90 @@
+// The list of libraries in the released app, for the licenses page of the app and of the website:
+//   ./gradlew writeLicenses   writes it to src/main/assets/licenses.json, which is committed
+//   ./gradlew checkLicenses   fails when the committed list is out of date (the Android check runs it)
+// Versions are left out, so that an update of a library does not change the list.
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+import org.gradle.maven.MavenModule
+import org.gradle.maven.MavenPomArtifact
+
+/** What the app is built with that Gradle does not know: the fonts in res/font and icons drawn from Lucide's paths. */
+ext.bundledSoftware = [
+    [name: 'Faculty Glyphic', licenses: 'OFL-1.1', repository: 'https://github.com/DylanYoungKoto/FacultyGlyphic'],
+    [name: 'Geist', licenses: 'OFL-1.1', repository: 'https://github.com/vercel/geist-font'],
+    [name: 'Lucide', licenses: 'ISC', repository: 'https://github.com/lucide-icons/lucide'],
+]
+
+/** Libraries whose own description names no license, or not which one. */
+ext.knownLicenses = [
+    'com.google.guava:listenablefuture': 'Apache-2.0',
+    'io.ionic.libs:iongeolocation-android': 'MIT',
+    'io.ionic.libs:ionnativeislands-android': 'MIT',
+    'javax.inject:javax.inject': 'Apache-2.0',
+]
+
+ext.licenseName = { String name, String url ->
+    def text = "$name $url".toLowerCase()
+    if (text.contains('apache')) return 'Apache-2.0'
+    if (text.contains('bsd-2-clause')) return 'BSD-2-Clause'
+    if (text.contains('bsd-3-clause')) return 'BSD-3-Clause'
+    if (text.contains('mit license') || text.contains('licenses/mit')) return 'MIT'
+    if (text.contains('android software development kit')) return 'Android SDK License'
+    return null
+}
+
+ext.androidLicenses = {
+    def software = [] + bundledSoftware
+    def libraries = configurations.releaseRuntimeClasspath.incoming.resolutionResult.allComponents*.id.findAll { it != configurations.releaseRuntimeClasspath.incoming.resolutionResult.root.id }
+    def names = libraries.findAll { it instanceof ModuleComponentIdentifier }.collect { "${it.group}:${it.module}".toString() } as Set
+    // A Kotlin library comes as "ui" and its Android part "ui-android": one name is enough.
+    def modules = libraries.findAll { it instanceof ModuleComponentIdentifier && !(it.module =~ /-(android|jvm)$/ && names.contains("${it.group}:${it.module.replaceFirst(/-(android|jvm)$/, '')}".toString())) }
+
+    // Capacitor and its plugins are built from node_modules, next to their package.json.
+    libraries.findAll { it instanceof ProjectComponentIdentifier }.each { id ->
+        def folder = project(id.projectPath).projectDir
+        while (folder != null && !new File(folder, 'package.json').exists()) folder = folder.parentFile
+        def about = new JsonSlurper().parse(new File(folder, 'package.json'))
+        // Cordova's plugins folder is a part of this repository.
+        if (about.name.startsWith('@curolia/')) return
+        software << [name: about.name, licenses: about.license, repository: 'https://github.com/' + (about.repository.url =~ /github\.com[\/:](.+?)(\.git)?$/)[0][1]]
+    }
+
+    def unknown = []
+    def described = 0
+    dependencies.createArtifactResolutionQuery().forComponents(modules).withArtifacts(MavenModule, MavenPomArtifact).execute().resolvedComponents.each { component ->
+        def name = "${component.id.group}:${component.id.module}".toString()
+        def pom = new groovy.xml.XmlSlurper().parse(component.getArtifacts(MavenPomArtifact).first().file)
+        described++
+        // A list of versions, not a library.
+        if (pom.packaging.text() == 'pom') return
+        def licenses = knownLicenses[name] ?: pom.licenses.license.collect { licenseName(it.name.text(), it.url.text()) }.findAll().unique().join(' AND ')
+        if (!licenses) unknown << name
+        def page = [pom.scm.url.text(), pom.url.text()].find { it.startsWith('http') }
+        software << ([name: name, licenses: licenses] + (page ? [repository: page] : [:]))
+    }
+    if (described < modules.size()) throw new GradleException('Some libraries have no description, so their license is not known.')
+    if (unknown) throw new GradleException("No license is known for ${unknown.join(', ')}. Look it up and add it to knownLicenses in licenses.gradle.")
+    return JsonOutput.prettyPrint(JsonOutput.toJson(software.unique { it.name }.sort { it.name.toLowerCase() })) + '\n'
+}
+
+def licensesFile = file('src/main/assets/licenses.json')
+
+tasks.register('writeLicenses') {
+    group = 'licenses'
+    description = 'Writes the list of libraries in the app.'
+    notCompatibleWithConfigurationCache('It reads the resolved libraries of the project.')
+    doLast { licensesFile.text = androidLicenses() }
+}
+
+tasks.register('checkLicenses') {
+    group = 'licenses'
+    description = 'Fails when the list of libraries in the app is out of date.'
+    notCompatibleWithConfigurationCache('It reads the resolved libraries of the project.')
+    doLast {
+        if (licensesFile.text != androidLicenses()) {
+            throw new GradleException('The list of licenses is out of date. Run ./gradlew writeLicenses in apps/mobile/android and commit src/main/assets/licenses.json.')
+        }
+    }
+}

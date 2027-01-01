@@ -109,11 +109,15 @@ async function hydrationErrors(path: string): Promise<string[]> {
 
 let unmount = () => {};
 
-describe("server-rendered pages", () => {
+// Loading the whole app, once as the server and once as the browser, takes
+// over ten seconds on a busy machine.
+const LOAD_TIMEOUT = 60_000;
+
+describe("server-rendered pages", { timeout: LOAD_TIMEOUT }, () => {
   beforeAll(async () => {
     await renderOnServer();
     openBrowser();
-  });
+  }, LOAD_TIMEOUT);
   afterAll(() => vi.unstubAllGlobals());
 
   it.each(paths)("the app takes over %s without changing it", async (path) => {

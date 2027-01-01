@@ -1,0 +1,828 @@
+[
+    {
+        "name": "@capacitor/android",
+        "licenses": "MIT",
+        "repository": "https://github.com/ionic-team/capacitor"
+    },
+    {
+        "name": "@capacitor/app",
+        "licenses": "MIT",
+        "repository": "https://github.com/ionic-team/capacitor-plugins"
+    },
+    {
+        "name": "@capacitor/device",
+        "licenses": "MIT",
+        "repository": "https://github.com/ionic-team/capacitor-plugins"
+    },
+    {
+        "name": "@capacitor/geolocation",
+        "licenses": "MIT",
+        "repository": "https://github.com/ionic-team/capacitor-geolocation"
+    },
+    {
+        "name": "@capacitor/push-notifications",
+        "licenses": "MIT",
+        "repository": "https://github.com/ionic-team/capacitor-plugins"
+    },
+    {
+        "name": "androidx.activity:activity",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.activity:activity-compose",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.activity:activity-ktx",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.annotation:annotation",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.annotation:annotation-experimental",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.appcompat:appcompat",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.appcompat:appcompat-resources",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.arch.core:core-common",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.arch.core:core-runtime",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.autofill:autofill",
+        "licenses": "Apache-2.0",
+        "repository": "http://source.android.com"
+    },
+    {
+        "name": "androidx.collection:collection",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.collection:collection-ktx",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.animation:animation",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.animation:animation-core",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.foundation:foundation",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.foundation:foundation-layout",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.material3:material3",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.material:material-icons-core",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.material:material-ripple",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.runtime:runtime",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.runtime:runtime-annotation",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.runtime:runtime-retain",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.runtime:runtime-saveable",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.ui:ui",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.ui:ui-geometry",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.ui:ui-graphics",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.ui:ui-text",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.ui:ui-tooling-preview",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.ui:ui-unit",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.compose.ui:ui-util",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.concurrent:concurrent-futures",
+        "licenses": "Apache-2.0",
+        "repository": "http://source.android.com"
+    },
+    {
+        "name": "androidx.coordinatorlayout:coordinatorlayout",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.core.locationbutton:locationbutton",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.core.locationbutton:locationbutton-compose",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.core:core",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.core:core-ktx",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.core:core-splashscreen",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.core:core-viewtree",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.cursoradapter:cursoradapter",
+        "licenses": "Apache-2.0",
+        "repository": "http://source.android.com"
+    },
+    {
+        "name": "androidx.customview:customview",
+        "licenses": "Apache-2.0",
+        "repository": "http://source.android.com"
+    },
+    {
+        "name": "androidx.customview:customview-poolingcontainer",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.datastore:datastore",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.datastore:datastore-core",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.datastore:datastore-core-okio",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.datastore:datastore-preferences",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.datastore:datastore-preferences-core",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.datastore:datastore-preferences-external-protobuf",
+        "licenses": "BSD-3-Clause",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.datastore:datastore-preferences-proto",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.documentfile:documentfile",
+        "licenses": "Apache-2.0",
+        "repository": "http://source.android.com"
+    },
+    {
+        "name": "androidx.drawerlayout:drawerlayout",
+        "licenses": "Apache-2.0",
+        "repository": "http://source.android.com"
+    },
+    {
+        "name": "androidx.emoji2:emoji2",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.emoji2:emoji2-views-helper",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.exifinterface:exifinterface",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.fragment:fragment",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.graphics:graphics-path",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.graphics:graphics-shapes",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.interpolator:interpolator",
+        "licenses": "Apache-2.0",
+        "repository": "http://source.android.com"
+    },
+    {
+        "name": "androidx.legacy:legacy-support-core-utils",
+        "licenses": "Apache-2.0",
+        "repository": "http://source.android.com"
+    },
+    {
+        "name": "androidx.lifecycle:lifecycle-common",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.lifecycle:lifecycle-common-java8",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.lifecycle:lifecycle-livedata",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.lifecycle:lifecycle-livedata-core",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.lifecycle:lifecycle-livedata-core-ktx",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.lifecycle:lifecycle-process",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.lifecycle:lifecycle-runtime",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.lifecycle:lifecycle-runtime-compose",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.lifecycle:lifecycle-runtime-ktx",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.lifecycle:lifecycle-viewmodel",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.lifecycle:lifecycle-viewmodel-ktx",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.lifecycle:lifecycle-viewmodel-savedstate",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.loader:loader",
+        "licenses": "Apache-2.0",
+        "repository": "http://source.android.com"
+    },
+    {
+        "name": "androidx.localbroadcastmanager:localbroadcastmanager",
+        "licenses": "Apache-2.0",
+        "repository": "http://source.android.com"
+    },
+    {
+        "name": "androidx.navigationevent:navigationevent",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.navigationevent:navigationevent-compose",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.print:print",
+        "licenses": "Apache-2.0",
+        "repository": "http://source.android.com"
+    },
+    {
+        "name": "androidx.profileinstaller:profileinstaller",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.resourceinspection:resourceinspection-annotation",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.savedstate:savedstate",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.savedstate:savedstate-compose",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.savedstate:savedstate-ktx",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.startup:startup-runtime",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.tracing:tracing",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.vectordrawable:vectordrawable",
+        "licenses": "Apache-2.0",
+        "repository": "http://source.android.com"
+    },
+    {
+        "name": "androidx.vectordrawable:vectordrawable-animated",
+        "licenses": "Apache-2.0",
+        "repository": "http://source.android.com"
+    },
+    {
+        "name": "androidx.versionedparcelable:versionedparcelable",
+        "licenses": "Apache-2.0",
+        "repository": "http://source.android.com"
+    },
+    {
+        "name": "androidx.viewpager:viewpager",
+        "licenses": "Apache-2.0",
+        "repository": "http://source.android.com"
+    },
+    {
+        "name": "androidx.webkit:webkit",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.window:window",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.window:window-core",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.window:window-java",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "com.google.accompanist:accompanist-drawablepainter",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/google/accompanist/"
+    },
+    {
+        "name": "com.google.android.datatransport:transport-api",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/firebase/firebase-android-sdk"
+    },
+    {
+        "name": "com.google.android.datatransport:transport-backend-cct",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/firebase/firebase-android-sdk"
+    },
+    {
+        "name": "com.google.android.datatransport:transport-runtime",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/firebase/firebase-android-sdk"
+    },
+    {
+        "name": "com.google.android.gms:play-services-base",
+        "licenses": "Android SDK License"
+    },
+    {
+        "name": "com.google.android.gms:play-services-basement",
+        "licenses": "Android SDK License"
+    },
+    {
+        "name": "com.google.android.gms:play-services-cloud-messaging",
+        "licenses": "Android SDK License"
+    },
+    {
+        "name": "com.google.android.gms:play-services-location",
+        "licenses": "Android SDK License"
+    },
+    {
+        "name": "com.google.android.gms:play-services-stats",
+        "licenses": "Android SDK License"
+    },
+    {
+        "name": "com.google.android.gms:play-services-tasks",
+        "licenses": "Android SDK License"
+    },
+    {
+        "name": "com.google.code.gson:gson",
+        "licenses": "Apache-2.0"
+    },
+    {
+        "name": "com.google.errorprone:error_prone_annotations",
+        "licenses": "Apache-2.0"
+    },
+    {
+        "name": "com.google.firebase:firebase-annotations",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/firebase/firebase-android-sdk"
+    },
+    {
+        "name": "com.google.firebase:firebase-common",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/firebase/firebase-android-sdk"
+    },
+    {
+        "name": "com.google.firebase:firebase-components",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/firebase/firebase-android-sdk"
+    },
+    {
+        "name": "com.google.firebase:firebase-datatransport",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/firebase/firebase-android-sdk"
+    },
+    {
+        "name": "com.google.firebase:firebase-encoders",
+        "licenses": "Apache-2.0"
+    },
+    {
+        "name": "com.google.firebase:firebase-encoders-json",
+        "licenses": "Apache-2.0"
+    },
+    {
+        "name": "com.google.firebase:firebase-encoders-proto",
+        "licenses": "Apache-2.0"
+    },
+    {
+        "name": "com.google.firebase:firebase-iid-interop",
+        "licenses": "Android SDK License"
+    },
+    {
+        "name": "com.google.firebase:firebase-installations",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/firebase/firebase-android-sdk"
+    },
+    {
+        "name": "com.google.firebase:firebase-installations-interop",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/firebase/firebase-android-sdk"
+    },
+    {
+        "name": "com.google.firebase:firebase-measurement-connector",
+        "licenses": "Android SDK License"
+    },
+    {
+        "name": "com.google.firebase:firebase-messaging",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/firebase/firebase-android-sdk"
+    },
+    {
+        "name": "com.google.guava:listenablefuture",
+        "licenses": "Apache-2.0"
+    },
+    {
+        "name": "com.jakewharton.timber:timber",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JakeWharton/timber"
+    },
+    {
+        "name": "com.squareup.okhttp3:okhttp",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/square/okhttp"
+    },
+    {
+        "name": "com.squareup.okio:okio",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/square/okio/"
+    },
+    {
+        "name": "Faculty Glyphic",
+        "licenses": "OFL-1.1",
+        "repository": "https://github.com/DylanYoungKoto/FacultyGlyphic"
+    },
+    {
+        "name": "Geist",
+        "licenses": "OFL-1.1",
+        "repository": "https://github.com/vercel/geist-font"
+    },
+    {
+        "name": "io.coil-kt.coil3:coil",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/coil-kt/coil"
+    },
+    {
+        "name": "io.coil-kt.coil3:coil-compose",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/coil-kt/coil"
+    },
+    {
+        "name": "io.coil-kt.coil3:coil-compose-core",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/coil-kt/coil"
+    },
+    {
+        "name": "io.coil-kt.coil3:coil-core",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/coil-kt/coil"
+    },
+    {
+        "name": "io.coil-kt.coil3:coil-network-core",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/coil-kt/coil"
+    },
+    {
+        "name": "io.coil-kt.coil3:coil-network-okhttp",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/coil-kt/coil"
+    },
+    {
+        "name": "io.ionic.libs:iongeolocation-android",
+        "licenses": "MIT",
+        "repository": "https://github.com/ionic-team/IONGeolocationLib-Android/tree/main"
+    },
+    {
+        "name": "io.ionic.libs:ionnativeislands-android",
+        "licenses": "MIT",
+        "repository": "https://github.com/ionic-team/ion-android-native-islands/tree/main"
+    },
+    {
+        "name": "javax.inject:javax.inject",
+        "licenses": "Apache-2.0",
+        "repository": "http://code.google.com/p/atinject/source/checkout"
+    },
+    {
+        "name": "Lucide",
+        "licenses": "ISC",
+        "repository": "https://github.com/lucide-icons/lucide"
+    },
+    {
+        "name": "org.jetbrains.androidx.lifecycle:lifecycle-common",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.androidx.lifecycle:lifecycle-runtime",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.androidx.savedstate:savedstate",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.androidx.savedstate:savedstate-compose",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.compose.animation:animation",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.compose.animation:animation-core",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.compose.annotation-internal:annotation",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.compose.collection-internal:collection",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.compose.foundation:foundation",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.compose.foundation:foundation-layout",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.compose.runtime:runtime",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.compose.runtime:runtime-saveable",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.compose.ui:ui",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.compose.ui:ui-geometry",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.compose.ui:ui-graphics",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.compose.ui:ui-text",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.compose.ui:ui-unit",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.compose.ui:ui-util",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/compose-jb"
+    },
+    {
+        "name": "org.jetbrains.kotlin:kotlin-android-extensions-runtime",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/kotlin"
+    },
+    {
+        "name": "org.jetbrains.kotlin:kotlin-parcelize-runtime",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/kotlin"
+    },
+    {
+        "name": "org.jetbrains.kotlin:kotlin-stdlib",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/kotlin"
+    },
+    {
+        "name": "org.jetbrains.kotlin:kotlin-stdlib-jdk7",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/kotlin"
+    },
+    {
+        "name": "org.jetbrains.kotlin:kotlin-stdlib-jdk8",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/kotlin"
+    },
+    {
+        "name": "org.jetbrains.kotlinx:kotlinx-coroutines-android",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/Kotlin/kotlinx.coroutines"
+    },
+    {
+        "name": "org.jetbrains.kotlinx:kotlinx-coroutines-play-services",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/Kotlin/kotlinx.coroutines"
+    },
+    {
+        "name": "org.jetbrains:annotations",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/JetBrains/java-annotations"
+    },
+    {
+        "name": "org.jspecify:jspecify",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/jspecify/jspecify/"
+    },
+    {
+        "name": "org.maplibre.gl:android-sdk",
+        "licenses": "BSD-2-Clause",
+        "repository": "https://github.com/maplibre/maplibre-native"
+    },
+    {
+        "name": "org.maplibre.gl:android-sdk-geojson",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/maplibre/maplibre-java"
+    },
+    {
+        "name": "org.maplibre.gl:android-sdk-turf",
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/maplibre/maplibre-java"
+    },
+    {
+        "name": "org.maplibre.gl:maplibre-android-gestures",
+        "licenses": "BSD-2-Clause",
+        "repository": "https://github.com/maplibre/maplibre-gestures-android"
+    }
+]

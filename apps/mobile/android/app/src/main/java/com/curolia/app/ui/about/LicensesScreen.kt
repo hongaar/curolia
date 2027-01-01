@@ -1,11 +1,13 @@
 package com.curolia.app.ui.about
 
+import android.content.res.AssetManager
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -26,23 +28,12 @@ import com.curolia.app.ui.pin.MarkdownText
 import org.json.JSONArray
 
 /** Software the app is built with. */
-data class Software(val name: String, val license: String, val address: String?, val version: String? = null)
+data class Software(val name: String, val license: String, val address: String?, val version: String?)
 
-/** What only the Android app is built with; add a library here when `build.gradle` gets one. */
-internal val androidSoftware = listOf(
-    Software("AndroidX and Jetpack Compose", "Apache-2.0", "https://github.com/androidx/androidx"),
-    Software("Capacitor", "MIT", "https://github.com/ionic-team/capacitor"),
-    Software("Coil", "Apache-2.0", "https://github.com/coil-kt/coil"),
-    Software("Faculty Glyphic", "OFL-1.1", "https://github.com/DylanYoungKoto/FacultyGlyphic"),
-    Software("Geist", "OFL-1.1", "https://github.com/vercel/geist-font"),
-    Software("Kotlin and kotlinx.coroutines", "Apache-2.0", "https://github.com/JetBrains/kotlin"),
-    Software("Lucide", "ISC", "https://github.com/lucide-icons/lucide"),
-    Software("MapLibre Native", "BSD-2-Clause", "https://github.com/maplibre/maplibre-native"),
-    Software("Material Icons", "Apache-2.0", "https://github.com/google/material-design-icons"),
-    Software("OkHttp", "Apache-2.0", "https://github.com/square/okhttp"),
-)
+/** What the Android app itself is built with, from the list Gradle writes (`licenses.gradle`). */
+fun androidSoftware(assets: AssetManager): List<Software> = parsePackages(assets.open("licenses.json").bufferedReader().use { it.readText() })
 
-/** The web app's packages, from its generated list (`npm-licenses.gen.ts`). */
+/** A list of packages: the Android app's own, or the web app's (`licenses.gen.ts`). */
 fun parsePackages(json: String): List<Software> {
     val rows = JSONArray(json)
     return (0 until rows.length()).map { rows.getJSONObject(it) }.map {
@@ -50,13 +41,17 @@ fun parsePackages(json: String): List<Software> {
             name = it.getString("name"),
             license = it.getString("licenses"),
             address = it.optString("repository").ifEmpty { null },
-            version = it.getString("version"),
+            version = it.optString("version").ifEmpty { null },
         )
     }
 }
 
 private const val INTRO =
-    "Curolia is built with open source software. The summary below covers map data and the licenses of the software in the app."
+    "Curolia is built with open source software. Below are the sources of the map data, and the packages and fonts in the app with their licenses."
+
+private const val TEXTS =
+    "A few of Google's libraries are not open source; they come under the Android SDK License. " +
+        "The [full license texts](https://curolia.com/licenses.txt) are in one file."
 
 /** As on the web's page (`OpenSourceLicensesSummaryContent`). */
 private const val MAP_TILES =
@@ -73,48 +68,50 @@ private const val RELATED =
 /** Android's version of the web's open source licenses page. */
 @Composable
 fun LicensesScreen(
+    /** What the Android app itself is built with. */
+    software: List<Software>,
     /** The web app's packages; empty until the web app has passed them. */
     packages: List<Software>,
     onBack: () -> Unit,
     onLink: (String) -> Unit,
     showPackagesAtStart: Boolean = false,
 ) {
+    var showSoftware by rememberSaveable { mutableStateOf(showPackagesAtStart) }
     var showPackages by rememberSaveable { mutableStateOf(showPackagesAtStart) }
     Page("Open source licenses", onBack) {
         item { MarkdownText(INTRO, onLink) }
         item { Section("Map tiles and data") { MarkdownText(MAP_TILES, onLink) } }
-        item {
-            Section("The Android app") {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (software in androidSoftware) SoftwareRow(software, onLink)
-                }
-            }
-        }
-        if (packages.isNotEmpty()) {
-            item {
-                Section("Shared with the website") {
-                    Row(
-                        Modifier.fillMaxWidth().clickable { showPackages = !showPackages }.heightIn(min = 48.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            if (showPackages) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(
-                            if (showPackages) "Hide the list" else "View all ${packages.size} packages",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                        )
-                    }
-                }
-            }
-            if (showPackages) items(packages, key = { "${it.name}@${it.version}" }) { SoftwareRow(it, onLink) }
-        }
+        softwareList("The Android app", software, showSoftware, { showSoftware = !showSoftware }, onLink)
+        softwareList("Shared with the website", packages, showPackages, { showPackages = !showPackages }, onLink)
+        item { MarkdownText(TEXTS, onLink) }
         item { Section("Related") { MarkdownText(RELATED, onLink) } }
     }
+}
+
+/** A heading with a list below it that opens and closes. */
+private fun LazyListScope.softwareList(title: String, list: List<Software>, open: Boolean, onToggle: () -> Unit, onLink: (String) -> Unit) {
+    if (list.isEmpty()) return
+    item {
+        Section(title) {
+            Row(
+                Modifier.fillMaxWidth().clickable(onClick = onToggle).heightIn(min = 48.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    if (open) "Hide the list" else "View all ${list.size} packages",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+            }
+        }
+    }
+    if (open) items(list, key = { "$title ${it.name}@${it.version}" }) { SoftwareRow(it, onLink) }
 }
 
 @Composable

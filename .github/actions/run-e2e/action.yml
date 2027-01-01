@@ -4,6 +4,12 @@ description: Start local Supabase, install Chromium, and run the Playwright suit
 runs:
   using: composite
   steps:
+    # Linux picks ports for outgoing connections from a range that includes Supabase's own, and
+    # Supabase does not start when one of them happens to be taken.
+    - name: Keep Supabase's ports free
+      shell: bash
+      run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
     - uses: supabase/setup-cli@v1
       with:
         version: 2.104.0
