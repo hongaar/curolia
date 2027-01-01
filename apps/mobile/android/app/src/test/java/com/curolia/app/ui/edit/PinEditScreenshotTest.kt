@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.pin.PinLink
+import com.curolia.app.ui.pin.PinPhoto
 import com.curolia.app.ui.map.parseHexColor
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -44,6 +45,27 @@ class PinEditScreenshotTest {
         "The **best** carbonara of the trip, at a place *Anna* found.\n\n## What we ate\n- Carbonara\n- Artichokes",
         setOf("t1"),
     )
+
+    private val photos = PinPhotos(
+        listOf("p1", "p2", "p3", "p4").map { EditPhoto(PinPhoto(it, "https://example.com/$it.jpg"), "m/p/$it.jpg", chosen = it == "p2") },
+        nextOrder = 4,
+    )
+
+    @Test
+    @Config(qualifiers = "w360dp-h1200dp-mdpi")
+    fun photos() = capture(dark = false, PinEditState.Editing(tags, draft, photos = photos), height = 1200)
+
+    @Test
+    @Config(qualifiers = "w360dp-h1200dp-mdpi")
+    fun photosDark() = capture(
+        dark = true,
+        PinEditState.Editing(tags, draft, photos = photos, photoWork = "Uploading 2 of 3…", photoProblem = "Could not upload a photo. Please try again."),
+        height = 1200,
+    )
+
+    @Test
+    @Config(qualifiers = "w360dp-h1000dp-mdpi")
+    fun onePhoto() = capture(dark = false, PinEditState.Editing(tags, draft, photos = PinPhotos(photos.photos.take(1), 1)), height = 1000)
 
     @Test
     fun light() = capture(dark = false, PinEditState.Editing(tags, draft))
@@ -98,6 +120,8 @@ class PinEditScreenshotTest {
                 Box(Modifier.size(360.dp, height.dp)) {
                     PinEditScreen(
                         state,
+                        photo = { _, modifier -> Box(modifier.background(MaterialTheme.colorScheme.outlineVariant)) },
+                        onAddPhotos = {}, onRemovePhoto = {}, onCover = {},
                         // Where the map would be; a picture of the screen needs no tiles.
                         placeMap = { _, _ -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) },
                         onPlacing = {}, onMove = {}, onLinkDraft = {}, onAddLink = {}, onRemoveLink = {}, onDraft = {}, onBack = {}, onRetry = {}, onMore = {}, onDelete = {}, onSave = {},

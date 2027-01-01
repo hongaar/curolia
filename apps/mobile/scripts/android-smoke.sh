@@ -157,10 +157,23 @@ drag() {
 }
 
 # Moves the pin of the open form a little on the map and waits for the web app to name the place.
+# Drags the screen, from and to a tenth of its height, until a text is on it.
+scroll_to() {
+  for _ in 1 2 3 4 5 6; do
+    sleep 2
+    if adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1; then
+      adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+      if python3 "$here/android-screen.py" has "$out/screen.xml" "$1"; then return 0; fi
+    fi
+    drag "$2" "$3"
+  done
+  echo "\"$1\" was not found by scrolling."
+  return 1
+}
+
 pin_move() {
   # The rows after the tags may be below the screen's edge.
-  drag 7 3
-  wait_for "native:Move pin" && tap "native:Move pin" && wait_for "native:Move pin here" || return 1
+  scroll_to "native:Move pin" 7 4 && tap "native:Move pin" && wait_for "native:Move pin here" || return 1
   sleep 5
   drag 5 4 5 3
   report pin-move
@@ -174,8 +187,7 @@ pin_move() {
 
 # Adds a link to the pin of the open form, which the web app reads the page of, and removes it.
 pin_links() {
-  drag 7 3
-  wait_for "native:Where to eat tarts" && wait_for "native:Add a link" && tap "native:Add a link" || return 1
+  scroll_to "native:Where to eat tarts" 7 4 && scroll_to "native:Add a link" 7 4 && tap "native:Add a link" || return 1
   sleep 1
   adb shell input text "example.org"
   sleep 1
@@ -198,9 +210,8 @@ pin_edit() {
   report pin-edit
   pin_move || return 1
   pin_links || return 1
-  # Back to the start of the form, where the title is.
-  drag 3 8
-  wait_for "native:Lisbon" || return 1
+  # Back to the start of the form, where the title is. With photos it is more than one screen up.
+  scroll_to "native:Lisbon" 3 8 || return 1
   tap "native:Lisbon" || return 1
   sleep 1
   adb shell input keyevent KEYCODE_MOVE_END
@@ -219,8 +230,7 @@ pin_delete() {
   tap "native:Vatican" && wait_for "native:Edit" || return 1
   tap "native:Edit" && wait_for "native:Edit pin" || return 1
   # The button is at the end of the form, which may be below the screen's edge.
-  drag 8 2
-  wait_for "native:Delete pin" && tap "native:Delete pin" && wait_for "native:Delete pin?" || return 1
+  scroll_to "native:Delete pin" 7 4 && tap "native:Delete pin" && wait_for "native:Delete pin?" || return 1
   report pin-delete
   tap "native:Delete pin" && wait_for "native:Tag filters" || return 1
   tap "native:Gallery" && wait_for "native:Rome" || return 1
@@ -233,6 +243,54 @@ pin_delete() {
   echo "Deleted a pin on the native form and saw the gallery without it."
 }
 
+# Puts a picture on the device, adds it to the open pin with Android's photo picker, and removes
+# it again.
+pin_photos() {
+  if ! command -v convert > /dev/null; then
+    echo "No photo to add: ImageMagick's convert is not installed."
+    return 1
+  fi
+  convert -size 800x600 gradient:orange-navy "$out/curolia-photo.jpg"
+  adb push "$out/curolia-photo.jpg" /sdcard/Pictures/curolia-photo.jpg > /dev/null
+  adb shell content call --method scan_volume --uri content://media --arg external_primary > /dev/null 2>&1 || true
+  sleep 5
+  scroll_to "native:Add photos" 7 4 && tap "native:Add photos" || return 1
+  # The picker is Android's own, so its words differ between versions of Android.
+  wait_for "native:Photo taken*" || {
+    report photo-picker
+    return 1
+  }
+  tap "native:Photo taken*" || return 1
+  sleep 3
+  adb shell uiautomator dump /sdcard/screen.xml > /dev/null 2>&1 && adb exec-out cat /sdcard/screen.xml > "$out/screen.xml"
+  report photo-picker
+  local confirm
+  for confirm in "native:Add (1)" "native:Add" "native:Done" "native:Done (1)" ""; do
+    if [ -z "$confirm" ]; then
+      echo "Found no button that confirms the chosen photo."
+      return 1
+    fi
+    if python3 "$here/android-screen.py" has "$out/screen.xml" "$confirm"; then break; fi
+  done
+  tap "$confirm" || return 1
+  wait_for "native:Remove photo 1" || return 1
+  if ! adb logcat -d -s CuroliaEdit | grep -q "Photo added"; then
+    echo "The photo was not added."
+    return 1
+  fi
+  report pin-photo
+  tap "native:Remove photo 1" || return 1
+  for _ in $(seq 1 15); do
+    sleep 4
+    if adb logcat -d -s CuroliaEdit | grep -q "Photo removed"; then
+      echo "Added a photo to a pin with Android's photo picker and removed it again."
+      return 0
+    fi
+  done
+  echo "The photo was not removed."
+  return 1
+}
+
 # Adds a pin in the middle of the native map and sees the native form open for it.
 pin_add() {
   tap "native:Add pin" && wait_for "native:Add pin here" || return 1
@@ -243,6 +301,7 @@ pin_add() {
     return 1
   fi
   report pin-added
+  pin_photos || return 1
   adb shell input keyevent BACK
   wait_for "native:Tag filters" || return 1
   echo "Added a pin on the native map and had the web app make it and name its place."

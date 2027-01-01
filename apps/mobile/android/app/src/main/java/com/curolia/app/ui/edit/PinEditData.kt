@@ -4,6 +4,11 @@ import com.curolia.app.data.SupabaseRest
 import com.curolia.app.ui.map.LngLat
 import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.pin.PinLink
+import com.curolia.app.ui.pin.PinPhoto
+import com.curolia.app.ui.pin.StoredPhoto
+import com.curolia.app.ui.pin.parsePhotos
+import com.curolia.app.ui.pin.photosToShow
+import java.util.UUID
 import com.curolia.app.ui.pin.parseLinks
 import com.curolia.app.ui.map.parseTags
 import java.time.Instant
@@ -23,7 +28,50 @@ data class PinDraft(
 )
 
 /** A pin as it was loaded for changing, with the tags its map offers. */
-data class EditablePin(val id: String, val draft: PinDraft, val tags: List<PinTag>, val at: LngLat, val links: PinLinks)
+data class EditablePin(
+    val id: String,
+    val mapId: String,
+    val draft: PinDraft,
+    val tags: List<PinTag>,
+    val at: LngLat,
+    val links: PinLinks,
+    val photos: PinPhotos,
+)
+
+/** A photo on the form: how to show it, where it is kept, and whether it was chosen as the cover. */
+data class EditPhoto(val photo: PinPhoto, val storagePath: String?, val chosen: Boolean)
+
+/** A pin's photos in their order, and the place in that order the next one gets. */
+data class PinPhotos(val photos: List<EditPhoto> = emptyList(), val nextOrder: Int = 0) {
+    /** The photo that stands for the pin: the chosen one, else the first (`pinCoverPhoto` on the web). */
+    val coverId: String? get() = (photos.firstOrNull { it.chosen } ?: photos.firstOrNull())?.photo?.id
+
+    /** What to save when [id] is made the cover: the first photo is the cover when none is chosen. */
+    fun coverChoice(id: String): String? = if (photos.firstOrNull()?.photo?.id == id) null else id
+}
+
+/** The photos that can be shown, as the form lists them; a new one goes after all that are saved. */
+fun pinPhotos(rows: List<StoredPhoto>, signed: Map<String, String>): PinPhotos {
+    val shown = photosToShow(rows, signed).associateBy { it.id }
+    return PinPhotos(
+        rows.mapNotNull { row -> shown[row.id]?.let { EditPhoto(it, row.storagePath, row.cover) } },
+        nextOrder = rows.size,
+    )
+}
+
+/** A photo chosen on the phone, read into memory to be sent. Sizes are as the photo is seen. */
+class PickedPhoto(val name: String, val type: String, val bytes: ByteArray, val width: Int?, val height: Int?)
+
+/** Where a new photo is kept, as the web names it: the map, the pin, and a name no other photo has. */
+fun photoPath(mapId: String, pinId: String, unique: String, name: String): String =
+    "$mapId/$pinId/$unique-${name.replace(Regex("[^\\w.-]+"), "_")}"
+
+/** The row of `photos` for a photo that was just stored. */
+fun photoRow(mapId: String, pinId: String, path: String, order: Int, width: Int?, height: Int?): JSONObject {
+    val row = JSONObject().put("map_id", mapId).put("pin_id", pinId).put("storage_path", path).put("sort_order", order)
+    if (width != null && height != null && width > 0 && height > 0) row.put("width", width).put("height", height)
+    return row
+}
 
 /** A pin's links and the place in their order that the next one gets. */
 data class PinLinks(val links: List<PinLink> = emptyList(), val nextOrder: Int = 0)
@@ -58,6 +106,8 @@ fun parsePinDraft(json: String): PinRow? {
     return PinRow(row.getString("map_id"), draft, LngLat(row.optDouble("lng", 0.0), row.optDouble("lat", 0.0)))
 }
 
+const val PHOTO_EDIT_COLUMNS = "id,storage_path,external_ref,width,height,is_cover"
+
 const val PIN_EDIT_COLUMNS = "id,map_id,title,date,end_date,description,lat,lng,pin_tags(tag_id)"
 
 /**
@@ -91,7 +141,7 @@ class PinEditSource(private val rest: SupabaseRest) {
     fun load(id: String): EditablePin? {
         val (mapId, draft, at) = parsePinDraft(rest.get("pins?select=$PIN_EDIT_COLUMNS&id=eq.$id")) ?: return null
         val tags = parseTags(rest.get("tags?select=id,name,color,icon_emoji&map_id=eq.$mapId&order=name"))
-        return EditablePin(id, draft, tags, at, links(id))
+        return EditablePin(id, mapId, draft, tags, at, links(id), photos(id))
     }
 
     /** Saves the pin's fields, then its tags, in the web form's order. */
@@ -107,6 +157,40 @@ class PinEditSource(private val rest: SupabaseRest) {
         parsePinLinks(rest.get("pin_links?select=$LINK_EDIT_COLUMNS&pin_id=eq.$id&order=sort_order,created_at"))
 
     fun removeLink(linkId: String) = rest.delete("pin_links?id=eq.$linkId")
+
+    fun photos(id: String): PinPhotos {
+        val rows = parsePhotos(rest.get("photos?select=$PHOTO_EDIT_COLUMNS&pin_id=eq.$id&order=sort_order"))
+        return pinPhotos(rows, rest.signedPhotoUrls(rows.mapNotNull { it.storagePath }))
+    }
+
+    /** Stores a photo and adds it to the pin, in the web's order: the file first, then its row. */
+    fun addPhoto(mapId: String, pinId: String, picked: PickedPhoto, order: Int) {
+        val path = photoPath(mapId, pinId, UUID.randomUUID().toString(), picked.name)
+        rest.upload(path, picked.bytes, picked.type)
+        rest.insert("photos", JSONArray().put(photoRow(mapId, pinId, path, order, picked.width, picked.height)))
+    }
+
+    /**
+     * Takes a photo off the pin and out of the storage. Answers whether the map's own cover was
+     * made from it, which the web app then has to clear.
+     */
+    fun removePhoto(mapId: String, photo: EditPhoto): Boolean {
+        val map = JSONArray(rest.get("maps?select=cover_photo_id&id=eq.$mapId")).optJSONObject(0)
+        val wasMapCover = map?.text("cover_photo_id") == photo.photo.id
+        rest.delete("photos?id=eq.${photo.photo.id}")
+        // The photo is off the pin by now; a file that stays behind is only lost room.
+        photo.storagePath?.let { runCatching { rest.removeStored(it) } }
+        return wasMapCover
+    }
+
+    /** Saves the chosen cover; null goes back to the first photo (`persistPinCover` on the web). */
+    fun setCover(pinId: String, photoId: String?) {
+        if (photoId != null) {
+            rest.patch("photos?id=eq.$photoId", JSONObject().put("is_cover", true))
+        } else {
+            rest.patch("photos?pin_id=eq.$pinId&is_cover=eq.true", JSONObject().put("is_cover", false))
+        }
+    }
 
     /** Deletes the pin; the database takes its tags, photos and links with it. */
     fun delete(id: String) = rest.delete("pins?id=eq.$id")

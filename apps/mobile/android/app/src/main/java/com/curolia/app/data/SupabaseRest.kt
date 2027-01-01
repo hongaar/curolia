@@ -49,20 +49,31 @@ class SupabaseRest(
         return parseSignedUrls(request("POST", "/storage/v1/object/sign/pin-photos", body.toString()), "$supabaseUrl/storage/v1")
     }
 
-    private fun request(method: String, path: String, body: String?): String {
+    /** Puts a file in the `pin-photos` storage at [path]; a file that is already there is kept. */
+    fun upload(path: String, bytes: ByteArray, contentType: String): String =
+        send("POST", "/storage/v1/object/pin-photos/$path", bytes, contentType, UPLOAD_TIMEOUT_MILLIS)
+
+    /** Takes a file out of the `pin-photos` storage. */
+    fun removeStored(path: String): String = request("DELETE", "/storage/v1/object/pin-photos/$path", null)
+
+    private fun request(method: String, path: String, body: String?): String =
+        send(method, path, body?.toByteArray(), "application/json", TIMEOUT_MILLIS)
+
+    private fun send(method: String, path: String, body: ByteArray?, contentType: String, timeout: Int): String {
         val stored = session.fresh() ?: throw SignedOutException()
         val token = JSONObject(stored).getString("access_token")
         val connection = URL(supabaseUrl + path).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = method
             connection.connectTimeout = TIMEOUT_MILLIS
-            connection.readTimeout = TIMEOUT_MILLIS
+            connection.readTimeout = timeout
             connection.setRequestProperty("apikey", publishableKey)
             connection.setRequestProperty("Authorization", "Bearer $token")
             if (body != null) {
                 connection.doOutput = true
-                connection.setRequestProperty("Content-Type", "application/json")
-                connection.outputStream.use { it.write(body.toByteArray()) }
+                connection.setRequestProperty("Content-Type", contentType)
+                connection.setFixedLengthStreamingMode(body.size)
+                connection.outputStream.use { it.write(body) }
             }
             val status = connection.responseCode
             if (status !in 200..299) throw IOException("Supabase answered $status to $method $path")
@@ -74,6 +85,7 @@ class SupabaseRest(
 
     private companion object {
         const val TIMEOUT_MILLIS = 15_000
+        const val UPLOAD_TIMEOUT_MILLIS = 120_000
         const val PHOTO_URL_SECONDS = 7 * 24 * 60 * 60
     }
 }

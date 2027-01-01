@@ -3,6 +3,7 @@ import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
 import { useNativeScreen } from "@/hooks/use-native-screen";
 import { addPinLink } from "@/lib/add-pin-link";
 import { mapViewHref, pinEditHref } from "@/lib/app-paths";
+import { removeMapCover } from "@/lib/map-cover";
 import { mapRouteForMap } from "@/lib/map-route";
 import { relocatePinAtLocation } from "@/lib/relocate-pin-at-location";
 import { resolvePinByMapSlug } from "@/lib/resolve-pin-slug";
@@ -71,6 +72,9 @@ export function NativePinEditPage() {
           rawUrl: url,
           sortOrder: order,
         });
+      } else if (what === "removeMapCover") {
+        // The map's cover was a copy of a photo the screen just removed.
+        await removeMapCover(map.id);
       } else {
         throw new Error(`Cannot do "${what}"`);
       }
