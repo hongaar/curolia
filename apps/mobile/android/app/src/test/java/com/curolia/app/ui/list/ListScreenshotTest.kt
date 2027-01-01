@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import com.curolia.app.ui.map.MapChoice
 import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.map.parseHexColor
@@ -77,6 +78,10 @@ class ListScreenshotTest {
     @Test
     fun blogDark() = capture(MapView.Blog, dark = true, ListState.Loaded(pins))
 
+    /** Someone else's map has no settings button. */
+    @Test
+    fun ofSomeoneElse() = capture(MapView.Gallery, dark = false, ListState.Loaded(pins), maps = emptyList())
+
     /** Photos lie in the web's rows, with none larger than the others for being the first. */
     @Test
     fun blogPhotos() = capture(
@@ -138,6 +143,7 @@ class ListScreenshotTest {
         sort: ListSort = ListSort(),
         filter: Set<String> = emptySet(),
         opened: ListMenu? = null,
+        maps: List<MapChoice> = listOf(MapChoice("m", "Italy 2026", "🍝", "/anna/italy")),
         openPhoto: Pair<String, Int>? = null,
     ) {
         compose.setContent {
@@ -155,6 +161,7 @@ class ListScreenshotTest {
                         sort = sort,
                         filter = filter,
                         opened = opened,
+                        maps = maps,
                         openPhoto = openPhoto,
                     )
                 }

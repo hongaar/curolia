@@ -1,6 +1,8 @@
 package com.curolia.app.ui.profile
 
+import com.curolia.app.ui.edit.MAX_PICTURE_BYTES
 import com.curolia.app.ui.edit.PickedPhoto
+import com.curolia.app.ui.edit.fitsAsPicture
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -49,8 +51,8 @@ class ProfileTest {
     @Test
     fun bigAndUnusualPicturesAreMadeSmallerFirst() {
         fun photo(type: String, size: Int) = PickedPhoto("a", type, ByteArray(size), null, null)
-        assertTrue(fitsAsAvatar(photo("image/png", 10)))
-        assertFalse(fitsAsAvatar(photo("image/heic", 10)))
-        assertFalse(fitsAsAvatar(photo("image/jpeg", MAX_AVATAR_BYTES + 1)))
+        assertTrue(fitsAsPicture(photo("image/png", 10)))
+        assertFalse(fitsAsPicture(photo("image/heic", 10)))
+        assertFalse(fitsAsPicture(photo("image/jpeg", MAX_PICTURE_BYTES + 1)))
     }
 }

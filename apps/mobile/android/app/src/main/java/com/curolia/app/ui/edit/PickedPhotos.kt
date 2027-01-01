@@ -43,6 +43,26 @@ fun readPicked(context: Context, uri: Uri): PickedPhoto? {
     )
 }
 
+/** A bigger profile photo or map cover is made smaller before it is stored, as on the web (`fit-image.ts`). */
+const val MAX_PICTURE_BYTES = 2 * 1024 * 1024
+
+/** How the name of a stored picture ends, or null for a kind that is not stored as it is. */
+fun pictureExtension(type: String): String? = when (type) {
+    "image/jpeg" -> "jpg"
+    "image/png" -> "png"
+    "image/gif" -> "gif"
+    "image/webp" -> "webp"
+    else -> null
+}
+
+/** Whether a profile photo or map cover can be stored as it is; any other is made into a smaller JPEG first. */
+fun fitsAsPicture(photo: PickedPhoto): Boolean =
+    pictureExtension(photo.type) != null && photo.bytes.size <= MAX_PICTURE_BYTES
+
+/** The photo as it can be stored as a profile photo or map cover, or null when the phone cannot read it. */
+suspend fun fitPicture(context: Context, photo: PickedPhoto, maxSide: Int): PickedPhoto? =
+    if (fitsAsPicture(photo)) photo else smallerJpeg(context, photo, maxSide)
+
 /**
  * The photo as a JPEG with its longer side at most [maxSide], turned the way it was taken, or
  * null when the phone cannot read it. Small photos are not enlarged.
