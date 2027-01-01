@@ -30,25 +30,6 @@
   gap: 0.125rem;
 }
 
-.subtitleNavRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.subtitleNavRowMain {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.subtitleNavRowTrailing {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-}
-
 .detailSubtitle {
   margin: 0;
   font-size: var(--text-body);
@@ -71,13 +52,6 @@
   display: flex;
   flex-shrink: 0;
   flex-direction: row;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.detailActionRow {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -328,96 +302,16 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-1);
-  /* Sits in the panel's top padding, not below it. */
-  margin-block: calc(-1 * var(--space-3)) calc(-1 * var(--space-2));
+  margin-block-end: calc(-1 * var(--space-2));
   margin-inline-end: calc(-1 * var(--space-2));
 }
 
-/* ── Text over the cover ─────────────────────────────────────── */
-
-.coverCaption {
-  position: absolute;
-  inset: auto 0 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-8) var(--card-pad) var(--space-3);
-  background: linear-gradient(
-    to top,
-    color-mix(in oklch, black 62%, transparent),
-    color-mix(in oklch, black 38%, transparent) 55%,
-    transparent
-  );
-  color: white;
-  pointer-events: none;
+/* Sits in the top padding of a side panel or page, not below it. */
+.topActionsRaised {
+  margin-block-start: calc(-1 * var(--space-3));
 }
 
-.coverCaptionPlain {
-  padding-top: 0;
-  background: none;
-}
-
-.coverCaptionPlain .coverCaptionMain {
-  flex-flow: row wrap;
-  gap: var(--space-1);
-}
-
-.coverCaptionPlain .coverCaptionMain > * {
-  box-shadow: 0 2px 8px -2px color-mix(in oklch, black 55%, transparent);
-}
-
-.coverCaptionMain {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-
-.coverCaptionEnd {
-  display: flex;
-  flex-shrink: 0;
-  pointer-events: auto;
-}
-
-.coverCaptionEnd :where(button, a) {
-  border-color: color-mix(in oklch, white 35%, transparent);
-  background: color-mix(in oklch, black 35%, transparent);
-  color: white;
-  backdrop-filter: blur(12px);
-}
-
-.coverPlace {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-width: 0;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  text-shadow: 0 1px 3px color-mix(in oklch, black 55%, transparent);
-}
-
-.coverPlace svg {
-  flex-shrink: 0;
-  width: 1rem;
-  height: 1rem;
-}
-
-.coverTitle {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-normal);
-  letter-spacing: -0.025em;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-  text-shadow: 0 1px 4px color-mix(in oklch, black 55%, transparent);
-  /* A long title may not cover the whole photo. */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
+/* ── Quiet line and text ─────────────────────────────────────── */
 
 .meta {
   margin: 0;

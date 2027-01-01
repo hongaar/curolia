@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import {
-  CalendarIcon,
   CloudSunIcon,
   Link2Icon,
   MapPinIcon,
@@ -28,8 +27,6 @@ import {
   PinDetailBadgeRow,
   PinDetailContent,
   PinDetailCover,
-  PinDetailCoverPlace,
-  PinDetailCoverTitle,
   PinDetailMeta,
   PinDetailText,
   PinDetailDescription,
@@ -126,50 +123,13 @@ const FULL_PIN: DemoPin = {
   footer: "Created Nov 12, 2026, 6:41 PM by Noor",
 };
 
-/**
- * How much of the pin's facts are badges:
- * - `badges`: tags, days, weather and place are all badges.
- * - `placeOnCover`: the place is on the photo, the days a quiet line above the text.
- * - `quiet`: as `placeOnCover`, and the weather joins the days; only tags are badges.
- * - `titleOnCover`: as `quiet`, with the title on the photo too.
- * - `cleanCover`: nothing written on the photo; tags and place are badges, and
- *   days and weather share the quiet line.
- * - `weatherBadge`: as `cleanCover`, with the weather a badge beside the place.
- * - `tagsOnCover`, `tagsBelowText`, `tagsBelowGallery`: place and weather are
- *   the badges, and the tags move to where the name says.
- */
-type DemoVariant =
-  | "badges"
-  | "placeOnCover"
-  | "quiet"
-  | "titleOnCover"
-  | "cleanCover"
-  | "weatherBadge"
-  | "tagsOnCover"
-  | "tagsBelowText"
-  | "tagsBelowGallery";
-
-const VARIANTS: DemoVariant[] = [
-  "badges",
-  "placeOnCover",
-  "quiet",
-  "titleOnCover",
-  "cleanCover",
-  "weatherBadge",
-  "tagsOnCover",
-  "tagsBelowText",
-  "tagsBelowGallery",
-];
-
 function PinDemoBody({
   pin,
   surface,
-  variant,
   onStop,
 }: {
   pin: DemoPin;
   surface: PinDetailCoverSurface;
-  variant: DemoVariant;
   onStop?: (id: string) => void;
 }) {
   const photos = pin.photos ?? [];
@@ -185,8 +145,9 @@ function PinDemoBody({
   const actions = (
     <>
       {pin.canEdit ? (
-        <Button variant="ghost" size="icon-sm" aria-label="Edit pin">
-          <PencilIcon />
+        <Button variant="outline" size="sm">
+          <PencilIcon aria-hidden />
+          Edit
         </Button>
       ) : null}
       {surface === "sideSheet" ? (
@@ -202,65 +163,7 @@ function PinDemoBody({
     </>
   );
   const hasActions = pin.canEdit || !onPage;
-  const allBadges = variant === "badges";
-  const coverShown = Boolean(cover) && !pin.coverLoading;
-  const tagsMoved =
-    variant === "tagsOnCover" ||
-    variant === "tagsBelowText" ||
-    variant === "tagsBelowGallery";
-  const weatherBadge = variant === "weatherBadge" || tagsMoved;
-  const cleanCover = variant === "cleanCover" || weatherBadge;
-  const placeBadge = allBadges || cleanCover;
-  const placeOnCover = !placeBadge && coverShown && Boolean(pin.place);
-  const titleOnCover = variant === "titleOnCover" && coverShown;
-  const weatherInLine =
-    variant === "quiet" ||
-    variant === "titleOnCover" ||
-    variant === "cleanCover";
-  const weather =
-    pin.weather && pin.weather !== "loading" ? (
-      <>
-        {pin.weather.sunny ? <SunIcon /> : <CloudSunIcon />} {pin.weather.text}
-      </>
-    ) : null;
-  const metaParts = allBadges
-    ? []
-    : [
-        pin.days,
-        weatherInLine ? weather : null,
-        placeOnCover || placeBadge ? null : pin.place,
-      ].filter(Boolean);
-  const showWeatherBadge = Boolean(pin.weather) && !weatherInLine;
-  const tagBadges = pin.tags?.map((tag) => (
-    <TagBadge
-      key={tag.name}
-      style={{ backgroundColor: tag.color, color: "white" }}
-    >
-      {tag.emoji ? `${tag.emoji} ` : ""}
-      {tag.name}
-    </TagBadge>
-  ));
   const hasTags = (pin.tags?.length ?? 0) > 0;
-  const tagsOnCover = variant === "tagsOnCover" && coverShown && hasTags;
-  const tagsBelowText = variant === "tagsBelowText" && hasTags;
-  const tagsBelowGallery = variant === "tagsBelowGallery" && hasTags;
-  const tagsInRow =
-    hasTags && !tagsOnCover && !tagsBelowText && !tagsBelowGallery;
-  const badges =
-    tagsInRow ||
-    showWeatherBadge ||
-    (allBadges && pin.days) ||
-    (placeBadge && pin.place);
-  const nav = inTrip ? (
-    <PinSequenceNavCompact
-      previous={endpoint(stops[index - 1])}
-      next={endpoint(stops[index + 1])}
-    />
-  ) : null;
-  const title = pin.title || "Untitled place";
-  const place = placeOnCover ? (
-    <PinDetailCoverPlace icon={<MapPinIcon />}>{pin.place}</PinDetailCoverPlace>
-  ) : null;
 
   return (
     <>
@@ -269,81 +172,53 @@ function PinDemoBody({
           src={pin.coverLoading ? null : cover?.url}
           alt={pin.title}
           surface={surface}
-          photoCount={cleanCover ? 1 : photos.length}
+          photoCount={photos.length}
           actions={hasActions ? actions : null}
-          caption={
-            titleOnCover ? (
-              <>
-                <PinDetailCoverTitle>{title}</PinDetailCoverTitle>
-                {place}
-              </>
-            ) : tagsOnCover ? (
-              tagBadges
-            ) : (
-              place
-            )
-          }
-          captionPlain={tagsOnCover}
-          captionEnd={titleOnCover ? nav : null}
         />
       ) : null}
-      {titleOnCover && !inTrip && !badges ? null : (
-        <PinDetailHeader>
-          {!hasCover && hasActions ? (
-            <PinDetailTopActions>{actions}</PinDetailTopActions>
-          ) : null}
-          {titleOnCover ? null : (
-            <PinDetailHeaderMain>
-              <PinDetailTitle>{title}</PinDetailTitle>
-              {nav ? <PinDetailActions>{nav}</PinDetailActions> : null}
-            </PinDetailHeaderMain>
-          )}
+      <PinDetailHeader>
+        {!hasCover && hasActions ? (
+          <PinDetailTopActions surface={surface}>{actions}</PinDetailTopActions>
+        ) : null}
+        <PinDetailHeaderMain>
+          <PinDetailTitle>{pin.title || "Untitled place"}</PinDetailTitle>
           {inTrip ? (
-            <TripTimeline
-              items={stops}
-              currentId={pin.currentStop!}
-              onSelect={(id) => onStop?.(id)}
-            />
+            <PinDetailActions>
+              <PinSequenceNavCompact
+                previous={endpoint(stops[index - 1])}
+                next={endpoint(stops[index + 1])}
+              />
+            </PinDetailActions>
           ) : null}
-          {badges ? (
-            <PinDetailBadgeRow>
-              {tagsInRow ? tagBadges : null}
-              {allBadges && pin.days ? (
-                <PinDetailBadge icon={<CalendarIcon />}>
-                  {pin.days}
-                </PinDetailBadge>
-              ) : null}
-              {placeBadge && pin.place ? (
-                <PinDetailBadge icon={<MapPinIcon />}>
-                  {pin.place}
-                </PinDetailBadge>
-              ) : null}
-              {!showWeatherBadge ? null : pin.weather === "loading" ? (
-                <PinDetailBadge loading />
-              ) : pin.weather ? (
-                <PinDetailBadge
-                  icon={pin.weather.sunny ? <SunIcon /> : <CloudSunIcon />}
-                >
-                  {pin.weather.text}
-                </PinDetailBadge>
-              ) : null}
-            </PinDetailBadgeRow>
-          ) : null}
-        </PinDetailHeader>
-      )}
-      <PinDetailContent>
-        {metaParts.length > 0 || pin.description ? (
-          <PinDetailText>
-            {metaParts.length > 0 ? (
-              <PinDetailMeta>
-                {metaParts.map((part, at) => (
-                  <span key={at}>
-                    {at > 0 ? " · " : null}
-                    {part}
-                  </span>
-                ))}
-              </PinDetailMeta>
+        </PinDetailHeaderMain>
+        {inTrip ? (
+          <TripTimeline
+            items={stops}
+            currentId={pin.currentStop!}
+            onSelect={(id) => onStop?.(id)}
+          />
+        ) : null}
+        {pin.place || pin.weather ? (
+          <PinDetailBadgeRow>
+            {pin.place ? (
+              <PinDetailBadge icon={<MapPinIcon />}>{pin.place}</PinDetailBadge>
             ) : null}
+            {pin.weather === "loading" ? (
+              <PinDetailBadge loading />
+            ) : pin.weather ? (
+              <PinDetailBadge
+                icon={pin.weather.sunny ? <SunIcon /> : <CloudSunIcon />}
+              >
+                {pin.weather.text}
+              </PinDetailBadge>
+            ) : null}
+          </PinDetailBadgeRow>
+        ) : null}
+      </PinDetailHeader>
+      <PinDetailContent>
+        {pin.days || pin.description ? (
+          <PinDetailText>
+            {pin.days ? <PinDetailMeta>{pin.days}</PinDetailMeta> : null}
             {pin.description ? (
               <PinDetailDescription
                 markdown={pin.description}
@@ -352,8 +227,18 @@ function PinDemoBody({
             ) : null}
           </PinDetailText>
         ) : null}
-        {tagsBelowText ? (
-          <PinDetailBadgeRow>{tagBadges}</PinDetailBadgeRow>
+        {hasTags ? (
+          <PinDetailBadgeRow>
+            {pin.tags?.map((tag) => (
+              <TagBadge
+                key={tag.name}
+                style={{ backgroundColor: tag.color, color: "white" }}
+              >
+                {tag.emoji ? `${tag.emoji} ` : ""}
+                {tag.name}
+              </TagBadge>
+            ))}
+          </PinDetailBadgeRow>
         ) : null}
         {photos.length > 1 ? (
           <PinPhotoGallery
@@ -362,9 +247,6 @@ function PinDemoBody({
             balanceArea
             onOpen={() => {}}
           />
-        ) : null}
-        {tagsBelowGallery ? (
-          <PinDetailBadgeRow>{tagBadges}</PinDetailBadgeRow>
         ) : null}
         {pin.footer ? <PinMetadataFooter createdLine={pin.footer} /> : null}
       </PinDetailContent>
@@ -376,11 +258,9 @@ function PinDemoBody({
 function PinDemo({
   pin,
   surface,
-  variant = "badges",
 }: {
   pin: DemoPin;
   surface: PinDetailCoverSurface;
-  variant?: DemoVariant;
 }) {
   const [currentStop, setCurrentStop] = useState(pin.currentStop);
   const stop = pin.stops?.find((item) => item.id === currentStop);
@@ -393,7 +273,6 @@ function PinDemo({
         title: moved ? stop.title : pin.title,
       }}
       surface={surface}
-      variant={variant}
       onStop={setCurrentStop}
     />
   );
@@ -456,8 +335,8 @@ function PanelCard({
 const meta = {
   title: "Pin Detail Surfaces",
   ...componentStoryMeta(
-    "A pin's details as the map and the pin page show them: cover photo, title with next and previous, the trip as a dotted line, and tags, days, weather and place as badges.",
-    "Compose `PinDetailCover`, `PinDetailHeader` with `PinSequenceNavCompact` and `TripTimeline`, then `PinDetailBadgeRow`. Pass the cover the surface it sits in.",
+    "A pin's details as the map and the pin page show them: cover photo, title with next and previous, the trip as a dotted line, place and weather as badges, the days as a quiet line above the text and the tags below it.",
+    "Compose `PinDetailCover`, `PinDetailHeader` with `PinSequenceNavCompact` and `TripTimeline`, then `PinDetailBadgeRow`, `PinDetailText` and `PinDetailMeta`. Pass the cover the surface it sits in.",
   ),
   component: PinDetailCover,
   parameters: { layout: "fullscreen" },
@@ -468,33 +347,23 @@ const meta = {
       </MemoryRouter>
     ),
   ],
-  args: { variant: "badges" },
-  argTypes: { variant: { control: "select", options: VARIANTS } },
-} satisfies Meta<{ variant: DemoVariant }>;
+} satisfies Meta;
 
 export default meta;
-type Story = StoryObj<{ variant: DemoVariant }>;
+type Story = StoryObj;
 
 export const SideSheet: Story = {
   parameters: storyDocs("Desktop: the panel at the right of the map."),
-  render: ({ variant }) => (
+  render: () => (
     <MapBackdrop>
       <MapSidePanel>
-        <PinDemo pin={FULL_PIN} surface="sideSheet" variant={variant} />
+        <PinDemo pin={FULL_PIN} surface="sideSheet" />
       </MapSidePanel>
     </MapBackdrop>
   ),
 };
 
-function SheetDemo({
-  pin,
-  full,
-  variant,
-}: {
-  pin: DemoPin;
-  full: boolean;
-  variant: DemoVariant;
-}) {
+function SheetDemo({ pin, full }: { pin: DemoPin; full: boolean }) {
   return (
     <MapBackdrop>
       <BottomSheet
@@ -515,7 +384,7 @@ function SheetDemo({
             paddingBottom: "var(--space-6)",
           }}
         >
-          <PinDemo pin={pin} surface="bottomSheet" variant={variant} />
+          <PinDemo pin={pin} surface="bottomSheet" />
         </div>
       </BottomSheet>
     </MapBackdrop>
@@ -526,38 +395,30 @@ export const BottomSheetHalf: Story = {
   parameters: storyDocs(
     "Phone: the sheet as it opens, at half the screen. The handle lies over the cover.",
   ),
-  render: ({ variant }) => (
-    <SheetDemo pin={FULL_PIN} full={false} variant={variant} />
-  ),
+  render: () => <SheetDemo pin={FULL_PIN} full={false} />,
 };
 
 export const BottomSheetFull: Story = {
   parameters: storyDocs("Phone: the sheet dragged to the full screen."),
-  render: ({ variant }) => <SheetDemo pin={FULL_PIN} full variant={variant} />,
+  render: () => <SheetDemo pin={FULL_PIN} full />,
 };
 
 export const BottomSheetWithoutPhoto: Story = {
   parameters: storyDocs(
     "Phone: a pin without photos keeps the handle above the title.",
   ),
-  render: ({ variant }) => (
-    <SheetDemo
-      pin={{ ...FULL_PIN, photos: [] }}
-      full={false}
-      variant={variant}
-    />
-  ),
+  render: () => <SheetDemo pin={{ ...FULL_PIN, photos: [] }} full={false} />,
 };
 
 export const FullPage: Story = {
   parameters: storyDocs("The pin's own page, on a wide screen and on a phone."),
-  render: ({ variant }) => (
+  render: () => (
     <AppPageLayout
       width="2xl"
       toolbar={<PageBackButton label="Back to South Island by camper" />}
     >
       <PagePanel>
-        <PinDemo pin={FULL_PIN} surface="page" variant={variant} />
+        <PinDemo pin={FULL_PIN} surface="page" />
       </PagePanel>
     </AppPageLayout>
   ),
@@ -658,7 +519,7 @@ export const EdgeCases: Story = {
   parameters: storyDocs(
     "Combinations of data in the side panel's width: no photos, one photo, upright cover, long title, ends of a trip, no date, many tags, loading and long trips.",
   ),
-  render: ({ variant }) => (
+  render: () => (
     <div
       style={{
         display: "flex",
@@ -670,7 +531,7 @@ export const EdgeCases: Story = {
     >
       {EDGE_CASES.map(({ label, pin }) => (
         <PanelCard key={label} label={label}>
-          <PinDemo pin={pin} surface="sideSheet" variant={variant} />
+          <PinDemo pin={pin} surface="sideSheet" />
         </PanelCard>
       ))}
     </div>

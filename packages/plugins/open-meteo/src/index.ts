@@ -26,6 +26,11 @@ export {
   type OpenMeteoPinPayload,
 } from "./open-meteo-pin-data";
 export {
+  OpenMeteoPinWeatherBadge,
+  OpenMeteoPinWeatherBadgePlaceholder,
+  openMeteoWeatherIcon,
+} from "./open-meteo-pin-weather-badge";
+export {
   OpenMeteoPinWeatherSubtitle,
   OpenMeteoPinWeatherSubtitlePlaceholder,
 } from "./open-meteo-pin-weather-subtitle";

@@ -28,9 +28,6 @@ export function PinDetailCover({
   photoCount = 1,
   onOpen,
   actions,
-  caption,
-  captionEnd,
-  captionPlain = false,
 }: {
   src?: string | null;
   alt: string;
@@ -40,14 +37,7 @@ export function PinDetailCover({
   onOpen?: () => void;
   /** Buttons over the top right corner (close, open page, edit). */
   actions?: React.ReactNode;
-  /** Text over the bottom left of the photo; takes the place of the count. */
-  caption?: React.ReactNode;
-  /** Controls over the bottom right, beside the caption. */
-  captionEnd?: React.ReactNode;
-  /** The caption brings its own surface (badges), so the photo is not darkened. */
-  captionPlain?: boolean;
 }) {
-  const hasCaption = Boolean(src && (caption || captionEnd));
   return (
     <div
       className={cn(styles.cover, coverSurfaceClass[surface])}
@@ -69,20 +59,7 @@ export function PinDetailCover({
       ) : (
         <div className={styles.coverPlaceholder} aria-hidden />
       )}
-      {hasCaption ? (
-        <div
-          className={cn(
-            styles.coverCaption,
-            captionPlain && styles.coverCaptionPlain,
-          )}
-        >
-          <div className={styles.coverCaptionMain}>{caption}</div>
-          {captionEnd ? (
-            <div className={styles.coverCaptionEnd}>{captionEnd}</div>
-          ) : null}
-        </div>
-      ) : null}
-      {src && photoCount > 1 && !hasCaption ? (
+      {src && photoCount > 1 ? (
         <span className={styles.coverCount} aria-hidden>
           <ImagesIcon />
           {photoCount}
@@ -92,32 +69,7 @@ export function PinDetailCover({
   );
 }
 
-/** The pin's place, written over its cover photo. */
-export function PinDetailCoverPlace({
-  icon,
-  children,
-}: {
-  icon?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <span className={styles.coverPlace}>
-      {icon}
-      <span className={styles.badgeText}>{children}</span>
-    </span>
-  );
-}
-
-/** The pin's title, written over its cover photo. */
-export function PinDetailCoverTitle({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return <h2 className={styles.coverTitle}>{children}</h2>;
-}
-
-/** Days, weather or place as one quiet line above the pin's text. */
+/** The pin's days as one quiet line above its text. */
 export function PinDetailMeta({ children }: { children: React.ReactNode }) {
   return <p className={styles.meta}>{children}</p>;
 }
@@ -133,10 +85,22 @@ export function PinDetailText({ children }: { children: React.ReactNode }) {
  */
 export function PinDetailTopActions({
   children,
+  surface = "sideSheet",
 }: {
   children: React.ReactNode;
+  /** A bottom sheet has its handle above, and no padding to sit in. */
+  surface?: PinDetailCoverSurface;
 }) {
-  return <div className={styles.topActions}>{children}</div>;
+  return (
+    <div
+      className={cn(
+        styles.topActions,
+        surface !== "bottomSheet" && styles.topActionsRaised,
+      )}
+    >
+      {children}
+    </div>
+  );
 }
 
 /** Tags, days, place and weather of a pin as one wrapping row of badges. */
@@ -219,38 +183,8 @@ export function PinDetailActions({ children }: { children: React.ReactNode }) {
   return <div className={styles.detailActions}>{children}</div>;
 }
 
-/** Plugin and edit actions below the title when the header is crowded. */
-export function PinDetailActionRow({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return <div className={styles.detailActionRow}>{children}</div>;
-}
-
 export function PinDetailContent({ children }: { children: React.ReactNode }) {
   return <CardContent className={styles.detailContent}>{children}</CardContent>;
-}
-
-/** Subtitle row with optional trailing controls (e.g. compact trip nav). */
-export function PinDetailSubtitleNavRow({
-  children,
-  trailing,
-}: {
-  children: React.ReactNode;
-  trailing?: React.ReactNode;
-}) {
-  if (!children && !trailing) return null;
-  return (
-    <div className={styles.subtitleNavRow}>
-      {children ? (
-        <div className={styles.subtitleNavRowMain}>{children}</div>
-      ) : null}
-      {trailing ? (
-        <div className={styles.subtitleNavRowTrailing}>{trailing}</div>
-      ) : null}
-    </div>
-  );
 }
 
 export function PinDetailPhotoRow({ children }: { children: React.ReactNode }) {
