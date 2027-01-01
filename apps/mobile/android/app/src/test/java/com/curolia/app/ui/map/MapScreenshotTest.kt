@@ -107,6 +107,12 @@ class MapScreenshotTest {
     fun accountDark() = capture(dark = true, name = "Italy 2026", menu = MapMenu.Account)
 
     @Test
+    fun accountOfAPerson() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Account, person = "Anna", avatar = "a")
+
+    @Test
+    fun accountPicture() = capture(dark = false, name = "Italy 2026", avatar = "a")
+
+    @Test
     fun tagsLight() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Tags)
 
     @Test
@@ -252,6 +258,8 @@ class MapScreenshotTest {
         pin: MapPin? = null,
         pinDetail: com.curolia.app.ui.pin.PinDetail? = null,
         menu: MapMenu? = null,
+        person: String? = null,
+        avatar: String? = null,
         maps: List<MapChoice> = this.maps,
         search: SearchState? = null,
         canAdd: Boolean = false,
@@ -276,6 +284,8 @@ class MapScreenshotTest {
                         tags = tags,
                         filter = setOf("t1", "t2"),
                         menu = menu,
+                        person = person,
+                        avatar = avatar,
                         search = search,
                         // The real button asks Android for the position; this is how it looks up to Android 16.
                         locate = { RoundButton(LocateIcon, "My location") {} },
