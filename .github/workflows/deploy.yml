@@ -24,6 +24,8 @@ env:
   DEPLOY_REF: ${{ inputs.ref }}
   # `supabase` shows resized images; needs a paid Supabase plan. See Stored images in AGENTS.md.
   VITE_IMAGE_RESIZING: "off"
+  # Build source maps for Bugsink. upload-source-maps.sh takes them out again before anything ships.
+  SOURCE_MAPS: "1"
 
 jobs:
   status-pending:
@@ -160,6 +162,13 @@ jobs:
       - name: Build Vercel prebuilt output
         run: npx vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
 
+      # Commits from before the script have no source maps, and can still be deployed.
+      - name: Send source maps to Bugsink
+        if: hashFiles('scripts/upload-source-maps.sh') != ''
+        env:
+          BUGSINK_AUTH_TOKEN: ${{ secrets.BUGSINK_AUTH_TOKEN }}
+        run: scripts/upload-source-maps.sh .vercel/output/static/assets
+
       - name: Deploy to Vercel production
         run: npx vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
 
@@ -269,6 +278,7 @@ jobs:
           track: ${{ vars.PLAY_STORE_RELEASE_TRACK || 'internal' }}
           status: ${{ vars.PLAY_STORE_RELEASE_STATUS || 'completed' }}
           release-notes: ${{ inputs.release_notes }}
+          bugsink-auth-token: ${{ secrets.BUGSINK_AUTH_TOKEN }}
 
   # Merged pull requests show where they are live. See Releases in README.md.
   label-web:

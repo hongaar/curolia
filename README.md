@@ -331,6 +331,12 @@ Merged PRs carry a label for each place where they are live:
 
 The staging and deploy workflows set them with [`label-live-prs.sh`](scripts/label-live-prs.sh) once a deploy succeeds, and take them off again when an older commit is deployed. The Android labels mean that the build was sent to Google Play; its review can take longer. Filter the PR list with, for example, `is:merged -label:"production: web"` to see what is not released yet.
 
+### Readable error reports
+
+Error reports in Bugsink show real file names and lines, because every release sends its source maps there. [`upload-source-maps.sh`](scripts/upload-source-maps.sh) does this for the website and the Android app, just before they ship, and then deletes the maps from the build, so they are never public.
+
+It needs the secret `BUGSINK_AUTH_TOKEN` in the GitHub `production` environment: a token from Bugsink → Tokens → Add Token, limited to the project, with only the capability `debug-files:upload`. Without the token, or when Bugsink does not answer, the release goes on with a warning in its Deploy run, and the errors of that release stay hard to read. Errors from before a release with source maps do not become readable afterwards.
+
 ### Staging
 
 [next.curolia.com](https://next.curolia.com) runs the newest commit whose whole Test run passed on `main`: the same code the open release PR holds. [`staging.yml`](.github/workflows/staging.yml) updates it after each of those runs, database migrations and Edge Functions included. Actions → Staging → Run workflow deploys it again.
@@ -379,6 +385,8 @@ Create a GitHub Actions environment named `production` and add these secrets bef
   - `ANDROID_KEY_PASSWORD`
   - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`
   - `GOOGLE_SERVICES_JSON_BASE64` _(needed for push notifications)_
+- Error reports:
+  - `BUGSINK_AUTH_TOKEN` _(optional; see [Readable error reports](#readable-error-reports))_
 
 Optional hardening:
 
@@ -392,6 +400,7 @@ When env vars are already configured in Vercel UI, copy these frontend vars manu
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_PUBLISHABLE_KEY`
 - `VITE_UMAMI_WEBSITE_ID` _(optional; omit to disable analytics)_
+- `VITE_BUGSINK_DSN` _(optional; omit to disable error reports)_
 - `VITE_TURNSTILE_SITE_KEY` _(optional; see [Sign-in emails and captcha](#sign-in-emails-and-captcha))_
 
 ### Passkeys

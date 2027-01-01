@@ -11,7 +11,7 @@
     "@curolia/web#build": {
       "dependsOn": ["codegen"],
       "outputs": ["dist/**", "dist-ssr/**"],
-      "env": ["APP_VERSION", "VERCEL"]
+      "env": ["APP_VERSION", "SOURCE_MAPS", "VERCEL"]
     },
     "@curolia/web#lint": {
       "dependsOn": ["codegen"]
