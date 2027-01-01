@@ -81,6 +81,11 @@ const definitions = {
       "In the Android app, draw a map's settings (name, icon, style, description, views and route lines) with native code instead of in the web view. Unfinished: the cover photo, sharing and plugins open the web page. Off: the web page.",
     defaultValue: false,
   },
+  nativeInvitations: {
+    description:
+      "In the Android app, draw the page that accepts or declines a map invitation with native code instead of in the web view. Off: the web page.",
+    defaultValue: false,
+  },
 } satisfies Record<string, FeatureFlagDefinition>;
 
 export type FeatureFlag = keyof typeof definitions;

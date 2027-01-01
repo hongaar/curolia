@@ -15,6 +15,7 @@ import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.sessionStore
 import com.curolia.app.ui.edit.PinEditRoute
 import com.curolia.app.ui.edit.PinEditSource
+import com.curolia.app.ui.invitation.InvitationRoute
 import com.curolia.app.ui.list.ListMap
 import com.curolia.app.ui.list.ListRoute
 import com.curolia.app.ui.list.ListSource
@@ -203,6 +204,14 @@ class NativeScreenPlugin : Plugin() {
             )
         },
         "settings" to Screen { SettingsRoute(remember { SettingsSource(rest()) }, onAsk = ::ask, onBack = ::back) },
+        "invitation" to Screen { params ->
+            InvitationRoute(
+                hasToken = params.getString("token") == "1",
+                ready = params.getString("ready") == "1",
+                onAsk = ::askForAnswer,
+                onBack = ::back,
+            )
+        },
         "mapSettings" to Screen { params ->
             MapSettingsRoute(
                 mapId = params.getString("id")!!,

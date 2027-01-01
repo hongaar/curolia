@@ -21,7 +21,8 @@
       "android": "webview"
     },
     "invitations-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/invitation/InvitationScreenshotTest.kt"
     },
     "login-page": {
       "android": "native",
