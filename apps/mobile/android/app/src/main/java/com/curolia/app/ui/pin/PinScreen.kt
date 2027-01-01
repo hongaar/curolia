@@ -97,7 +97,8 @@ fun PinRoute(
     val context = LocalContext.current
 
     LaunchedEffect(id, attempt) {
-        if (state !is PinState.Loaded) state = PinState.Loading
+        // After a pin changed, what was read is out of date and is not shown meanwhile.
+        if (state !is PinState.Loaded || source.remembered(id) == null) state = PinState.Loading
         val read = withContext(Dispatchers.IO) {
             runCatching { source.pin(id)?.let(PinState::Loaded) ?: PinState.Failed }
                 .onFailure { Log.w("CuroliaPin", "Pin not loaded: ${it.javaClass.simpleName} ${it.message}") }

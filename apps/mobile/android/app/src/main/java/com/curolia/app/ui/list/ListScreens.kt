@@ -97,7 +97,8 @@ fun ListRoute(view: MapView, map: ListMap, source: ListSource, maps: List<MapCho
     var sort by remember(map.id) { mutableStateOf(parseListSort(kept.getString(map.id, null))) }
 
     LaunchedEffect(map.id, attempt, Changes.pins) {
-        if (state !is ListState.Loaded) state = ListState.Loading
+        // After a pin changed, what was read is out of date and is not shown meanwhile.
+        if (state !is ListState.Loaded || source.remembered(map.id) == null) state = ListState.Loading
         val read = withContext(Dispatchers.IO) {
             runCatching<ListState> { ListState.Loaded(source.pins(map.id)) }.getOrDefault(ListState.Failed)
         }
