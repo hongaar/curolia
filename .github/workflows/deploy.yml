@@ -91,8 +91,10 @@ jobs:
           # CLI v3 targets the local stack by default; push to the linked project.
           npx supabase db push --linked --password "$SUPABASE_DB_PASSWORD" --yes
 
-      # The hook's function comes from a migration, so this runs after them.
-      - name: Refuse sign-ups from Google Play's test robot
+      # Only these settings; everything else under Authentication is set in the dashboard.
+      # The sign-up hook refuses Google Play's test robot. Its function comes from a migration, so
+      # this runs after them. Never change webauthn_rp_id: every passkey people have added stops working.
+      - name: Update the sign-in settings
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
@@ -102,7 +104,7 @@ jobs:
             -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             -H "Content-Type: application/json" \
-            -d '{"hook_before_user_created_enabled": true, "hook_before_user_created_uri": "pg-functions://postgres/private/refuse_test_robot_sign_up"}' ||
+            -d '{"hook_before_user_created_enabled": true, "hook_before_user_created_uri": "pg-functions://postgres/private/refuse_test_robot_sign_up", "passkey_enabled": true, "webauthn_rp_display_name": "Curolia", "webauthn_rp_id": "curolia.com", "webauthn_rp_origins": "https://curolia.com"}' ||
             { jq -r '.message // empty' response.json; exit 1; }
 
       - name: Deploy Edge Functions
