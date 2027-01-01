@@ -118,6 +118,16 @@ sign_up() {
 
 # Opens the native map's list of maps, then keeps only the pins with the seeded tag.
 map_controls() {
+  # Lisbon has a photo, which its marker shows once it is loaded.
+  for _ in 1 2 3 4 5 6; do
+    adb logcat -d -s CuroliaMap | grep -q "Photo marker drawn" && break
+    sleep 5
+  done
+  if ! adb logcat -d -s CuroliaMap | grep -q "Photo marker drawn"; then
+    echo "The pin's photo did not appear on its marker."
+    return 1
+  fi
+  report photo-marker
   tap "native:My map" && wait_for "native:Map settings" || return 1
   report map-picker
   adb shell input keyevent BACK

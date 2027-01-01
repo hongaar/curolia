@@ -16,6 +16,20 @@ class MapDataTest {
     ]"""
 
     @Test
+    fun `a pin with photos gets a name for its cover that changes with the pins`() {
+        val pins = parsePins("""[
+          {"id":"a","slug":"lisbon","title":"Lisbon","lat":38.7,"lng":-9.1,"pin_tags":[],"photos":[{"id":"p1"}]},
+          {"id":"b","slug":"rome","title":"Rome","lat":41.9,"lng":12.5,"pin_tags":[],"photos":[]}
+        ]""")
+        assertEquals(listOf(true, false), pins.map { it.hasPhoto })
+        val named = withPhotoKeys(pins, version = 3)
+        assertEquals(listOf("a@3", null), named.map { it.photoKey })
+        assertEquals("a", photoKeyPin(named[0].photoKey!!))
+        assertEquals("a@3", named[0].look.photo)
+        assertEquals(null, markersAt(named, zoom = 3.0).first { it.pins[0].id == "b" }.look.photo)
+    }
+
+    @Test
     fun `reads the rows the REST API returns, with their tags`() {
         val pins = parsePins(rows)
         assertEquals(

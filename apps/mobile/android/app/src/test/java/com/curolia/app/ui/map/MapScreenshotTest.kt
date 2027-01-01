@@ -174,6 +174,16 @@ class MapScreenshotTest {
             MarkerLook("🍝", 0xFF6366F1.toInt(), selected = true),
             MarkerLook(null, null, badge = 3, selected = true),
         )
+        // A photo that fades from one color to another, so its cut and its edge can be told.
+        val photo = android.graphics.Bitmap.createBitmap(160, 120, android.graphics.Bitmap.Config.ARGB_8888).also {
+            for (x in 0 until 160) for (y in 0 until 120) it.setPixel(x, y, android.graphics.Color.rgb(255 - x, 120 + y, 60 + x))
+        }
+        val photoLooks = listOf(
+            MarkerLook(null, null, photo = "a"),
+            MarkerLook("🍝", 0xFF6366F1.toInt(), photo = "b"),
+            MarkerLook(null, 0xFFF59E0B.toInt(), badge = 4, photo = "c"),
+            MarkerLook("🍝", 0xFF6366F1.toInt(), selected = true, photo = "d"),
+        )
         compose.setContent {
             CuroliaTheme(dark = false) {
                 val colors = markerColors()
@@ -183,6 +193,11 @@ class MapScreenshotTest {
                             for (look in row) {
                                 Image(markerBitmap(look, colors, LocalDensity.current.density).asImageBitmap(), contentDescription = null)
                             }
+                        }
+                    }
+                    Row {
+                        for (look in photoLooks) {
+                            Image(markerBitmap(look, colors, LocalDensity.current.density, photo).asImageBitmap(), contentDescription = null)
                         }
                     }
                 }

@@ -15,6 +15,9 @@ object MapPerf {
     /** Marker pictures drawn. Each look is drawn once and reused. */
     var markerImages = 0
 
+    /** Cover photos drawn onto a marker after they were loaded. */
+    var photoImages = 0
+
     /** Pairs of pins compared while grouping. Grows fast when many pins sit close together. */
     var collisionChecks = 0L
 
@@ -22,10 +25,11 @@ object MapPerf {
         regroups = 0
         sourceUpdates = 0
         markerImages = 0
+        photoImages = 0
         collisionChecks = 0
     }
 
     /** The line the Android check looks for in the device log. */
     fun line(): String =
-        "Counters regroups=$regroups sourceUpdates=$sourceUpdates markerImages=$markerImages collisionChecks=$collisionChecks"
+        "Counters regroups=$regroups sourceUpdates=$sourceUpdates markerImages=$markerImages photoImages=$photoImages collisionChecks=$collisionChecks"
 }

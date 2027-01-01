@@ -45,15 +45,28 @@ data class MapPin(
     val endDate: String? = null,
     /** The pin's text, in Markdown. */
     val description: String? = null,
+    val hasPhoto: Boolean = false,
+    /** Names the cover photo as it is now, for a pin with photos whose marker may show it. */
+    val photoKey: String? = null,
 ) {
-    /** The marker shows the first tag's emoji and color. */
-    val look: MarkerLook get() = MarkerLook(tags.firstOrNull()?.emoji, tags.firstOrNull()?.color)
+    /** The marker shows the first tag's emoji and color, and the cover photo once it is loaded. */
+    val look: MarkerLook get() = MarkerLook(tags.firstOrNull()?.emoji, tags.firstOrNull()?.color, photo = photoKey)
     val spot: Spot get() = Spot(id, lng, lat)
     val name: String get() = title ?: "Untitled place"
 }
 
-/** The columns and tags the map needs of each pin. */
-const val PIN_COLUMNS = "id,slug,title,lat,lng,date,end_date,description,pin_tags(tags(id,name,color,icon_emoji))"
+/**
+ * The pins with a name for each cover photo. [version] changes when a pin changed, so that a new
+ * cover is drawn in place of the old one.
+ */
+fun withPhotoKeys(pins: List<MapPin>, version: Int): List<MapPin> =
+    pins.map { if (it.hasPhoto) it.copy(photoKey = "${it.id}@$version") else it }
+
+/** The pin a [MapPin.photoKey] names. */
+fun photoKeyPin(key: String): String = key.substringBefore('@')
+
+/** The columns and tags the map needs of each pin, and whether it has photos. */
+const val PIN_COLUMNS = "id,slug,title,lat,lng,date,end_date,description,pin_tags(tags(id,name,color,icon_emoji)),photos(id)"
 
 private fun JSONObject.text(name: String): String? =
     if (isNull(name)) null else getString(name).trim().ifEmpty { null }
@@ -76,6 +89,7 @@ fun parsePins(json: String): List<MapPin> {
             date = row.text("date"),
             endDate = row.text("end_date"),
             description = row.text("description"),
+            hasPhoto = (row.optJSONArray("photos")?.length() ?: 0) > 0,
         )
     }
 }

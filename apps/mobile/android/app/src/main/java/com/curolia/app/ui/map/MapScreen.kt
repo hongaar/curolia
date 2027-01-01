@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -131,9 +132,17 @@ fun MapRoute(
     var adding by remember(open.id) { mutableStateOf<AddingPin?>(null) }
     var timelineOpen by remember(open.id) { mutableStateOf(false) }
     var covers by remember(open.id) { mutableStateOf<Map<String, String>>(emptyMap()) }
-    // The photos are only read once the timeline is opened, and again when a pin changed.
-    LaunchedEffect(open.id, timelineOpen, Changes.pins) {
-        if (timelineOpen) covers = withContext(Dispatchers.IO) { runCatching { source.covers(open.id) }.getOrDefault(covers) }
+    val context = LocalContext.current
+    val photoSide = with(LocalDensity.current) { PHOTO_MARKER_FACE.dp.roundToPx() }
+    // The cover photos as they are now; read again after a pin changed.
+    val photos = remember(open.id, Changes.pins) {
+        MarkerPhotos(context, photoSide) {
+            withContext(Dispatchers.IO) { runCatching { source.covers(open.id) }.getOrDefault(emptyMap()) }
+        }
+    }
+    // The timeline shows the same photos, once it is opened.
+    LaunchedEffect(photos, timelineOpen) {
+        if (timelineOpen) covers = photos.addresses()
     }
     // Where the map rests. Not state: nothing is drawn from it.
     val rest = remember { arrayOfNulls<Pair<LngLat, Double>>(1) }
@@ -148,7 +157,8 @@ fun MapRoute(
     }
     // A pin changed on another screen is read again; the map keeps its place.
     LaunchedEffect(open.id, Changes.pins) {
-        pins = withContext(Dispatchers.IO) { runCatching { source.pins(open.id) }.getOrDefault(emptyList()) }
+        val version = Changes.pins
+        pins = withContext(Dispatchers.IO) { runCatching { withPhotoKeys(source.pins(open.id), version) }.getOrDefault(emptyList()) }
         tags = withContext(Dispatchers.IO) { runCatching { source.tags(open.id) }.getOrDefault(emptyList()) }
     }
     val shown = remember(pins, filter) { filterByTags(pins, filter) }
@@ -263,6 +273,7 @@ fun MapRoute(
             own = own,
             onRest = { center, zoom -> rest[0] = center to zoom },
             sheet = !timelineShown,
+            photos = photos,
         )
     }
 }
