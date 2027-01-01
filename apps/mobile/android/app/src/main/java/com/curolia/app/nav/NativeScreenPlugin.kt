@@ -61,6 +61,12 @@ import org.json.JSONObject
 val LocalScreenInFront = compositionLocalOf { true }
 
 /**
+ * Lets a screen that moves aside, such as the pin's page while it is pulled down, have the kept
+ * screen it covers drawn below it (true), and hidden again when it is back in place (false).
+ */
+val LocalPeekBelow = compositionLocalOf<(Boolean) -> Unit> { {} }
+
+/**
  * Draws a native screen over the web view while the web app is on that screen's route.
  *
  * The web app's router stays in charge of where the person is: it asks for a screen with `show`
@@ -73,6 +79,14 @@ class NativeScreenPlugin : Plugin() {
 
     private val shown = mutableMapOf<String, Shown>()
 
+    /** The kept screen that was covered last, which is what lies below the screen in front. */
+    private var covered: String? = null
+
+    private fun peekBelow(show: Boolean) {
+        val below = shown[covered] ?: return
+        if (!below.inFront.value) below.view.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
     @PluginMethod
     fun show(call: PluginCall) {
         val name = call.getString("name")
@@ -83,6 +97,7 @@ class NativeScreenPlugin : Plugin() {
             if (existing != null) {
                 // The screen takes new params as it stands, so the map keeps its place.
                 if (existing.params.value.toString() != params.toString()) existing.params.value = params
+                if (covered == name) covered = null
                 existing.view.visibility = View.VISIBLE
                 existing.inFront.value = true
                 existing.view.bringToFront()
@@ -91,7 +106,7 @@ class NativeScreenPlugin : Plugin() {
                 val inFront = mutableStateOf(true)
                 val view = ComposeView(activity).also {
                     it.setContent {
-                        CompositionLocalProvider(LocalScreenInFront provides inFront.value) {
+                        CompositionLocalProvider(LocalScreenInFront provides inFront.value, LocalPeekBelow provides ::peekBelow) {
                             CuroliaTheme { screen.content(state.value) }
                         }
                     }
@@ -114,6 +129,7 @@ class NativeScreenPlugin : Plugin() {
                 shown[name]?.let {
                     it.view.visibility = View.GONE
                     it.inFront.value = false
+                    covered = name
                 }
             } else {
                 remove(name)
