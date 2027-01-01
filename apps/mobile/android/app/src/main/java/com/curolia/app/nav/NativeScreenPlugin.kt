@@ -21,6 +21,8 @@ import com.curolia.app.ui.list.ListSource
 import com.curolia.app.ui.map.MapSource
 import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.parseMapChoices
+import com.curolia.app.ui.mapsettings.MapSettingsRoute
+import com.curolia.app.ui.mapsettings.MapSettingsSource
 import com.curolia.app.ui.map.MapRoute
 import com.curolia.app.ui.map.OpenMap
 import com.curolia.app.ui.map.PlaceSource
@@ -201,6 +203,17 @@ class NativeScreenPlugin : Plugin() {
             )
         },
         "settings" to Screen { SettingsRoute(remember { SettingsSource(rest()) }, onAsk = ::ask, onBack = ::back) },
+        "mapSettings" to Screen { params ->
+            MapSettingsRoute(
+                mapId = params.getString("id")!!,
+                owner = params.getString("owner") == "1",
+                fullPath = params.getString("full")!!,
+                source = remember { MapSettingsSource(rest()) },
+                onAsk = ::ask,
+                onBack = ::back,
+                onNavigate = ::navigate,
+            )
+        },
         "profile" to Screen { params ->
             ProfileRoute(
                 host = params.getString("host") ?: "",
