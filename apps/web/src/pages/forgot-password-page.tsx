@@ -27,11 +27,13 @@ export function ForgotPasswordPage() {
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const { captcha, withCaptcha } = useCaptcha();
+  const { captcha, needsClick, withCaptcha } = useCaptcha();
 
   // The Android app draws this form itself and leaves the request to this page.
   useNativeScreen("forgotPassword", {
-    enabled: featureFlags.nativeSignIn && hasNativeScreens() && !user,
+    // The captcha's widget is on this page, so the native form steps aside while it wants a click.
+    enabled:
+      featureFlags.nativeSignIn && hasNativeScreens() && !user && !needsClick,
     onAsk: async (what, data) => {
       if (what !== "resetPassword") {
         throw new Error(`Nothing answers "${what}"`);
