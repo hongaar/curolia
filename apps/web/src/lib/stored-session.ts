@@ -6,6 +6,8 @@ const AUTH_CALLBACK_RE = /[?#&](access_token|code|error|token_hash)=/;
  * restored the session: a saved session, or a return from an auth email/OAuth.
  */
 export function mayHaveSession(): boolean {
+  // The server renders public pages for guests.
+  if (typeof window === "undefined") return false;
   try {
     const { search, hash } = window.location;
     if (AUTH_CALLBACK_RE.test(search) || AUTH_CALLBACK_RE.test(hash)) {

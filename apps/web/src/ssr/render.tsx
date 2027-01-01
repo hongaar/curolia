@@ -1,3 +1,4 @@
+import { AppRoot } from "@/app-root";
 import { pinDetailHref } from "@/lib/app-paths";
 import {
   fetchPublicMapByRoute,
@@ -18,11 +19,12 @@ import { assembleHtml, type PageMeta } from "@/ssr/render-document";
 import type { SsrRouteMatch } from "@/ssr/routes";
 import { DEFAULT_OG_IMAGE, SITE_NAME } from "@/ssr/seo";
 import { createServerSupabase } from "@/ssr/server-supabase";
-import { renderStaticPage, staticPageMeta } from "@/ssr/static-pages";
+import { staticPageExists, staticPageMeta } from "@/ssr/static-pages";
 import { imageStorage } from "@curolia/storage";
 import { setImageResizer } from "@curolia/ui/lib/image-sizes";
+import { QueryClient } from "@tanstack/react-query";
 import { renderToString } from "react-dom/server";
-import { StaticRouter } from "react-router";
+import { StaticRouter } from "react-router-dom";
 
 export type SsrRenderResult = {
   status: number;
@@ -44,8 +46,7 @@ export async function renderSsrRoute(
   const canonicalUrl = joinOriginPath(origin, pathname);
 
   if (match.kind === "static") {
-    const page = renderStaticPage(match.id, match.pageName);
-    if (!page) {
+    if (!staticPageExists(match.id, match.pageName)) {
       return {
         status: 404,
         html: assembleHtml(
@@ -62,11 +63,18 @@ export async function renderSsrRoute(
 
     const meta = staticPageMeta(match.id, match.pageName);
     const bodyHtml = renderToString(
-      <StaticRouter location={pathname}>{page}</StaticRouter>,
+      <AppRoot
+        queryClient={new QueryClient()}
+        router={(routes) => (
+          <StaticRouter location={pathname}>{routes}</StaticRouter>
+        )}
+      />,
     );
     return {
       status: 200,
-      html: assembleHtml(template, { ...meta, canonicalUrl }, bodyHtml),
+      html: assembleHtml(template, { ...meta, canonicalUrl }, bodyHtml, {
+        hydrate: true,
+      }),
     };
   }
 
