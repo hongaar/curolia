@@ -87,7 +87,6 @@ fun InvitationScreen(
                 Text(
                     "Curolia map invitation",
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Hint(if (ready) "You can accept to join this map or decline." else "Loading…")

@@ -46,6 +46,7 @@ fun CuroliaTheme(dark: Boolean = AppAppearance.dark(), content: @Composable () -
                 outline = colors.ring,
                 outlineVariant = colors.border,
             ),
+            typography = CuroliaTypography,
             content = content,
         )
     }

@@ -117,7 +117,6 @@ fun NotificationsScreen(
             Text(
                 "Notifications",
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onBackground,
             )
             val link = SpanStyle(color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)

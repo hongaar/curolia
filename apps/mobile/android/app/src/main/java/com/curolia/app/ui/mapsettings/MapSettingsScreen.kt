@@ -156,7 +156,6 @@ fun MapSettingsScreen(
                 Text(
                     "Map settings",
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Hint("Manage your map settings.")

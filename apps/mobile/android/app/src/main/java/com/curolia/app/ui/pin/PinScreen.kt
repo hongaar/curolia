@@ -69,6 +69,10 @@ import com.curolia.app.ui.map.TagChip
 import com.curolia.app.ui.map.pinDates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.animation.core.animate
 import com.curolia.app.nav.LocalPeekBelow
 import kotlinx.coroutines.CoroutineScope
 import kotlin.math.roundToInt
@@ -111,6 +115,19 @@ fun PinRoute(
     var state by remember(id) { mutableStateOf<PinState>(source.remembered(id)?.let(PinState::Loaded) ?: PinState.Loading) }
     var attempt by remember(id) { mutableIntStateOf(0) }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    // Stores a change to the pin's comments and shows them as they are stored then.
+    fun commentsAfter(done: String, change: (PinDetail) -> PinComments?) {
+        val before = (state as? PinState.Loaded)?.pin ?: return
+        scope.launch {
+            val stored = withContext(Dispatchers.IO) { runCatching { change(before) }.getOrNull() } ?: return@launch
+            // The Android check reads this line.
+            Log.i(LOG_TAG, done)
+            val shown = (state as? PinState.Loaded)?.pin
+            if (shown?.id == before.id) state = PinState.Loaded(shown.copy(comments = stored))
+        }
+    }
 
     LaunchedEffect(id, attempt) {
         // After a pin changed, what was read is out of date and is not shown meanwhile.
@@ -136,7 +153,24 @@ fun PinRoute(
         onBack = onBack,
         onEdit = editPath?.let { path -> { onNavigate(path) } },
         onRetry = { attempt++ },
+        onComment = { body -> commentsAfter("Comment stored") { pin -> source.comment(pin, body) } },
+        onRemoveComment = { commentId -> commentsAfter("Comment removed") { pin -> source.removeComment(pin, commentId) } },
         onPin = { slug -> onNavigate(pinsPath + slug) },
+        onReact = { emoji ->
+            val before = (state as? PinState.Loaded)?.pin
+            val reactions = before?.reactions
+            if (before != null && reactions != null) {
+                // Shown at once; what is stored takes its place, also when storing failed.
+                state = PinState.Loaded(before.copy(reactions = reactions.toggled(emoji)))
+                scope.launch {
+                    val stored = withContext(Dispatchers.IO) { runCatching { source.react(before, emoji) }.getOrNull() }
+                    // The Android check reads this line.
+                    if (stored != null) Log.i(LOG_TAG, "Reaction stored")
+                    val shown = (state as? PinState.Loaded)?.pin
+                    if (shown?.id == before.id) state = PinState.Loaded(shown.copy(reactions = stored ?: reactions))
+                }
+            }
+        },
         onLink = { address ->
             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) }
         },
@@ -167,6 +201,10 @@ fun PinScreen(
     onLink: (String) -> Unit,
     /** Draws a photo, whole or cut to fill its place; the screen itself loads nothing. */
     photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
+    /** A tapped reaction, by its emoji. */
+    onReact: (String) -> Unit = {},
+    onComment: (String) -> Unit = {},
+    onRemoveComment: (String) -> Unit = {},
     /** The photo that is open over the whole screen at first, by its place in the list. */
     openPhoto: Int? = null,
 ) {
@@ -178,11 +216,14 @@ fun PinScreen(
                 .fillMaxSize()
                 .offset { IntOffset(0, pull.moved.roundToInt()) }
                 .background(MaterialTheme.colorScheme.background)
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                // A pin's cover photo lies under the status bar, as on the sheet drawn up to here.
+                .windowInsetsPadding(
+                    if (state is PinState.Loaded) WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal) else WindowInsets.safeDrawing,
+                ),
         ) {
             when (state) {
                 is PinState.Loaded -> Column(Modifier.nestedScroll(pull).verticalScroll(rememberScrollState())) {
-                    PinDetails(state.pin, onBack, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it })
+                    PinDetails(state.pin, onBack, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it }, onReact = onReact, onComment = onComment, onRemoveComment = onRemoveComment, underStatusBar = true)
                 }
                 else -> {
                     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -218,24 +259,26 @@ private const val PULL_MILLIS = 220
 private class PullDown(
     private val full: Float,
     private val threshold: Float,
-    private val scope: CoroutineScope,
     private val peek: (Boolean) -> Unit,
     private val back: () -> Unit,
 ) : NestedScrollConnection {
-    private val offset = Animatable(0f)
-    val moved: Float get() = offset.value
+    // Plain state, set as the finger moves, so that a late move cannot stop the slide after it.
+    var moved by mutableFloatStateOf(0f)
+        private set
 
     private fun moveTo(to: Float) {
         val next = to.coerceIn(0f, full)
         // The screen below is drawn only while some of it shows.
-        if ((next > 0f) != (offset.value > 0f)) peek(next > 0f)
-        scope.launch { offset.snapTo(next) }
+        if ((next > 0f) != (moved > 0f)) peek(next > 0f)
+        moved = next
     }
+
+    private suspend fun slideTo(to: Float) = animate(moved, to, animationSpec = tween(PULL_MILLIS)) { value, _ -> moved = value }
 
     /** Pushing back up takes the pull back before the page scrolls. */
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-        if (offset.value <= 0f || available.y >= 0f) return Offset.Zero
-        val before = offset.value
+        if (moved <= 0f || available.y >= 0f) return Offset.Zero
+        val before = moved
         moveTo(before + available.y)
         return Offset(0f, (before + available.y).coerceAtLeast(0f) - before)
     }
@@ -243,17 +286,17 @@ private class PullDown(
     /** What the page did not scroll, at its top, pulls it down. */
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
         if (source != NestedScrollSource.UserInput || available.y <= 0f) return Offset.Zero
-        moveTo(offset.value + available.y)
+        moveTo(moved + available.y)
         return Offset(0f, available.y)
     }
 
     override suspend fun onPreFling(available: Velocity): Velocity {
-        if (offset.value <= 0f) return Velocity.Zero
-        if (offset.value > threshold) {
-            offset.animateTo(full / 2, tween(PULL_MILLIS))
+        if (moved <= 0f) return Velocity.Zero
+        if (moved > threshold) {
+            slideTo(full / 2)
             back()
         } else {
-            offset.animateTo(0f, tween(PULL_MILLIS))
+            slideTo(0f)
             peek(false)
         }
         return available
@@ -262,11 +305,10 @@ private class PullDown(
 
 @Composable
 private fun rememberPullDown(full: Float, onBack: () -> Unit): PullDown {
-    val scope = rememberCoroutineScope()
     val peek = LocalPeekBelow.current
     val threshold = with(LocalDensity.current) { PULL_BACK.toPx() }
     val back by rememberUpdatedState(onBack)
-    return remember(full, peek) { PullDown(full, threshold, scope, peek) { back() } }
+    return remember(full, peek) { PullDown(full, threshold, peek) { back() } }
 }
 
 /**

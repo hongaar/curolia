@@ -258,7 +258,6 @@ private fun SignInFrame(title: String, subtitle: String?, onBack: () -> Unit, co
                 Text(
                     title,
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 if (subtitle != null) {

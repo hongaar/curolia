@@ -81,6 +81,27 @@ class PinScreenshotTest {
     @Test
     fun linksDark() = capture(dark = true, PinState.Loaded(pin.copy(description = null, photos = emptyList(), tags = emptyList())))
 
+    private val reactions = PinReactions(
+        listOf(Reaction("👍", 3, mine = true), Reaction("🔥", 1)),
+        canReact = true,
+    )
+
+    // Written long ago, so that the pictures do not change with the day they are drawn on.
+    private val comments = PinComments(
+        listOf(
+            PinComment("a", "Anna", "The carbonara here was the best of the whole trip.", "2020-03-06T21:20:00+00:00", mine = true),
+            PinComment("b", "Ben", "Adding this to my list!", "2020-03-07T08:00:00+00:00"),
+        ),
+        canComment = true,
+    )
+    private val discussed = pin.copy(description = null, photos = emptyList(), links = emptyList(), trip = null, reactions = reactions, comments = comments)
+
+    @Test
+    fun reactions() = capture(dark = false, PinState.Loaded(discussed))
+
+    @Test
+    fun reactionsDark() = capture(dark = true, PinState.Loaded(discussed))
+
     @Test
     fun viewer() = capture(dark = false, PinState.Loaded(pin), openPhoto = 1)
 

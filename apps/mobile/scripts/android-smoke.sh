@@ -177,6 +177,9 @@ map_controls() {
   fi
   if [ "${ANDROID_SMOKE_NATIVE_PLUGINS:-}" = "1" ]; then
     plugins || return 1
+    if [ "${ANDROID_SMOKE_NATIVE_PIN:-}" = "1" ]; then
+      pin_reaction || return 1
+    fi
   fi
   if [ "${ANDROID_SMOKE_NATIVE_PUBLIC_PROFILE:-}" = "1" ]; then
     public_profile || return 1
@@ -203,7 +206,10 @@ plugins() {
   wait_for "native:Account" && tap "native:Account" && wait_for "native:Plugins" || return 1
   tap "native:Plugins" && wait_for "native:Enable *" || return 1
   report plugins
-  tap "native:Enable *" || return 1
+  # Comments and reactions, so that the pin's page has something of a plugin to show afterwards.
+  scroll_to "native:Enable Comments" 7 4 && tap "native:Enable Comments" || return 1
+  sleep 3
+  scroll_to "native:Enable Reactions" 7 4 && tap "native:Enable Reactions" || return 1
   for _ in 1 2 3 4 5; do
     sleep 2
     adb logcat -d -s CuroliaPlugins | grep -q "is now on" && break
@@ -217,6 +223,48 @@ plugins() {
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
   echo "Opened the native plugins list from the account menu and turned a plugin on."
+}
+
+# Reacts to a pin on its native page, now that the Reactions plugin is on.
+pin_reaction() {
+  wait_for "native:Search" && tap "native:Search" && wait_for "native:Close search" || return 1
+  # Not the whole name: the tap below must find the pin in the results, not the typed text.
+  adb shell input text "Rom"
+  wait_for "native:Pins" || return 1
+  tap "native:Rome" && wait_for "native:Open pin" || return 1
+  tap "native:Open pin" && wait_for "native:Back" || return 1
+  # The first of the offered reactions.
+  scroll_to "native:React *" 7 4 && tap "native:React *" || return 1
+  for _ in 1 2 3 4 5; do
+    sleep 2
+    adb logcat -d -s CuroliaPin | grep -q "Reaction stored" && break
+  done
+  if ! adb logcat -d -s CuroliaPin | grep -q "Reaction stored"; then
+    echo "The reaction was not stored."
+    return 1
+  fi
+  report pin-reaction
+  # A comment: the field is below the reactions, and the keyboard is put away before posting.
+  scroll_to "native:Post comment" 7 4 && tap "native:field:1" && sleep 1 || return 1
+  adb shell input text "Lovely"
+  sleep 1
+  adb shell input keyevent BACK
+  wait_for "native:Post comment" && tap "native:Post comment" || return 1
+  for _ in 1 2 3 4 5; do
+    sleep 2
+    adb logcat -d -s CuroliaPin | grep -q "Comment stored" && break
+  done
+  if ! adb logcat -d -s CuroliaPin | grep -q "Comment stored"; then
+    echo "The comment was not stored."
+    return 1
+  fi
+  wait_for "native:Delete your comment" || return 1
+  report pin-comment
+  adb shell input keyevent BACK
+  wait_for "native:Open pin" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Reacted to a pin and wrote a comment on its native page."
 }
 
 # Opens What's new, which Android draws itself, from the account menu.
@@ -285,7 +333,7 @@ profile() {
 settings() {
   wait_for "native:Account" && tap "native:Account" && wait_for "native:Sign out" || return 1
   report account-menu
-  tap "native:Settings" && wait_for "native:Save notification preferences" || return 1
+  tap "native:Settings" && wait_for "native:Push notifications" || return 1
   tap "native:Dark" || return 1
   for _ in 1 2 3 4 5; do
     sleep 2
@@ -297,11 +345,12 @@ settings() {
   fi
   # Reads the screen again before each tap: the line under the theme is gone, so the rest moved up.
   wait_for "native:Push notifications" && tap "native:Push notifications" || return 1
-  wait_for "native:Save notification preferences" && tap "native:Save notification preferences" || return 1
-  wait_for "native:Notification preferences saved" || return 1
+  # The button may be below the screen's edge, where the screen's text does not list it.
+  scroll_to "native:Save notification preferences" 7 4 && tap "native:Save notification preferences" || return 1
+  scroll_to "native:Notification preferences saved" 7 5 || return 1
   report settings
   # Back to how it was, for whoever looks at later pictures.
-  tap "native:System" && wait_for "native:Active appearance*" || return 1
+  scroll_to "native:System" 3 8 && tap "native:System" && wait_for "native:Active appearance*" || return 1
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
   echo "Opened the native settings from the account menu, chose a theme and saved a notification choice."
