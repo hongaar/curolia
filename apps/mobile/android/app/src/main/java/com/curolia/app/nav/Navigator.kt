@@ -78,6 +78,14 @@ class Navigator(
     override fun rest(): SupabaseRest = rest
 
     /**
+     * The person's notifications changed: a map, blog or gallery in front is read again for the
+     * number on its account button. Other screens do not show it, and get it when they come back.
+     */
+    fun notificationsChanged() {
+        if (front in MAP_LOOKS) open()
+    }
+
+    /**
      * Makes a pin from text another app shared, when it holds a link that names a place
      * (`useNativeShareLink` on the web). It goes on the map that is open, else on the person's own.
      */

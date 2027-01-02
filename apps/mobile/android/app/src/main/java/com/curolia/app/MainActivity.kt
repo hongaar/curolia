@@ -15,6 +15,7 @@ import androidx.core.view.WindowCompat
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import com.curolia.app.data.Changes
+import com.curolia.app.data.LiveNotifications
 import com.curolia.app.data.ResizedImages
 import com.curolia.app.data.SignedPhotos
 import com.curolia.app.data.SupabaseRest
@@ -44,6 +45,7 @@ class MainActivity : ComponentActivity() {
     private val startedAt = SystemClock.elapsedRealtime()
     private var opening = true
     private lateinit var navigator: Navigator
+    private lateinit var live: LiveNotifications
 
     /** Takes Android's opening screen with the logo away, once the first screen is up. */
     private fun opened(what: String) {
@@ -74,6 +76,12 @@ class MainActivity : ComponentActivity() {
         val maps = MapDirectory(rest, RememberedMap(this))
         val content = BuiltContent { assets.open("content.json").bufferedReader().use { it.readText() } }
         val push = Push(this, rest)
+        live = LiveNotifications(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, session::fresh) {
+            runOnUiThread {
+                Changes.notificationsChanged()
+                navigator.notificationsChanged()
+            }
+        }
         navigator = Navigator(
             activity = this,
             rest = rest,
@@ -86,14 +94,29 @@ class MainActivity : ComponentActivity() {
             forget = {
                 Changes.pinsChanged()
                 SignedPhotos.forget()
+                live.stop()
             },
-            onSignedIn = push::enableIfWanted,
+            onSignedIn = {
+                push.enableIfWanted()
+                live.restart()
+            },
             onTheme = ::styleBars,
             onShown = { opened("the native screen $it") },
         )
         push.enableIfWanted()
         navigator.start(addressOf(intent) ?: "/")
         share(intent)
+    }
+
+    /** Notifications are heard live while the app is on screen. */
+    override fun onStart() {
+        super.onStart()
+        live.start()
+    }
+
+    override fun onStop() {
+        live.stop()
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {

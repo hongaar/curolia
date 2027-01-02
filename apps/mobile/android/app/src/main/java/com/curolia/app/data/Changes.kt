@@ -16,4 +16,12 @@ object Changes {
     fun pinsChanged() {
         pins++
     }
+
+    var notifications by mutableIntStateOf(0)
+        private set
+
+    /** The person got a notification, or one was read or removed, here or elsewhere ([LiveNotifications]). */
+    fun notificationsChanged() {
+        notifications++
+    }
 }

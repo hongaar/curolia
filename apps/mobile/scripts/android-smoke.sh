@@ -188,6 +188,12 @@ sign_up() {
   fi
   # Time for the map's tiles and pins, so the last picture shows them.
   sleep 15
+  # The app hears at once about new notifications while it is on screen.
+  if ! adb logcat -d -s CuroliaLive | grep -q "Listening for notifications"; then
+    echo "The app is not listening for new notifications."
+    adb logcat -d -s CuroliaLive | tail -5
+    return 1
+  fi
   echo "Signed up, and still signed in after a restart."
   map_controls || return 1
 }
