@@ -69,6 +69,8 @@ class ScreenStack(private val activity: Activity, private val screens: Map<Strin
     /** Puts the screen [name] in front. One that is up already takes the new [params] as it stands, so the map keeps its place. */
     fun show(name: String, params: JSONObject) {
         val screen = screens.getValue(name)
+        // A screen that was left a moment ago is only still drawn. It is opened anew, as it may have slid out of sight.
+        if (!screen.keep && shown[name]?.inFront?.value == false) remove(name)
         val existing = shown[name]
         if (existing != null) {
             if (existing.params.value.toString() != params.toString()) existing.params.value = params
@@ -100,6 +102,8 @@ class ScreenStack(private val activity: Activity, private val screens: Map<Strin
     fun hide(name: String) {
         val leaving = shown[name] ?: return
         leaving.inFront.value = false
+        // Whatever the screen that leaves showed below it is for the next one to ask for.
+        peeking = false
         if (screens[name]?.keep == true) {
             covered = name
             leaving.view.postDelayed({ if (!leaving.inFront.value && !peeking) leaving.view.visibility = View.GONE }, COVERED_MILLIS)

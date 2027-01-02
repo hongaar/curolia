@@ -5,21 +5,26 @@ import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.offset
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,6 +64,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -69,7 +75,7 @@ import com.curolia.app.ui.map.TagChip
 import com.curolia.app.ui.map.pinDates
 
 /** The cover is this much wider than high, on the page and on the sheet. */
-private const val COVER_SHAPE = 1.9f
+internal const val COVER_SHAPE = 1.9f
 
 /** The room left and right of everything but the cover. */
 private val SIDE = 20.dp
@@ -110,10 +116,37 @@ internal fun PinDetails(
     underStatusBar: Boolean = false,
     /** Buttons for the pin before and after, for people who cannot swipe to them. */
     neighborButtons: Boolean = screenReaderOn(),
+    /** What is known of the pin before or after, by its slug, to show it while it is swiped in. */
+    neighbor: (slug: String) -> PinDetail? = { null },
+    /** How far the details are scrolled, as the pin that is swiped in starts at its top. */
+    scrolled: () -> Int = { 0 },
+) {
+    SwipeBetween(pin, neighbor, scrolled, onPin) { shown ->
+        Details(shown, onBack, onClose, onEdit, onPin, onLink, photo, onPhoto, ground, onReact, onComment, onRemoveComment, underStatusBar, neighborButtons)
+    }
+}
+
+/** The details of one pin, in their place or sliding. */
+@Composable
+private fun Details(
+    pin: PinDetail,
+    onBack: (() -> Unit)?,
+    onClose: (() -> Unit)?,
+    onEdit: (() -> Unit)?,
+    onPin: (String) -> Unit,
+    onLink: (String) -> Unit,
+    photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
+    onPhoto: (Int) -> Unit,
+    ground: Color,
+    onReact: ((String) -> Unit)?,
+    onComment: ((String) -> Unit)?,
+    onRemoveComment: ((String) -> Unit)?,
+    underStatusBar: Boolean,
+    neighborButtons: Boolean,
 ) {
     val top = if (underStatusBar) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier
     val cover = pin.cover
-    Column(Modifier.swipeBetween(pin, onPin)) {
+    Column {
         if (cover != null) {
             Box(Modifier.fillMaxWidth().aspectRatio(COVER_SHAPE).background(MaterialTheme.colorScheme.surfaceVariant)) {
                 photo(
@@ -277,51 +310,112 @@ private val HANDLE_STRIP = 24.dp
 private val SWIPE_ON = 72.dp
 private const val SWIPE_MILLIS = 180
 
+/** The strip of background between a pin and the one beside it while they slide. */
+private val SWIPE_GAP = 16.dp
+
+/** How much of its strength a pin has when it is out of the middle; it fades in on its way there. */
+private const val SWIPE_MUTED = 0.35f
+
+/** How long the other pin may take to open after a swipe before the swipe is taken back. */
+private const val SWIPE_STUCK_MILLIS = 5000L
+
+/** Where a swipe over a pin's details is. Each pin has its own, so that the next one starts in its place. */
+private class Swipe {
+    /** How far the details are from their place; less than nothing while the next pin comes in from the right. */
+    var slid by mutableFloatStateOf(0f)
+
+    /** Whether the finger let go and the details move by themselves, or wait for the other pin to open. */
+    var settling = false
+
+    suspend fun slideTo(to: Float) = animate(slid, to, animationSpec = tween(SWIPE_MILLIS)) { value, _ -> slid = value }
+}
+
+/** Takes every touch before the details themselves see it, for the pin that is only on its way in. */
+private fun Modifier.untouchable(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
+}
+
 /**
- * A swipe to the left goes to the next pin of the trip and one to the right to the pin before,
- * as the web's previous and next buttons do. The details follow the finger, slide out, and the
- * other pin's slide in from the side it lies on. Without a pin on that side they give a little
- * and spring back. Parts that scroll sideways themselves, such as the trip's dots, keep their drag.
+ * Lays [pin] in its place and, while it is swiped aside, the pin on that side right beside it.
+ * A swipe to the left goes to the next pin of the trip and one to the right to the pin before, as
+ * the web's previous and next buttons do. The one moves out and grows faint while the other moves
+ * in and becomes clear, and the other's parts stay as they are once it has opened, so nothing
+ * loads or jumps then. Without a pin on that side the details give a little and spring back.
+ * Parts that scroll sideways themselves, such as the trip's dots, keep their drag.
  */
 @Composable
-private fun Modifier.swipeBetween(pin: PinDetail, onPin: (String) -> Unit): Modifier {
-    val trip = pin.trip ?: return this
-    var slid by remember { mutableFloatStateOf(0f) }
+private fun SwipeBetween(
+    pin: PinDetail,
+    neighbor: (slug: String) -> PinDetail?,
+    scrolled: () -> Int,
+    onPin: (String) -> Unit,
+    details: @Composable (PinDetail) -> Unit,
+) {
+    val swipe = remember(pin.id) { Swipe() }
+    val side by remember(swipe) { derivedStateOf { if (swipe.slid < 0f) 1 else if (swipe.slid > 0f) -1 else 0 } }
+    val beside = if (side > 0) pin.trip?.next else if (side < 0) pin.trip?.previous else null
+    val coming = remember(pin.id, beside?.slug) { beside?.let { neighbor(it.slug) ?: pin.ahead(it.slug) }?.takeIf { it.slug != pin.slug } }
     var width by remember { mutableIntStateOf(0) }
-    // The side the pin that was asked for comes in from: 1 from the right, -1 from the left.
-    var from by remember { mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
+    val gap = with(LocalDensity.current) { SWIPE_GAP.toPx() }
     val on = with(LocalDensity.current) { SWIPE_ON.toPx() }
     val open by rememberUpdatedState(onPin)
-    LaunchedEffect(pin.id) {
-        val side = from
-        from = 0
-        if (side != 0) animate(side * width.toFloat(), 0f, animationSpec = tween(SWIPE_MILLIS)) { value, _ -> slid = value } else slid = 0f
+    val trip by rememberUpdatedState(pin.trip)
+    val scope = rememberCoroutineScope()
+
+    fun settle() {
+        if (swipe.settling) return
+        val to = if (swipe.slid < -on) trip?.next else if (swipe.slid > on) trip?.previous else null
+        swipe.settling = true
+        scope.launch {
+            if (to != null) {
+                swipe.slideTo(if (swipe.slid < 0f) -(width + gap) else width + gap)
+                open(to.slug)
+                // By then the other pin is there, with a swipe of its own, unless it could not be opened.
+                delay(SWIPE_STUCK_MILLIS)
+            }
+            swipe.slideTo(0f)
+            swipe.settling = false
+        }
     }
-    return this
-        .onSizeChanged { width = it.width }
-        .pointerInput(pin.id, trip.previous?.slug, trip.next?.slug) {
-            fun settle() {
-                val to = if (slid < -on) trip.next else if (slid > on) trip.previous else null
-                val side = if (slid < 0f) 1 else -1
-                scope.launch {
-                    if (to == null) {
-                        animate(slid, 0f, animationSpec = tween(SWIPE_MILLIS)) { value, _ -> slid = value }
-                    } else {
-                        animate(slid, -side * width.toFloat(), animationSpec = tween(SWIPE_MILLIS)) { value, _ -> slid = value }
-                        from = side
-                        open(to.slug)
-                    }
+
+    Layout(
+        content = {
+            for (shown in listOfNotNull(pin, coming)) {
+                // By its name, so that the pin that came in keeps its parts when it is the open one.
+                key(shown.slug) {
+                    Box(if (shown.slug == pin.slug) Modifier else Modifier.untouchable().clearAndSetSemantics {}) { details(shown) }
                 }
             }
-            detectHorizontalDragGestures(onDragEnd = ::settle, onDragCancel = ::settle) { change, amount ->
-                change.consume()
-                val there = if (slid + amount < 0f) trip.next else trip.previous
-                // Nothing on that side: the details give a third of the way.
-                slid += if (there == null) amount / 3 else amount
+        },
+        modifier = Modifier
+            .onSizeChanged { width = it.width }
+            .then(
+                if (pin.trip == null) Modifier else Modifier.pointerInput(pin.id) {
+                    detectHorizontalDragGestures(onDragEnd = ::settle, onDragCancel = ::settle) { change, amount ->
+                        change.consume()
+                        if (!swipe.settling) {
+                            val there = if (swipe.slid + amount < 0f) trip?.next else trip?.previous
+                            // Nothing on that side: the details give a third of the way.
+                            swipe.slid += if (there == null) amount / 3 else amount
+                        }
+                    }
+                },
+            ),
+    ) { parts, room ->
+        val placed = parts.map { it.measure(Constraints(minWidth = room.maxWidth, maxWidth = room.maxWidth)) }
+        // As high as the open pin, or the screen around it, so that a swipe below a short pin counts
+        // too; the other pin may reach below that.
+        layout(room.maxWidth, max(placed[0].height, room.minHeight)) {
+            val slid = swipe.slid
+            val way = (abs(slid) / (room.maxWidth + gap)).coerceIn(0f, 1f)
+            placed[0].placeWithLayer(slid.roundToInt(), 0) { alpha = if (placed.size > 1) 1f - (1f - SWIPE_MUTED) * way else 1f }
+            if (placed.size > 1) {
+                val from = if (slid < 0f) room.maxWidth + gap else -(room.maxWidth + gap)
+                // The other pin opens at its top, also when this one was scrolled.
+                placed[1].placeWithLayer((from + slid).roundToInt(), scrolled()) { alpha = SWIPE_MUTED + (1f - SWIPE_MUTED) * way }
             }
         }
-        .offset { IntOffset(slid.roundToInt(), 0) }
+    }
 }
 
 /** A round button that floats on the cover photo. */

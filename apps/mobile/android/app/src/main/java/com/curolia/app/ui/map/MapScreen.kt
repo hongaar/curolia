@@ -48,10 +48,23 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.verticalScroll
 import com.curolia.app.BuildConfig
 import com.curolia.app.ui.about.AboutSheet
+import com.curolia.app.ui.pin.LeftPage
+import com.curolia.app.ui.search.FoundPerson
+import com.curolia.app.ui.search.FoundPin
+import com.curolia.app.ui.search.FoundPlaceCard
+import com.curolia.app.ui.search.SearchCommand
+import com.curolia.app.ui.search.SearchPanel
+import com.curolia.app.ui.search.SearchPlace
+import com.curolia.app.ui.search.SearchSource
+import com.curolia.app.ui.search.SearchState
+import com.curolia.app.ui.search.address
+import com.curolia.app.ui.search.searchCommands
+import com.curolia.app.ui.search.searchMaps
 import com.curolia.app.ui.pin.PinDetail
 import com.curolia.app.ui.pin.PinDetails
 import com.curolia.app.ui.pin.PinPhoto
 import com.curolia.app.ui.pin.PinSource
+import com.curolia.app.ui.pin.loadNeighborCovers
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
@@ -131,6 +144,8 @@ import com.curolia.app.ui.theme.CuroliaTheme
 import com.curolia.app.ui.theme.DarkColors
 import com.curolia.app.ui.theme.LightColors
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 /** The map screen with its data: loads the open map's pins and tags and draws them with MapLibre. */
@@ -144,6 +159,8 @@ fun MapRoute(
     canAdd: Boolean = false,
     /** Reads the open pin's details for its sheet. */
     pinSource: PinSource? = null,
+    /** Finds pins of the person's other maps, and people. */
+    searchSource: SearchSource? = null,
     /** Whether maps with dated pins get the timeline panel (the web's flag `timelineView`). */
     timeline: Boolean = false,
     /** Whether someone is signed in, and so has an account menu. */
@@ -188,14 +205,31 @@ fun MapRoute(
     }
     // Where the map rests. Not state: nothing is drawn from it.
     val rest = remember { arrayOfNulls<Pair<LngLat, Double>>(1) }
+    // A place picked from the search, which stays named over the map until it is closed.
+    var place by remember(open.id) { mutableStateOf<Place?>(null) }
+    var placing by remember(open.id) { mutableStateOf<AddingPin?>(null) }
+    val member = maps.any { it.id == open.id }
     val query = search?.query
-    LaunchedEffect(query, pins) {
+    LaunchedEffect(query, pins, maps) {
         if (query == null) return@LaunchedEffect
-        search = search?.copy(pins = searchPins(pins, query), looking = true)
-        // Wait until the typing stops before asking for places, as on the web.
+        // The open map's pins are found on the phone, at once; the rest is asked for once the typing stops, as on the web.
+        val here = searchPins(pins, query).map { FoundPin(it.id, it.slug, open.id, it.name, open.name, open.path, it.look.copy(photo = null)) }
+        val wait = query.trim().isNotEmpty()
+        search = search?.copy(
+            commands = searchCommands(SearchPlace(MapView.Map, open.views, open.path, member, signedIn), query),
+            maps = searchMaps(maps, query, open.id),
+            pins = here,
+            looking = wait,
+        )
+        if (!wait) return@LaunchedEffect
         delay(SEARCH_PAUSE_MILLIS)
-        val found = withContext(Dispatchers.IO) { runCatching { places.search(query) }.getOrDefault(emptyList()) }
-        search = search?.copy(places = found, looking = false)
+        coroutineScope {
+            val others = maps.filter { it.id != open.id }
+            val people = async(Dispatchers.IO) { runCatching { searchSource?.people(query) }.getOrNull().orEmpty() }
+            val elsewhere = async(Dispatchers.IO) { runCatching { searchSource?.pins(others, query, open.id) }.getOrNull().orEmpty() }
+            val found = async(Dispatchers.IO) { runCatching { places.search(query) }.getOrDefault(emptyList()) }
+            search = search?.copy(people = people.await(), pins = here + elsewhere.await(), places = found.await(), looking = false)
+        }
     }
     // A pin changed on another screen is read again; the map keeps its place.
     LaunchedEffect(open.id, Changes.pins) {
@@ -217,11 +251,28 @@ fun MapRoute(
         if (detail?.id != id) detail = id?.let { pinSource?.remembered(it) }
         if (id == null || pinSource == null) return@LaunchedEffect
         detail = withContext(Dispatchers.IO) { runCatching { pinSource.pin(id) }.getOrNull() } ?: detail
-        detail?.takeIf { it.id == id }?.let { shown -> launch(Dispatchers.IO) { pinSource.readNeighbors(shown) } }
+        detail?.takeIf { it.id == id }?.let { shown ->
+            launch(Dispatchers.IO) {
+                pinSource.readNeighbors(shown)
+                loadNeighborCovers(context, pinSource, shown)
+            }
+        }
         // People who may change the map get weather the web app has not stored yet, as on the web.
         val read = detail?.takeIf { it.id == id && it.weather == null && canAdd } ?: return@LaunchedEffect
         val weather = withContext(Dispatchers.IO) { runCatching { pinSource.freshWeather(read) }.getOrNull() }
         if (weather != null && detail?.id == id) detail = detail?.copy(weather = weather)
+    }
+    fun openPin(other: MapPin) {
+        // A tag filter may be hiding it.
+        if (shown.none { it.id == other.id }) TagFilters.choose(open.id, emptySet())
+        pinId = other.id
+    }
+    // Back from a pin's page, the sheet shows the pin the person swiped to there.
+    val left = LeftPage.pinId
+    LaunchedEffect(left) {
+        if (left == null) return@LaunchedEffect
+        LeftPage.pinId = null
+        if (pinId != null && left != pinId) pins.firstOrNull { it.id == left }?.let(::openPin)
     }
     val reacting = rememberCoroutineScope()
     val dark = AppAppearance.dark()
@@ -232,10 +283,11 @@ fun MapRoute(
     )
     // While the pin's page covers the map, the back button is that page's. An open timeline is part
     // of the map and stays open until next time, so the back button leaves it alone.
-    BackHandler(enabled = LocalScreenInFront.current && (adding != null || search != null || menu != null || group != null || pin != null)) {
+    BackHandler(enabled = LocalScreenInFront.current && (adding != null || search != null || menu != null || group != null || pin != null || place != null)) {
         when {
             adding != null -> if (adding?.sending != true) adding = null
             search != null -> search = null
+            place != null && menu == null && group == null && pin == null -> if (placing?.sending != true) place = null
             menu != null -> menu = null
             group != null -> group = null
             else -> pinId = null
@@ -277,7 +329,8 @@ fun MapRoute(
         onCloseGroup = { group = null },
         pin = pin,
         // Until the pin is read, its cover is the photo its marker shows, so the sheet does not jump.
-        pinDetail = detail?.takeIf { it.id == pin?.id } ?: pin?.known(covers[pin.id]),
+        pinDetail = detail?.takeIf { it.id == pin?.id } ?: pin?.let { pinSource?.remembered(it.id) ?: it.known(covers[it.id]) },
+        neighborPin = { slug -> pins.firstOrNull { it.slug == slug }?.let { pinSource?.remembered(it.id) ?: it.known(covers[it.id]) } },
         onReact = { emoji ->
             val before = detail
             val reactions = before?.reactions
@@ -291,13 +344,7 @@ fun MapRoute(
             }
         },
         onClosePin = { pinId = null },
-        onNeighborPin = { slug ->
-            pins.firstOrNull { it.slug == slug }?.let { neighbor ->
-                // A tag filter may be hiding the pin before or after this one.
-                if (shown.none { it.id == neighbor.id }) TagFilters.choose(open.id, emptySet())
-                pinId = neighbor.id
-            }
-        },
+        onNeighborPin = { slug -> pins.firstOrNull { it.slug == slug }?.let(::openPin) },
         timeline = if (hasTimeline) {
             MapTimeline(timelineShown, items, if (pins.isEmpty()) "No pins yet. Add one and it shows up here." else "No pins match the current filters.")
         } else {
@@ -329,13 +376,54 @@ fun MapRoute(
         onSearch = { typed -> search = typed?.let { (search ?: SearchState()).copy(query = it) } },
         onFoundPin = { found ->
             search = null
-            // A tag filter may be hiding the pin that was searched for.
-            if (shown.none { it.id == found.id }) TagFilters.choose(open.id, emptySet())
-            pinId = found.id
+            if (found.mapId == open.id) {
+                place = null
+                pins.firstOrNull { it.id == found.id }?.let(::openPin)
+            } else if (found.mapPath != null) {
+                // A pin of another map opens on its own page.
+                onNavigate("${found.mapPath}/pin/${found.slug}")
+            }
         },
-        onFoundPlace = { place ->
+        onFoundPlace = { picked ->
             search = null
-            framing = place.framing((framing?.serial ?: 0) + 1)
+            pinId = null
+            place = picked
+            placing = null
+            framing = picked.framing((framing?.serial ?: 0) + 1)
+        },
+        onFoundMap = { map ->
+            search = null
+            if (map.id != open.id) onNavigate(map.path)
+        },
+        onFoundPerson = { person ->
+            search = null
+            onNavigate(person.path)
+        },
+        onCommand = { command ->
+            search = null
+            when (command.id) {
+                "about" -> menu = MapMenu.About
+                "sign-out" -> onAsk("signOut", JSONObject()) {}
+                else -> command.address(SearchPlace(MapView.Map, open.views, open.path, member, signedIn))?.let(onNavigate)
+            }
+        },
+        place = place,
+        placing = placing,
+        onClosePlace = { place = null },
+        onAddAtPlace = {
+            place?.let { at ->
+                placing = AddingPin(sending = true)
+                // As "Add pin here": the pin is made and named, and the form opens to fill it in.
+                onAsk("addPin", JSONObject().put("lat", at.lat).put("lng", at.lng).put("zoom", PLACE_ZOOM)) { added ->
+                    if (added) {
+                        Changes.pinsChanged()
+                        place = null
+                        placing = null
+                    } else {
+                        placing = AddingPin(problem = "Could not add a pin here.")
+                    }
+                }
+            }
         },
         locate = { covered ->
             LocateButton(covered) { spot ->
@@ -350,6 +438,8 @@ fun MapRoute(
             colors = colors,
             onPin = { pinId = it.id },
             onGroup = { group = it },
+            // A tap on the map itself closes the open pin's sheet.
+            onMap = { pinId = null },
             // As "Add pin" does, but with the pressed place already under the marker.
             onLongPress = if (canAdd && adding == null && search == null && menu == null && group == null) {
                 { place, zoom ->
@@ -444,6 +534,8 @@ fun MapScreen(
     onClosePin: () -> Unit = {},
     /** Previous or next on the sheet: opens that pin of the map, by its slug. */
     onNeighborPin: (slug: String) -> Unit = {},
+    /** What is known of the pin before or after the open one, by its slug, to show while it is swiped in. */
+    neighborPin: (slug: String) -> PinDetail? = { null },
     timeline: MapTimeline? = null,
     onTimeline: (expanded: Boolean) -> Unit = {},
     onTimelinePin: (id: String) -> Unit = {},
@@ -465,8 +557,16 @@ fun MapScreen(
     search: SearchState? = null,
     /** What is typed in the search, or null to close it. */
     onSearch: (String?) -> Unit = {},
-    onFoundPin: (MapPin) -> Unit = {},
+    onFoundPin: (FoundPin) -> Unit = {},
     onFoundPlace: (Place) -> Unit = {},
+    onFoundMap: (MapChoice) -> Unit = {},
+    onFoundPerson: (FoundPerson) -> Unit = {},
+    onCommand: (SearchCommand) -> Unit = {},
+    /** A place picked from the search, named in a card over the top; [placing] while a pin is made there. */
+    place: Place? = null,
+    placing: AddingPin? = null,
+    onClosePlace: () -> Unit = {},
+    onAddAtPlace: () -> Unit = {},
     /** The "My location" button, which needs to know when a sheet covers it (see [LocateButton]). */
     locate: @Composable (covered: Boolean) -> Unit = {},
     /** Draws the map; [covered] is how much of its lower part the open pin's sheet hides. */
@@ -604,15 +704,21 @@ fun MapScreen(
             }
         }
         // Over the timeline too, when that is open.
-        if (pin != null) {
+        // It stays for the last pin while it slides away.
+        var sheetPin by remember(open.id) { mutableStateOf<PinDetail?>(null) }
+        if (pin != null) sheetPin = pinDetail?.takeIf { it.id == pin.id } ?: pin.known()
+        sheetPin?.let { shown ->
             PinSheet(
-                pinDetail?.takeIf { it.id == pin.id } ?: pin.known(),
+                shown,
+                closing = pin == null,
+                onClosed = { sheetPin = null },
                 height = sheetHeight,
                 full = maxHeight,
-                onOpen = { onNavigate("${open.path}/pin/${pin.slug}") },
+                onOpen = { onNavigate("${open.path}/pin/${shown.slug}") },
                 onClose = onClosePin,
-                onEdit = if (canAdd) ({ onNavigate("${open.path}/pin/${pin.slug}/edit") }) else null,
+                onEdit = if (canAdd) ({ onNavigate("${open.path}/pin/${shown.slug}/edit") }) else null,
                 onNeighbor = onNeighborPin,
+                neighbor = neighborPin,
                 onReact = onReact,
                 photo = photo,
             )
@@ -627,7 +733,10 @@ fun MapScreen(
             MapMenu.Credits -> CreditsSheet(open.style) { onMenu(null) }
             }
         }
-        if (search != null && colors != null) SearchPanel(search, colors, onSearch, onFoundPin, onFoundPlace)
+        if (place != null && search == null && adding == null && pin == null && menu == null && group == null) {
+            FoundPlaceCard(place, onClosePlace, onAddAtPlace.takeIf { canAdd }, adding = placing?.sending == true, problem = placing?.problem)
+        }
+        if (search != null && colors != null) SearchPanel(search, colors, onSearch, onCommand, onFoundMap, onFoundPerson, onFoundPin, onFoundPlace, photo)
     }
 }
 
@@ -665,113 +774,6 @@ private fun BoxScope.AddPinHere(adding: AddingPin, onCancel: () -> Unit, onAddHe
             }
         }
     }
-}
-
-/**
- * The search: a bar over the top and what it finds under it. Pins of this map come first, then
- * places anywhere. A tap beside it closes it.
- */
-@Composable
-private fun BoxScope.SearchPanel(
-    search: SearchState,
-    colors: MarkerColors,
-    onSearch: (String?) -> Unit,
-    onPin: (MapPin) -> Unit,
-    onPlace: (Place) -> Unit,
-) {
-    val density = LocalDensity.current.density
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    Box(
-        Modifier
-            .fillMaxSize()
-            .clickable(interactionSource = null, indication = null, onClickLabel = "Close search") { onSearch(null) },
-    )
-    Column(
-        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().floating(RoundedCornerShape(50)).heightIn(min = 48.dp).padding(horizontal = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = { onSearch(null) }) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Close search", tint = MaterialTheme.colorScheme.onSurface)
-            }
-            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                if (search.query.isEmpty()) {
-                    Text(
-                        "Search pins and places",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                BasicTextField(
-                    value = search.query,
-                    onValueChange = { onSearch(it) },
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Search" },
-                )
-            }
-            if (search.query.isNotEmpty()) {
-                IconButton(onClick = { onSearch("") }) {
-                    Icon(Icons.Filled.Close, contentDescription = "Clear", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        val asked = search.query.trim().length >= SEARCH_MIN_LETTERS
-        if (asked && !(search.looking && search.pins.isEmpty() && search.places.isEmpty())) {
-            LazyColumn(
-                Modifier.fillMaxWidth().fillMaxHeight(0.6f).wrapContentHeight(Alignment.Top).floating(RoundedCornerShape(20.dp)),
-            ) {
-                if (search.pins.isNotEmpty()) {
-                    item { SearchHeading("Pins") }
-                    items(search.pins, key = { "pin-${it.id}" }) { pin ->
-                        SheetRow(pin.name, onClick = { onPin(pin) }) {
-                            val face = remember(pin.look, colors, density) { markerBitmap(pin.look, colors, density).asImageBitmap() }
-                            Image(face, contentDescription = null, modifier = Modifier.requiredSize(MARKER_IMAGE_SIDE.dp).size(40.dp))
-                        }
-                    }
-                }
-                if (search.places.isNotEmpty()) {
-                    item { SearchHeading("Places") }
-                    items(search.places) { place ->
-                        SheetRow(place.name, detail = place.detail, onClick = { onPlace(place) }) {
-                            // As wide as a pin's marker, so that the names line up.
-                            Box(Modifier.size(MARKER_IMAGE_SIDE.dp, 40.dp), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-                if (search.pins.isEmpty() && search.places.isEmpty()) {
-                    item {
-                        Text(
-                            "No pins or places found.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(20.dp),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SearchHeading(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
-    )
 }
 
 /** How long a sheet takes to slide up or down. */
@@ -965,7 +967,7 @@ private fun BoxScope.CreditsSheet(style: String, onClose: () -> Unit) {
     }
 }
 
-/** The web app's account menu. */
+/** The web app's account menu on a phone, with the same rows in the same order. */
 @Composable
 private fun BoxScope.AccountSheet(person: String?, unread: Int, onNavigate: (String) -> Unit, onProfile: () -> Unit, onAbout: () -> Unit, onSignOut: () -> Unit, onClose: () -> Unit) {
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -976,12 +978,6 @@ private fun BoxScope.AccountSheet(person: String?, unread: Int, onNavigate: (Str
     // A short menu shows all of its rows: half of a small screen would hide "Sign out".
     ListSheet(person ?: "Account", onClose, maxHeight = 0.85f) {
         item {
-            SheetRow("Notifications", onClick = { go("/notifications") }, trail = if (unread > 0) ({ UnreadBadge(unread) }) else null) {
-                Icon(Icons.Filled.Notifications, contentDescription = null, tint = tint)
-            }
-        }
-        item { SheetRow("What's new", onClick = { go("/whats-new") }) { Icon(Icons.Filled.Star, contentDescription = null, tint = tint) } }
-        item {
             SheetRow(
                 "Profile",
                 onClick = {
@@ -990,8 +986,14 @@ private fun BoxScope.AccountSheet(person: String?, unread: Int, onNavigate: (Str
                 },
             ) { Icon(Icons.Filled.Person, contentDescription = null, tint = tint) }
         }
+        item {
+            SheetRow("Notifications", onClick = { go("/notifications") }, trail = if (unread > 0) ({ UnreadBadge(unread) }) else null) {
+                Icon(Icons.Filled.Notifications, contentDescription = null, tint = tint)
+            }
+        }
         item { SheetRow("Settings", onClick = { go("/settings") }) { Icon(Icons.Filled.Settings, contentDescription = null, tint = tint) } }
         item { SheetRow("Plugins", onClick = { go("/plugins") }) { Icon(Icons.Filled.Build, contentDescription = null, tint = tint) } }
+        item { SheetRow("What's new", onClick = { go("/whats-new") }) { Icon(Icons.Filled.Star, contentDescription = null, tint = tint) } }
         item { SheetRow("About", onClick = onAbout) { Icon(Icons.Filled.Info, contentDescription = null, tint = tint) } }
         item {
             SheetRow(
@@ -1043,11 +1045,14 @@ private const val SHEET_MILLIS = 220
  * The open pin over the lower half of the map, with the details of the pin's page. It slides up
  * when it opens. Dragged up it grows with the finger, and let go far enough it grows to the whole
  * screen and the pin's page takes over; so do its handle and a tap on a photo. Dragged down it
- * goes with the finger and closes. The map above it stays usable.
+ * goes with the finger and closes; closed in any other way ([closing]) it slides down too, and then
+ * calls [onClosed]. The map above it stays usable, and a tap there closes the sheet.
  */
 @Composable
 private fun BoxScope.PinSheet(
     pin: PinDetail,
+    closing: Boolean,
+    onClosed: () -> Unit,
     /** How high the sheet is at rest, and how high the whole screen is. */
     height: Dp,
     full: Dp,
@@ -1055,6 +1060,7 @@ private fun BoxScope.PinSheet(
     onClose: () -> Unit,
     onEdit: (() -> Unit)?,
     onNeighbor: (slug: String) -> Unit,
+    neighbor: (slug: String) -> PinDetail?,
     onReact: (String) -> Unit,
     photo: @Composable (url: String, Modifier) -> Unit,
 ) {
@@ -1070,7 +1076,10 @@ private fun BoxScope.PinSheet(
     // stop the slide that follows it, which left the sheet where the finger let go.
     var moved by remember { mutableFloatStateOf(rest) }
     suspend fun slideTo(to: Float) = animate(moved, to, animationSpec = tween(SHEET_MILLIS)) { value, _ -> moved = value }
-    LaunchedEffect(Unit) { slideTo(0f) }
+    LaunchedEffect(closing) {
+        slideTo(if (closing) rest else 0f)
+        if (closing) onClosed()
+    }
     val openNow by rememberUpdatedState(onOpen)
     val closeNow by rememberUpdatedState(onClose)
     val inFront by rememberUpdatedState(LocalScreenInFront.current)
@@ -1111,13 +1120,14 @@ private fun BoxScope.PinSheet(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
     ) {
         // Laid out at its own height and cut off at the sheet's; the page shows the rest.
-        Column(Modifier.verticalScroll(rememberScrollState(), enabled = false)) {
+        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), enabled = false), propagateMinConstraints = true) {
             PinDetails(
                 pin,
                 onBack = null,
                 onClose = onClose,
                 onEdit = onEdit,
                 onPin = onNeighbor,
+                neighbor = neighbor,
                 onLink = { open() },
                 photo = { item, modifier, _ -> photo(item.url, modifier) },
                 onPhoto = { open() },

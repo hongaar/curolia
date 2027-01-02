@@ -30,6 +30,7 @@ class ResolverTest {
             pathAndQuery.startsWith("profiles?select=display_name") -> """[{"display_name":"Anna","avatar_url":null}]"""
             pathAndQuery.startsWith("notifications?") -> """[{"id":"n1"},{"id":"n2"}]"""
             pathAndQuery.startsWith("pins?select=id,slug&map_id=eq.1&slug=eq.tram") -> """[{"id":"p1","slug":"tram"}]"""
+            pathAndQuery.startsWith("pins?select=id,slug&map_id=eq.1&id=eq.0a1b2c3d-") -> """[{"id":"p1","slug":"tram"}]"""
             pathAndQuery.startsWith("pins?select=id,slug&id=eq.p1") -> """[{"id":"p1","slug":"tram"}]"""
             pathAndQuery.startsWith("pins?select=id,slug") -> "[]"
             pathAndQuery.startsWith("user_plugins?") -> """[{"plugin_type_id":"comments","enabled":true},{"plugin_type_id":"spotify","enabled":false}]"""
@@ -98,6 +99,13 @@ class ResolverTest {
         assertEquals("2", params.getString("unread"))
         assertTrue(params.getString("avatar").startsWith("https://www.gravatar.com/avatar/"))
         assertTrue(params.getString("maps").contains("Map 1"))
+    }
+
+    @Test
+    fun aMapsAddressWithAnOpenPinLeadsToThePin() {
+        assertEquals(Resolved.Redirect("/anna/rome/pin/tram"), resolver().resolve("/anna/rome/map?pin=tram&bbox=1,2,3,4"))
+        assertEquals(Resolved.Redirect("/anna/rome/pin/tram"), resolver().resolve("/anna/rome/map?pin=0a1b2c3d-0000-4000-8000-000000000001"))
+        assertEquals("map", shown(resolver().resolve("/anna/rome/map?pin=gone")).first)
     }
 
     @Test

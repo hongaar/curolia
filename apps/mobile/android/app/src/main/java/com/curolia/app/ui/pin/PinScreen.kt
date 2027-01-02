@@ -10,6 +10,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -64,7 +66,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.size.Scale
 import com.curolia.app.ui.map.TagChip
 import com.curolia.app.ui.map.pinDates
 import kotlinx.coroutines.Dispatchers
@@ -101,6 +106,24 @@ sealed interface PinState {
     data class Loaded(val pin: PinDetail) : PinState
 }
 
+/**
+ * The pin whose page was left last. The map reads it (and then clears it), so that its sheet shows
+ * the pin that was swiped to on the page, and not the one the page was opened for.
+ */
+internal object LeftPage {
+    var pinId by mutableStateOf<String?>(null)
+}
+
+/** Loads the covers of the pins beside [pin] ahead, in the size they are shown, so that they are there when they are swiped in. */
+internal fun loadNeighborCovers(context: Context, source: PinSource, pin: PinDetail) {
+    val width = context.resources.displayMetrics.widthPixels
+    for (stop in listOfNotNull(pin.trip?.previous, pin.trip?.next)) {
+        val cover = source.remembered(pin, stop.slug)?.cover ?: continue
+        val request = ImageRequest.Builder(context).data(cover.url).size(width, (width / COVER_SHAPE).roundToInt()).scale(Scale.FILL).build()
+        SingletonImageLoader.get(context).enqueue(request)
+    }
+}
+
 /** The pin's page with its data. */
 @Composable
 fun PinRoute(
@@ -113,8 +136,11 @@ fun PinRoute(
     onBack: () -> Unit,
     onNavigate: (path: String) -> Unit,
 ) {
+    // What the trip knew of a pin that was swiped to before it was read.
+    val swipedTo = remember { arrayOfNulls<PinDetail>(1) }
+    val first = remember(id) { (source.remembered(id) ?: swipedTo[0]?.copy(id = id)).also { swipedTo[0] = null } }
     // A pin that was read before is shown at once and read again behind it.
-    var state by remember(id) { mutableStateOf<PinState>(source.remembered(id)?.let(PinState::Loaded) ?: PinState.Loading) }
+    var state by remember(id) { mutableStateOf<PinState>(first?.let(PinState::Loaded) ?: PinState.Loading) }
     var attempt by remember(id) { mutableIntStateOf(0) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -132,16 +158,21 @@ fun PinRoute(
     }
 
     LaunchedEffect(id, attempt) {
-        // After a pin changed, what was read is out of date and is not shown meanwhile.
-        if (state !is PinState.Loaded || source.remembered(id) == null) state = PinState.Loading
+        if (state !is PinState.Loaded) state = PinState.Loading
+        val onlyAhead = first != null && source.remembered(id) == null
         val read = withContext(Dispatchers.IO) {
             runCatching { source.pin(id)?.let(PinState::Loaded) ?: PinState.Failed }
                 .onFailure { Log.w("CuroliaPin", "Pin not loaded: ${it.javaClass.simpleName} ${it.message}") }
                 .getOrDefault(PinState.Failed)
         }
         // What is shown stays when reading it again fails.
-        if (read is PinState.Loaded || state !is PinState.Loaded) state = read
-        (state as? PinState.Loaded)?.pin?.let { shown -> launch(Dispatchers.IO) { source.readNeighbors(shown) } }
+        if (read is PinState.Loaded || state !is PinState.Loaded || onlyAhead) state = read
+        (state as? PinState.Loaded)?.pin?.let { shown ->
+            launch(Dispatchers.IO) {
+                source.readNeighbors(shown)
+                loadNeighborCovers(context, source, shown)
+            }
+        }
         // People who may change the pin get weather the web app has not stored yet, as on the web.
         val pin = (state as? PinState.Loaded)?.pin
         if (pin != null && pin.weather == null && editPath != null) {
@@ -153,11 +184,16 @@ fun PinRoute(
     PinScreen(
         state = state,
         onBack = onBack,
+        onLeaving = { LeftPage.pinId = id },
+        neighbor = { slug -> (state as? PinState.Loaded)?.let { source.remembered(it.pin, slug) } },
         onEdit = editPath?.let { path -> { onNavigate(path) } },
         onRetry = { attempt++ },
         onComment = { body -> commentsAfter("Comment stored") { pin -> source.comment(pin, body) } },
         onRemoveComment = { commentId -> commentsAfter("Comment removed") { pin -> source.removeComment(pin, commentId) } },
-        onPin = { slug -> onNavigate(pinsPath + slug) },
+        onPin = { slug ->
+            swipedTo[0] = (state as? PinState.Loaded)?.pin?.ahead(slug)
+            onNavigate(pinsPath + slug)
+        },
         onReact = { emoji ->
             val before = (state as? PinState.Loaded)?.pin
             val reactions = before?.reactions
@@ -209,15 +245,26 @@ fun PinScreen(
     onRemoveComment: (String) -> Unit = {},
     /** The photo that is open over the whole screen at first, by its place in the list. */
     openPhoto: Int? = null,
+    /** Called when the page starts to move aside, just before the screen below it shows. */
+    onLeaving: () -> Unit = {},
+    /** What is known of the pin before or after, by its slug. */
+    neighbor: (slug: String) -> PinDetail? = { null },
 ) {
     var viewing by rememberSaveable(state) { mutableStateOf(openPhoto) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val pull = rememberPullDown(full = with(LocalDensity.current) { maxHeight.toPx() }, onBack = onBack)
+        val pull = rememberPullDown(full = with(LocalDensity.current) { maxHeight.toPx() }, onLeaving = onLeaving, onBack = onBack)
         // Over the blog or gallery the page slides up from the bottom and goes back down again.
         val scope = rememberCoroutineScope()
-        val leave: () -> Unit = { if (pull.overList) scope.launch { pull.leave() } else onBack() }
+        val leave: () -> Unit = {
+            if (pull.overList) {
+                scope.launch { pull.leave() }
+            } else {
+                onLeaving()
+                onBack()
+            }
+        }
         LaunchedEffect(pull) { pull.enter() }
-        BackHandler(enabled = pull.overList && LocalScreenInFront.current, onBack = leave)
+        BackHandler(enabled = LocalScreenInFront.current, onBack = leave)
         Column(
             Modifier
                 .fillMaxSize()
@@ -229,8 +276,13 @@ fun PinScreen(
                 ),
         ) {
             when (state) {
-                is PinState.Loaded -> Column(Modifier.nestedScroll(pull).verticalScroll(rememberScrollState())) {
-                    PinDetails(state.pin, leave, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it }, onReact = onReact, onComment = onComment, onRemoveComment = onRemoveComment, underStatusBar = true)
+                is PinState.Loaded -> {
+                    // Another pin starts at its top.
+                    val scroll = rememberSaveable(state.pin.id, saver = ScrollState.Saver) { ScrollState(0) }
+                    // The whole page, so that a longer pin can be swiped in beside a short one.
+                    Box(Modifier.fillMaxSize().nestedScroll(pull).verticalScroll(scroll), propagateMinConstraints = true) {
+                        PinDetails(state.pin, leave, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it }, onReact = onReact, onComment = onComment, onRemoveComment = onRemoveComment, underStatusBar = true, neighbor = neighbor, scrolled = { scroll.value })
+                    }
                 }
                 else -> {
                     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -279,6 +331,9 @@ private class PullDown(
     /** Whether the screen below is the map with the pin's sheet, as the plugin said when asked to draw it. */
     private var sheetBelow = false
 
+    /** Whether the page is on its way out, so that a second tap on back does not go back twice. */
+    private var leaving = false
+
     // Plain state, set as the finger moves, so that a late move cannot stop the slide after it.
     var moved by mutableFloatStateOf(if (enters) full else 0f)
         private set
@@ -293,6 +348,8 @@ private class PullDown(
 
     /** And goes back down to it, for the back arrow and Android's back button. */
     suspend fun leave() {
+        if (leaving) return
+        leaving = true
         peek(true)
         slideTo(full)
         back()
@@ -323,8 +380,9 @@ private class PullDown(
     }
 
     override suspend fun onPreFling(available: Velocity): Velocity {
-        if (moved <= 0f) return Velocity.Zero
+        if (moved <= 0f || leaving) return Velocity.Zero
         if (moved > threshold) {
+            leaving = true
             // Down to the map's sheet, which stands at half; off the screen where there is none.
             slideTo(if (sheetBelow) full / 2 else full)
             back()
@@ -337,8 +395,15 @@ private class PullDown(
 }
 
 @Composable
-private fun rememberPullDown(full: Float, onBack: () -> Unit): PullDown {
-    val peek = LocalPeekBelow.current
+private fun rememberPullDown(full: Float, onLeaving: () -> Unit, onBack: () -> Unit): PullDown {
+    val peekBelow = LocalPeekBelow.current
+    val leaves by rememberUpdatedState(onLeaving)
+    val peek = remember(peekBelow) {
+        { show: Boolean ->
+            if (show) leaves()
+            peekBelow(show)
+        }
+    }
     val threshold = with(LocalDensity.current) { PULL_BACK.toPx() }
     val back by rememberUpdatedState(onBack)
     val read = LocalScreenBelow.current

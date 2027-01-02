@@ -18,6 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import com.curolia.app.ui.search.FoundPerson
+import com.curolia.app.ui.search.FoundPin
+import com.curolia.app.ui.search.SearchPlace
+import com.curolia.app.ui.search.SearchState
+import com.curolia.app.ui.search.searchCommands
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -170,17 +175,40 @@ class MapScreenshotTest {
     @Test
     fun searchDark() = capture(dark = true, name = "Italy 2026", search = found)
 
+    /** Before anything is typed: what the search is for, and the actions to start with. */
     @Test
-    fun searchEmpty() = capture(dark = false, name = "Italy 2026", search = SearchState())
+    fun searchEmpty() = capture(dark = false, name = "Italy 2026", search = SearchState(commands = searchCommands(here, "")))
 
     @Test
     fun searchNothing() = capture(dark = false, name = "Italy 2026", search = SearchState("qqq"))
 
+    /** A page, a map and people, which one letter already finds. */
+    @Test
+    fun searchEverything() = capture(
+        dark = false,
+        name = "Italy 2026",
+        search = SearchState(
+            "s",
+            commands = searchCommands(here, "terms"),
+            maps = maps.drop(1).take(1),
+            people = listOf(FoundPerson("Sanne de Vries", "@sanne", "/sanne", "https://example.com/sanne.jpg"), FoundPerson("sam", null, "/sam", null)),
+        ),
+    )
+
+    @Test
+    fun placeLight() = capture(dark = false, name = "Italy 2026", canAdd = true, place = Place("Trastevere", "Rome, Italy", 41.88, 12.47))
+
+    @Test
+    fun placeDark() = capture(dark = true, name = "Italy 2026", place = Place("Trafalgar Square with a name that does not fit on one line", "London, United Kingdom", 51.5, -0.12))
+
+    private val here = SearchPlace(MapView.Map, MapView.entries.toSet(), "/anna/italy", member = true, signedIn = true)
+
     private val found
         get() = SearchState(
             "tra",
-            group.take(2),
-            listOf(
+            pins = group.take(2).map { FoundPin(it.id, it.slug, "1", it.name, "Italy 2026", "/anna/italy", it.look) } +
+                FoundPin("9", "tram", "2", "Tram 28", "A road trip through all of Scandinavia and back", "/anna/scandinavia", MarkerLook(null, null)),
+            places = listOf(
                 Place("Trastevere", "Rome, Italy", 41.88, 12.47),
                 Place("Trafalgar Square with a name that does not fit on one line", "London, United Kingdom", 51.5, -0.12),
                 Place("Tralee", null, 52.27, -9.7),
@@ -311,6 +339,7 @@ class MapScreenshotTest {
         style: String = "auto",
         maps: List<MapChoice> = this.maps,
         search: SearchState? = null,
+        place: Place? = null,
         canAdd: Boolean = false,
         adding: AddingPin? = null,
         timeline: MapTimeline? = null,
@@ -337,6 +366,7 @@ class MapScreenshotTest {
                         avatar = avatar,
                         unread = unread,
                         search = search,
+                        place = place,
                         // The real button asks Android for the position; this is how it looks up to Android 16.
                         locate = { RoundButton(LocateIcon, "My location") {} },
                     ) {

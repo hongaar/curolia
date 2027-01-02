@@ -16,6 +16,9 @@ def webEnvFile = file('../../../web/.env')
 if (webEnvFile.exists()) webEnvFile.withInputStream { webEnv.load(it) }
 def supabaseSetting = { String name -> System.getenv(name) ?: webEnv.getProperty(name, '') }
 
+// The site people's links start with, and where the links in emails lead.
+def siteOrigin = supabaseSetting('VITE_SITE_ORIGIN') ?: 'https://curolia.com'
+
 android {
     namespace = "com.curolia.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -28,8 +31,9 @@ android {
         buildConfigField 'String', 'SUPABASE_PUBLISHABLE_KEY', "\"${supabaseSetting('VITE_SUPABASE_PUBLISHABLE_KEY')}\""
         // Resized images; off unless the web app's setting says "supabase".
         buildConfigField 'String', 'IMAGE_RESIZING', "\"${supabaseSetting('VITE_IMAGE_RESIZING')}\""
-        // The site people's links start with, and where the links in emails lead.
-        buildConfigField 'String', 'SITE_ORIGIN', "\"${supabaseSetting('VITE_SITE_ORIGIN') ?: 'https://curolia.com'}\""
+        buildConfigField 'String', 'SITE_ORIGIN', "\"${siteOrigin}\""
+        // The site whose links open the app, in the manifest.
+        manifestPlaceholders.siteHost = new URI(siteOrigin).host
         // Cloudflare Turnstile's key for the sign in forms; empty where the project asks for no such check.
         buildConfigField 'String', 'TURNSTILE_SITE_KEY', "\"${supabaseSetting('VITE_TURNSTILE_SITE_KEY')}\""
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -58,8 +62,16 @@ android {
         buildConfig = true
     }
     buildTypes {
+        debug {
+            // `-Pshrunk` leaves unused code out, as a release does. The Android check starts this
+            // app on its emulator, so code that only shrinking breaks is caught there.
+            minifyEnabled project.hasProperty('shrunk')
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
         release {
-            minifyEnabled false
+            // Leaves out the code and pictures the app never uses: most of the libraries' size.
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (hasReleaseSigning) {
                 signingConfig signingConfigs.release

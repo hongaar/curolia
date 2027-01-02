@@ -17,15 +17,6 @@ data class Place(
     val corners: List<LngLat> = emptyList(),
 )
 
-/** What the open search shows: what was typed, and the pins and places that match it. */
-data class SearchState(
-    val query: String = "",
-    val pins: List<MapPin> = emptyList(),
-    val places: List<Place> = emptyList(),
-    /** Places are still being looked up, so it is too early to say that nothing was found. */
-    val looking: Boolean = false,
-)
-
 /** Searching starts at this many letters, as on the web. */
 const val SEARCH_MIN_LETTERS = 2
 
@@ -34,7 +25,8 @@ private const val SEARCH_PIN_LIMIT = 20
 
 /**
  * The map's pins whose title, text or tags hold every word of [query]. Pins whose title matches
- * come first. The web app asks the database and searches all maps; this only looks at the open map.
+ * come first. These are found on the phone, at once and also on someone else's map; the pins of
+ * the person's other maps come from the database (`SearchSource`).
  */
 fun searchPins(pins: List<MapPin>, query: String): List<MapPin> {
     val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
@@ -98,7 +90,7 @@ class PlaceSource {
 }
 
 /** How far in the map goes for a place that is a single point. */
-private const val PLACE_ZOOM = 14.0
+internal const val PLACE_ZOOM = 14.0
 
 /** Where the map should go: bring [spots] into view, no closer than [maxZoom]. */
 data class Framing(val spots: List<Spot>, val maxZoom: Double, /** Tells one request from the next. */ val serial: Int)

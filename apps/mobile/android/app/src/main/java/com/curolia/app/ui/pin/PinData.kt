@@ -170,6 +170,18 @@ data class TripPlace(
 )
 
 /**
+ * What the trip of this pin knows of another of its pins, to show while that one is still being
+ * read: its name, its day and its own place in the trip.
+ */
+fun PinDetail.ahead(slug: String): PinDetail? {
+    val stops = trip?.stops ?: return null
+    val at = stops.indexOfFirst { it.slug == slug }
+    if (at < 0) return null
+    fun stop(index: Int) = stops.getOrNull(index)?.let { TripStop(it.slug, it.name) }
+    return PinDetail("", slug, stops[at].name, stops[at].date, mapId = mapId, trip = TripPlace(at + 1, stops.size, stop(at - 1), stop(at + 1), stops))
+}
+
+/**
  * The pin's place in the map's order of days (`orderedPinTravelSequence` on the web): pins with a
  * day, oldest first. Null when fewer than two pins have a day or this pin has none.
  * [json] is rows of `pins` with [TRIP_COLUMNS].
@@ -262,6 +274,9 @@ class PinSource(
 ) {
     /** The pin as it was read last, to show at once while [pin] reads it again. */
     fun remembered(id: String): PinDetail? = ReadPins.of(id)
+
+    /** The pin before or after [pin] as it was read last, by its slug. */
+    fun remembered(pin: PinDetail, slug: String): PinDetail? = pin.mapId?.let { ReadPins.idOf(it, slug) }?.let(ReadPins::of)
 
     fun pin(id: String): PinDetail? {
         val version = Changes.pins

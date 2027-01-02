@@ -25,6 +25,8 @@ import com.curolia.app.nav.MapDirectory
 import com.curolia.app.nav.Navigator
 import com.curolia.app.nav.Resolver
 import com.curolia.app.nav.Work
+import com.curolia.app.nav.openInBrowser
+import com.curolia.app.nav.opensOnWebsite
 import com.curolia.app.push.Push
 import com.curolia.app.session.Auth
 import com.curolia.app.session.SupabaseAuthSend
@@ -62,6 +64,7 @@ class MainActivity : ComponentActivity() {
         @Suppress("DEPRECATION")
         window.navigationBarColor = Color.TRANSPARENT
         super.onCreate(savedInstanceState)
+        if (handToBrowser(intent)) return finish()
 
         AppAppearance.load(this)
         styleBars()
@@ -95,6 +98,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (handToBrowser(intent)) return
         setIntent(intent)
         addressOf(intent)?.let(navigator::start)
         share(intent)
@@ -118,6 +122,14 @@ class MainActivity : ComponentActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         styleBars()
+    }
+
+    /** Opens a link to a page of the site that the app has no screen for in the browser; whether it did. */
+    private fun handToBrowser(intent: Intent?): Boolean {
+        val link = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data?.takeIf { it.scheme == "https" } ?: return false
+        if (!opensOnWebsite(addressOf(intent) ?: return false)) return false
+        openInBrowser(link)
+        return true
     }
 
     /** The address a link into the app means, such as the way back from linking a plugin's account. */
