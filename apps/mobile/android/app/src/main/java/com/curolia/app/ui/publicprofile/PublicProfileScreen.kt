@@ -243,11 +243,12 @@ fun PublicProfileScreen(
     onBack: () -> Unit,
     onNavigate: (path: String) -> Unit,
     picture: @Composable (url: String, modifier: Modifier) -> Unit,
+    onUnblock: () -> Unit = {},
 ) {
     // Android's back button closes the open list before it leaves the page.
     BackHandler(enabled = list != null) { onList(null) }
     Box(Modifier.fillMaxSize()) {
-        Page(profile, now, busy, problem, waiting = requests.isNotEmpty(), onList, onFollow, onBack, onNavigate, picture)
+        Page(profile, now, busy, problem, waiting = requests.isNotEmpty(), onList, onFollow, onBack, onNavigate, picture, onUnblock)
         SlidingSheet(list) { open ->
             FollowSheet(
                 list = open,
@@ -279,7 +280,7 @@ private fun Page(
     onBack: () -> Unit,
     onNavigate: (path: String) -> Unit,
     picture: @Composable (url: String, modifier: Modifier) -> Unit,
-    onUnblock: () -> Unit = {},
+    onUnblock: () -> Unit,
 ) {
     Column(
         Modifier
