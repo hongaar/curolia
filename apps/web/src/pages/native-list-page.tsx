@@ -1,8 +1,13 @@
+import { useMapOwnerCard } from "@/hooks/use-map-owner-card";
 import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
 import { useMapViewAccess } from "@/hooks/use-map-view-access";
 import { useNativeScreen } from "@/hooks/use-native-screen";
 import { mapRouteForMap } from "@/lib/map-route";
-import { nativeMapChoices, nativeMapViews } from "@/lib/native-map-params";
+import {
+  nativeMapChoices,
+  nativeMapOwner,
+  nativeMapViews,
+} from "@/lib/native-map-params";
 import { useMap } from "@/providers/map-context";
 import { useParams } from "react-router-dom";
 
@@ -18,6 +23,7 @@ export function NativeListPage({ view }: { view: "blog" | "gallery" }) {
   useMapSlugRouteSync(profileSlug, mapSlug);
   useMapViewAccess();
   const { activeMap, memberMaps } = useMap();
+  const owner = useMapOwnerCard();
   const route = activeMap ? mapRouteForMap(activeMap) : null;
 
   useNativeScreen(view, {
@@ -31,6 +37,7 @@ export function NativeListPage({ view }: { view: "blog" | "gallery" }) {
             path: `/${route.profileSlug}/${route.mapSlug}`,
             views: nativeMapViews(activeMap),
             maps: nativeMapChoices(memberMaps),
+            owner: nativeMapOwner(owner.show ? owner.profile : null),
           }
         : null,
   });
