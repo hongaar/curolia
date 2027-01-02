@@ -802,9 +802,27 @@ map_timeline() {
   echo "Opened the timeline below the native map, chose a pin on it, opened its page, and found it still open after a restart."
 }
 
-# Adds a pin in the middle of the native map and sees the native form open for it.
+# Holds a finger on a free part of the native map until the new pin's marker stands there.
+long_press() {
+  local width height part
+  IFS=x read -r width height <<< "$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*')"
+  # A marker may be in the way, and on a marker a long press does nothing.
+  for part in 30 40 50; do
+    adb shell input swipe $((width * 30 / 100)) $((height * part / 100)) $((width * 30 / 100)) $((height * part / 100)) 1200
+    sleep 2
+    adb logcat -d -s CuroliaMap | grep -q "Long press on the map" && return 0
+  done
+  echo "A long press on the map did not start a new pin."
+  return 1
+}
+
+# Adds a pin on the native map and sees the native form open for it: first looks at the button,
+# then holds a finger on the map.
 pin_add() {
   tap "native:Add pin" && wait_for "native:Add pin here" || return 1
+  tap "native:Cancel" && wait_for "native:Add pin" || return 1
+  report before-long-press
+  long_press && wait_for "native:Add pin here" || return 1
   report pin-add
   tap "native:Add pin here" && wait_for "native:Edit pin" && wait_for "native:Save" || return 1
   if ! adb logcat -d -s CuroliaMap | grep -q "Pin added"; then
@@ -979,6 +997,18 @@ native_screen() {
 adb wait-for-device
 adb install -r "$apk"
 adb logcat -c
+# An emulator that has just started is busy for a while, and Android then says that the app is not
+# responding. So the app waits until the device has settled, for at most two minutes. The load is
+# an average over a minute, so the device is calm once that is clearly on its way down.
+peak=0
+for _ in $(seq 1 24); do
+  load=$(adb shell cat /proc/loadavg 2> /dev/null | grep -o '^[0-9]*' || true)
+  echo "The device's load is ${load:-unknown}."
+  load=${load:-0}
+  if [ "$load" -gt "$peak" ]; then peak=$load; fi
+  if [ "$load" -lt 6 ] || [ "$load" -le $((peak - 5)) ]; then break; fi
+  sleep 5
+done
 adb shell am start -W -n "$package/.MainActivity" &
 start=$!
 # What the person sees while the app opens: one logo, then the first screen. Only at this first
@@ -1001,8 +1031,21 @@ else
 fi
 
 report screen
-# In debug builds Capacitor logs what plugins return, which includes the session.
-adb logcat -d | grep -v refresh_token > "$out/logcat.txt"
+# In debug builds Capacitor logs what plugins return, which includes the session. Reading a long
+# log can break off halfway, so it gets three tries.
+log_read=
+for _ in 1 2 3; do
+  if adb logcat -d | grep -v refresh_token > "$out/logcat.txt"; then
+    log_read=1
+    break
+  fi
+  echo "Reading the device's log broke off after $(wc -l < "$out/logcat.txt") lines."
+  sleep 2
+done
+if [ -z "$log_read" ]; then
+  echo "The device's log could not be read."
+  status=1
+fi
 
 # The line after "FATAL EXCEPTION" names the process. Other processes can crash too,
 # such as uiautomator, which reads the text on screen.
