@@ -116,10 +116,10 @@ screen() {
 }
 
 sign_in() {
-  local account email password
-  account=$(python3 "$here/android-store-seed.py" "$here/../store/photos") || return 1
-  email=${account% *}
-  password=${account#* }
+  local email password
+  email="store-pictures-$(date +%s)-$RANDOM@example.com"
+  password="Store-$RANDOM-$RANDOM-$RANDOM"
+  STORE_EMAIL=$email STORE_PASSWORD=$password python3 "$here/android-store-seed.py" "$here/../store/photos" || return 1
   wait_for "native:Log in" && tap "native:Log in" && wait_for "native:Forgot password?" || return 1
   tap "native:field:1" && sleep 1 && adb shell input text "$email" || return 1
   # The keyboard covers the password field, so it is reached with Tab instead of a tap.

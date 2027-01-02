@@ -1,18 +1,15 @@
 """Makes a new account with an example map, for the pictures of the store listing.
 
-  android-store-seed.py <directory with the photos>
+  STORE_EMAIL=… STORE_PASSWORD=… android-store-seed.py <directory with the photos>
 
-Prints the account's email address and password on one line, for android-store-shots.sh to sign in
-with. Only for the staging database: every run leaves an account behind. The example is the trip the
+android-store-shots.sh chooses the address and the password and signs in with them. Only for the staging database: every run leaves an account behind. The example is the trip the
 website's pictures show, so the store and the site tell the same story.
 """
 
 import json
 import os
-import secrets
 import struct
 import sys
-import time
 import urllib.request
 
 url = os.environ["VITE_SUPABASE_URL"]
@@ -38,9 +35,9 @@ def send(method, path, body=None, token=None, content_type="application/json", p
         return json.loads(text) if text else None
 
 
-email = f"store-pictures-{int(time.time())}-{secrets.randbelow(100000)}@example.com"
-password = f"Store-{secrets.token_hex(6)}"
-session = send("POST", "auth/v1/signup", {"email": email, "password": password})
+session = send(
+    "POST", "auth/v1/signup", {"email": os.environ["STORE_EMAIL"], "password": os.environ["STORE_PASSWORD"]}
+)
 token = session["access_token"]
 user = session["user"]["id"]
 
@@ -215,4 +212,4 @@ for number, (title, lat, lng, day, tag, text, pictures) in enumerate(stops):
             },
         )
 
-print(email, password)
+print(f"Made the example map with {len(stops)} pins.")
