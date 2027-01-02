@@ -1,0 +1,122 @@
+# Takes the screenshots for the Google Play listing from the real app, on a phone and two tablet
+# sizes. Started by hand; the pictures are a download on the run. See "Store listing" in README.md.
+name: Store screenshots
+
+on:
+  workflow_dispatch:
+  # So that a change to how the pictures are taken shows its result on the pull request.
+  pull_request:
+    paths:
+      - .github/workflows/store-screenshots.yml
+      - apps/mobile/scripts/android-store-*
+      - apps/mobile/store/photos/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+# The staging database (see staging.yml; these values are public): each run makes an account with
+# an example map there. Never the production project.
+env:
+  VITE_SUPABASE_URL: https://wtezvgcnjfubjrsvjlmb.supabase.co
+  VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_NnujzpSLpVI3rcO8UgzhQg_QTBfza2s
+
+jobs:
+  build:
+    name: Build the app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/turbo-cache
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prepare the Android project
+        run: npx turbo run generate:native android:content
+
+      # -Pshrunk: without unused code, as releases ship it.
+      - name: Build the Android debug APK
+        working-directory: apps/mobile/android
+        run: ./gradlew assembleDebug -Pshrunk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: store-screenshots-apk
+          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  screenshots:
+    name: Screenshots (${{ matrix.device }})
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Google Play wants a phone and, to be listed for tablets, a 7 and a 10 inch tablet.
+          - device: phone
+            size: 1080x2400
+            density: 420
+          - device: tablet-7
+            size: 1200x1920
+            density: 320
+          - device: tablet-10
+            size: 1600x2560
+            density: 320
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: store-screenshots-apk
+
+      - name: Allow the emulator to use hardware virtualization
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install ImageMagick
+        run: sudo apt-get install -y --no-install-recommends imagemagick
+
+      - name: Take the screenshots on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          STORE_DENSITY: ${{ matrix.density }}
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -skin ${{ matrix.size }}
+          script: apps/mobile/scripts/android-store-shots.sh app-debug.apk store-screenshots
+
+      # Agents cannot download the files below, so they read the pictures from this step's log
+      # (apps/mobile/scripts/android-log-pictures.sh). People can leave it folded.
+      - name: Screenshots as text, for agents
+        if: ${{ always() && !cancelled() }}
+        run: apps/mobile/scripts/android-print-pictures.sh store-screenshots whole
+
+      - name: Upload the screenshots
+        if: ${{ always() && !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: store-screenshots-${{ matrix.device }}
+          path: store-screenshots
+          if-no-files-found: ignore
