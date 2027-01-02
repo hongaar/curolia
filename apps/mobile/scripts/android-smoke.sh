@@ -200,7 +200,38 @@ map_controls() {
   map_plugins || return 1
   public_profile || return 1
   small_pages || return 1
+  site_links || return 1
   sign_out || return 1
+}
+
+# Waits until an app other than ours is in front, which for a web page is the browser.
+wait_for_browser() {
+  for _ in $(seq 1 15); do
+    sleep 2
+    if adb shell dumpsys activity activities | grep -m 1 "ResumedActivity" | grep -v "$package" | grep -qi "chrome\|browser"; then return 0; fi
+  done
+  echo "$1 did not open in the browser. In front is:"
+  adb shell dumpsys activity activities | grep "ResumedActivity" || true
+  return 1
+}
+
+# Opens links to the site as another app would. This build is not signed with the key the site
+# names, so the script allows the links by hand, as a person can in Android's settings.
+site_links() {
+  local view="am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE"
+  adb shell pm set-app-links-user-selection --user 0 --package "$package" true curolia.com || return 1
+  adb shell "$view -d https://curolia.com/privacy" > /dev/null
+  wait_for "native:Privacy Policy" || return 1
+  report site-link
+  # A page for the browser: Android itself leaves it there.
+  adb shell "$view -d 'https://curolia.com/reset-password#token=check'" > /dev/null
+  wait_for_browser "The link in an email" || return 1
+  # Android before 15 sends such a page to the app, which hands it to the browser.
+  adb shell "$view -d https://curolia.com/for/families -n $package/.MainActivity" > /dev/null
+  wait_for_browser "A page without a screen in the app" || return 1
+  adb shell "$view -d https://curolia.com/" > /dev/null
+  wait_for "native:Account" || return 1
+  echo "Links to the site opened the app, and the site's other pages the browser."
 }
 
 # Signs out from the account menu, which ends on the native welcome. Android's back button
