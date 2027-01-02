@@ -7,11 +7,14 @@ export type PinMetadataFooterProps = {
   createdLine: React.ReactNode;
   /** Optional last-modified line; hidden when omitted. */
   modifiedLine?: React.ReactNode;
+  /** Button at the end of the strip, such as a way to report the pin. */
+  action?: React.ReactNode;
 };
 
 export function PinMetadataFooter({
   createdLine,
   modifiedLine,
+  action,
 }: PinMetadataFooterProps) {
   return (
     <footer className={styles.footer}>
@@ -20,6 +23,7 @@ export function PinMetadataFooter({
       ) : (
         <p>{createdLine}</p>
       )}
+      {action}
     </footer>
   );
 }

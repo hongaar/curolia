@@ -95,7 +95,7 @@ Both jobs depend on the main `ci` job. The iOS job runs `**npx turbo run sync --
 
 Two workflows build a signed Android App Bundle with the same steps (`.github/actions/android-bundle`) and keep it as a download on the run:
 
-- **Internal testing:** after each [staging](#staging) deploy, [`staging.yml`](.github/workflows/staging.yml) publishes the same commit to the `internal` track (up to 100 testers). That app uses the staging database, so testers sign in with their next.curolia.com account. It also shows the screens that Android draws itself and that are still switched off in releases. This is off until the repository variable `ENABLE_PLAY_STORE_DEPLOY` is `true`.
+- **Internal testing:** after each [staging](#staging) deploy, [`staging.yml`](.github/workflows/staging.yml) publishes the same commit to the `internal` track (up to 100 testers). That app uses the staging database, so testers sign in with their next.curolia.com account. It also shows the screens that Android draws itself and that are still switched off in releases. A small "Staging" tab on the left edge of every screen tells testers that these are not their real maps (`CUROLIA_ENVIRONMENT=staging`, which a release never sets). This is off until the repository variable `ENABLE_PLAY_STORE_DEPLOY` is `true`.
 - **Releases:** [`deploy.yml`](.github/workflows/deploy.yml) publishes the released commit, with the production database, to the track named in `PLAY_STORE_RELEASE_TRACK`. Without that variable a release publishes nothing to Google Play. Never set it to `internal`: the app on that track would switch between the two databases, and its testers would be signed out each time.
 
 Internal testing builds have higher version codes than releases, so a tester on both tracks keeps getting the internal build. See [Release versioning](#release-versioning).
@@ -145,11 +145,11 @@ Google Play tests each uploaded build with a robot that fills in forms. The data
 
 - Finish the store listing, content rating, data safety form, and privacy policy link (`/privacy`).
 - Google requires apps with sign-up to offer [account deletion](https://support.google.com/googleplay/android-developer/answer/13327111) in the app and on a web page. Curolia has neither yet.
-- Curolia also has no way yet to report or block public content in the app, and sign-up does not ask people to accept the terms.
+- Google asks apps with content made by users for reporting and blocking inside the app. The website has both (see [Reports and blocks](#reports-and-blocks)); the Android app does not yet. Sign-up does not ask people to accept the terms either.
 - Submit the Advertising ID and Location permission declarations in Play Console, and make the target age match the privacy policy.
 - Personal developer accounts created after 13 November 2023 need a [closed test](https://support.google.com/googleplay/android-developer/answer/14151465) with at least 12 testers for 14 days in a row before they can apply for production.
 
-Promote a tested build to production from Play Console, or grant the service account **Release to production** and set `PLAY_STORE_RELEASE_TRACK` to `production`.
+To release to everyone, grant the service account **Release to production** and set `PLAY_STORE_RELEASE_TRACK` to `production`, or set it to `alpha` and promote that closed testing build from Play Console. Never promote a build from the internal testing track: it uses the staging database, so real people would land on next.curolia.com's data.
 
 ## Supabase (local, recommended for now)
 
@@ -435,6 +435,15 @@ Production checklist:
 3. `**config.toml`**: `plugin-oauth` keeps `**verify_jwt = false\*\*` (browser redirect has no JWT); other functions verify JWT in the handler if needed.
 4. After setting Edge Function secrets, update `**private.worker_config**` for plugin sync dispatch (see **Plugin sync jobs**).
 5. Deploy: GitHub workflow runs `**functions:sync**`, `**supabase db push**`, `**supabase functions deploy --use-api**`, then Vercel prebuilt deploy.
+
+## Reports and blocks
+
+Signed-in people can report a profile, map, pin or comment, and block another person. The database enforces both (`20270102100100_reports_and_blocks.sql`).
+
+- **Reports** go to the app admins (`public.app_admins`): a notification, and the page **`/reports`**, which Settings links to for them. An admin can dismiss a report, delete the comment, hide the map, or suspend the account. A hidden map is private, and its owner cannot share it, until an admin restores it. A suspended account has a private profile and private maps and cannot comment, react, follow or invite. Maps stay private after a restore, until their owner shares them again. The owner gets a notification when a map is hidden or restored and when the account is suspended or the suspension is lifted. Google Play expects reports to be acted on, so look at them regularly.
+- **Blocks** work both ways: neither person sees the other's profile, maps, comments or reactions while signed in, and they cannot follow or invite each other. A map they are both a member of stays open to both. Blocked people are listed in Settings, with a button to unblock them.
+
+To make someone an admin, run `insert into public.app_admins (user_id) values ('<user id>');`.
 
 ## Editing the public pages
 

@@ -8,10 +8,10 @@
   "source": "example story",
   "prints": [
     {
-      "src": "/media/audiences/food-shared-plate.jpg",
-      "alt": "A shared plate of grilled bread, salad and a bowl of dip",
-      "caption": "To start, for the table",
-      "shape": "landscape"
+      "src": "/media/audiences/food-salmon.jpg",
+      "alt": "A piece of salmon with salsa on a white plate, next to a glass of red wine",
+      "caption": "The fish, no questions asked",
+      "shape": "portrait"
     },
     {
       "src": "/media/audiences/food-pizza.jpg",
