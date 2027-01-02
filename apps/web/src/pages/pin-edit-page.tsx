@@ -65,6 +65,10 @@ export function PinEditPage() {
       };
     },
     enabled: Boolean(mapForRoute && pinSlug?.trim()),
+    // The form starts with what is stored now, and a later read would undo what was typed.
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
 
   const pin = pinQuery.data?.row ?? null;
@@ -88,8 +92,7 @@ export function PinEditPage() {
     Boolean(profileSlug?.trim() && mapSlug?.trim()) &&
     !mapForRoute &&
     mapsLoading;
-  const waitingForPin =
-    Boolean(mapForRoute) && (pinQuery.isPending || pinQuery.isFetching);
+  const waitingForPin = Boolean(mapForRoute) && !pinQuery.isFetchedAfterMount;
 
   const wrongMap = pin && mapForRoute && pin.map_id !== mapForRoute.id;
   const loading = waitingForMap || waitingForPin || roleLoading;

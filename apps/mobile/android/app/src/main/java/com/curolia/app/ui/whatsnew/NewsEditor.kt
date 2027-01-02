@@ -1,6 +1,5 @@
 package com.curolia.app.ui.whatsnew
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import com.curolia.app.nav.LocalScreenInFront
 import com.curolia.app.ui.edit.DayField
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormField
@@ -67,8 +65,7 @@ class NewsEditing(
  * `home-changelog.tsx`, in its words, so change them together.
  */
 @Composable
-internal fun NewsEditor(draft: NewsDraft, editing: NewsEditing, picture: @Composable (String, Modifier) -> Unit) {
-    BackHandler(enabled = LocalScreenInFront.current, onBack = editing.onClose)
+internal fun NewsEditor(draft: NewsDraft, editing: NewsEditing, onCancel: () -> Unit, picture: @Composable (String, Modifier) -> Unit) {
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -110,7 +107,7 @@ internal fun NewsEditor(draft: NewsDraft, editing: NewsEditing, picture: @Compos
                 ) { Text("Delete") }
             }
             Spacer(Modifier.weight(1f))
-            FormOutlinedButton(onClick = editing.onClose) { Text("Cancel") }
+            FormOutlinedButton(onClick = onCancel) { Text("Cancel") }
             FormButton(onClick = editing.onSave, enabled = draft.canSave) { Text("Save") }
         }
     }

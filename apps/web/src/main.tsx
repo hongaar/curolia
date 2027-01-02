@@ -1,4 +1,5 @@
 import { bugsinkReactErrorHandler, initBugsink } from "@/lib/bugsink";
+import { installFirstPopState } from "@/lib/first-popstate";
 import { HYDRATE_ATTRIBUTE } from "@/lib/hydrate-attribute";
 import { syncMapRouteDocumentClass } from "@/lib/map-chrome";
 import { installNativeShareReceiver } from "@/lib/native-share";
@@ -45,6 +46,7 @@ if (import.meta.env.DEV) {
 } else {
   registerSW({ immediate: true });
 }
+installFirstPopState();
 initBugsink();
 initUmami();
 initPerfProbe();

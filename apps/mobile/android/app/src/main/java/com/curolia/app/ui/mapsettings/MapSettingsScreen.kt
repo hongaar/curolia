@@ -21,6 +21,7 @@ import com.curolia.app.ui.form.Hint
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormField
 import com.curolia.app.ui.form.FormOutlinedButton
+import com.curolia.app.ui.form.askBeforeLeaving
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -86,7 +87,8 @@ sealed interface MapSettingsState {
         val notice: String? = null,
         val problem: String? = null,
     ) : MapSettingsState {
-        val canSave get() = !saving && draft.name.isNotBlank() && draft.tidy() != saved.tidy()
+        val unsaved get() = draft.tidy() != saved.tidy()
+        val canSave get() = !saving && draft.name.isNotBlank() && unsaved
     }
 }
 
@@ -181,6 +183,7 @@ fun MapSettingsScreen(
     emoji: List<EmojiGroup>? = null,
 ) {
     var picking by rememberSaveable { mutableStateOf(pickingIcon) }
+    val leave = askBeforeLeaving((state as? MapSettingsState.Editing)?.unsaved == true, onBack)
     Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
@@ -189,7 +192,7 @@ fun MapSettingsScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState()),
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
+        IconButton(onClick = { leave(onBack) }, modifier = Modifier.padding(4.dp)) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
         }
         Column(

@@ -43,17 +43,21 @@ import {
 } from "@curolia/ui/select";
 import { Textarea } from "@curolia/ui/textarea";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 type PinMetadataEditorProps = {
   pinId: string;
   mapId: string;
+  /** Whether a detail was typed or changed that is not saved yet. */
+  onDraftChange?: (drafted: boolean) => void;
 };
 
 type EditingState = {
   fieldKey: PinMetadataEditableFieldKey;
   draft: PinMetadataDraft;
+  /** What the draft started as. */
+  initial: PinMetadataDraft;
   isNew: boolean;
   /** Show validation errors (after blur or a submit attempt). */
   touched: boolean;
@@ -66,10 +70,24 @@ type EditableItem = {
 };
 
 /** Pin form section: view, edit, remove, and add structured pin metadata. */
-export function PinMetadataEditor({ pinId, mapId }: PinMetadataEditorProps) {
+export function PinMetadataEditor({
+  pinId,
+  mapId,
+  onDraftChange,
+}: PinMetadataEditorProps) {
   const qc = useQueryClient();
   const rowsQuery = usePinMetadataRows(pinId);
   const [editing, setEditing] = useState<EditingState | null>(null);
+
+  const drafted = Boolean(
+    editing &&
+    (editing.draft.primary !== editing.initial.primary ||
+      editing.draft.secondary !== editing.initial.secondary),
+  );
+  useEffect(() => {
+    onDraftChange?.(drafted);
+    return () => onDraftChange?.(false);
+  }, [drafted, onDraftChange]);
 
   const items = useMemo<EditableItem[]>(
     () =>
@@ -218,16 +236,19 @@ export function PinMetadataEditor({ pinId, mapId }: PinMetadataEditorProps) {
                 onEdit={
                   locked
                     ? undefined
-                    : () =>
+                    : () => {
+                        const draft = pinMetadataDraftFromValue(
+                          item.fieldKey,
+                          item.value,
+                        );
                         setEditing({
                           fieldKey: item.fieldKey,
-                          draft: pinMetadataDraftFromValue(
-                            item.fieldKey,
-                            item.value,
-                          ),
+                          draft,
+                          initial: draft,
                           isNew: false,
                           touched: false,
-                        })
+                        });
+                      }
                 }
                 onRemove={
                   locked
@@ -254,9 +275,11 @@ export function PinMetadataEditor({ pinId, mapId }: PinMetadataEditorProps) {
         disabled={saveMutation.isPending}
         onSelect={(fieldKey) => {
           if (!isPinMetadataEditableFieldKey(fieldKey)) return;
+          const draft = emptyPinMetadataDraft(fieldKey);
           setEditing({
             fieldKey,
-            draft: emptyPinMetadataDraft(fieldKey),
+            draft,
+            initial: draft,
             isNew: true,
             touched: false,
           });

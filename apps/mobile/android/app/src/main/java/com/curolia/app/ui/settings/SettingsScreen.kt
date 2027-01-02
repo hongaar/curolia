@@ -47,6 +47,7 @@ import com.curolia.app.push.notificationsAllowed
 import com.curolia.app.session.Passkeys
 import com.curolia.app.ui.moderation.ModerationSource
 import com.curolia.app.ui.signin.AskForAnswer
+import com.curolia.app.ui.form.askBeforeLeaving
 import com.curolia.app.ui.theme.AppAppearance
 import com.curolia.app.ui.theme.Appearance
 import kotlinx.coroutines.Dispatchers
@@ -61,13 +62,13 @@ sealed interface PrefsState {
 
     /**
      * @param notice What the last save came to, shown above the button.
-     * @param pushSaved Whether push is on for the account, apart from a choice that is not saved yet.
+     * @param saved What is on for the account, apart from a choice that is not saved yet.
      */
     data class Loaded(
         val prefs: NotificationPrefs,
         val saving: Boolean = false,
         val notice: String? = null,
-        val pushSaved: Boolean = prefs.push,
+        val saved: NotificationPrefs = prefs,
     ) : PrefsState
 }
 
@@ -125,7 +126,7 @@ fun SettingsRoute(
                 if (saved && loaded.prefs.push) onAsk("enablePush", JSONObject()) { _, _ -> }
                 state = loaded.copy(
                     saving = false,
-                    pushSaved = if (saved) loaded.prefs.push else loaded.pushSaved,
+                    saved = if (saved) loaded.prefs else loaded.saved,
                     notice = if (saved) "Notification preferences saved" else "Could not save. Please try again.",
                 )
             }
@@ -160,6 +161,7 @@ fun SettingsScreen(
     /** The people this person has blocked. */
     blocked: @Composable () -> Unit = {},
 ) {
+    val leave = askBeforeLeaving((prefs as? PrefsState.Loaded)?.let { it.prefs != it.saved } == true, onBack)
     Column(
         Modifier
             .fillMaxSize()
@@ -167,7 +169,7 @@ fun SettingsScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState()),
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
+        IconButton(onClick = { leave(onBack) }, modifier = Modifier.padding(4.dp)) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Back",
@@ -226,7 +228,7 @@ fun SettingsScreen(
                             prefs.prefs.push,
                             enabled = !prefs.saving,
                         ) { onPrefs(prefs.prefs.copy(push = it)) }
-                        if (prefs.pushSaved && prefs.prefs.push && !notificationsAllowed) {
+                        if (prefs.saved.push && prefs.prefs.push && !notificationsAllowed) {
                             Hint("Your phone does not let Curolia show notifications.")
                             FormOutlinedButton(onClick = onPhoneSettings) { Text("Open phone settings") }
                         }

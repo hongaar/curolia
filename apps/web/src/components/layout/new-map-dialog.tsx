@@ -1,3 +1,4 @@
+import { FormDialog } from "@/components/unsaved-edits/form-dialog";
 import { mapViewHref } from "@/lib/app-paths";
 import { defaultMapIcon } from "@/lib/map-display-icon";
 import { supabase } from "@/lib/supabase";
@@ -5,8 +6,8 @@ import { useAuth } from "@/providers/auth-provider";
 import { useMap } from "@/providers/map-context";
 import { Button } from "@curolia/ui/button";
 import {
-  Dialog,
   DialogBody,
+  DialogClose,
   DialogContent,
   DialogFooter,
   DialogFormStack,
@@ -54,8 +55,9 @@ export function NewMapDialog({ open, onOpenChange }: NewMapDialogProps) {
   }
 
   return (
-    <Dialog
+    <FormDialog
       open={open}
+      dirty={Boolean(name.trim()) || icon !== defaultMapIcon()}
       onOpenChange={(next) => {
         onOpenChange(next);
         if (!next) {
@@ -83,14 +85,14 @@ export function NewMapDialog({ open, onOpenChange }: NewMapDialogProps) {
           </DialogFormStack>
         </DialogBody>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <DialogClose render={<Button variant="outline" />}>
             Cancel
-          </Button>
+          </DialogClose>
           <Button disabled={creating} onClick={() => void handleCreate()}>
             Create
           </Button>
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </FormDialog>
   );
 }

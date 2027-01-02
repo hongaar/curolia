@@ -2,6 +2,7 @@ import { useOpenOwnProfile, useOwnProfile } from "@/hooks/use-own-profile";
 import { UserAvatar } from "@/components/user-avatar";
 import { useUnreadNotificationsCount } from "@/hooks/use-map-access";
 import { useMaxSm } from "@/hooks/use-max-sm";
+import { leaveUnsavedEdits } from "@/lib/unsaved-edits";
 import { useAuth } from "@/providers/auth-provider";
 import { useNavigationShell } from "@/providers/navigation-shell-provider";
 import {
@@ -110,7 +111,7 @@ export function AccountMenu() {
             <DropdownMenuSeparator />
             <DropdownMenuItem
               variant="destructive"
-              onClick={() => void signOut()}
+              onClick={() => leaveUnsavedEdits(() => void signOut())}
             >
               Sign out
             </DropdownMenuItem>

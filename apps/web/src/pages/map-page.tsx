@@ -26,6 +26,7 @@ import {
 } from "@/components/map/pin-map-collision-picker";
 import { PinMapQuickAddDialog } from "@/components/pins/pin-map-quick-add-dialog";
 import { TagEntityLabelInput } from "@/components/pins/tag-entity-label-input";
+import { FormDialog } from "@/components/unsaved-edits/form-dialog";
 import { useMapPins } from "@/hooks/use-map-pins";
 import { useExplore } from "@/hooks/use-explore";
 import { useExploreMapResults } from "@/hooks/use-explore-results";
@@ -107,6 +108,7 @@ import type { PlaceMapHighlight } from "@/lib/pin-map-place-highlight";
 import { pinRouteColor } from "@/lib/pin-map-route-colors";
 import { hasPinTravelSequence, pinSequenceTagColor } from "@/lib/pin-sequence";
 import { filterPinsByTags } from "@/lib/pin-with-tags";
+import { isTagDraftDirty } from "@/lib/tag-draft";
 import { randomPresetTagColor } from "@/lib/preset-pin-tag-colors";
 import { relocatePinAtLocation } from "@/lib/relocate-pin-at-location";
 import { resolvePinByMapSlug } from "@/lib/resolve-pin-slug";
@@ -120,8 +122,8 @@ import type { ExploreResultEntry } from "@curolia/plugin-contract";
 import { BottomSheet } from "@curolia/ui/bottom-sheet";
 import { Button } from "@curolia/ui/button";
 import {
-  Dialog,
   DialogBody,
+  DialogClose,
   DialogContent,
   DialogFooter,
   DialogFormStack,
@@ -1870,8 +1872,13 @@ export function MapPage() {
           />
         </Suspense>
       ) : null}
-      <Dialog
+      <FormDialog
         open={tagDialogOpen}
+        dirty={isTagDraftDirty(tagEditTarget, {
+          name: newTagName,
+          color: newTagColor,
+          emoji: newTagEmoji,
+        })}
         onOpenChange={(open) => {
           setTagDialogOpen(open);
           if (!open) setTagEditTarget(null);
@@ -1898,21 +1905,15 @@ export function MapPage() {
             </DialogFormStack>
           </DialogBody>
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setTagDialogOpen(false);
-                setTagEditTarget(null);
-              }}
-            >
+            <DialogClose render={<Button variant="outline" />}>
               Cancel
-            </Button>
+            </DialogClose>
             <Button onClick={() => void saveTag()}>
               {tagEditTarget ? "Save tag" : "Create tag"}
             </Button>
           </DialogFooter>
         </DialogContent>
-      </Dialog>
+      </FormDialog>
     </MapPageRoot>
   );
 }

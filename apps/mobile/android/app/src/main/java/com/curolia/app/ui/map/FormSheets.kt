@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormField
 import com.curolia.app.ui.form.FormOutlinedButton
+import com.curolia.app.ui.form.askBeforeLeaving
 import com.curolia.app.ui.mapsettings.DEFAULT_MAP_ICON
 import com.curolia.app.ui.mapsettings.MAX_ICON_LENGTH
 import com.curolia.app.ui.tags.TagDraft
@@ -90,15 +91,24 @@ internal fun BoxScope.FormSheets(
 
 /**
  * A form in a sheet at the bottom, over whatever is below it and above the keyboard. A tap beside
- * it or on its cross closes it, unless it is [busy] sending what was filled in.
+ * it or on its cross closes it, unless it is [busy] sending what was filled in. While it is
+ * [unsaved] the person is asked first, so the [content]'s "Cancel" calls the `close` it gets.
  */
 @Composable
-internal fun BoxScope.FormSheet(title: String, onClose: () -> Unit, busy: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+internal fun BoxScope.FormSheet(
+    title: String,
+    onClose: () -> Unit,
+    busy: Boolean = false,
+    unsaved: Boolean = false,
+    content: @Composable ColumnScope.(close: () -> Unit) -> Unit,
+) {
+    val leave = askBeforeLeaving(unsaved, onClose)
+    val close = { leave(onClose) }
     val shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
     Box(
         Modifier
             .fillMaxSize()
-            .clickable(interactionSource = null, indication = null, enabled = !busy, onClickLabel = "Close", onClick = onClose),
+            .clickable(interactionSource = null, indication = null, enabled = !busy, onClickLabel = "Close", onClick = close),
     )
     Column(
         Modifier
@@ -121,14 +131,14 @@ internal fun BoxScope.FormSheet(title: String, onClose: () -> Unit, busy: Boolea
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = onClose, enabled = !busy) {
+            IconButton(onClick = close, enabled = !busy) {
                 Icon(Icons.Filled.Close, contentDescription = "Close", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            content = content,
+            content = { content(close) },
         )
     }
 }
@@ -169,7 +179,7 @@ internal fun BoxScope.NewMapSheet(onCreate: (name: String, icon: String, done: (
             }
         }
     }
-    FormSheet("New map", onClose, busy) {
+    FormSheet("New map", onClose, busy, unsaved = name.isNotBlank() || icon != DEFAULT_MAP_ICON) { close ->
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             FormField(
                 value = icon,
@@ -193,6 +203,6 @@ internal fun BoxScope.NewMapSheet(onCreate: (name: String, icon: String, done: (
             )
         }
         problem?.let { FormProblem(it) }
-        FormSheetButtons(if (busy) "Creating…" else "Create", enabled = name.isNotBlank(), busy = busy, onCancel = onClose, onSend = send)
+        FormSheetButtons(if (busy) "Creating…" else "Create", enabled = name.isNotBlank(), busy = busy, onCancel = close, onSend = send)
     }
 }

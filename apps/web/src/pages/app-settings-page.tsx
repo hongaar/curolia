@@ -1,3 +1,4 @@
+import { useUnsavedEdits } from "@/components/unsaved-edits/use-unsaved-edits";
 import { useOwnProfile } from "@/hooks/use-own-profile";
 import { PageBackButton } from "@/components/layout/page-back-button";
 import { PasskeysSection } from "@/components/auth/passkeys-section";
@@ -49,6 +50,9 @@ function NotificationPreferences({
   const [emailNotif, setEmailNotif] = useState(
     () => profile?.notification_email_enabled ?? true,
   );
+  const unsaved = useUnsavedEdits(
+    profile !== null && emailNotif !== profile.notification_email_enabled,
+  );
   const [savingNotif, setSavingNotif] = useState(false);
 
   async function saveNotificationPrefs() {
@@ -99,6 +103,7 @@ function NotificationPreferences({
           Save notification preferences
         </Button>
       </FormActions>
+      {unsaved.prompt}
     </FormSection>
   );
 }

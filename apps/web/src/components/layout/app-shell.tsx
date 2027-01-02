@@ -1,6 +1,7 @@
 import { MainToolbar } from "@/components/layout/main-toolbar";
 import { NotificationsRealtimeSync } from "@/components/layout/notifications-realtime-sync";
 import { OnboardingTour } from "@/components/onboarding/onboarding-tour";
+import { UnsavedEditsNavigation } from "@/components/unsaved-edits/unsaved-edits-navigation";
 import { FrozenBaseLocationProvider } from "@/hooks/use-frozen-base-location";
 import { useNativeBackButton } from "@/hooks/use-native-back-button";
 import { useStackTransitions } from "@/hooks/use-stack-transitions";
@@ -76,11 +77,13 @@ function AppShellInner() {
 
 export function SignedInAppProviders({ children }: { children: ReactNode }) {
   return (
-    <NavigationShellProvider>
-      <ModerationProvider>
-        <FrozenBaseLocationProvider>{children}</FrozenBaseLocationProvider>
-      </ModerationProvider>
-    </NavigationShellProvider>
+    <UnsavedEditsNavigation>
+      <NavigationShellProvider>
+        <ModerationProvider>
+          <FrozenBaseLocationProvider>{children}</FrozenBaseLocationProvider>
+        </ModerationProvider>
+      </NavigationShellProvider>
+    </UnsavedEditsNavigation>
   );
 }
 

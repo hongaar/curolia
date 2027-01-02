@@ -58,6 +58,9 @@ import com.curolia.app.ui.notifications.timeAgo
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import androidx.activity.compose.BackHandler
+import com.curolia.app.nav.LocalScreenInFront
+import com.curolia.app.ui.form.askBeforeLeaving
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -172,17 +175,23 @@ fun WhatsNewScreen(
     editing: NewsEditing = NewsEditing({}, {}, {}, {}, {}),
 ) {
     val draft = (state as? WhatsNewState.Loaded)?.editing
+    // What the form for news held when it opened.
+    val first = remember(draft != null, draft?.id) { draft }
+    BackHandler(enabled = draft != null && LocalScreenInFront.current, onBack = editing.onClose)
+    val unsaved = draft != null && first != null && (draft.day != first.day || draft.text != first.text || draft.imageUrl != first.imageUrl)
+    val leave = askBeforeLeaving(unsaved, editing.onClose)
+    val closeNews = { leave(editing.onClose) }
     Column(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        IconButton(onClick = if (draft != null) editing.onClose else onBack, modifier = Modifier.padding(4.dp)) {
+        IconButton(onClick = if (draft != null) closeNews else onBack, modifier = Modifier.padding(4.dp)) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
         }
         when {
-            draft != null -> NewsEditor(draft, editing, picture)
+            draft != null -> NewsEditor(draft, editing, closeNews, picture)
             state is WhatsNewState.Loading -> Note("Loading what's new")
             state is WhatsNewState.Failed -> Column {
                 Note("Could not load your feed.")

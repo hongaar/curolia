@@ -2,6 +2,8 @@
 import { PinLinksEditor } from "@/components/pins/pin-links-editor";
 import { PinMetadataEditor } from "@/components/pins/pin-metadata-editor";
 import { TagEntityLabelInput } from "@/components/pins/tag-entity-label-input";
+import { FormDialog } from "@/components/unsaved-edits/form-dialog";
+import { useUnsavedEdits } from "@/components/unsaved-edits/use-unsaved-edits";
 import { useMaxSm } from "@/hooks/use-max-sm";
 import { mapViewHref, pinDetailHref } from "@/lib/app-paths";
 import { invalidateHomeFeed } from "@/lib/home-feed";
@@ -21,6 +23,7 @@ import {
   reorderPhotosByIds,
 } from "@/lib/pin-photo-order";
 import { randomPresetTagColor } from "@/lib/preset-pin-tag-colors";
+import { isTagDraftDirty } from "@/lib/tag-draft";
 import { images } from "@/lib/image-storage";
 import { supabase } from "@/lib/supabase";
 import { useAddPinLink } from "@/lib/use-add-pin-link";
@@ -53,6 +56,7 @@ import {
   Dialog,
   DialogBody,
   DialogCardTitle,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogField,
@@ -191,6 +195,11 @@ export function PinFormDialog({
   const [lat, setLat] = useState(String(defaultLat));
   const [lng, setLng] = useState(String(defaultLng));
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
+  const [savedTags, setSavedTags] = useState<Set<string>>(new Set());
+  /** The person chose a label; the form also picks one by itself. */
+  const [labelChosen, setLabelChosen] = useState(false);
+  const [linkDrafted, setLinkDrafted] = useState(false);
+  const [detailDrafted, setDetailDrafted] = useState(false);
   const [geocode, setGeocode] = useState<PinGeocode | null>(null);
   const [locationLabelDetail, setLocationLabelDetail] =
     useState<LocationLabelDetail>(DEFAULT_LOCATION_LABEL_DETAIL);
@@ -430,6 +439,23 @@ export function PinFormDialog({
     return () => window.removeEventListener("keydown", onKey);
   }, [floatingNew, onOpenChange]);
 
+  const dirty =
+    open &&
+    !focusAction &&
+    (title !== (pin?.title ?? "") ||
+      description !== (pin?.description ?? "") ||
+      dateYmd !== (pin?.date ?? "") ||
+      endDateYmd !== (pin?.end_date ?? "") ||
+      Number(lat) !== (pin?.lat ?? defaultLat) ||
+      Number(lng) !== (pin?.lng ?? defaultLng) ||
+      labelChosen ||
+      linkDrafted ||
+      detailDrafted ||
+      selectedTags.size !== savedTags.size ||
+      [...selectedTags].some((id) => !savedTags.has(id)));
+  const unsaved = useUnsavedEdits(dirty);
+  const requestClose = () => unsaved.leave(() => onOpenChange(false));
+
   const dialogTitle = pin ? "Edit pin" : "New pin";
 
   const otherMaps = useMemo(
@@ -472,6 +498,7 @@ export function PinFormDialog({
   useEffect(() => {
     if (!open) return;
     setError(null);
+    setLabelChosen(false);
     pendingLinkRef.current = null;
     if (pin) {
       setTitle(pin.title ?? "");
@@ -494,7 +521,9 @@ export function PinFormDialog({
           .from("pin_tags")
           .select("tag_id")
           .eq("pin_id", pin.id);
-        setSelectedTags(new Set((data ?? []).map((r) => r.tag_id)));
+        const tagIds = (data ?? []).map((r) => r.tag_id);
+        setSavedTags(new Set(tagIds));
+        setSelectedTags(new Set(tagIds));
       })();
     } else {
       setTitle("");
@@ -505,6 +534,7 @@ export function PinFormDialog({
       setLng(String(defaultLng));
       setGeocode(null);
       setLocationLabelDetail(DEFAULT_LOCATION_LABEL_DETAIL);
+      setSavedTags(new Set());
       setSelectedTags(new Set());
     }
   }, [open, pin, defaultLat, defaultLng]);
@@ -704,6 +734,7 @@ export function PinFormDialog({
 
       setMoveOpen(false);
       setMoveTargetMapId("");
+      unsaved.release();
       onOpenChange(false);
       toast.success(`Moved to ${targetMap.name}`);
       const targetWithOwner = maps.find((m) => m.id === targetMap.id);
@@ -732,6 +763,7 @@ export function PinFormDialog({
       });
       invalidateHomeFeed(qc);
       setDeleteOpen(false);
+      unsaved.release();
       onOpenChange(false);
       toast.success("Pin deleted");
       navigate(
@@ -850,6 +882,7 @@ export function PinFormDialog({
       }
       invalidateHomeFeed(qc);
       toast.success(pin ? "Pin updated" : "Pin created");
+      unsaved.release();
       onOpenChange(false);
     } catch (e) {
       const message = e instanceof Error ? e.message : "Could not save pin.";
@@ -977,7 +1010,9 @@ export function PinFormDialog({
             modal={false}
             value={locationLabelDetail}
             onValueChange={(v) => {
-              if (v && isLocationLabelDetail(v)) setLocationLabelDetail(v);
+              if (!v || !isLocationLabelDetail(v)) return;
+              setLocationLabelDetail(v);
+              setLabelChosen(true);
             }}
             items={locationDetailSelectItems}
             disabled={
@@ -1186,7 +1221,11 @@ export function PinFormDialog({
           </Field>
           <Field>
             <FieldLabel>Links</FieldLabel>
-            <PinLinksEditor pinId={pin.id} mapId={mapId} />
+            <PinLinksEditor
+              pinId={pin.id}
+              mapId={mapId}
+              onDraftChange={setLinkDrafted}
+            />
           </Field>
         </>
       ) : null}
@@ -1227,7 +1266,11 @@ export function PinFormDialog({
       {pin ? (
         <Field>
           <FieldLabel>Details</FieldLabel>
-          <PinMetadataEditor pinId={pin.id} mapId={mapId} />
+          <PinMetadataEditor
+            pinId={pin.id}
+            mapId={mapId}
+            onDraftChange={setDetailDrafted}
+          />
         </Field>
       ) : null}
       {pin
@@ -1297,7 +1340,7 @@ export function PinFormDialog({
 
   const footerActions = (
     <>
-      <Button variant="outline" onClick={() => onOpenChange(false)}>
+      <Button variant="outline" onClick={requestClose}>
         Cancel
       </Button>
       <Button disabled={saving} onClick={() => void save()}>
@@ -1393,18 +1436,24 @@ export function PinFormDialog({
           <Button
             type="button"
             disabled={moving || !moveTargetMapId}
-            onClick={() => void confirmMovePin()}
+            onClick={() => unsaved.leave(() => void confirmMovePin())}
           >
             {moving ? "Moving…" : "Move pin"}
           </Button>
         </DialogFooter>
       </DialogContent>
+      {moveOpen ? unsaved.prompt : null}
     </Dialog>
   ) : null;
 
   const tagFormDialog = (
-    <Dialog
+    <FormDialog
       open={tagDialogOpen}
+      dirty={isTagDraftDirty(null, {
+        name: newTagName,
+        color: newTagColor,
+        emoji: newTagEmoji,
+      })}
       onOpenChange={(next) => {
         if (!next && tagSaving) return;
         setTagDialogOpen(next);
@@ -1431,14 +1480,13 @@ export function PinFormDialog({
           </DialogFormStack>
         </DialogBody>
         <DialogFooter>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={tagSaving}
-            onClick={() => setTagDialogOpen(false)}
+          <DialogClose
+            render={
+              <Button type="button" variant="outline" disabled={tagSaving} />
+            }
           >
             Cancel
-          </Button>
+          </DialogClose>
           <Button
             type="button"
             disabled={tagSaving || !newTagName.trim()}
@@ -1448,7 +1496,7 @@ export function PinFormDialog({
           </Button>
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </FormDialog>
   );
 
   const deletePinDialog = pin ? (
@@ -1489,7 +1537,7 @@ export function PinFormDialog({
       <>
         <PinFormFloatingHost hostRef={floatingRef}>
           <DialogContent modal={false} size={pin ? "wide" : "default"}>
-            <DialogHeader showCloseButton onClose={() => onOpenChange(false)}>
+            <DialogHeader showCloseButton onClose={requestClose}>
               <DialogCardTitle>{dialogTitle}</DialogCardTitle>
             </DialogHeader>
             <DialogBody>{formFields}</DialogBody>
@@ -1498,6 +1546,7 @@ export function PinFormDialog({
         </PinFormFloatingHost>
         {photoLightboxOverlay}
         {tagFormDialog}
+        {unsaved.prompt}
       </>
     );
   }
@@ -1516,6 +1565,7 @@ export function PinFormDialog({
         {tagFormDialog}
         {movePinDialog}
         {deletePinDialog}
+        {moveOpen ? null : unsaved.prompt}
       </>
     );
   }
@@ -1524,7 +1574,13 @@ export function PinFormDialog({
 
   return (
     <>
-      <Dialog open={showEditDialog} onOpenChange={onOpenChange}>
+      <Dialog
+        open={showEditDialog}
+        onOpenChange={(next) => {
+          if (next) onOpenChange(true);
+          else requestClose();
+        }}
+      >
         <DialogContent size={pin ? "wide" : "default"}>
           <DialogHeader>
             <DialogTitle>{dialogTitle}</DialogTitle>
@@ -1532,6 +1588,7 @@ export function PinFormDialog({
           <DialogBody>{formFields}</DialogBody>
           <DialogFooter>{footerActions}</DialogFooter>
         </DialogContent>
+        {moveOpen ? null : unsaved.prompt}
       </Dialog>
       {photoLightboxOverlay}
       {tagFormDialog}

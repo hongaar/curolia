@@ -7,6 +7,7 @@ import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormField
 import com.curolia.app.ui.form.FormOutlinedButton
 import com.curolia.app.ui.form.Hint
+import com.curolia.app.ui.form.askBeforeLeaving
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -146,7 +147,14 @@ sealed interface PinEditState {
         val photoProblem: String? = null,
         /** The place's details, the music, the photo imports and the maps the pin can move to. */
         val extras: PinExtras = PinExtras(),
+        /** The draft as it is stored. */
+        val saved: PinDraft = draft,
+        /** The person chose the place's name; the form also picks one by itself. */
+        val placeNamed: Boolean = false,
     ) : PinEditState {
+        /** Whether leaving the form loses something. Photos, links and details are stored at once. */
+        val unsaved get() = draft != saved || placeNamed || linkDraft.isNotBlank()
+
         /** Nothing can be changed while the pin is on its way to the database. */
         val busy get() = saving || deleting || moving || linking || photoWork != null || extras.movingToMap || extras.commons?.adding == true
     }
@@ -474,7 +482,7 @@ fun PinEditRoute(
                 if (moved) {
                     Log.i("CuroliaEdit", "Pin moved")
                     Changes.pinsChanged()
-                    state = now.copy(at = to, place = PinPlace(looking = true), placing = false, moving = false)
+                    state = now.copy(at = to, place = PinPlace(looking = true), placing = false, moving = false, placeNamed = false)
                     scope.launch {
                         val place = withContext(Dispatchers.IO) { runCatching { source.place(id) }.getOrNull() } ?: PinPlace()
                         (state as? PinEditState.Editing)?.takeIf { it.at == to }?.let { state = it.copy(place = place) }
@@ -488,7 +496,7 @@ fun PinEditRoute(
         onDraft = { draft -> (state as? PinEditState.Editing)?.let { state = it.copy(draft = draft, problem = null) } },
         onBack = onBack,
         onRetry = { attempt++ },
-        onPlaceName = { pattern -> (state as? PinEditState.Editing)?.let { state = it.copy(place = it.place.copy(pattern = pattern)) } },
+        onPlaceName = { pattern -> (state as? PinEditState.Editing)?.let { state = it.copy(place = it.place.copy(pattern = pattern), placeNamed = true) } },
         onDelete = {
             val editing = state as? PinEditState.Editing ?: return@PinEditScreen
             state = editing.copy(deleting = true, problem = null)
@@ -560,11 +568,15 @@ fun PinEditScreen(
     var confirming by remember { mutableStateOf(false) }
     // The fact about the place that is being typed, and the lists that are open.
     var factDraft by remember { mutableStateOf(start.factDraft) }
+    // What that fact was when its fields opened.
+    val factStart = remember(factDraft?.key) { factDraft }
     var addingDetail by remember { mutableStateOf(start.addingDetail) }
     var choosingMap by remember { mutableStateOf(start.choosingMap) }
     var moveTo by remember { mutableStateOf(start.moveTo) }
     // The photo whose menu is open, by its id.
     var photoMenu by remember { mutableStateOf<String?>(null) }
+    val factTyped = factDraft?.let { it.first != factStart?.first || it.second != factStart?.second } == true
+    val leave = askBeforeLeaving((state as? PinEditState.Editing)?.unsaved == true || factTyped, onBack)
     if (state is PinEditState.Editing && state.placing) {
         PlacePicker(state, placeMap, onBack = { onPlacing(false) }, onMove = onMove)
         return
@@ -578,7 +590,7 @@ fun PinEditScreen(
             .imePadding(),
     ) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = { leave(onBack) }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
             }
             Text(
@@ -697,7 +709,8 @@ fun PinEditScreen(
             onDismiss = { moveTo = null },
             onMove = {
                 moveTo = null
-                extraActions.onMoveToMap(map)
+                // The pin opens in its new map, without what was typed here.
+                leave { extraActions.onMoveToMap(map) }
             },
         )
     }

@@ -1,3 +1,4 @@
+import { FormDialog } from "@/components/unsaved-edits/form-dialog";
 import { useBlockProfile } from "@/hooks/use-block-profile";
 import {
   moderationErrorMessage,
@@ -10,8 +11,8 @@ import {
 } from "@/lib/moderation";
 import { Button } from "@curolia/ui/button";
 import {
-  Dialog,
   DialogBody,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -87,8 +88,9 @@ export function ReportDialog({
   }
 
   return (
-    <Dialog
+    <FormDialog
       open={open}
+      dirty={Boolean(details.trim())}
       onOpenChange={(next) => {
         if (!next && !sending) close();
       }}
@@ -155,14 +157,14 @@ export function ReportDialog({
           </DialogFormStack>
         </DialogBody>
         <DialogFooter>
-          <Button variant="outline" disabled={sending} onClick={close}>
+          <DialogClose render={<Button variant="outline" disabled={sending} />}>
             Cancel
-          </Button>
+          </DialogClose>
           <Button disabled={!reason || sending} onClick={() => void send()}>
             {sending ? "Sending…" : "Send report"}
           </Button>
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </FormDialog>
   );
 }
