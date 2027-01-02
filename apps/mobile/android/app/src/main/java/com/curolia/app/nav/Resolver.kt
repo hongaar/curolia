@@ -86,7 +86,16 @@ class Resolver(
             is Route.Invitation -> needsAccount(address) ?: invitation(route.token)
             is Route.PublicProfile -> Resolved.Show(
                 "publicProfile",
-                JSONObject().put("profile", lookUpProfile(rows, maps, route.profile, "/login?next=" + URLEncoder.encode(address, "UTF-8")).toString()),
+                JSONObject().put(
+                    "profile",
+                    lookUpProfile(
+                        rows,
+                        maps,
+                        route.profile,
+                        "/login?next=" + URLEncoder.encode(address, "UTF-8"),
+                        openRequests = Address.parse(address).query["followers"] == "requests",
+                    ).toString(),
+                ),
             )
             is Route.Outside -> Resolved.Outside(route.path)
         }
@@ -184,12 +193,11 @@ class Resolver(
         val (id, current) = findPin(map.id, slug) ?: return Resolved.Missing("This pin does not exist.")
         if (!canChange(map)) return Resolved.Missing("You cannot change this pin.")
         val here = "${map.path}/pin/$current/edit"
-        // What the form does not have yet (how the place is named, photos from other services) is on the website's form.
-        if (Address.parse(address).query["form"] == "full") return Resolved.Outside(here)
         if (Address.parse(address).path != here) return Resolved.Redirect(here)
         return Resolved.Show(
             "pinEdit",
-            JSONObject().put("id", id).put("full", "$here?form=full").put("map", "${map.path}/map").put("style", map.style).put("mapId", map.id),
+            JSONObject().put("id", id).put("map", "${map.path}/map").put("style", map.style).put("mapId", map.id)
+                .put("owner", if (maps.role(map.id) == "owner") "1" else "0"),
         )
     }
 

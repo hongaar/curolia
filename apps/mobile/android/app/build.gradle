@@ -103,7 +103,7 @@ dependencies {
     // Android 17's own location button.
     implementation 'androidx.core.locationbutton:locationbutton-compose:1.0.0-alpha01'
     // Push notifications.
-    implementation 'com.google.firebase:firebase-messaging:25.0.1'
+    implementation 'com.google.firebase:firebase-messaging:26.0.3'
     // Passkeys; the second part is what Android 13 and older need.
     implementation "androidx.credentials:credentials:$androidxCredentialsVersion"
     implementation "androidx.credentials:credentials-play-services-auth:$androidxCredentialsVersion"

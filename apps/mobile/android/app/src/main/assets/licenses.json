@@ -537,15 +537,18 @@
     },
     {
         "name": "com.google.firebase:firebase-encoders",
-        "licenses": "Apache-2.0"
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/firebase/firebase-android-sdk"
     },
     {
         "name": "com.google.firebase:firebase-encoders-json",
-        "licenses": "Apache-2.0"
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/firebase/firebase-android-sdk"
     },
     {
         "name": "com.google.firebase:firebase-encoders-proto",
-        "licenses": "Apache-2.0"
+        "licenses": "Apache-2.0",
+        "repository": "https://github.com/firebase/firebase-android-sdk"
     },
     {
         "name": "com.google.firebase:firebase-iid-interop",

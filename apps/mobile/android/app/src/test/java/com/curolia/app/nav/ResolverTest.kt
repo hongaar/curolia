@@ -139,7 +139,8 @@ class ResolverTest {
         assertEquals(Resolved.Redirect("/anna/rome/pin/tram"), resolver().resolve("/anna/rome/pin/bus"))
         assertTrue(resolver().resolve("/anna/rome/pin/ferry") is Resolved.Missing)
         val form = shown(resolver().resolve("/anna/rome/pin/tram/edit")).second
-        assertEquals("/anna/rome/pin/tram/edit?form=full", form.getString("full"))
+        // An editor, who can change the pin but not the map's cover.
+        assertEquals("0", form.getString("owner"))
         assertEquals("/anna/rome/map", form.getString("map"))
     }
 
@@ -199,11 +200,10 @@ class ResolverTest {
         assertEquals("restricted_signed_out", profile("/cleo", user = null).getString("kind"))
         assertEquals("private", profile("/dan").getString("kind"))
         assertEquals("missing", profile("/nobody").getString("kind"))
-    }
-
-    @Test
-    fun theRestOfThePinFormIsOnTheWebsite() {
-        val full = shown(resolver().resolve("/anna/rome/pin/tram/edit")).second.getString("full")
-        assertTrue(resolver().resolve(full) is Resolved.Outside)
+        // The link in a notification about a follow request opens the owner's list, and nobody else's.
+        assertFalse(ben.getBoolean("openRequests"))
+        assertFalse(profile("/ben?followers=requests").getBoolean("openRequests"))
+        assertTrue(profile("/ben?followers=requests", user = "ben-id").getBoolean("openRequests"))
+        assertFalse(profile("/ben", user = "ben-id").getBoolean("removeFollowers"))
     }
 }

@@ -25,6 +25,7 @@ import { cn } from "../lib/utils";
 import sourcesHref from "../styles/landing-sources.css?url";
 import stepsHref from "../styles/landing-steps.css?url";
 import styles from "../styles/landing.module.css";
+import { useLandingLink } from "./landing-theme";
 
 type Side = "left" | "right";
 
@@ -38,6 +39,7 @@ function PageLink({
   className?: string;
   children: React.ReactNode;
 }) {
+  const address = useLandingLink(to);
   if (to.startsWith("#")) {
     return (
       <a href={to} className={className}>
@@ -46,7 +48,7 @@ function PageLink({
     );
   }
   return (
-    <Link to={to} className={className}>
+    <Link to={address} className={className}>
       {children}
     </Link>
   );
@@ -247,9 +249,9 @@ export function LandingHeader({
       </Link>
       <nav className={styles.nav} aria-label="Main">
         {links.map((link) => (
-          <Link key={link.to} to={link.to} className={styles.navLink}>
+          <PageLink key={link.to} to={link.to} className={styles.navLink}>
             {link.label}
-          </Link>
+          </PageLink>
         ))}
         <ButtonLink link={action} />
       </nav>
@@ -625,7 +627,7 @@ export function LandingExplorers({
                 aria-hidden="true"
               />
               <p>
-                <Link to={item.to}>{item.title}</Link>
+                <PageLink to={item.to}>{item.title}</PageLink>
                 {item.text}
               </p>
             </li>
@@ -652,7 +654,7 @@ export function LandingFooter({ footer }: { footer: SiteContent["footer"] }) {
             <ul>
               {column.links.map((link) => (
                 <li key={link.to}>
-                  <Link to={link.to}>{link.label}</Link>
+                  <PageLink to={link.to}>{link.label}</PageLink>
                 </li>
               ))}
             </ul>

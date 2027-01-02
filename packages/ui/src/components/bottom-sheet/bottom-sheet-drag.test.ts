@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   bottomSheetCloseThreshold,
+  bottomSheetContentDrag,
   bottomSheetSnapCssHeight,
   bottomSheetSnapHeightPx,
   resolveBottomSheetRelease,
@@ -54,5 +55,37 @@ describe("resolveBottomSheetRelease", () => {
     expect(release(0, 100)).toBe(0);
     expect(release(0, 130)).toBe("dismiss");
     expect(release(1, 430)).toBe("dismiss");
+  });
+});
+
+describe("bottomSheetContentDrag", () => {
+  it("gives a swipe down to the sheet while the content is at its top", () => {
+    expect(bottomSheetContentDrag({ deltaX: 2, deltaY: 12, atTop: true })).toBe(
+      "sheet",
+    );
+  });
+
+  it("lets scrolled content scroll back first", () => {
+    expect(
+      bottomSheetContentDrag({ deltaX: 0, deltaY: 12, atTop: false }),
+    ).toBe("content");
+  });
+
+  it("leaves a swipe up to the content", () => {
+    expect(
+      bottomSheetContentDrag({ deltaX: 0, deltaY: -12, atTop: true }),
+    ).toBe("content");
+  });
+
+  it("leaves a sideways swipe to the content", () => {
+    expect(bottomSheetContentDrag({ deltaX: 14, deltaY: 6, atTop: true })).toBe(
+      "content",
+    );
+  });
+
+  it("waits for the finger to move", () => {
+    expect(bottomSheetContentDrag({ deltaX: 0, deltaY: 0, atTop: true })).toBe(
+      "undecided",
+    );
   });
 });

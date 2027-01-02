@@ -31,7 +31,7 @@ class RoutesTest {
         assertEquals(Route.MapView("anna", "rome", MapLook.Map), routeOf("/anna/rome/map#pin"))
         assertEquals(Route.MapSettings("anna", "rome"), routeOf("/anna/rome/settings"))
         assertEquals(Route.Pin("anna", "rome", "the tram"), routeOf("/anna/rome/pin/the%20tram"))
-        assertEquals(Route.PinEdit("anna", "rome", "tram"), routeOf("/anna/rome/pin/tram/edit?form=full"))
+        assertEquals(Route.PinEdit("anna", "rome", "tram"), routeOf("/anna/rome/pin/tram/edit"))
     }
 
     @Test
@@ -77,6 +77,15 @@ class RoutesTest {
         assertFalse(stack.back())
         stack.restart("/login")
         assertEquals(listOf("/login"), stack.all)
+    }
+
+    /** So that back from a pin that was swiped to leads to the blog or gallery, not through every pin. */
+    @Test
+    fun pinsOfAMapAreOnePlace() {
+        assertTrue(besideEachOther(routeOf("/anna/rome/pin/tram"), routeOf("/Anna/rome/pin/bus")))
+        assertFalse(besideEachOther(routeOf("/anna/rome/pin/tram"), routeOf("/anna/paris/pin/bus")))
+        assertFalse(besideEachOther(routeOf("/anna/rome/pin/tram"), routeOf("/anna/rome/pin/tram/edit")))
+        assertFalse(besideEachOther(routeOf("/anna/rome/gallery"), routeOf("/anna/rome/pin/tram")))
     }
 
     @Test
