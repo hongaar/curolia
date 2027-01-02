@@ -45,6 +45,8 @@ class Navigator(
     /** Forgets everything the app read for the person who was signed in. */
     private val forget: () -> Unit = {},
     private val onSignedIn: () -> Unit = {},
+    /** The person chose another theme. */
+    private val onTheme: () -> Unit = {},
     onShown: (name: String) -> Unit = {},
 ) : ScreenHost {
     private val history = BackStack("/")
@@ -124,6 +126,7 @@ class Navigator(
         when (what) {
             "setTheme" -> {
                 AppAppearance.choose(activity, data.optString("theme"))
+                onTheme()
                 Log.i("CuroliaSettings", "The app's theme is ${AppAppearance.choice.id}")
                 done(true, null)
             }

@@ -2,6 +2,7 @@ package com.curolia.app
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
@@ -31,6 +32,7 @@ import com.curolia.app.session.TurnstileCaptcha
 import com.curolia.app.session.sessionStore
 import com.curolia.app.ui.list.readPinId
 import com.curolia.app.ui.theme.AppAppearance
+import com.curolia.app.ui.theme.Appearance
 
 /**
  * The app: every screen is native, and [Navigator] is its router. It starts at the address of
@@ -62,6 +64,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         AppAppearance.load(this)
+        styleBars()
         val session = sessionStore(this)
         val rest = SupabaseRest(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, session)
         resizeImages(rest)
@@ -82,6 +85,7 @@ class MainActivity : ComponentActivity() {
                 SignedPhotos.forget()
             },
             onSignedIn = push::enableIfWanted,
+            onTheme = ::styleBars,
             onShown = { opened("the native screen $it") },
         )
         push.enableIfWanted()
@@ -94,6 +98,26 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         addressOf(intent)?.let(navigator::start)
         share(intent)
+    }
+
+    /** Dark clock and icons in the system's bars over the light theme, and light ones over the dark theme. */
+    private fun styleBars() {
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val dark = when (AppAppearance.choice) {
+            Appearance.Dark -> true
+            Appearance.Light -> false
+            Appearance.System -> night
+        }
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+
+    /** The manifest has the activity keep running when the phone turns dark or light. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        styleBars()
     }
 
     /** The address a link into the app means, such as the way back from linking a plugin's account. */
