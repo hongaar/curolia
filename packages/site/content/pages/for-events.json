@@ -1,5 +1,5 @@
 {
-  "title": "Festivals and meetups",
+  "title": "Events",
   "path": "/for/events",
   "hero": {
     "title": "Everyone knows where to be.",
@@ -8,19 +8,73 @@
       "label": "Plan your event map",
       "to": "/signup"
     },
-    "note": "Free to start. Private until you choose to share.",
+    "note": "Free to start. Open source. Private until you publish.",
     "photo": {
-      "src": "/media/audiences/football.jpg",
-      "alt": "A football match on a field of red earth"
+      "src": "/media/audiences/festival-stage.jpg",
+      "alt": "A band on an outdoor stage at night, in blue and purple light"
     },
     "print": {
-      "src": "/media/audiences/harbour-sunset.jpg",
-      "alt": "Sunset over a harbour full of boats",
-      "caption": "The evening before",
+      "src": "/media/audiences/festival-arch.jpg",
+      "alt": "A large round gate of scrap metal on a sandy field",
+      "caption": "Meet at the ring",
       "shape": "landscape"
+    },
+    "secondaryAction": {
+      "label": "See how it works",
+      "to": "#how"
     }
   },
   "sections": [
+    {
+      "kind": "feature",
+      "id": "the-map",
+      "label": "The site",
+      "title": "The whole site on one map.",
+      "text": "Stages, food, first aid and the gate for the crew. Tap a tag and only those places stay on the map.",
+      "screenshot": {
+        "src": "/media/landing/screen-event-map.jpg",
+        "alt": "A festival site on a dark map, with pins for stages, food, first aid, toilets and tickets, and Main stage open",
+        "fade": false
+      }
+    },
+    {
+      "kind": "steps",
+      "id": "how",
+      "label": "How it works",
+      "title": "Before the gates open, until the last photo.",
+      "steps": [
+        {
+          "title": "Draw up the plan",
+          "text": "Pin what goes where and add a line to each place, so nobody has to ask.",
+          "print": {
+            "src": "/media/audiences/festival-dome.jpg",
+            "alt": "People lying in a blue glowing inflatable dome",
+            "caption": "The quiet room",
+            "shape": "landscape"
+          }
+        },
+        {
+          "title": "Share one link",
+          "text": "Keep a working map for the crew and publish another for your guests. They need no account to look.",
+          "print": {
+            "src": "/media/audiences/harbour-sunset.jpg",
+            "alt": "Sunset over a harbour full of boats",
+            "caption": "The evening before",
+            "shape": "landscape"
+          }
+        },
+        {
+          "title": "Keep the night",
+          "text": "Add the photos afterwards, and the same map becomes the memory of the day.",
+          "print": {
+            "src": "/media/audiences/festival-dance.jpg",
+            "alt": "A dancer upside down in a circle of people",
+            "caption": "Best of the small stages",
+            "shape": "landscape"
+          }
+        }
+      ]
+    },
     {
       "kind": "feature",
       "id": "the-day",
@@ -32,27 +86,15 @@
         "darkSrc": "/media/landing/screen-sharing-dark.jpg",
         "alt": "Three choices for who can see a map: private, anyone with the link, or public. Private is chosen, with three people on the map",
         "fade": false
-      },
-      "points": [
-        {
-          "symbol": "notes",
-          "title": "What happens where",
-          "text": "A line per place, so nobody has to ask."
-        },
-        {
-          "symbol": "route",
-          "title": "Dates on every pin",
-          "text": "Set times and shifts can go to a calendar that people subscribe to."
-        },
-        {
-          "symbol": "photo",
-          "title": "Photos afterwards",
-          "text": "The same map becomes the memory of the day."
-        }
-      ]
+      }
     }
   ],
   "closing": {
+    "photo": {
+      "src": "/media/audiences/festival-crowd.jpg",
+      "alt": "A crowd in front of a stage in the woods, lit in green and blue"
+    },
+    "photoCaption": "Everyone found it",
     "cta": {
       "title": "Where does your event take place?",
       "text": "Create a free account and pin the first spot. Your map is private until you share it.",

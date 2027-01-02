@@ -46,7 +46,7 @@ class RoutesTest {
     @Test
     fun linksToTheSiteThatBelongInTheBrowser() {
         listOf(
-            "/reset-password#token=1", "/confirm-email#token=1", "/plugins-overview", "/for/families", "/stories/rome",
+            "/reset-password#token=1", "/confirm-email#token=1", "/plugins-overview", "/for/travel", "/stories/rome",
             "/admin", "/admin/index.html", "/api/pin-story?url=x", "/cms-preview/index.html", "/licenses.txt",
             "/.well-known/assetlinks.json", "/plugins?plugin_oauth=success",
         ).forEach { assertTrue(it, opensOnWebsite(it)) }

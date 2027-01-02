@@ -48,32 +48,28 @@
             "to": "/for/travel"
           },
           {
-            "label": "Families",
-            "to": "/for/families"
+            "label": "City trips",
+            "to": "/for/city-trips"
           },
           {
-            "label": "Hikers and clubs",
+            "label": "Hiking",
             "to": "/for/hiking"
           },
           {
-            "label": "Van life",
-            "to": "/for/vanlife"
+            "label": "Events",
+            "to": "/for/events"
           },
           {
-            "label": "Food",
-            "to": "/for/food"
-          },
-          {
-            "label": "Geocaching",
-            "to": "/for/geocaching"
+            "label": "Camping",
+            "to": "/for/camping"
           },
           {
             "label": "Heritage walks",
             "to": "/for/heritage"
           },
           {
-            "label": "Events",
-            "to": "/for/events"
+            "label": "Food",
+            "to": "/for/food"
           }
         ]
       },
@@ -157,5 +153,81 @@
       "caption": "Pick up where you left off",
       "shape": "portrait"
     }
-  }
+  },
+  "photoCredits": [
+    {
+      "name": "Jay Wennington",
+      "profile": "https://unsplash.com/@jaywennington",
+      "photos": [
+        "/media/audiences/food-table.jpg",
+        "/media/landing/screen-food.jpg",
+        "/media/landing/screen-food-map.jpg",
+        "/media/landing/screen-food-map-dark.jpg",
+        "/media/landing/screen-food-blog.jpg"
+      ]
+    },
+    {
+      "name": "Victoria Shes",
+      "profile": "https://unsplash.com/@victoriakosmo",
+      "photos": [
+        "/media/audiences/food-grill.jpg",
+        "/media/landing/screen-food.jpg",
+        "/media/landing/screen-food-map.jpg",
+        "/media/landing/screen-food-map-dark.jpg"
+      ]
+    },
+    {
+      "name": "Chad Montano",
+      "profile": "https://unsplash.com/@briewilly",
+      "photos": [
+        "/media/audiences/food-pizza.jpg",
+        "/media/landing/screen-food.jpg",
+        "/media/landing/screen-food-map.jpg",
+        "/media/landing/screen-food-map-dark.jpg"
+      ]
+    },
+    {
+      "name": "Casey Lee",
+      "profile": "https://unsplash.com/@simplethemes",
+      "photos": [
+        "/media/audiences/food-salmon.jpg",
+        "/media/landing/screen-food.jpg",
+        "/media/landing/screen-food-map.jpg",
+        "/media/landing/screen-food-map-dark.jpg",
+        "/media/landing/screen-food-blog.jpg"
+      ]
+    },
+    {
+      "name": "Alexander Kagan",
+      "profile": "https://unsplash.com/@allewollenalex",
+      "photos": [
+        "/media/audiences/city-rooftops.jpg"
+      ]
+    },
+    {
+      "name": "Pavel Abramiankou",
+      "profile": "https://unsplash.com/@brmnkv",
+      "photos": [
+        "/media/audiences/city-cafe.jpg",
+        "/media/landing/screen-city-map.jpg",
+        "/media/landing/screen-city-map-dark.jpg"
+      ]
+    },
+    {
+      "name": "Léonard Cotte",
+      "profile": "https://unsplash.com/@ettocl",
+      "photos": [
+        "/media/audiences/city-bridge.jpg",
+        "/media/landing/screen-city-map.jpg",
+        "/media/landing/screen-city-map-dark.jpg"
+      ]
+    },
+    {
+      "name": "Nikita Pishchugin",
+      "profile": "https://unsplash.com/@nikita_pishchugin",
+      "photos": [
+        "/media/audiences/city-street-dusk.jpg"
+      ]
+    }
+  ]
 }

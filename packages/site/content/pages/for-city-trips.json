@@ -1,0 +1,115 @@
+{
+  "title": "City trips",
+  "path": "/for/city-trips",
+  "hero": {
+    "title": "Two days, one city, nothing forgotten.",
+    "lead": "The café a friend swears by, the museum with the short queue, the view at sunset. Put your list on a map, see what lies close together and keep what you found.",
+    "action": {
+      "label": "Plan your city trip",
+      "to": "/signup"
+    },
+    "secondaryAction": {
+      "label": "See how it works",
+      "to": "#how"
+    },
+    "note": "Free to start. Open source. Private until you publish.",
+    "photo": {
+      "src": "/media/audiences/city-eiffel.jpg",
+      "alt": "The Eiffel Tower lit up against a dark blue sky"
+    },
+    "photoLabel": "Paris, France",
+    "print": {
+      "src": "/media/audiences/city-cafe.jpg",
+      "alt": "A café with small tables on a street corner",
+      "caption": "First stop, always",
+      "shape": "portrait"
+    }
+  },
+  "sections": [
+    {
+      "kind": "feature",
+      "id": "the-map",
+      "label": "The map",
+      "title": "See what is around the corner.",
+      "text": "A list tells you what to see. A map tells you what to see before lunch. Tag your pins as sights, coffee or evening, and show only what you need now.",
+      "screenshot": {
+        "src": "/media/landing/screen-city-map.jpg",
+        "darkSrc": "/media/landing/screen-city-map-dark.jpg",
+        "alt": "A map of Paris with four photo pins joined by a dotted route, and Coffee on the corner open",
+        "fade": false
+      },
+      "plugins": {
+        "label": "Bring in your saved places",
+        "ids": [
+          "google-maps"
+        ]
+      }
+    },
+    {
+      "kind": "steps",
+      "id": "how",
+      "label": "How it works",
+      "title": "From a loose list to a weekend you can find again.",
+      "steps": [
+        {
+          "title": "Collect the tips",
+          "text": "Pin every place someone mentions, with who said it and why.",
+          "print": {
+            "src": "/media/audiences/city-rooftops.jpg",
+            "alt": "The roofs of Paris with the Eiffel Tower in the distance",
+            "caption": "Somewhere in there",
+            "shape": "landscape"
+          }
+        },
+        {
+          "title": "Walk it your way",
+          "text": "Pins that lie close together make a morning. Give them a date and they line up into a route.",
+          "print": {
+            "src": "/media/audiences/city-louvre.jpg",
+            "alt": "Visitors walking through a museum gallery",
+            "caption": "Worth the queue",
+            "shape": "landscape"
+          }
+        },
+        {
+          "title": "Keep the good ones",
+          "text": "Add a photo and a line while you wait for the bill. Next time you know where to go first.",
+          "print": {
+            "src": "/media/audiences/city-street-dusk.jpg",
+            "alt": "A street in Paris at dusk with the Eiffel Tower behind the houses",
+            "caption": "Came back for this one",
+            "shape": "portrait"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "feature",
+      "id": "share",
+      "label": "For your friends",
+      "title": "Going to Paris? Here is my map.",
+      "text": "Someone always asks for your tips. Send them one link, or plan the next trip together on the same map.",
+      "screenshot": {
+        "src": "/media/landing/screen-sharing.jpg",
+        "darkSrc": "/media/landing/screen-sharing-dark.jpg",
+        "alt": "Three choices for who can see a map: private, anyone with the link, or public. Private is chosen, with three people on the map",
+        "fade": false
+      }
+    }
+  ],
+  "closing": {
+    "photo": {
+      "src": "/media/audiences/city-bridge.jpg",
+      "alt": "Street lamps lit along a bridge over the Seine at dusk"
+    },
+    "photoCaption": "One more bridge, then bed",
+    "cta": {
+      "title": "Which city is next?",
+      "text": "Create a free account and pin your first tip. Your first map is private.",
+      "action": {
+        "label": "Start your own map",
+        "to": "/signup"
+      }
+    }
+  }
+}
