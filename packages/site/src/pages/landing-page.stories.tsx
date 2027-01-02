@@ -9,6 +9,7 @@ import { NativeAppLandingPage } from "./native-app-landing-page";
 import { PluginsOverviewPageContent } from "./plugins-overview-page";
 import {
   ContactPageContent,
+  DeleteAccountInfoPageContent,
   OpenSourceMindsetPageContent,
   PrivacyPolicyPageContent,
   TermsPageContent,
@@ -103,6 +104,13 @@ export const OpenSource: Story = {
     "Open source philosophy and third-party choices at `/open-source`.",
   ),
   render: () => <OpenSourceMindsetPageContent />,
+};
+
+export const DeleteAccount: Story = {
+  parameters: storyDocs(
+    "How to delete an account and what goes with it, at `/delete-account`.",
+  ),
+  render: () => <DeleteAccountInfoPageContent />,
 };
 
 export const Plugins: Story = {

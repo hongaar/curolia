@@ -21,6 +21,7 @@ const SMOKE_BODY_BY_ID: Partial<
   openSource: "built in the open",
   licenses: "open source",
   contact: "touch",
+  deleteAccount: "What is deleted",
   developers: "Curolia API",
 };
 

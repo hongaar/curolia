@@ -1,6 +1,7 @@
 import {
   audiencePaths,
   contactPage,
+  deleteAccountPage,
   landingPageAt,
   storyAt,
   storyPaths,
@@ -44,6 +45,7 @@ const STATIC_META: Record<
   privacy: textPageMeta(privacyPage),
   terms: textPageMeta(termsPage),
   openSource: textPageMeta(openSourcePage),
+  deleteAccount: textPageMeta(deleteAccountPage),
   pluginsOverview: {
     title: "Plugins — Curolia",
     description:

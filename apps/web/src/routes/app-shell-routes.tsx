@@ -1,5 +1,6 @@
 import { ApiKeysPage } from "@/pages/api-keys-page";
 import { AppSettingsPage } from "@/pages/app-settings-page";
+import { DeleteAccountPage } from "@/pages/delete-account-page";
 import { InvitationsPage } from "@/pages/invitations-page";
 import { MapSettingsPage } from "@/pages/map-settings-page";
 import { NotificationsPage } from "@/pages/notifications-page";
@@ -39,6 +40,7 @@ export const appShellRouteElements = (
     />
     <Route path="profile" element={<ProfilePage />} />
     <Route path="settings" element={<AppSettingsPage />} />
+    <Route path="settings/delete-account" element={<DeleteAccountPage />} />
     <Route path="plugins" element={<PluginsPage />} />
     <Route
       path="settings/plugins"

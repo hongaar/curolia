@@ -4,6 +4,7 @@ export type StaticSsrRouteId =
   | "privacy"
   | "terms"
   | "openSource"
+  | "deleteAccount"
   | "pluginsOverview"
   | "licenses"
   | "developers"
@@ -17,6 +18,7 @@ export const SSR_STATIC_PATHS: Record<string, StaticSsrRouteId> = {
   "/privacy": "privacy",
   "/terms": "terms",
   "/open-source": "openSource",
+  "/delete-account": "deleteAccount",
   "/plugins-overview": "pluginsOverview",
   "/licenses": "licenses",
   "/developers": "developers",

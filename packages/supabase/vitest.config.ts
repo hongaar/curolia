@@ -7,6 +7,7 @@ export default defineConfig({
       "scripts/**/*.test.ts",
       "supabase/functions/link-metadata/**/*.test.ts",
       "supabase/functions/storage-cleanup/**/*.test.ts",
+      "supabase/functions/delete-account/**/*.test.ts",
     ],
   },
 });

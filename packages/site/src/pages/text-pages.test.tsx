@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 
 import {
   ContactPageContent,
+  DeleteAccountInfoPageContent,
   OpenSourceMindsetPageContent,
   PrivacyPolicyPageContent,
   TermsPageContent,
@@ -13,6 +14,7 @@ it.each([
   [PrivacyPolicyPageContent, "Privacy Policy"],
   [TermsPageContent, "Terms and Conditions"],
   [OpenSourceMindsetPageContent, "Open source at Curolia"],
+  [DeleteAccountInfoPageContent, "Delete your Curolia account"],
   [ContactPageContent, "Get in touch"],
 ])("%o shows its text", (Page, title) => {
   render(

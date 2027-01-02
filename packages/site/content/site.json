@@ -106,6 +106,10 @@
             "to": "/licenses"
           },
           {
+            "label": "Delete account",
+            "to": "/delete-account"
+          },
+          {
             "label": "Contact",
             "to": "/contact"
           }

@@ -2,6 +2,7 @@ import { MarkdownText } from "../content/markdown-text";
 import { ContactContent } from "../content/text-content";
 import {
   contactPage,
+  deleteAccountPage,
   openSourcePage,
   privacyPage,
   termsPage,
@@ -37,6 +38,11 @@ export function TermsPageContent() {
 
 export function OpenSourceMindsetPageContent() {
   return <TextPageContent page={openSourcePage} />;
+}
+
+/** How to delete an account, for people with and without the app. Google Play links to it. */
+export function DeleteAccountInfoPageContent() {
+  return <TextPageContent page={deleteAccountPage} />;
 }
 
 export function ContactPageContent({

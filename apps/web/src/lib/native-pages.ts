@@ -1,6 +1,7 @@
 import { publicApiBaseUrl } from "@/lib/public-api";
 import {
   contactPage,
+  deleteAccountPage,
   describeEndpoint,
   endpointsByTag,
   openSourcePage,
@@ -9,7 +10,12 @@ import {
 } from "@curolia/site/content";
 
 export type NativePage =
-  "contact" | "privacy" | "terms" | "openSource" | "developers";
+  | "contact"
+  | "privacy"
+  | "terms"
+  | "openSource"
+  | "deleteAccount"
+  | "developers";
 
 /** What the Android app's own screens of the small pages show, as text. */
 export async function nativePageParams(
@@ -31,6 +37,8 @@ export async function nativePageParams(
       return { title: termsPage.title, body: termsPage.body };
     case "openSource":
       return { title: openSourcePage.title, body: openSourcePage.body };
+    case "deleteAccount":
+      return { title: deleteAccountPage.title, body: deleteAccountPage.body };
     case "developers": {
       const base = publicApiBaseUrl();
       return {

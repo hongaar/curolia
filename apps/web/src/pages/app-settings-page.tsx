@@ -32,6 +32,7 @@ import type { User } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 type ThemeChoice = "light" | "dark" | "system";
@@ -185,6 +186,26 @@ export function AppSettingsPage() {
 
           {user && passkeysAvailable() ? (
             <PasskeysSection userId={user.id} />
+          ) : null}
+
+          {user ? (
+            <FormSection>
+              <Field>
+                <FieldLabel>Delete account</FieldLabel>
+                <FieldDescription>
+                  Deletes your account with your maps, pins and photos, for
+                  good. You see what goes before you confirm.
+                </FieldDescription>
+              </Field>
+              <FormActions>
+                <Button
+                  variant="outline"
+                  render={<Link to="/settings/delete-account" />}
+                >
+                  Delete account…
+                </Button>
+              </FormActions>
+            </FormSection>
           ) : null}
         </PageFormBlockSpaced>
       </PagePanel>

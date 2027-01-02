@@ -447,7 +447,7 @@ collections:
 
   - name: texts
     label: Text pages
-    description: Privacy, terms, open source and contact.
+    description: Privacy, terms, open source, deleting an account and contact.
     format: json
     files:
       - name: privacy
@@ -489,6 +489,11 @@ collections:
       - name: open-source
         label: Open source
         file: packages/site/content/texts/open-source.json
+        preview_path: /cms-preview/index.html
+        fields: *text
+      - name: delete-account
+        label: Delete your account
+        file: packages/site/content/texts/delete-account.json
         preview_path: /cms-preview/index.html
         fields: *text
       - name: contact
