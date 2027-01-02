@@ -141,6 +141,16 @@ Google Play tests each uploaded build with a robot that fills in forms. The data
 | `PLAY_STORE_RELEASE_TRACK`  | _(off)_     | Track for releases: `alpha` (closed), `beta` (open) or `production` |
 | `PLAY_STORE_RELEASE_STATUS` | `completed` | `draft` uploads without rolling out; needed while the app is draft  |
 
+#### Store listing
+
+The listing's texts are in `apps/mobile/store/` (`title.txt`, `short-description.txt`, `full-description.txt`), and its pictures are made from the real app:
+
+1. Start **Actions → Store screenshots**. It opens the app on an emulator as a phone, a 7 inch and a 10 inch tablet, signs in to a new account on the staging database with an example map (`android-store-seed.py`, photos in `apps/mobile/store/photos`) and takes a picture of each screen (`android-store-shots.sh`).
+2. Download **store-listing** from the finished run: the titled screenshots, the feature graphic, the icon and the texts.
+3. Upload them in Play Console → Grow users → Store presence → Main store listing. Nothing is uploaded automatically.
+
+Which screens are shown, and their titles, is in `apps/mobile/store/slides.json`. Name only what the Android app can do today (`apps/mobile/parity.json`), use no photos in which people can be recognized, and keep to [Google's rules](https://support.google.com/googleplay/android-developer/answer/9866151) for the pictures.
+
 #### Before a public release
 
 - Finish the store listing, content rating, data safety form, and privacy policy link (`/privacy`).

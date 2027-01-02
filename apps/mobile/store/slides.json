@@ -1,0 +1,120 @@
+{
+  "phone": [
+    {
+      "name": "map",
+      "shot": "map",
+      "title": "Remember every<br>place <em>you go</em>"
+    },
+    {
+      "name": "pin",
+      "shot": "pin-sheet",
+      "title": "Everything about a<br>place, <em>on its pin</em>"
+    },
+    {
+      "name": "timeline",
+      "shot": "timeline",
+      "title": "Follow the trip,<br><em>day by day</em>"
+    },
+    {
+      "name": "blog",
+      "shot": "blog",
+      "title": "Read it back<br><em>as a story</em>",
+      "bleed": 1
+    },
+    {
+      "name": "gallery",
+      "shot": "gallery",
+      "title": "Or browse it all<br><em>in pictures</em>",
+      "bleed": 1
+    },
+    {
+      "name": "maps",
+      "shot": "maps",
+      "title": "A map for<br><em>every trip</em>"
+    },
+    {
+      "name": "sharing",
+      "shot": "sharing",
+      "title": "Private until<br><em>you share it</em>"
+    },
+    {
+      "name": "dark",
+      "shot": "pin-page-dark",
+      "title": "Easy on the eyes<br><em>at night</em>",
+      "bleed": 1,
+      "dark": 1
+    }
+  ],
+  "tablet-7": [
+    {
+      "name": "map",
+      "shot": "map",
+      "title": "Remember every<br>place <em>you go</em>"
+    },
+    {
+      "name": "pin",
+      "shot": "pin-sheet",
+      "title": "Everything about a<br>place, <em>on its pin</em>"
+    },
+    {
+      "name": "timeline",
+      "shot": "timeline",
+      "title": "Follow the trip,<br><em>day by day</em>"
+    },
+    {
+      "name": "blog",
+      "shot": "blog",
+      "title": "Read it back<br><em>as a story</em>",
+      "bleed": 1
+    },
+    {
+      "name": "gallery",
+      "shot": "gallery",
+      "title": "Or browse it all<br><em>in pictures</em>",
+      "bleed": 1
+    },
+    {
+      "name": "dark",
+      "shot": "pin-page-dark",
+      "title": "Easy on the eyes<br><em>at night</em>",
+      "bleed": 1,
+      "dark": 1
+    }
+  ],
+  "tablet-10": [
+    {
+      "name": "map",
+      "shot": "map",
+      "title": "Remember every<br>place <em>you go</em>"
+    },
+    {
+      "name": "pin",
+      "shot": "pin-sheet",
+      "title": "Everything about a<br>place, <em>on its pin</em>"
+    },
+    {
+      "name": "timeline",
+      "shot": "timeline",
+      "title": "Follow the trip,<br><em>day by day</em>"
+    },
+    {
+      "name": "blog",
+      "shot": "blog",
+      "title": "Read it back<br><em>as a story</em>",
+      "bleed": 1
+    },
+    {
+      "name": "gallery",
+      "shot": "gallery",
+      "title": "Or browse it all<br><em>in pictures</em>",
+      "bleed": 1
+    },
+    {
+      "name": "dark",
+      "shot": "pin-page-dark",
+      "title": "Easy on the eyes<br><em>at night</em>",
+      "bleed": 1,
+      "dark": 1
+    }
+  ]
+}
