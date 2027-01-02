@@ -8,6 +8,7 @@ import type { CuroliaMap } from "@/types/database";
 export type MapWithOwnerSlug = CuroliaMap & { owner_profile_slug: string };
 
 export type PublicMapOwnerProfile = {
+  id: string;
   displayName: string;
   avatarUrl: string | null;
   gravatarHash: string | null;
@@ -62,6 +63,7 @@ export async function fetchPublicMapOwnerProfile(
   if (!profileSlug) return null;
 
   return {
+    id: profile.profile_id,
     // Same fallback as the profile page: display name, then slug.
     displayName: profile.display_name?.trim() || profileSlug,
     avatarUrl: profile.avatar_url?.trim() || null,

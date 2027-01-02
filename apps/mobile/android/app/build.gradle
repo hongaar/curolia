@@ -38,6 +38,8 @@ android {
         resValue 'string', 'asset_statements', "\"[{\\\"include\\\": \\\"${siteOrigin}/.well-known/assetlinks.json\\\"}]\""
         // Cloudflare Turnstile's key for the sign in forms; empty where the project asks for no such check.
         buildConfigField 'String', 'TURNSTILE_SITE_KEY', "\"${supabaseSetting('VITE_TURNSTILE_SITE_KEY')}\""
+        // A build that works with the staging database says so on every screen (StagingHint). Never set in a release.
+        buildConfigField 'boolean', 'STAGING', "${System.getenv('CUROLIA_ENVIRONMENT') == 'staging'}"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
