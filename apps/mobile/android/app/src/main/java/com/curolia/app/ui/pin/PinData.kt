@@ -60,6 +60,10 @@ data class PinDetail(
     val route: PinRoute? = null,
     /** The track or playlist the map's Spotify plugin stored for the pin. */
     val music: PinMusic? = null,
+    /** The known place the pin is linked to, when it is. */
+    val placeId: String? = null,
+    /** What is known about that place. */
+    val linkedPlace: LinkedPlace? = null,
 ) {
     val name: String get() = title ?: "Untitled place"
 
@@ -69,7 +73,7 @@ data class PinDetail(
 
 /** The columns the pin's page needs. */
 const val PIN_DETAIL_COLUMNS =
-    "id,slug,map_id,title,lat,lng,date,end_date,description,geocode,location_label_detail,created_at,updated_at," +
+    "id,slug,map_id,place_id,title,lat,lng,date,end_date,description,geocode,location_label_detail,created_at,updated_at," +
         "pin_tags(tags(id,name,color,icon_emoji))," +
         "creator:profiles!pins_created_by_user_id_fkey(display_name)," +
         "modifier:profiles!pins_modified_by_user_id_fkey(display_name)"
@@ -250,6 +254,7 @@ fun parsePinDetail(json: String): PinDetail? {
         place = placeLabel(row.optJSONObject("geocode"), row.text("location_label_detail")),
         footer = pinFooter(row),
         mapId = row.text("map_id"),
+        placeId = row.text("place_id"),
         lat = row.coordinate("lat"),
         lng = row.coordinate("lng"),
         tags = (0 until links.length()).mapNotNull { links.getJSONObject(it).optJSONObject("tags") }.map(::parseTag),
@@ -315,6 +320,7 @@ class PinSource(
         val reactions = CompletableFuture.supplyAsync { runCatching { reactions(pin) }.getOrNull() }
         val comments = CompletableFuture.supplyAsync { runCatching { comments(pin) }.getOrNull() }
         val sections = CompletableFuture.supplyAsync { runCatching { sections(pin) }.getOrDefault(emptyMap()) }
+        val linkedPlace = CompletableFuture.supplyAsync { runCatching { linkedPlace(pin) }.getOrNull() }
         val photos = parsePhotos(
             rest.get("photos?select=id,storage_path,external_ref,width,height,is_cover&pin_id=eq.$id&order=sort_order"),
         )
@@ -335,7 +341,14 @@ class PinSource(
             article = parseArticle(sections.join()["wikidata"]),
             route = parseRoute(sections.join()["route"]),
             music = parseMusic(sections.join()["spotify"]),
+            linkedPlace = linkedPlace.join(),
         )
+    }
+
+    /** What the `places` Edge Function knows about the place the pin is linked to, as the web asks it. */
+    private fun linkedPlace(pin: PinDetail): LinkedPlace? {
+        val placeId = pin.placeId ?: return null
+        return parseLinkedPlace(rest.callFunction("places", JSONObject().put("action", "get_place").put("placeId", placeId)))
     }
 
     /**

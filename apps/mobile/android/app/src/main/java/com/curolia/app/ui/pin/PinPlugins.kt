@@ -134,6 +134,32 @@ fun parseMusic(data: JSONObject?): PinMusic? {
     }
 }
 
+/**
+ * What is known about the place a pin is linked to, as the web's `PinLinkedPlaceSection` shows it:
+ * what kind of place it is, how many people saved it and the first lines of its Wikipedia article.
+ */
+data class LinkedPlace(val type: String?, val savedBy: Int, val extract: String?) {
+    /** The facts as name and value, in the web's order and words. */
+    val facts: List<Pair<String, String>>
+        get() = listOfNotNull(
+            type?.let { "Type" to it },
+            if (savedBy > 0) "Saved by" to "$savedBy traveler${if (savedBy == 1) "" else "s"}" else null,
+        )
+
+    val isEmpty: Boolean get() = facts.isEmpty() && extract == null
+}
+
+/** The place in the answer of the `places` Edge Function to `get_place`; none when it has nothing to show. */
+fun parseLinkedPlace(json: String): LinkedPlace? {
+    val place = JSONObject(json).optJSONObject("place") ?: return null
+    val extract = place.optJSONObject("metadata")?.optJSONObject("wikipedia_extract")?.words("value")
+    return LinkedPlace(
+        type = place.words("subtitle")?.trim()?.ifEmpty { null },
+        savedBy = place.number("pinCount")?.toInt() ?: 0,
+        extract = extract?.trim()?.ifEmpty { null },
+    ).takeUnless { it.isEmpty }
+}
+
 /** A card with a small heading, as the web's plugin sections have. */
 @Composable
 private fun SectionCard(heading: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -230,6 +256,29 @@ internal fun MusicCard(music: PinMusic, onLink: (String) -> Unit, photo: @Compos
 
 /** The side of a track's or playlist's cover. */
 private val MUSIC_COVER_SIZE = 56.dp
+
+/** The place the pin is linked to: its facts in one card and its Wikipedia lines in another, as on the web. */
+@Composable
+internal fun LinkedPlaceCards(place: LinkedPlace) {
+    if (place.facts.isNotEmpty()) {
+        SectionCard("From this place") {
+            for ((name, value) in place.facts) {
+                Row(
+                    Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
+        }
+    }
+    if (place.extract != null) {
+        SectionCard("Wikipedia") {
+            Text(place.extract, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
 
 /** The pin's saved route in one line. */
 @Composable
