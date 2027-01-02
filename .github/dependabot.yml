@@ -50,7 +50,7 @@ updates:
         patterns:
           - "*"
 
-  # Capacitor Android project (apps/mobile/android).
+  # The Android app (apps/mobile/android).
   - package-ecosystem: gradle
     directory: /apps/mobile/android
     schedule:

@@ -169,15 +169,6 @@ jobs:
           echo "VITE_SUPABASE_PUBLISHABLE_KEY=$STAGING_SUPABASE_PUBLISHABLE_KEY" >> "$GITHUB_ENV"
           echo "VITE_SITE_ORIGIN=https://next.curolia.com" >> "$GITHUB_ENV"
 
-      # Testers get the app whose every screen is Android's own, with its own router, which
-      # releases do not ship yet. The flags are for the web view's app, which is still in the bundle.
-      - name: Turn on the native app
-        run: |
-          echo "NATIVE_APP=1" >> "$GITHUB_ENV"
-          for flag in NATIVE_MAP NATIVE_PIN NATIVE_PIN_EDIT NATIVE_LISTS NATIVE_SIGN_IN NATIVE_SETTINGS NATIVE_PROFILE NATIVE_MAP_SETTINGS NATIVE_INVITATIONS NATIVE_WHATS_NEW NATIVE_PLUGINS NATIVE_PUBLIC_PROFILE NATIVE_SMALL_PAGES; do
-            echo "VITE_FEATURE_$flag=true" >> "$GITHUB_ENV"
-          done
-
       # Releases count from 1, so these numbers stay clear of them.
       - name: Number the build
         id: number

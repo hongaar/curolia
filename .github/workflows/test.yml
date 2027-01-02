@@ -94,23 +94,6 @@ jobs:
     env:
       VITE_SUPABASE_URL: https://wtezvgcnjfubjrsvjlmb.supabase.co
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_NnujzpSLpVI3rcO8UgzhQg_QTBfza2s
-      # The app whose every screen is Android's own, with its own router (MainActivity), not the
-      # web view with native screens over it that releases still ship.
-      NATIVE_APP: "1"
-      # The web app's flags for those screens, which the web view's app still reads.
-      VITE_FEATURE_NATIVE_MAP: "true"
-      VITE_FEATURE_NATIVE_PIN: "true"
-      VITE_FEATURE_NATIVE_PIN_EDIT: "true"
-      VITE_FEATURE_NATIVE_LISTS: "true"
-      VITE_FEATURE_NATIVE_SIGN_IN: "true"
-      VITE_FEATURE_NATIVE_SETTINGS: "true"
-      VITE_FEATURE_NATIVE_PROFILE: "true"
-      VITE_FEATURE_NATIVE_MAP_SETTINGS: "true"
-      VITE_FEATURE_NATIVE_INVITATIONS: "true"
-      VITE_FEATURE_NATIVE_WHATS_NEW: "true"
-      VITE_FEATURE_NATIVE_PLUGINS: "true"
-      VITE_FEATURE_NATIVE_PUBLIC_PROFILE: "true"
-      VITE_FEATURE_NATIVE_SMALL_PAGES: "true"
     steps:
       - uses: actions/checkout@v7
 
@@ -129,8 +112,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Prepare native project
-        run: npx turbo run sync --filter=@curolia/mobile
+      # The app's icons, and the texts it shows from the repository.
+      - name: Prepare the Android project
+        run: npx turbo run generate:native android:content
 
       # The unsigned release bundle is built too, so release-only failures show up before a deploy.
       # checkLicenses compares the list of libraries on the licenses page with what the app is built with.

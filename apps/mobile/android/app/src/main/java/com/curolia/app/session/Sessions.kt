@@ -2,35 +2,6 @@ package com.curolia.app.session
 
 import android.content.Context
 import com.curolia.app.BuildConfig
-import com.getcapacitor.JSObject
-import com.getcapacitor.Plugin
-import com.getcapacitor.PluginCall
-import com.getcapacitor.PluginMethod
-import com.getcapacitor.annotation.CapacitorPlugin
-
-/** Lets the web app keep its Supabase session in [SessionStore] instead of the web view's storage. */
-@CapacitorPlugin(name = "Session")
-class SessionPlugin : Plugin() {
-
-    @PluginMethod
-    fun get(call: PluginCall) {
-        // JSObject drops a null value, and the web side reads a missing one as signed out.
-        call.resolve(JSObject().put("value", sessionStore(context).fresh()))
-    }
-
-    @PluginMethod
-    fun set(call: PluginCall) {
-        val value = call.getString("value") ?: return call.reject("value is missing")
-        sessionStore(context).set(value)
-        call.resolve()
-    }
-
-    @PluginMethod
-    fun remove(call: PluginCall) {
-        sessionStore(context).set(null)
-        call.resolve()
-    }
-}
 
 private var store: SessionStore? = null
 

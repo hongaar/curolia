@@ -1,30 +1,5 @@
 [
     {
-        "name": "@capacitor/android",
-        "licenses": "MIT",
-        "repository": "https://github.com/ionic-team/capacitor"
-    },
-    {
-        "name": "@capacitor/app",
-        "licenses": "MIT",
-        "repository": "https://github.com/ionic-team/capacitor-plugins"
-    },
-    {
-        "name": "@capacitor/device",
-        "licenses": "MIT",
-        "repository": "https://github.com/ionic-team/capacitor-plugins"
-    },
-    {
-        "name": "@capacitor/geolocation",
-        "licenses": "MIT",
-        "repository": "https://github.com/ionic-team/capacitor-geolocation"
-    },
-    {
-        "name": "@capacitor/push-notifications",
-        "licenses": "MIT",
-        "repository": "https://github.com/ionic-team/capacitor-plugins"
-    },
-    {
         "name": "androidx.activity:activity",
         "licenses": "Apache-2.0",
         "repository": "https://cs.android.com/androidx/platform/frameworks/support"
@@ -178,11 +153,6 @@
         "name": "androidx.concurrent:concurrent-futures",
         "licenses": "Apache-2.0",
         "repository": "http://source.android.com"
-    },
-    {
-        "name": "androidx.coordinatorlayout:coordinatorlayout",
-        "licenses": "Apache-2.0",
-        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
     },
     {
         "name": "androidx.core.locationbutton:locationbutton",
@@ -455,22 +425,12 @@
         "repository": "http://source.android.com"
     },
     {
-        "name": "androidx.webkit:webkit",
-        "licenses": "Apache-2.0",
-        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
-    },
-    {
         "name": "androidx.window:window",
         "licenses": "Apache-2.0",
         "repository": "https://cs.android.com/androidx/platform/frameworks/support"
     },
     {
         "name": "androidx.window:window-core",
-        "licenses": "Apache-2.0",
-        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
-    },
-    {
-        "name": "androidx.window:window-java",
         "licenses": "Apache-2.0",
         "repository": "https://cs.android.com/androidx/platform/frameworks/support"
     },
@@ -504,10 +464,6 @@
     },
     {
         "name": "com.google.android.gms:play-services-cloud-messaging",
-        "licenses": "Android SDK License"
-    },
-    {
-        "name": "com.google.android.gms:play-services-location",
         "licenses": "Android SDK License"
     },
     {
@@ -639,16 +595,6 @@
         "name": "io.coil-kt.coil3:coil-network-okhttp",
         "licenses": "Apache-2.0",
         "repository": "https://github.com/coil-kt/coil"
-    },
-    {
-        "name": "io.ionic.libs:iongeolocation-android",
-        "licenses": "MIT",
-        "repository": "https://github.com/ionic-team/IONGeolocationLib-Android/tree/main"
-    },
-    {
-        "name": "io.ionic.libs:ionnativeislands-android",
-        "licenses": "MIT",
-        "repository": "https://github.com/ionic-team/ion-android-native-islands/tree/main"
     },
     {
         "name": "javax.inject:javax.inject",

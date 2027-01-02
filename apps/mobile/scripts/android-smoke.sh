@@ -1031,8 +1031,8 @@ else
 fi
 
 report screen
-# In debug builds Capacitor logs what plugins return, which includes the session. Reading a long
-# log can break off halfway, so it gets three tries.
+# Keep the session out of the saved log. Reading a long log can break off halfway, so it gets
+# three tries.
 log_read=
 for _ in 1 2 3; do
   if adb logcat -d | grep -v refresh_token > "$out/logcat.txt"; then
@@ -1073,9 +1073,5 @@ fi
 if ! adb shell pidof "$package" > /dev/null; then
   echo "The app is not running any more."
   status=1
-fi
-if [ "$status" -ne 0 ]; then
-  echo "Messages from the web view:"
-  grep "Capacitor/Console" "$out/logcat.txt" | tail -40 || true
 fi
 exit "$status"

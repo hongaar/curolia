@@ -278,7 +278,6 @@ jobs:
           track: ${{ vars.PLAY_STORE_RELEASE_TRACK || 'internal' }}
           status: ${{ vars.PLAY_STORE_RELEASE_STATUS || 'completed' }}
           release-notes: ${{ inputs.release_notes }}
-          bugsink-auth-token: ${{ secrets.BUGSINK_AUTH_TOKEN }}
 
   # Merged pull requests show where they are live. See Releases in README.md.
   label-web:

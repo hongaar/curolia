@@ -24,9 +24,9 @@ npm ci
 npm run dev         # Turbo dev: Supabase stack/functions, Vite, Storybook
 npm run build       # turbo run build
 npx turbo run lint typecheck test build   # CI shape; Turbo pulls required codegen
-npx turbo run sync --filter=@curolia/mobile   # prepare native project; Turbo builds web and native assets first
+npx turbo run sync --filter=@curolia/mobile   # prepare the iOS project; Turbo builds web and native assets first
 npm run open:ios -w @curolia/mobile
-npm run open:android -w @curolia/mobile
+npx turbo run generate:native android:content   # prepare the Android project, then open apps/mobile/android in Android Studio
 ```
 
 The production **Vercel** job runs `**npx turbo run codegen`** after install, then `**vercel build**`with`**apps/web/vercel.json**` `**buildCommand**`: `**npm run build**`(the`**@curolia/web\*\*` Vite/TSC pipeline only).
@@ -34,11 +34,10 @@ The production **Vercel** job runs `**npx turbo run codegen`** after install, th
 ## Hybrid Mobile (PWA + Capacitor)
 
 - Web app ships as a PWA (installable + offline static shell caching).
-- Native shells live under `**apps/mobile/ios**` and `**apps/mobile/android**` and reuse `**apps/web/dist**` (`capacitor.config.json` is next to those folders).
-- From the repo root, let Turbo prepare mobile prerequisites:
-  - `npx turbo run sync --filter=@curolia/mobile` — builds web with `apps/web/.env`, regenerates native icons/splash, and runs `cap sync`
-  - `npm run open:ios -w @curolia/mobile`
-  - `npm run open:android -w @curolia/mobile`
+- The iOS app lives under `**apps/mobile/ios**` and shows `**apps/web/dist**` in a Capacitor web view (`capacitor.config.json` is next to that folder). The Android app under `**apps/mobile/android**` is a native app in Kotlin, without Capacitor or the web app's files.
+- From the repo root, let Turbo prepare them:
+  - iOS: `npx turbo run sync --filter=@curolia/mobile` — builds web with `apps/web/.env`, regenerates native icons/splash, and runs `cap sync ios`; then `npm run open:ios -w @curolia/mobile`
+  - Android: `npx turbo run generate:native android:content` — regenerates the icons and writes the texts the app shows; then open `apps/mobile/android` in Android Studio
 - Signed-in app routes use `StackLayout`: the geographic **map** view and **blog** for the active collection stay mounted as the base layer; settings, pin detail, and other screens stack on top (back restores the base instantly). Mobile / native add slide transitions and hide the floating nav on stack screens; desktop keeps the nav and swaps stack layers without animation. Android hardware back pops the stack or exits on the base map/blog routes.
 
 For iOS development, install **Xcode 27+** (required by Capacitor 9) and CocoaPods. For Android, install **Android Studio 2026.1.4+** with SDK 37. The apps support iOS 16+ and Android 8+ (API 26).
@@ -88,7 +87,7 @@ Native builds are integrated into `.github/workflows/test.yml`:
 - `android` job (Linux): `gradlew` under `apps/mobile/android`
 - `ios` job (`xcode-27` runner): simulator `xcodebuild` under `apps/mobile/ios/App` (no signing)
 
-Both jobs depend on the main `ci` job, then run `**npx turbo run sync --filter=@curolia/mobile**` so Turbo prepares native assets and builds the web output before Capacitor sync.
+Both jobs depend on the main `ci` job. The iOS job runs `**npx turbo run sync --filter=@curolia/mobile**`, so Turbo prepares native assets and builds the web output before Capacitor sync; the Android job runs `**npx turbo run generate:native android:content**`.
 
 **GitHub Actions APK/IPA:** `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` are injected per job (see workflow `ci`, `android`, `ios`). They must point at your **hosted** Supabase project (not `127.0.0.1`). Those jobs use `**environment: production`** so **GitHub environment secrets** work; a workflow-wide `env` block **cannot\*\* read environment-only secrets. If the `production` environment limits which branches may deploy, pull-request runs might not see those secrets — use repository secrets for PR CI, relax the rule, or add a separate environment for builds.
 
@@ -206,9 +205,8 @@ npm run db:types -w @curolia/supabase
 1. Build web, sync native shells, and run on device/emulator:
 
 ```bash
-npx turbo run sync --filter=@curolia/mobile
-npm run open:android -w @curolia/mobile
-# or npm run open:ios -w @curolia/mobile on macOS
+npx turbo run generate:native android:content   # then open apps/mobile/android in Android Studio
+# or, on macOS: npx turbo run sync --filter=@curolia/mobile && npm run open:ios -w @curolia/mobile
 ```
 
 1. Trigger dispatch (example):

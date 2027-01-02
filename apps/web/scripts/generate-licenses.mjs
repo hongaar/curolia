@@ -63,10 +63,7 @@ const TEXTS = [
     path.join(textsDir, "Apache-2.0.txt"),
   ],
   ["MapLibre Native (Android app)", path.join(textsDir, "maplibre-native.txt")],
-  [
-    "IONGeolocationLib and ion-android-native-islands (Android and iOS apps)",
-    path.join(textsDir, "ionic.txt"),
-  ],
+  ["IONGeolocationLib (iOS app)", path.join(textsDir, "ionic.txt")],
   ["Protocol Buffers (Android app)", path.join(textsDir, "protobuf.txt")],
   [
     "Faculty Glyphic",
