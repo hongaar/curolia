@@ -196,6 +196,7 @@ map_controls() {
   map_settings || return 1
   whats_new || return 1
   plugins || return 1
+  map_explore || return 1
   pin_reaction || return 1
   blog_summary || return 1
   map_plugins || return 1
@@ -304,6 +305,34 @@ plugins() {
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
   echo "Opened the native plugins list from the account menu and turned a plugin on."
+}
+
+# Turns on the plugin with the Explore chips for places, taps one on the map and waits for what
+# the `places` function answers. Whatever it finds, the map must say that it drew the answer.
+map_explore() {
+  wait_for "native:Account" && tap "native:Account" && wait_for "native:Plugins" || return 1
+  tap "native:Plugins" && wait_for "native:Enable *" || return 1
+  # Its row may be only half above the screen's edge, where a tap misses the switch.
+  scroll_to "native:Enable Points of interest" 7 4 && drag 7 5 && wait_for "native:Enable Points of interest" || return 1
+  tap "native:Enable Points of interest" || return 1
+  sleep 4
+  adb shell input keyevent BACK
+  wait_for "native:Coffee" || return 1
+  report map-explore-chips
+  tap "native:Coffee" && wait_for "native:Close Coffee" || return 1
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    adb logcat -d -s CuroliaMap | grep -q "Explore shows" && break
+    sleep 2
+  done
+  if ! adb logcat -d -s CuroliaMap | grep -q "Explore shows"; then
+    echo "The map did not show what Explore found:"
+    adb logcat -d -s CuroliaMap | tail -5 | sed 's/^/  /'
+    return 1
+  fi
+  adb logcat -d -s CuroliaMap | grep "Explore shows" | tail -1 | sed 's/^/  /'
+  report map-explore
+  tap "native:Close Coffee" && wait_for "native:Search" || return 1
+  echo "Turned on the places plugin and explored coffee places on the native map."
 }
 
 # Reacts to a pin on its native page, now that the Reactions plugin is on.

@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
  * They are drawn in the color the `Icon` that shows them is given.
  */
 
-private fun lucide(name: String, vararg paths: String): ImageVector =
+internal fun lucide(name: String, vararg paths: String): ImageVector =
     ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
         for (path in paths) {
             addPath(
@@ -72,4 +72,12 @@ val PanelIcon: ImageVector = lucide(
 val CommentIcon: ImageVector = lucide(
     "Comment",
     "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719",
+)
+
+/** Lucide's `ellipsis`, the web's "more" chip of the Explore categories. */
+val MoreIcon: ImageVector = lucide(
+    "More",
+    "M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+    "M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+    "M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
 )

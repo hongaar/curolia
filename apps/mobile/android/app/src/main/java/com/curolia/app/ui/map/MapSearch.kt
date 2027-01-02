@@ -98,7 +98,7 @@ class PlaceSource {
 }
 
 /** How far in the map goes for a place that is a single point. */
-private const val PLACE_ZOOM = 14.0
+internal const val PLACE_ZOOM = 14.0
 
 /** Where the map should go: bring [spots] into view, no closer than [maxZoom]. */
 data class Framing(val spots: List<Spot>, val maxZoom: Double, /** Tells one request from the next. */ val serial: Int)

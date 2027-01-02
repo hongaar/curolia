@@ -147,6 +147,12 @@ fun PinMapView(
     darkMap: Boolean = false,
     /** The hills to shade, on a street map with terrain turned on. */
     terrain: Terrain? = null,
+    /** The Explore results to draw, while a category is on. */
+    explore: ExploreLayer? = null,
+    /** Hears a tap on a place or route among the results; a cluster is zoomed in on. */
+    onExploreEntry: (ExploreEntry) -> Unit = {},
+    /** Hears which part of the world shows, each time the map comes to rest; null when nobody asks. */
+    onView: ((ExploreView) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val density = context.resources.displayMetrics.density
@@ -158,6 +164,9 @@ fun PinMapView(
     val coveredNow by rememberUpdatedState(covered)
     val colorsNow by rememberUpdatedState(colors)
     val photosNow by rememberUpdatedState(photos)
+    val exploreNow by rememberUpdatedState(explore)
+    val onExploreEntryNow by rememberUpdatedState(onExploreEntry)
+    val onViewNow by rememberUpdatedState(onView)
     val scope = rememberCoroutineScope()
     val drawn = remember { Drawn() }
     val mapView = rememberMapLibreView()
@@ -219,6 +228,7 @@ fun PinMapView(
                 Log.i(TAG, MapPerf.line())
                 val at = ready.cameraPosition
                 at.target?.let { onRestNow(LngLat(it.longitude, it.latitude), at.zoom) }
+                onViewNow?.let { hear -> viewOf(ready)?.let(hear) }
             }
             mapView.addOnStyleImageMissingListener { name ->
                 val look = drawn.photoLooks[name] ?: return@addOnStyleImageMissingListener
@@ -258,7 +268,17 @@ fun PinMapView(
                 true
             }
             ready.addOnMapClickListener { point ->
-                val marker = markerAt(ready, point) ?: return@addOnMapClickListener false
+                val marker = markerAt(ready, point)
+                if (marker == null) {
+                    val entry = exploreEntryAt(ready, ready.projection.toScreenLocation(point), exploreNow, density) ?: return@addOnMapClickListener false
+                    if (entry.kind == ExploreKind.Cluster) {
+                        // Closer in, the places of a cluster come apart.
+                        ready.animateCamera(CameraUpdateFactory.newLatLngZoom(point, ready.cameraPosition.zoom + EXPLORE_CLUSTER_ZOOM), 400)
+                    } else {
+                        onExploreEntryNow(entry)
+                    }
+                    return@addOnMapClickListener true
+                }
                 if (marker.pins.size == 1) {
                     onPinNow(marker.pins[0])
                 } else {
@@ -388,6 +408,26 @@ fun PinMapView(
         Log.i(TAG, "Terrain drawn")
     }
 
+    // After the pins, whose layer the results lie under.
+    LaunchedEffect(loadedStyle, explore) {
+        val target = loadedStyle ?: return@LaunchedEffect
+        syncExplore(target, explore, density, PINS)
+    }
+
+    // The chosen place goes to the middle of what its sheet leaves free.
+    LaunchedEffect(map, explore?.selectedId) {
+        val ready = map ?: return@LaunchedEffect
+        val at = explore?.entries?.firstOrNull { it.id == explore.selectedId }?.at ?: return@LaunchedEffect
+        val center = centerShowing(at.lng, at.lat, ready.cameraPosition.zoom, above = coveredNow.value / 2.0)
+        ready.animateCamera(CameraUpdateFactory.newLatLng(LatLng(center.lat, center.lng)), 300)
+    }
+
+    // A category turned on while the map rests gets its view at once.
+    LaunchedEffect(map, onView != null) {
+        val ready = map ?: return@LaunchedEffect
+        if (onView != null) mapView.whenSized { viewOf(ready)?.let(onView) }
+    }
+
     LaunchedEffect(loadedStyle, selected?.id) {
         val ready = map ?: return@LaunchedEffect
         val target = loadedStyle ?: return@LaunchedEffect
@@ -454,6 +494,17 @@ private fun groupEdges(width: Double, height: Double): Edges {
     val marginX = width * GROUP_MARGIN
     val marginY = (height - 2 * CONTROLS) * GROUP_MARGIN
     return Edges(top = CONTROLS + marginY, right = marginX, bottom = CONTROLS + marginY, left = marginX)
+}
+
+/** How much closer a tap on a cluster of Explore results goes. */
+private const val EXPLORE_CLUSTER_ZOOM = 2.0
+
+/** The part of the world the map shows now. */
+private fun viewOf(map: MapLibreMap): ExploreView? {
+    val at = map.cameraPosition
+    val center = at.target ?: return null
+    val shown = map.projection.visibleRegion.latLngBounds
+    return ExploreView(LngLat(center.longitude, center.latitude), at.zoom, shown.longitudeWest, shown.latitudeSouth, shown.longitudeEast, shown.latitudeNorth)
 }
 
 /** How far in the map opens on a single pin (`SINGLE_PIN_ZOOM` on the web). */

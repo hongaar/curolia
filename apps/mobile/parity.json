@@ -39,7 +39,7 @@
     "map-page": {
       "android": "partial",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/map/MapScreenshotTest.kt",
-      "missing": "The Explore chips of experimental plugins."
+      "missing": "The welcome tour, and maps, people and commands in the search."
     },
     "map-settings-page": {
       "android": "native",
@@ -141,9 +141,8 @@
       "missing": "The picker for any other emoji."
     },
     "route": {
-      "android": "partial",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinPluginsTest.kt",
-      "missing": "Its Explore category on the map."
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/map/ExploreDataTest.kt"
     },
     "spotify": {
       "android": "partial",

@@ -33,6 +33,9 @@ interface Content {
 
     /** What the map draws over its tiles, as the web draws it: the `satelliteLabels` style, the `terrain` and the `route`. */
     fun map(): JSONObject
+
+    /** The Explore chips of every plugin (`categories`), how many show first (`teaser`) and how results are drawn (`look`). */
+    fun explore(): JSONObject? = null
 }
 
 /** [Content] from the file the app is built with. */
@@ -46,6 +49,8 @@ class BuiltContent(private val read: () -> String) : Content {
     override fun plugins(): List<JSONObject> = all.getJSONArray("plugins").let { list -> (0 until list.length()).map(list::getJSONObject) }
 
     override fun map(): JSONObject = all.optJSONObject("map") ?: JSONObject()
+
+    override fun explore(): JSONObject? = all.optJSONObject("explore")
 }
 
 /** The signed-in person as the account button shows them. */
@@ -150,6 +155,7 @@ class Resolver(
             .putText("route", content.map().optJSONObject("route")?.takeIf { map.route }?.toString())
             .putText("terrain", content.map().optJSONObject("terrain")?.takeIf { map.terrain && map.style == "street" }?.toString())
             .putText("labels", content.map().optJSONObject("satelliteLabels")?.takeIf { map.satelliteLabels && map.style == "satellite" }?.toString())
+            .putText("explore", explore())
         return Resolved.Show("map", params)
     }
 
@@ -204,6 +210,16 @@ class Resolver(
         val userId = rows.userId() ?: return emptySet()
         val chosen = JSONArray(rows.get("user_plugins?select=plugin_type_id,enabled&user_id=eq.$userId"))
         return (0 until chosen.length()).map(chosen::getJSONObject).filter { it.optBoolean("enabled") }.map { it.getString("plugin_type_id") }.toSet()
+    }
+
+    /** The Explore chips of the plugins the person has on (`exploreCategoriesForEnabledPlugins` on the web); null without any. */
+    private fun explore(): String? {
+        val all = content.explore() ?: return null
+        val on = runCatching { pluginsOn() }.getOrDefault(emptySet())
+        val categories = all.optJSONArray("categories") ?: return null
+        val mine = (0 until categories.length()).map(categories::getJSONObject).filter { it.optString("plugin") in on }
+        if (mine.isEmpty()) return null
+        return JSONObject(all.toString()).put("categories", JSONArray(mine)).toString()
     }
 
     /** Every plugin with the person's choice, for the list of plugins (`plugins-page.tsx` on the web). */

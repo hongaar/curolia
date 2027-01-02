@@ -7,6 +7,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.AnimatedVisibility
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormOutlinedButton
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -155,8 +156,13 @@ fun MapRoute(
     unread: Int = 0,
     /** Leaves work to the web app: making a pin and naming its place, and signing out. */
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
+    /** The Explore chips of the plugins the person has on, and where their results come from. */
+    exploreSetup: ExploreSetup? = null,
+    exploreSource: ExploreSource? = null,
     onNavigate: (path: String) -> Unit,
 ) {
+    val explore = remember(open.id, exploreSetup) { exploreSetup?.takeIf { it.categories.isNotEmpty() }?.let(::ExploreModel) }
+    if (explore != null && exploreSource != null) ExploreFetching(explore, exploreSource)
     var pins by remember(open.id) { mutableStateOf<List<MapPin>>(emptyList()) }
     var tags by remember(open.id) { mutableStateOf<List<PinTag>>(emptyList()) }
     val filter = TagFilters.of(open.id)
@@ -237,14 +243,19 @@ fun MapRoute(
     )
     // While the pin's page covers the map, the back button is that page's. An open timeline is part
     // of the map and stays open until next time, so the back button leaves it alone.
-    BackHandler(enabled = LocalScreenInFront.current && (markerMenu != null || adding != null || search != null || menu != null || group != null || pin != null)) {
+    BackHandler(
+        enabled = LocalScreenInFront.current &&
+            (markerMenu != null || adding != null || search != null || menu != null || group != null || pin != null || explore?.active != null),
+    ) {
         when {
+            explore?.selected != null -> explore.selected = null
             markerMenu != null -> markerMenu = null
             adding != null -> if (adding?.sending != true) adding = null
             search != null -> search = null
             menu != null -> menu = null
             group != null -> group = null
-            else -> pinId = null
+            pin != null -> pinId = null
+            else -> explore?.active?.let(explore::toggle)
         }
     }
 
@@ -280,6 +291,37 @@ fun MapRoute(
                     adding = null
                 } else {
                     adding = AddingPin(problem = "Could not add a pin here.")
+                }
+            }
+        },
+        explore = explore,
+        onExploreEntry = { entry ->
+            val at = entry.at
+            if (entry.kind == ExploreKind.Cluster && at != null) {
+                // Closer in, the places of a cluster come apart.
+                framing = Framing(listOf(Spot("explore", at.lng, at.lat)), (rest[0]?.second ?: PLACE_ZOOM) + 2, (framing?.serial ?: 0) + 1)
+            } else {
+                pinId = null
+                explore?.selected = entry
+            }
+        },
+        onExploreSave = { entry ->
+            if (explore != null && exploreSource != null && !explore.saving) {
+                explore.saving = true
+                explore.problem = null
+                working.launch {
+                    val saved = withContext(Dispatchers.IO) { runCatching { exploreSource.save(open.id, entry) }.getOrNull() }
+                    explore.saving = false
+                    if (saved == null) {
+                        explore.problem = "Could not save pin"
+                    } else {
+                        Log.i("CuroliaMap", "Explore pin saved")
+                        explore.selected = null
+                        Changes.pinsChanged()
+                        // Its sheet opens once the map has read the new pin.
+                        pinId = saved
+                        Toast.makeText(context, "Pin saved", Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         },
@@ -415,7 +457,10 @@ fun MapRoute(
             style = mapStyle(open.style, dark, open.labelsStyle),
             pins = shown,
             colors = colors,
-            onPin = { pinId = it.id },
+            onPin = {
+                pinId = it.id
+                explore?.selected = null
+            },
             onGroup = { group = it },
             // As "Add pin" does, but with the pressed place already under the marker.
             onMarkerLongPress = if (adding == null && search == null && menu == null && group == null && markerMenu == null) {
@@ -449,6 +494,12 @@ fun MapRoute(
             routeLook = open.route,
             darkMap = darkMap(open.style),
             terrain = open.terrain,
+            explore = explore?.layer(),
+            onExploreEntry = { entry ->
+                pinId = null
+                explore?.selected = entry
+            },
+            onView = if (explore?.active != null) ({ explore.view = it }) else null,
         )
     }
     removing?.let { asked ->
@@ -537,6 +588,10 @@ fun MapScreen(
     /** The menu a long press on a marker opened, and what was chosen in it. */
     markerMenu: MarkerMenu? = null,
     onMarkerChoice: (MarkerChoice) -> Unit = {},
+    /** The Explore chips and what they found; null when the person has no plugin with a chip on. */
+    explore: ExploreModel? = null,
+    onExploreEntry: (ExploreEntry) -> Unit = {},
+    onExploreSave: (ExploreEntry) -> Unit = {},
     group: List<MapPin>? = null,
     colors: MarkerColors? = null,
     onPickPin: (MapPin) -> Unit = {},
@@ -578,7 +633,9 @@ fun MapScreen(
     map: @Composable (covered: Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val expanded = timeline?.expanded == true && adding == null
+        // The open category's card stands where the timeline would.
+        val exploring = explore?.category?.takeIf { search == null && adding == null }
+        val expanded = timeline?.expanded == true && adding == null && exploring == null
         val below = VIEW_TABS_ROOM + WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
         // What the open timeline takes from the map, and how far it lifts the controls.
         // The panel slides up from the bottom and down again, and the map and its controls move with it.
@@ -590,7 +647,18 @@ fun MapScreen(
         )
         val lift = (dock - below).coerceAtLeast(0.dp)
         val sheetHeight = maxHeight * PIN_SHEET_PART
-        Box(Modifier.fillMaxSize().padding(bottom = dock)) { map(if (pin != null) (sheetHeight - dock).coerceAtLeast(0.dp) else 0.dp) }
+        val exploreDetailHeight = maxHeight * EXPLORE_DETAIL_PART
+        val explorePanelMost = maxHeight * EXPLORE_PANEL_PART
+        Box(Modifier.fillMaxSize().padding(bottom = dock)) {
+            map(
+                when {
+                    pin != null -> (sheetHeight - dock).coerceAtLeast(0.dp)
+                    // About what the details of a result hide.
+                    explore?.selected != null -> exploreDetailHeight
+                    else -> 0.dp
+                },
+            )
+        }
         if (dock > 0.dp && timeline != null) {
             TimelineDock(
                 timeline.items,
@@ -664,13 +732,16 @@ fun MapScreen(
                     if (signedIn && unread > 0) UnreadBadge(unread, Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp))
                 }
             }
+            if (explore != null && search == null && adding == null) {
+                ExploreChips(explore, Modifier.align(Alignment.TopStart).padding(top = ROUND_BUTTON_SIZE + 8.dp))
+            }
             // The keyboard would push the bottom controls up into the search results.
             if (search == null && adding == null) {
                 ViewTabs(MapView.Map, open.path, onNavigate, Modifier.align(Alignment.BottomCenter), open.views)
             }
         }
         if (adding != null) AddPinHere(adding, onCancel = { onAdding(false) }, onAddHere = onAddHere)
-        if (timeline != null && search == null && adding == null && pin == null) {
+        if (timeline != null && search == null && adding == null && pin == null && exploring == null) {
             TimelineHandle(
                 expanded,
                 onTimeline,
@@ -681,7 +752,7 @@ fun MapScreen(
                     .padding(bottom = if (expanded) VIEW_TABS_ROOM + lift - 1.dp else VIEW_TABS_ROOM),
             )
         }
-        if (pin == null && search == null && adding == null) {
+        if (pin == null && search == null && adding == null && exploring == null) {
             // In line with the view switch, or above the timeline when that is open.
             val bottom = if (expanded) VIEW_TABS_ROOM + lift + 12.dp else cornerButtonBottom(maxWidth)
             Column(
@@ -705,7 +776,12 @@ fun MapScreen(
                     TagFilterButton("Tag filters", filter.size) { onMenu(MapMenu.Tags) }
                 }
                 RoundButton(FitIcon, "Fit pins", onFit)
-                locate(menu != null || group != null || markerMenu != null)
+                locate(menu != null || group != null || markerMenu != null || explore?.selected != null)
+            }
+        }
+        if (explore != null) {
+            SlidingSheet(exploring.takeIf { pin == null }) { category ->
+                ExplorePanel(explore, category, most = explorePanelMost, below = VIEW_TABS_ROOM, onEntry = onExploreEntry)
             }
         }
         // Over the timeline too, when that is open.
@@ -724,6 +800,11 @@ fun MapScreen(
         }
         SlidingSheet(group.takeIf { colors != null }) { group -> if (colors != null) GroupSheet(group, colors, onPickPin, onCloseGroup) }
         SlidingSheet(markerMenu) { marked -> MarkerSheet(marked, tags, canAdd, onMarkerChoice) }
+        if (explore != null) {
+            SlidingSheet(explore.selected) { entry ->
+                ExploreDetail(entry, canSave = canAdd, saving = explore.saving, problem = explore.problem, onSave = { onExploreSave(entry) }) { explore.selected = null }
+            }
+        }
         SlidingSheet(menu) { menu ->
             when (menu) {
             MapMenu.Maps -> MapsSheet(open.id, open.name, maps, onNavigate) { onMenu(null) }
@@ -1152,6 +1233,9 @@ private val SHEET_DRAG = 56.dp
 
 /** The pin sheet takes this part of the screen (see **Phone bottom sheets** in AGENTS.md). */
 private const val PIN_SHEET_PART = 0.5f
+
+/** About the part of the screen the details of an Explore result take. */
+private const val EXPLORE_DETAIL_PART = 0.3f
 
 /** How long the sheet takes to come up, to grow to the whole screen and to go. */
 private const val SHEET_MILLIS = 220
