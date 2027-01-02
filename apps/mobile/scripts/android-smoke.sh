@@ -126,8 +126,16 @@ native_sign_up() {
   wait_for "native:Invalid login credentials" || return 1
   report sign-in
   wait_for "native:Sign up" && tap "native:Sign up" && wait_for "native:Create account" || return 1
+  # Without agreeing to the terms the button does nothing, so the sign up screen stays.
+  tap "native:Create account" && sleep 4 && reread_screen || return 1
+  python3 "$here/android-screen.py" has "$out/screen.xml" "native:Agree to the terms" || {
+    echo "An account was made without agreeing to the terms."
+    return 1
+  }
+  tap "native:Agree to the terms" && sleep 2 && reread_screen || return 1
+  report sign-up
   tap "native:Create account" || return 1
-  echo "Was refused on the native sign in screen with the web app's message, then signed up there."
+  echo "Was refused on the native sign in screen with the web app's message, then agreed to the terms and signed up there."
 }
 
 # A new account gets the welcome tour over its map: five steps, the second of which names the map.

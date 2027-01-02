@@ -58,6 +58,7 @@ class AuthTest {
         answers(200, """{"id":"u","email":"anna@example.com"}""")
         assertNull(auth.signUp("anna@example.com", "secret", null))
         assertFalse(auth.signedIn())
+        assertTrue(bodies.single()!!.getJSONObject("data").getString("terms_accepted_at").matches(Regex("""\d{4}-\d{2}-\d{2}T.*Z""")))
         answers(200, session())
         assertNull(auth.signUp("anna@example.com", "secret", null))
         assertTrue(auth.signedIn())

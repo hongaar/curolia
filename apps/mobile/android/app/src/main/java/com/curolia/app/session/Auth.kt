@@ -4,6 +4,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.time.Instant
 import org.json.JSONObject
 
 /** What Supabase's sign-in service answered: its status and its JSON, or null for no answer at all. */
@@ -31,6 +32,9 @@ class Auth(
     private val siteOrigin: String,
     private val send: AuthSend,
 ) {
+    /** The time, which tests set. */
+    internal var now: () -> Instant = Instant::now
+
     /** [captcha] is the token of a passed check, where the project asks for one. */
     fun signIn(email: String, password: String, captcha: String?): String? {
         val answer = send("POST", "/token?grant_type=password", credentials(email, password, captcha), null) ?: return NO_ANSWER
@@ -39,9 +43,13 @@ class Auth(
         return null
     }
 
-    /** Signs up. Where the project asks people to confirm their address first, nobody is signed in yet: see [signedIn]. */
+    /**
+     * Signs up. Where the project asks people to confirm their address first, nobody is signed in yet: see [signedIn].
+     * The sign up form only asks for this once the terms are agreed to; the account keeps when, as on the web.
+     */
     fun signUp(email: String, password: String, captcha: String?): String? {
-        val answer = send("POST", "/signup", credentials(email, password, captcha), null) ?: return NO_ANSWER
+        val body = credentials(email, password, captcha).put("data", JSONObject().put("terms_accepted_at", now().toString()))
+        val answer = send("POST", "/signup", body, null) ?: return NO_ANSWER
         if (!answer.ok) return answer.words ?: "Could not sign up. Please try again."
         if (answer.body.has("access_token")) store.set(answer.body.toString())
         return null

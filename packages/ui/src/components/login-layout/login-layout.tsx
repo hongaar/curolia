@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { ArrowLeft } from "lucide-react";
 import { cn } from "../../lib/utils";
+import { Checkbox } from "../checkbox";
 import { FloatingPanel } from "../floating-panel";
 import { Stack } from "../stack";
 import { TabsContent } from "../tabs";
@@ -102,6 +103,52 @@ export function LoginFormLink({
     <Link to={to} className={cn(styles.formLink, className)}>
       {children}
     </Link>
+  );
+}
+
+/** A box to tick before the form may be sent, such as agreeing to the terms. */
+export function LoginConsent({
+  checked,
+  onCheckedChange,
+  disabled,
+  children,
+}: {
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className={styles.consent}>
+      <Checkbox
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={(next) => onCheckedChange(next === true)}
+      />
+      <span>{children}</span>
+    </label>
+  );
+}
+
+/** A link inside `LoginConsent` to the text that is agreed to. */
+export function LoginConsentLink({
+  href,
+  newTab = true,
+  children,
+}: {
+  href: string;
+  /** Opens beside the form, so what was typed stays. */
+  newTab?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      className={styles.consentLink}
+      {...(newTab ? { target: "_blank", rel: "noreferrer" } : {})}
+    >
+      {children}
+    </a>
   );
 }
 
