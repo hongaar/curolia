@@ -166,46 +166,40 @@
         "to": "/for/travel"
       },
       {
-        "title": "Families",
-        "text": "Playgrounds, paths and the places the kids ask for again.",
+        "title": "City trips",
+        "text": "Cafés, sights and tips, close together on one map.",
         "color": "#DB2777",
-        "to": "/for/families"
+        "to": "/for/city-trips"
       },
       {
-        "title": "Hikers and clubs",
-        "text": "Trailheads, camps and conditions on one map.",
+        "title": "Hiking",
+        "text": "Trailheads, huts and conditions on one map.",
         "color": "#2E8B62",
         "to": "/for/hiking"
-      },
-      {
-        "title": "Van life",
-        "text": "Every overnight, pull-off and repair shop.",
-        "color": "#7C3AED",
-        "to": "/for/vanlife"
-      },
-      {
-        "title": "Food",
-        "text": "Map every bite, from street food to fine dining.",
-        "color": "#E8731C",
-        "to": "/for/food"
-      },
-      {
-        "title": "Geocaching",
-        "text": "Finds, events and mystery caches, shared with the crew.",
-        "color": "#0D9488",
-        "to": "/for/geocaching"
-      },
-      {
-        "title": "Heritage walks",
-        "text": "Guide visitors through the stories in your streets.",
-        "color": "#B4530F",
-        "to": "/for/heritage"
       },
       {
         "title": "Events",
         "text": "Map the venue before the gates open.",
         "color": "#E0A93B",
         "to": "/for/events"
+      },
+      {
+        "title": "Camping",
+        "text": "Every good pitch, ready for next summer.",
+        "color": "#0D9488",
+        "to": "/for/camping"
+      },
+      {
+        "title": "Heritage walks",
+        "text": "Guide visitors through the stories in your streets.",
+        "color": "#7C3AED",
+        "to": "/for/heritage"
+      },
+      {
+        "title": "Food",
+        "text": "Map every bite, from street food to fine dining.",
+        "color": "#E8731C",
+        "to": "/for/food"
       }
     ]
   }

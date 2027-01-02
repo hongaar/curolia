@@ -34,6 +34,7 @@ class ResolverTest {
             pathAndQuery.startsWith("profiles?select=display_name") -> """[{"display_name":"Anna","avatar_url":null}]"""
             pathAndQuery.startsWith("notifications?") -> """[{"id":"n1"},{"id":"n2"}]"""
             pathAndQuery.startsWith("pins?select=id,slug&map_id=eq.1&slug=eq.tram") -> """[{"id":"p1","slug":"tram"}]"""
+            pathAndQuery.startsWith("pins?select=id,slug&map_id=eq.1&id=eq.0a1b2c3d-") -> """[{"id":"p1","slug":"tram"}]"""
             pathAndQuery.startsWith("pins?select=id,slug&id=eq.p1") -> """[{"id":"p1","slug":"tram"}]"""
             pathAndQuery.startsWith("pins?select=id,slug") -> "[]"
             pathAndQuery.startsWith("user_plugins?") -> plugins
@@ -136,6 +137,13 @@ class ResolverTest {
         assertEquals(3, explore.getInt("teaser"))
         // A visitor has no plugins on.
         assertFalse(shown(resolver(user = null).resolve("/ben/lima/map")).second.has("explore"))
+    }
+
+    @Test
+    fun aMapsAddressWithAnOpenPinLeadsToThePin() {
+        assertEquals(Resolved.Redirect("/anna/rome/pin/tram"), resolver().resolve("/anna/rome/map?pin=tram&bbox=1,2,3,4"))
+        assertEquals(Resolved.Redirect("/anna/rome/pin/tram"), resolver().resolve("/anna/rome/map?pin=0a1b2c3d-0000-4000-8000-000000000001"))
+        assertEquals("map", shown(resolver().resolve("/anna/rome/map?pin=gone")).first)
     }
 
     @Test

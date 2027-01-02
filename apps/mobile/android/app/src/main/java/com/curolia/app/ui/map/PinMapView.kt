@@ -120,6 +120,8 @@ fun PinMapView(
     onPin: (MapPin) -> Unit,
     onGroup: (List<MapPin>) -> Unit,
     modifier: Modifier = Modifier,
+    /** Hears a tap on the map beside the markers. */
+    onMap: () -> Unit = {},
     /** Hears a long press beside the markers, and the place moves to the middle; null when it does nothing. */
     onLongPress: ((place: LngLat, zoom: Double) -> Unit)? = null,
     /** Hears a long press on a single pin's marker; null when it does nothing. A group has no menu, as on the web. */
@@ -158,6 +160,7 @@ fun PinMapView(
     val density = context.resources.displayMetrics.density
     val onPinNow by rememberUpdatedState(onPin)
     val onGroupNow by rememberUpdatedState(onGroup)
+    val onMapNow by rememberUpdatedState(onMap)
     val onRestNow by rememberUpdatedState(onRest)
     val onLongPressNow by rememberUpdatedState(onLongPress)
     val onMarkerLongPressNow by rememberUpdatedState(onMarkerLongPress)
@@ -270,7 +273,10 @@ fun PinMapView(
             ready.addOnMapClickListener { point ->
                 val marker = markerAt(ready, point)
                 if (marker == null) {
-                    val entry = exploreEntryAt(ready, ready.projection.toScreenLocation(point), exploreNow, density) ?: return@addOnMapClickListener false
+                    val entry = exploreEntryAt(ready, ready.projection.toScreenLocation(point), exploreNow, density) ?: run {
+                        onMapNow()
+                        return@addOnMapClickListener false
+                    }
                     if (entry.kind == ExploreKind.Cluster) {
                         // Closer in, the places of a cluster come apart.
                         ready.animateCamera(CameraUpdateFactory.newLatLngZoom(point, ready.cameraPosition.zoom + EXPLORE_CLUSTER_ZOOM), 400)

@@ -59,3 +59,20 @@
 .dark .lx-sign-in-form {
   --muted: oklch(0.28 0.035 260);
 }
+
+/*
+ * After a landing page with a look of its own, the form wears its colors too.
+ * Those do not follow the app's light or dark theme, so neither may the form.
+ */
+[data-theme]:not([data-theme="map"]) .lx-sign-in-form {
+  --background: var(--card);
+  --muted: color-mix(in srgb, var(--ink) 10%, var(--card));
+  --border: color-mix(in srgb, var(--ink) 18%, transparent);
+  --input: color-mix(in srgb, var(--ink) 26%, transparent);
+  --ring: var(--green);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--green) 35%, transparent);
+  --primary-foreground: var(--button-ink, #fff);
+  --panel-bg: color-mix(in srgb, var(--card) 88%, transparent);
+  --panel-fg: var(--ink);
+  --panel-border: var(--border);
+}

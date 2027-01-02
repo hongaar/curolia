@@ -57,6 +57,7 @@ collections:
         }
       - name: theme
         label: Colors
+        hint: Also used on the sign in and sign up pages for visitors who come from this page.
         widget: select
         required: false
         default: map
@@ -584,6 +585,27 @@ collections:
                 widget: object
                 required: false
                 fields: *print
+          - name: photoCredits
+            label: Photos from Unsplash
+            label_singular: Photographer
+            hint: Each page names the makers of the photos it shows in its footer. Add a photo here when it comes from Unsplash.
+            widget: list
+            required: false
+            summary: "{{name}}"
+            fields:
+              - { name: name, label: Name, widget: string }
+              - {
+                  name: profile,
+                  label: Their page on Unsplash,
+                  widget: string,
+                  hint: "Such as https://unsplash.com/@name",
+                }
+              - name: photos
+                label: Photos
+                label_singular: Photo
+                hint: Also the pictures of the app that show one of their photos.
+                widget: list
+                field: { name: photo, label: Photo, widget: image }
           - name: closing
             label: End of every page
             widget: object

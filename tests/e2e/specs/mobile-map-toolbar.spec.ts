@@ -81,6 +81,24 @@ test.describe("phone toolbar on the map", () => {
     await expect(page).toHaveURL(/\/notifications$/);
   });
 
+  test("the account menu has the app's items in the app's order", async ({
+    page,
+  }) => {
+    await page.goto(`/${seed.profileSlug}/${seed.mapSlug}/map`);
+    await page.getByRole("button", { name: /^Account menu/ }).click();
+    await expect(page.getByRole("menuitem")).toHaveText([
+      "Profile",
+      /^Notifications/,
+      "Settings",
+      "Plugins",
+      "What's new",
+      "About",
+      "Sign out",
+    ]);
+    await page.getByRole("menuitem", { name: "What's new" }).click();
+    await expect(page).toHaveURL(/\/whats-new$/);
+  });
+
   test("the bottom controls are as far from the bottom as from the sides", async ({
     page,
   }) => {

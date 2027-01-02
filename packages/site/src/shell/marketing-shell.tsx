@@ -3,9 +3,14 @@ import { Link } from "react-router-dom";
 
 import { cn } from "@curolia/ui/lib/utils";
 import { buttonClassName } from "@curolia/ui/button";
-import type { LandingPrint } from "../content/landing-types";
+import type {
+  LandingPageContent,
+  LandingPrint,
+  PhotoCredit,
+} from "../content/landing-types";
 import { siteContent } from "../content/site-content";
 import { LandingFooter, LandingHeader } from "../pages/landing-sections";
+import { ThemeStyles } from "../pages/landing-theme";
 import { TEXT_PRINTS_MAIN, TextPrints } from "../pages/text-prints";
 import landingStyles from "../styles/landing.module.css";
 import styles from "../styles/site.module.css";
@@ -41,8 +46,20 @@ export function MarketingButtonLink({
 }
 
 /** The contour map every static page sits on, as on the landing pages. */
-export function MarketingLayout({ children }: { children: React.ReactNode }) {
-  return <div className={cn(landingStyles.page, styles.page)}>{children}</div>;
+export function MarketingLayout({
+  theme,
+  children,
+}: {
+  /** The look of a landing page, for a page that takes it over. */
+  theme?: LandingPageContent["theme"];
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={cn(landingStyles.page, styles.page)} data-theme={theme}>
+      <ThemeStyles theme={theme} />
+      {children}
+    </div>
+  );
 }
 
 export function MarketingHeader({
@@ -53,10 +70,10 @@ export function MarketingHeader({
   return <LandingHeader logoSrc={logoSrc} header={siteContent.header} />;
 }
 
-export function MarketingFooter() {
+export function MarketingFooter({ credits }: { credits?: PhotoCredit[] }) {
   return (
     <div className={cn(landingStyles.night, styles.footer)}>
-      <LandingFooter footer={siteContent.footer} />
+      <LandingFooter footer={siteContent.footer} credits={credits} />
     </div>
   );
 }
