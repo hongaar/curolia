@@ -874,7 +874,16 @@ map_search() {
   report pin-sheet
   adb shell input keyevent BACK
   sleep 3
-  echo "Found a pin with the search and opened it."
+  # The search also finds what the app can do: "Noti" finds the notifications.
+  wait_for "native:Search" && tap "native:Search" && wait_for "native:Actions" || return 1
+  report search-start
+  adb shell input text "Noti"
+  wait_for "native:Notifications" || return 1
+  report search-action
+  tap "native:Notifications" && wait_for "native:Nothing here yet." || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Search" || return 1
+  echo "Found a pin with the search and opened it, and opened the notifications from the search."
 }
 
 # Holds the work the native map did on this journey against apps/mobile/map-budgets.json.
