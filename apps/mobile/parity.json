@@ -71,8 +71,9 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/profile/ProfileScreenshotTest.kt"
     },
     "public-profile-page": {
-      "android": "native",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/publicprofile/PublicProfileScreenshotTest.kt"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/publicprofile/PublicProfileScreenshotTest.kt",
+      "missing": "The owner's visibility menu and \"New map\"."
     },
     "reset-password-page": {
       "android": "browser"

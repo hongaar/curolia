@@ -259,18 +259,24 @@ small_pages() {
   echo "Opened About, a text, the licenses, the API docs and the API keys, and made and revoked a key."
 }
 
-# Opens the person's own public profile, which Android draws itself, from What's new.
+# Opens the person's own public profile, which Android draws itself, from What's new, and its list of followers.
 public_profile() {
   wait_for "native:Account" && tap "native:Account" && wait_for "native:What's new" || return 1
   tap "native:What's new" && wait_for "native:View my profile" || return 1
   tap "native:View my profile" && wait_for "native:Edit profile" || return 1
   report public-profile
-  wait_for "native:Followers" || return 1
+  # The number opens the list of followers, which a new account has none of.
+  wait_for "native:Followers:*" && tap "native:Followers:*" || return 1
+  wait_for "native:No followers yet." || return 1
+  report followers
+  # Android's back button closes the list first, then leaves the page.
+  adb shell input keyevent BACK
+  sleep 2
   adb shell input keyevent BACK
   wait_for "native:View my profile" || return 1
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
-  echo "Opened the native public profile from What's new."
+  echo "Opened the native public profile from What's new, and its empty list of followers."
 }
 
 # Opens the list of plugins Android draws itself from the account menu and turns one on, which

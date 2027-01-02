@@ -86,7 +86,16 @@ class Resolver(
             is Route.Invitation -> needsAccount(address) ?: invitation(route.token)
             is Route.PublicProfile -> Resolved.Show(
                 "publicProfile",
-                JSONObject().put("profile", lookUpProfile(rows, maps, route.profile, "/login?next=" + URLEncoder.encode(address, "UTF-8")).toString()),
+                JSONObject().put(
+                    "profile",
+                    lookUpProfile(
+                        rows,
+                        maps,
+                        route.profile,
+                        "/login?next=" + URLEncoder.encode(address, "UTF-8"),
+                        openRequests = Address.parse(address).query["followers"] == "requests",
+                    ).toString(),
+                ),
             )
             is Route.Outside -> Resolved.Outside(route.path)
         }

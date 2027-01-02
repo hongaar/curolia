@@ -44,6 +44,7 @@ import com.curolia.app.ui.plugins.PluginsRoute
 import com.curolia.app.ui.plugins.parsePluginChoices
 import com.curolia.app.ui.profile.ProfileRoute
 import com.curolia.app.ui.profile.ProfileSource
+import com.curolia.app.ui.publicprofile.FollowersSource
 import com.curolia.app.ui.publicprofile.PublicProfileRoute
 import com.curolia.app.ui.publicprofile.parsePublicProfile
 import com.curolia.app.ui.settings.SettingsRoute
@@ -130,6 +131,7 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
     "publicProfile" to Screen { params ->
         PublicProfileRoute(
             profile = remember(params.getString("profile")) { parsePublicProfile(params.getString("profile")!!) },
+            followers = remember { FollowersSource(host.rest()::rpc) },
             onAsk = host::askForAnswer,
             onBack = host::back,
             onNavigate = host::navigate,

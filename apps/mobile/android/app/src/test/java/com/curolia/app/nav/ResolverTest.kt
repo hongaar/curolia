@@ -191,6 +191,11 @@ class ResolverTest {
         assertEquals("restricted_signed_out", profile("/cleo", user = null).getString("kind"))
         assertEquals("private", profile("/dan").getString("kind"))
         assertEquals("missing", profile("/nobody").getString("kind"))
+        // The link in a notification about a follow request opens the owner's list, and nobody else's.
+        assertFalse(ben.getBoolean("openRequests"))
+        assertFalse(profile("/ben?followers=requests").getBoolean("openRequests"))
+        assertTrue(profile("/ben?followers=requests", user = "ben-id").getBoolean("openRequests"))
+        assertFalse(profile("/ben", user = "ben-id").getBoolean("removeFollowers"))
     }
 
     @Test
