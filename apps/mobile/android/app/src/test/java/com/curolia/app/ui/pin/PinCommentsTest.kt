@@ -16,7 +16,7 @@ class PinCommentsTest {
         ]"""
         assertEquals(
             listOf(
-                PinComment("a", "Anna", "Lovely", "2026-03-04T10:00:00+00:00", mine = true),
+                PinComment("a", "Anna", "Lovely", "2026-03-04T10:00:00+00:00", mine = true, authorId = "me"),
                 PinComment("b", "Traveler", "Where is this?", "2026-03-05T10:00:00+00:00"),
             ),
             parseComments(rows, "me"),

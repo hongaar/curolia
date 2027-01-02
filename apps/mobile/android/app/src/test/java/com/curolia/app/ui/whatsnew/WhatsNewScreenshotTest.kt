@@ -12,6 +12,9 @@ import com.curolia.app.ui.theme.CuroliaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.time.Instant
 import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,15 +46,46 @@ class WhatsNewScreenshotTest {
     @Test
     fun dark() = capture(dark = true, WhatsNewState.Loaded(feed))
 
-    /** An admin can open the older news. */
-    @Test
-    fun admin() = capture(dark = false, WhatsNewState.Loaded(feed.copy(canViewAllNews = true)))
-
     @Test
     fun empty() = capture(dark = false, WhatsNewState.Loaded(Feed(null, emptyList(), emptyList())))
 
     @Test
     fun failed() = capture(dark = false, WhatsNewState.Failed)
+
+    /** An admin can open the older news, and add and change news. */
+    @Test
+    fun admin() = capture(dark = false, WhatsNewState.Loaded(feed.copy(admin = true, canViewAllNews = true)))
+
+    @Test
+    fun adminDark() = capture(dark = true, WhatsNewState.Loaded(feed.copy(admin = true)))
+
+    @Test
+    fun newNews() = capture(dark = false, WhatsNewState.Loaded(feed, editing = newsDraft(null, LocalDate.of(2027, 1, 2))))
+
+    @Test
+    fun changedNews() = capture(
+        dark = false,
+        WhatsNewState.Loaded(feed, editing = newsDraft(feed.news[0], LocalDate.of(2027, 1, 2)).copy(imageUrl = "picture", problem = "Could not save the entry.")),
+    )
+
+    @Test
+    fun changedNewsDark() = capture(dark = true, WhatsNewState.Loaded(feed, editing = newsDraft(feed.news[0], LocalDate.of(2027, 1, 2)).copy(imageUrl = "picture")))
+
+    @Test
+    fun keepsNewsAsTheWebDoes() {
+        val draft = newsDraft(null, LocalDate.of(2027, 1, 2))
+        assertEquals("2027-01-02", draft.day)
+        assertFalse(draft.canSave)
+        val written = draft.copy(text = " New search.  ")
+        assertTrue(written.canSave)
+        assertFalse(written.copy(work = true).canSave)
+        val row = newsRow(written)
+        assertEquals("2027-01-02", row.getString("published_on"))
+        assertEquals("New search.", row.getString("description"))
+        assertTrue(row.isNull("image_url"))
+        assertEquals("https://x/y.jpg", newsRow(written.copy(imageUrl = "https://x/y.jpg")).getString("image_url"))
+        assertEquals("n1", newsDraft(feed.news[0], LocalDate.of(2027, 1, 2)).id)
+    }
 
     private fun capture(dark: Boolean, state: WhatsNewState) {
         compose.setContent {

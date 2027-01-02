@@ -15,6 +15,7 @@ import androidx.core.view.WindowCompat
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import com.curolia.app.data.Changes
+import com.curolia.app.data.LiveNotifications
 import com.curolia.app.data.ResizedImages
 import com.curolia.app.data.SignedPhotos
 import com.curolia.app.data.SupabaseRest
@@ -31,6 +32,7 @@ import com.curolia.app.push.Push
 import com.curolia.app.push.createChannel
 import com.curolia.app.push.forgetTap
 import com.curolia.app.push.tappedNotification
+import com.curolia.app.report.Crashes
 import com.curolia.app.session.Auth
 import com.curolia.app.session.Passkeys
 import com.curolia.app.session.PhonePasskeys
@@ -53,6 +55,7 @@ class MainActivity : ComponentActivity() {
     private var opening = true
     private lateinit var navigator: Navigator
     private lateinit var rest: SupabaseRest
+    private lateinit var live: LiveNotifications
 
     /** Takes Android's opening screen with the logo away, once the first screen is up. */
     private fun opened(what: String) {
@@ -75,6 +78,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (handToBrowser(intent)) return finish()
 
+        Crashes.install(this, BuildConfig.BUGSINK_DSN, "curolia@${BuildConfig.VERSION_NAME}", BuildConfig.DEBUG)
         AppAppearance.load(this)
         styleBars()
         val session = sessionStore(this)
@@ -85,6 +89,12 @@ class MainActivity : ComponentActivity() {
         createChannel(this)
         val push = Push(this, rest)
         val send = SupabaseAuthSend(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+        live = LiveNotifications(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, session::fresh) {
+            runOnUiThread {
+                Changes.notificationsChanged()
+                navigator.notificationsChanged()
+            }
+        }
         navigator = Navigator(
             activity = this,
             rest = rest,
@@ -98,8 +108,12 @@ class MainActivity : ComponentActivity() {
             forget = {
                 Changes.pinsChanged()
                 SignedPhotos.forget()
+                live.stop()
             },
-            onSignedIn = push::enableIfWanted,
+            onSignedIn = {
+                push.enableIfWanted()
+                live.restart()
+            },
             onSigningOut = push::disable,
             onPushWanted = push::enableIfWanted,
             onTheme = ::styleBars,
@@ -111,6 +125,17 @@ class MainActivity : ComponentActivity() {
         navigator.start((if (fresh) tapped(intent) else null) ?: addressOf(intent) ?: "/")
         share(intent)
         if (BuildConfig.STAGING) showStagingHint(this)
+    }
+
+    /** Notifications are heard live while the app is on screen. */
+    override fun onStart() {
+        super.onStart()
+        live.start()
+    }
+
+    override fun onStop() {
+        live.stop()
+        super.onStop()
     }
 
     override fun onNewIntent(intent: Intent) {

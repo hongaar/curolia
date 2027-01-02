@@ -38,10 +38,10 @@ data class ListAccount(
 )
 
 /** The person whose map it is, as the web's `BlogAuthorCard` shows them. */
-data class ListOwner(val name: String, val bio: String?, val avatar: String?, /** The address of their profile. */ val path: String)
+data class ListOwner(val name: String, val bio: String?, val avatar: String?, /** The address of their profile. */ val path: String, val id: String? = null)
 
 fun parseOwner(json: String): ListOwner = JSONObject(json).let {
-    ListOwner(it.getString("name"), it.text("bio"), it.text("avatar"), it.getString("path"))
+    ListOwner(it.getString("name"), it.text("bio"), it.text("avatar"), it.getString("path"), it.text("id"))
 }
 
 /** What the Reactions and Comments plugins add to a pin in the blog. */

@@ -48,6 +48,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
@@ -73,6 +74,10 @@ import com.curolia.app.ui.map.AccountSheet
 import com.curolia.app.ui.map.CommentIcon
 import com.curolia.app.ui.map.ListSheet
 import com.curolia.app.ui.map.SlidingSheet
+import com.curolia.app.ui.moderation.ModerationMenu
+import com.curolia.app.ui.moderation.Person
+import com.curolia.app.ui.moderation.ReportKind
+import com.curolia.app.ui.moderation.ReportTarget
 import com.curolia.app.ui.map.MapChoice
 import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.FormSheets
@@ -382,7 +387,7 @@ private fun ListHeader(
                 modifier = Modifier.padding(top = 12.dp),
             )
         }
-        if (map.owner != null) OwnerCard(map.owner, onOwner, photo)
+        if (map.owner != null) OwnerCard(map.owner, map.id, onOwner, photo)
         if (sort != null) {
             // The web's sentence, in pieces that wrap between words.
             FlowRow(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
@@ -395,9 +400,16 @@ private fun ListHeader(
     }
 }
 
+/** Reports someone else's map or blocks who made it, from their card here and from beside the name on the map. */
+@Composable
+internal fun OwnerMenu(mapId: String, ownerId: String, ownerName: String, ink: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    val person = Person(ownerId, ownerName)
+    ModerationMenu(ReportTarget(ReportKind.Map, mapId, person), person, ink = ink)
+}
+
 /** Who made the map, on someone else's map (`BlogAuthorCard` on the web). */
 @Composable
-private fun OwnerCard(owner: ListOwner, onOpen: (String) -> Unit, photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit) {
+private fun OwnerCard(owner: ListOwner, mapId: String, onOpen: (String) -> Unit, photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Row(
         Modifier
@@ -416,12 +428,13 @@ private fun OwnerCard(owner: ListOwner, onOpen: (String) -> Unit, photo: @Compos
             Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             if (owner.avatar != null) photo(PinPhoto("owner", owner.avatar), Modifier.fillMaxSize(), false)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             val heading = MaterialTheme.typography.titleLarge
             Text("AUTHOR", style = heading.copy(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.05.em), color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(owner.name, style = heading.copy(fontSize = 16.sp, lineHeight = 24.sp), color = MaterialTheme.colorScheme.onSurface)
             if (owner.bio != null) Text(owner.bio, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (owner.id != null) OwnerMenu(mapId, owner.id, owner.name)
     }
 }
 

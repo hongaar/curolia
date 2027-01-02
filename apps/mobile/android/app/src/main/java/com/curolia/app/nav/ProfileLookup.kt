@@ -1,5 +1,6 @@
 package com.curolia.app.nav
 
+import com.curolia.app.ui.moderation.parseBlockedPeople
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -23,6 +24,11 @@ fun lookUpProfile(rows: MapRows, maps: MapDirectory, slug: String, loginPath: St
     val (profileId, canonical) = maps.resolveProfile(slug) ?: return JSONObject().put("kind", "missing").put("login", loginPath)
     val visibility = rowsOf(rows.rpc("resolve_profile_slug", JSONObject().put("p_slug", canonical.lowercase()))).firstOrNull()?.word("visibility")
     fun only(kind: String) = JSONObject().put("kind", kind).put("login", loginPath)
+
+    if (viewer != null && viewer != profileId) {
+        val blocked = parseBlockedPeople(rows.rpc("list_blocked_profiles", JSONObject())).firstOrNull { it.person.id == profileId }
+        if (blocked != null) return only("blocked").put("id", profileId).put("name", blocked.person.name)
+    }
 
     val profile = rowsOf(rows.get("profiles?select=id,slug,display_name,bio,avatar_url,gravatar_hash,visibility&id=eq.$profileId")).firstOrNull()
         ?: if (visibility == "unlisted") rowsOf(rows.rpc("get_unlisted_profile", JSONObject().put("p_slug", canonical))).firstOrNull() else null

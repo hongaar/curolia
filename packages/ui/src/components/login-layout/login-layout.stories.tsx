@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { useState } from "react";
 import { withMemoryRouter } from "../../storybook/decorators";
 import { componentStoryMeta, storyDocs } from "../../storybook/docs";
 import { Button } from "../button";
@@ -7,6 +8,8 @@ import { Label } from "../label";
 import { Tabs, TabsList, TabsTrigger } from "../tabs";
 import {
   LoginActions,
+  LoginConsent,
+  LoginConsentLink,
   LoginField,
   LoginFooterLink,
   LoginFooterNote,
@@ -30,8 +33,21 @@ const meta = {
 export default meta;
 type Story = StoryObj;
 
+function ConsentDemo() {
+  const [agreed, setAgreed] = useState(false);
+  return (
+    <LoginConsent checked={agreed} onCheckedChange={setAgreed}>
+      I agree to the <LoginConsentLink href="/terms">Terms</LoginConsentLink>{" "}
+      and the{" "}
+      <LoginConsentLink href="/privacy">Privacy Policy</LoginConsentLink>.
+    </LoginConsent>
+  );
+}
+
 export const Default: Story = {
-  parameters: storyDocs("Login card with sign-in tab and email field."),
+  parameters: storyDocs(
+    "Login card with sign-in tab and email field. The sign-up tab asks to agree to the terms with `LoginConsent`.",
+  ),
   render: () => (
     <LoginLayout>
       <LoginHeader />
@@ -67,6 +83,7 @@ export const Default: Story = {
             <Label htmlFor="story-login-signup-email">Email</Label>
             <Input id="story-login-signup-email" type="email" />
           </LoginField>
+          <ConsentDemo />
           <LoginActions>
             <Button type="submit">Sign up</Button>
           </LoginActions>

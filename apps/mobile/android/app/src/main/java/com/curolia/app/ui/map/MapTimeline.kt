@@ -42,7 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
+import com.curolia.app.ui.pin.routeDots
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.input.pointer.pointerInput
@@ -190,7 +190,7 @@ private fun TimelineCard(
 ) {
     val gap = if (item.offLine) 0.dp else (item.gap * REM).dp
     val own = item.look.fill?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
-    val line = MaterialTheme.colorScheme.outline
+    val line = MaterialTheme.colorScheme.tertiary
     val surface = MaterialTheme.colorScheme.surface
     val density = LocalDensity.current.density
     Column(
@@ -242,13 +242,8 @@ private fun TimelineCard(
             val y = size.height / 2
             val gapEnd = gap.toPx()
             val middle = gapEnd + (size.width - gapEnd) / 2
-            val stroke = 2.dp.toPx()
-            // The line starts at the first pin's dot and ends at the last pin with a date.
-            if (!first && gapEnd > 0) {
-                val dashes = if (item.gapShortened) PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx())) else null
-                drawLine(line, Offset(0f, y), Offset(gapEnd, y), stroke, pathEffect = dashes)
-            }
-            drawLine(line, Offset(if (first) middle else gapEnd, y), Offset(if (last) middle else size.width, y), stroke)
+            // The orange dotted line of the map's route, from the first pin's dot to the last pin with a date.
+            routeDots(line, if (first) middle else 0f, if (last) middle else size.width, y)
             val dot = 6.dp.toPx() * if (active) 1.35f else 1f
             drawCircle(surface, dot, Offset(middle, y))
             drawCircle(own, dot - 2.dp.toPx(), Offset(middle, y))

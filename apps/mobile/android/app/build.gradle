@@ -40,6 +40,8 @@ android {
         buildConfigField 'String', 'TURNSTILE_SITE_KEY', "\"${supabaseSetting('VITE_TURNSTILE_SITE_KEY')}\""
         // A build that works with the staging database says so on every screen (StagingHint). Never set in a release.
         buildConfigField 'boolean', 'STAGING', "${System.getenv('CUROLIA_ENVIRONMENT') == 'staging'}"
+        // Where crashes are reported, as the website's errors are; empty to report none.
+        buildConfigField 'String', 'BUGSINK_DSN', "\"${supabaseSetting('VITE_BUGSINK_DSN')}\""
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {

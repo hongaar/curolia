@@ -911,7 +911,7 @@ private fun DeleteQuestion(onDismiss: () -> Unit, onDelete: () -> Unit) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DayField(name: String, day: String?, onDay: (String?) -> Unit, modifier: Modifier) {
+internal fun DayField(name: String, day: String?, onDay: (String?) -> Unit, modifier: Modifier, clearable: Boolean = true) {
     var picking by remember { mutableStateOf(false) }
     val taps = remember { MutableInteractionSource() }
     LaunchedEffect(taps) {
@@ -925,7 +925,7 @@ private fun DayField(name: String, day: String?, onDay: (String?) -> Unit, modif
         readOnly = true,
         singleLine = true,
         interactionSource = taps,
-        trailingIcon = if (day != null) {
+        trailingIcon = if (day != null && clearable) {
             {
                 IconButton(onClick = { onDay(null) }) {
                     Icon(

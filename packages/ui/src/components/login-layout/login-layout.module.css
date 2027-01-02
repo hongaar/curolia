@@ -97,6 +97,28 @@
   text-decoration: underline;
 }
 
+.consent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-body);
+  line-height: var(--line-height-relaxed);
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+
+/* In line with the first line of the sentence. */
+.consent > :first-child {
+  margin-top: 0.2em;
+}
+
+.consentLink {
+  font-weight: var(--font-weight-medium);
+  color: var(--foreground);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .error {
   font-size: var(--text-caption);
   color: var(--destructive);

@@ -28,8 +28,14 @@ interface Content {
     /** The API docs: their `base` address and `groups` of endpoints. */
     fun developers(): JSONObject
 
-    /** Every plugin that works: `id`, `name`, `description`, `experimental`, and `mapSettings` for one with a part in a map's settings. */
+    /** Every plugin that works: `id`, `name`, `description`, `experimental`, `tint` (its icon is one color, to be drawn in the text's), and `mapSettings` for one with a part in a map's settings. */
     fun plugins(): List<JSONObject>
+
+    /** What the map draws over its tiles, as the web draws it: the `satelliteLabels` style, the `terrain` and the `route`. */
+    fun map(): JSONObject
+
+    /** The Explore chips of every plugin (`categories`), how many show first (`teaser`) and how results are drawn (`look`). */
+    fun explore(): JSONObject? = null
 }
 
 /** [Content] from the file the app is built with. */
@@ -41,10 +47,20 @@ class BuiltContent(private val read: () -> String) : Content {
     override fun developers(): JSONObject = all.getJSONObject("developers")
 
     override fun plugins(): List<JSONObject> = all.getJSONArray("plugins").let { list -> (0 until list.length()).map(list::getJSONObject) }
+
+    override fun map(): JSONObject = all.optJSONObject("map") ?: JSONObject()
+
+    override fun explore(): JSONObject? = all.optJSONObject("explore")
 }
 
 /** The signed-in person as the account button shows them. */
-data class Account(val name: String?, val avatar: String?, val unread: Int)
+data class Account(
+    val name: String?,
+    val avatar: String?,
+    val unread: Int,
+    /** Whether the person has seen the welcome tour, on any device. */
+    val toured: Boolean = true,
+)
 
 /**
  * Works out what an address shows and what that screen needs: which map, which pin, whether the
@@ -104,9 +120,11 @@ class Resolver(
     /** The signed-in person's name, picture and unread notifications, for the account button. */
     fun account(): Account? {
         val userId = rows.userId() ?: return null
-        val profile = JSONArray(rows.get("profiles?select=display_name,avatar_url&id=eq.$userId")).optJSONObject(0)
+        val profile = JSONArray(rows.get("profiles?select=display_name,avatar_url,onboarding_completed&id=eq.$userId")).optJSONObject(0)
         val unread = JSONArray(rows.get("notifications?select=id&user_id=eq.$userId&read_at=is.null&limit=100")).length()
-        return Account(profile?.text("display_name"), profile?.text("avatar_url") ?: rows.userEmail()?.let(::gravatarOfEmail), unread)
+        // A profile that could not be read is no reason to show the tour.
+        val toured = profile?.optBoolean("onboarding_completed", true) ?: true
+        return Account(profile?.text("display_name"), profile?.text("avatar_url") ?: rows.userEmail()?.let(::gravatarOfEmail), unread, toured)
     }
 
     /** As the web app: an address that needs an account leads to the sign in, and back after it. */
@@ -147,19 +165,33 @@ class Resolver(
             .putText("unread", account?.unread?.takeIf { it > 0 }?.toString())
         if (route.look != MapLook.Map) {
             params.putText("description", map.description)
-            if (!map.member || map.ownerId != rows.userId()) params.putText("owner", ownerCard(map.id))
+            if (!map.member || map.ownerId != rows.userId()) params.putText("owner", ownerCard(map))
             return Resolved.Show(route.look.segment, params)
         }
+        // Only someone else's map has its maker beside its name, to report it or block them.
+        if (!map.member) params.putText("owner", runCatching { ownerCard(map) }.getOrNull())
         params.put("style", map.style)
             .putText("timeline", "1".takeIf { timeline })
+            // As on the web: terrain is for the street map, place names for the satellite one.
+            .putText("route", content.map().optJSONObject("route")?.takeIf { map.route }?.toString())
+            .putText("terrain", content.map().optJSONObject("terrain")?.takeIf { map.terrain && map.style == "street" }?.toString())
+            .putText("labels", content.map().optJSONObject("satelliteLabels")?.takeIf { map.satelliteLabels && map.style == "satellite" }?.toString())
+            .putText("explore", explore())
+        if (account?.toured == false) {
+            // The welcome tour for a new person, with the plugins its last step names (`featuredPlugins` on the web).
+            val featured = content.plugins().filter { !it.optBoolean("experimental") }.take(3)
+            params.putText("tour", rows.userId())
+                .put("tourPlugins", JSONArray(featured.map { JSONObject().put("name", it.getString("name")).put("description", it.getString("description")) }).toString())
+        }
         return Resolved.Show("map", params)
     }
 
-    /** Who made the map, for the card on someone else's blog and gallery (`nativeMapOwner` on the web). */
-    private fun ownerCard(mapId: String): String? {
-        val row = JSONArray(rows.rpc("get_map_owner_card", JSONObject().put("p_map_id", mapId))).optJSONObject(0) ?: return null
+    /** Who made the map, for the card on someone else's blog and gallery and the menu beside its name on the map (`nativeMapOwner` on the web). */
+    private fun ownerCard(map: KnownMap): String? {
+        val row = JSONArray(rows.rpc("get_map_owner_card", JSONObject().put("p_map_id", map.id))).optJSONObject(0) ?: return null
         val slug = row.text("slug") ?: return null
         return JSONObject()
+            .put("id", map.ownerId)
             .put("name", row.text("display_name") ?: slug)
             .put("bio", row.text("bio") ?: JSONObject.NULL)
             .put("avatar", row.text("avatar_url") ?: row.text("gravatar_hash")?.let(::gravatarOfHash) ?: JSONObject.NULL)
@@ -212,6 +244,16 @@ class Resolver(
         return (0 until chosen.length()).map(chosen::getJSONObject).filter { it.optBoolean("enabled") }.map { it.getString("plugin_type_id") }.toSet()
     }
 
+    /** The Explore chips of the plugins the person has on (`exploreCategoriesForEnabledPlugins` on the web); null without any. */
+    private fun explore(): String? {
+        val all = content.explore() ?: return null
+        val on = runCatching { pluginsOn() }.getOrDefault(emptySet())
+        val categories = all.optJSONArray("categories") ?: return null
+        val mine = (0 until categories.length()).map(categories::getJSONObject).filter { it.optString("plugin") in on }
+        if (mine.isEmpty()) return null
+        return JSONObject(all.toString()).put("categories", JSONArray(mine)).toString()
+    }
+
     /** Every plugin with the person's choice, for the list of plugins (`plugins-page.tsx` on the web). */
     private fun pluginChoices(): JSONArray {
         val on = pluginsOn()
@@ -222,6 +264,7 @@ class Resolver(
                     .put("name", it.getString("name"))
                     .put("description", it.getString("description"))
                     .put("experimental", it.optBoolean("experimental"))
+                    .put("tint", it.optBoolean("tint"))
                     .put("enabled", it.getString("id") in on)
             },
         )

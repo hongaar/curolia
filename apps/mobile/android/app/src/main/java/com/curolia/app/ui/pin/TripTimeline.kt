@@ -121,15 +121,7 @@ fun TripTimeline(
         val layout = timelineLayout(gaps, current, size.width, density)
         val y = size.height / 2f
         for (stretch in layout.lines) {
-            drawLine(
-                line,
-                Offset(stretch.start, y),
-                Offset(stretch.endInclusive, y),
-                strokeWidth = 2.dp.toPx(),
-                cap = StrokeCap.Round,
-                // A dash without length and a round end make a dot.
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 5.dp.toPx())),
-            )
+            routeDots(line, stretch.start, stretch.endInclusive, y)
         }
         // The current stop last, so that it stays whole where a crowded trip overlaps.
         for (index in stops.indices.sortedBy { it == current }) {
@@ -145,4 +137,20 @@ fun TripTimeline(
             }
         }
     }
+}
+
+/**
+ * The orange dotted line of the map's route, as the pin's trip and the map's timeline draw it:
+ * round dots of 3 dp, one every 6 dp (the web's `trip-timeline.module.css`, so change both together).
+ */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.routeDots(color: Color, from: Float, to: Float, y: Float) {
+    drawLine(
+        color,
+        Offset(from, y),
+        Offset(to, y),
+        strokeWidth = 3.dp.toPx(),
+        cap = StrokeCap.Round,
+        // A dash without length and a round end make a dot.
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.01f, 6.dp.toPx())),
+    )
 }

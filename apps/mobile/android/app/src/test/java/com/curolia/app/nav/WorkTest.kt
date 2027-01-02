@@ -47,4 +47,11 @@ class WorkTest {
         assertNull(scalar("null"))
         assertNull(scalar(""))
     }
+
+    @Test
+    fun knowsWhichMapAScreenIsOf() {
+        assertEquals("anna" to "rome", mapIn(org.json.JSONObject().put("path", "/anna/rome")))
+        assertEquals("anna" to "rome", mapIn(org.json.JSONObject().put("pins", "/anna/rome/pin/")))
+        assertEquals(null, mapIn(org.json.JSONObject().put("profile", "{}")))
+    }
 }
