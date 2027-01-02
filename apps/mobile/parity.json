@@ -9,8 +9,9 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/settings/SettingsScreenshotTest.kt"
     },
     "blog-page": {
-      "android": "native",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt",
+      "missing": "Search."
     },
     "confirm-email-page": {
       "android": "browser"
@@ -24,8 +25,9 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/signin/SignInScreenshotTest.kt"
     },
     "gallery-page": {
-      "android": "native",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt",
+      "missing": "Search."
     },
     "invitations-page": {
       "android": "native",
@@ -38,12 +40,11 @@
     "map-page": {
       "android": "partial",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/map/MapScreenshotTest.kt",
-      "missing": "The welcome tour, and the commands for Explore, the open pin and a new map in the search."
+      "missing": "The commands for Explore, the open pin and a new map in the search."
     },
     "map-settings-page": {
-      "android": "partial",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/mapsettings/MapSettingsScreenshotTest.kt",
-      "missing": "The pictures of the map styles."
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/mapsettings/MapSettingsScreenshotTest.kt"
     },
     "notifications-page": {
       "android": "native",
@@ -68,8 +69,9 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/plugins/PluginsScreenshotTest.kt"
     },
     "profile-page": {
-      "android": "native",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/profile/ProfileScreenshotTest.kt"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/profile/ProfileScreenshotTest.kt",
+      "missing": "The Gravatar picture for people without a photo, and the warning about public maps on a private profile."
     },
     "public-profile-page": {
       "android": "partial",
@@ -87,8 +89,9 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/signin/SignInScreenshotTest.kt"
     },
     "whats-new-page": {
-      "android": "native",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/whatsnew/WhatsNewScreenshotTest.kt"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/whatsnew/WhatsNewScreenshotTest.kt",
+      "missing": "Profile photos on the cards."
     }
   },
   "plugins": {

@@ -43,6 +43,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import com.curolia.app.data.Changes
 import com.curolia.app.ui.theme.CuroliaTheme
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
@@ -66,10 +67,11 @@ fun NotificationsRoute(
     var attempt by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(attempt) {
-        state = NotificationsState.Loading
+    // Also when a notification comes in or is read elsewhere; a list that is up stays up while it is read again.
+    LaunchedEffect(attempt, Changes.notifications) {
+        if (state !is NotificationsState.Loaded) state = NotificationsState.Loading
         state = withContext(Dispatchers.IO) {
-            runCatching { NotificationsState.Loaded(source.newest()) }.getOrDefault(NotificationsState.Failed)
+            runCatching { NotificationsState.Loaded(source.newest()) }.getOrDefault(state.takeIf { it is NotificationsState.Loaded } ?: NotificationsState.Failed)
         }
     }
 

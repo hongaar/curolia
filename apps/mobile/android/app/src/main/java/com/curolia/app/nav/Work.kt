@@ -49,6 +49,7 @@ class Work(private val rest: SupabaseRest, private val maps: MapDirectory, priva
         "removeMapCover" -> removeMapCover(params.getString("mapId"))
         "saveProfile" -> saveProfile(data)
         "openProfile" -> openProfile()
+        "tourDone" -> tourDone()
         "setPluginEnabled" -> setPluginEnabled(data.getString("id"), data.getBoolean("enabled"))
         "newMap" -> newMap(data.getString("name"), data.optString("icon"))
         "mapDeleted" -> mapDeleted(params.getString("id"))
@@ -258,6 +259,13 @@ class Work(private val rest: SupabaseRest, private val maps: MapDirectory, priva
     private fun openProfile(): Done {
         val slug = rest.userId()?.let { JSONArray(rest.get("profiles?select=slug&id=eq.$it")).optJSONObject(0)?.word("slug") }
         return Done(if (slug != null) "/$slug" else "/profile")
+    }
+
+    /** `setOnboardingCompleted` on the web: the profile keeps that the person has seen the welcome tour. */
+    private fun tourDone(): Done {
+        val userId = rest.userId() ?: throw NotDone("Signed out")
+        rest.patch("profiles?id=eq.$userId", JSONObject().put("onboarding_completed", true))
+        return Done()
     }
 
     /** `setPluginEnabled` on the web: keeps what the person had set up. */

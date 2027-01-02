@@ -313,6 +313,8 @@ The staging and deploy workflows set them with [`label-live-prs.sh`](scripts/lab
 
 Error reports in Bugsink show real file names and lines, because every release sends its source maps there. [`upload-source-maps.sh`](scripts/upload-source-maps.sh) does this for the website and the Android app, just before they ship, and then deletes the maps from the build, so they are never public.
 
+The Android app reports its crashes to the same Bugsink project, when it is built with `VITE_BUGSINK_DSN`: a crash is written to a file as the app stops and sent the next time it opens, with the app's version, the Android version and the phone's model, and nothing that names the person. Its reports need no maps, because the app keeps the names of its classes.
+
 It needs the secret `BUGSINK_AUTH_TOKEN` in the GitHub `production` environment: a token from Bugsink → Tokens → Add Token, limited to the project, with only the capability `debug-files:upload`. Without the token, or when Bugsink does not answer, the release goes on with a warning in its Deploy run, and the errors of that release stay hard to read. Errors from before a release with source maps do not become readable afterwards.
 
 ### Staging

@@ -1,5 +1,6 @@
 // Draws the web's contour map and logo as Android vector drawables, so the native
-// sign in screens show the same artwork as the web's sign in pages.
+// sign in screens show the same artwork as the web's sign in pages, and copies the
+// web's pictures of the map styles for the native map settings.
 //
 //   npm run generate:art -w @curolia/mobile
 import fs from "node:fs";
@@ -137,10 +138,27 @@ export function render() {
   };
 }
 
+/**
+ * The web's pictures of the map styles, which the map settings show beside each style,
+ * copied as they are under the names Android allows.
+ */
+export function pictures() {
+  const previews = path.join(repoRoot, "apps/web/public/map-style-previews");
+  return Object.fromEntries(
+    ["street", "auto", "satellite"].map((style) => [
+      `map_style_${style}.png`,
+      fs.readFileSync(path.join(previews, `${style}.png`)),
+    ]),
+  );
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   fs.mkdirSync(outDir, { recursive: true });
-  for (const [name, text] of Object.entries(render())) {
-    fs.writeFileSync(path.join(outDir, name), text);
+  for (const [name, content] of Object.entries({
+    ...render(),
+    ...pictures(),
+  })) {
+    fs.writeFileSync(path.join(outDir, name), content);
     console.log(`generated ${name}`);
   }
 }

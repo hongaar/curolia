@@ -1,7 +1,10 @@
 package com.curolia.app.nav
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.Passkeys
@@ -68,6 +71,9 @@ import com.curolia.app.ui.tags.TagSource
 import com.curolia.app.ui.signin.SignInRoute
 import com.curolia.app.ui.signin.SignInTab
 import com.curolia.app.ui.signin.WelcomeScreen
+import com.curolia.app.ui.tour.Tour
+import com.curolia.app.ui.tour.TourSeen
+import com.curolia.app.ui.tour.parseTourPlugins
 import com.curolia.app.ui.whatsnew.WhatsNewRoute
 import com.curolia.app.ui.whatsnew.WhatsNewSource
 import org.json.JSONObject
@@ -130,7 +136,12 @@ private fun screens(host: ScreenHost): Map<String, Screen> = mapOf(
         val maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }
         val source = remember { MapSource(host.rest()) }
         val places = remember { PlaceSource() }
-        MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(host.rest()) }, timeline = params.getString("timeline") == "1", searchSource = remember { SearchSource(host.rest()) }, exploreSetup = remember(params.getString("explore")) { params.getString("explore")?.let(::parseExplore) }, exploreSource = remember { ExploreSource(host.rest()) }, signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), unread = params.getString("unread")?.toIntOrNull() ?: 0, onAsk = host::ask, tagSource = remember { TagSource(host.rest()) }, owner = remember(params.getString("owner")) { params.getString("owner")?.let(::parseOwner) }, onNavigate = host::navigate)
+        // The welcome tour lies over the map for a person who has not seen it.
+        val touring = params.getString("tour")?.let { !TourSeen.by(it) } == true
+        Box(Modifier.fillMaxSize()) {
+            MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(host.rest()) }, timeline = params.getString("timeline") == "1", searchSource = remember { SearchSource(host.rest()) }, exploreSetup = remember(params.getString("explore")) { params.getString("explore")?.let(::parseExplore) }, exploreSource = remember { ExploreSource(host.rest()) }, signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), unread = params.getString("unread")?.toIntOrNull() ?: 0, covered = touring, onAsk = host::ask, tagSource = remember { TagSource(host.rest()) }, owner = remember(params.getString("owner")) { params.getString("owner")?.let(::parseOwner) }, onNavigate = host::navigate)
+            if (touring) NewPersonTour(params, open.name, host)
+        }
     },
     // Kept, so that coming back from a pin finds the list where it was left.
     "blog" to Screen(keep = true) { params -> ListRoute(MapView.Blog, params, host) },
@@ -259,6 +270,19 @@ private fun ListRoute(view: MapView, params: Params, host: ScreenHost) = ListRou
     onAsk = host::ask,
     onNavigate = host::navigate,
 )
+
+/** The welcome tour over a screen, for a person who has not seen it ([Resolver] says who). */
+@Composable
+private fun NewPersonTour(params: Params, mapName: String?, host: ScreenHost) {
+    val person = params.getString("tour") ?: return
+    if (TourSeen.by(person)) return
+    val plugins = remember(params.getString("tourPlugins")) { parseTourPlugins(params.getString("tourPlugins")) }
+    Tour(mapName, plugins, onDone = { explorePlugins ->
+        TourSeen.done(person)
+        host.ask("tourDone", JSONObject()) {}
+        if (explorePlugins) host.navigate("/plugins")
+    })
+}
 
 private fun listMap(params: Params) = ListMap(
     id = params.getString("id")!!,
