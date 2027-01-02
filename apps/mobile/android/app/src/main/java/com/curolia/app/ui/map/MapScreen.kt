@@ -1,5 +1,7 @@
 package com.curolia.app.ui.map
 
+import android.net.Uri
+import android.content.Intent
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.slideOutVertically
@@ -226,9 +228,15 @@ fun MapRoute(
             }
         }
         // People who may change the map get weather the web app has not stored yet, as on the web.
-        val read = detail?.takeIf { it.id == id && it.weather == null && canAdd } ?: return@LaunchedEffect
-        val weather = withContext(Dispatchers.IO) { runCatching { pinSource.freshWeather(read) }.getOrNull() }
-        if (weather != null && detail?.id == id) detail = detail?.copy(weather = weather)
+        val read = detail?.takeIf { it.id == id && it.weather == null && canAdd }
+        if (read != null) {
+            val weather = withContext(Dispatchers.IO) { runCatching { pinSource.freshWeather(read) }.getOrNull() }
+            if (weather != null && detail?.id == id) detail = detail?.copy(weather = weather)
+        }
+        // People with the Points of interest plugin get what stands at a pin it has not looked at yet.
+        val asked = detail?.takeIf { it.id == id } ?: return@LaunchedEffect
+        val place = withContext(Dispatchers.IO) { runCatching { pinSource.freshPlaceDetails(asked) }.getOrNull() }
+        if (place != null && detail?.id == id) detail = detail?.copy(placeDetails = place)
     }
     fun openPin(other: MapPin) {
         // A tag filter may be hiding it.
@@ -1140,6 +1148,7 @@ private fun BoxScope.PinSheet(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
     ) {
         // Laid out at its own height and cut off at the sheet's; the page shows the rest.
+        val context = LocalContext.current
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), enabled = false), propagateMinConstraints = true) {
             PinDetails(
                 pin,
@@ -1149,6 +1158,8 @@ private fun BoxScope.PinSheet(
                 onPin = onNeighbor,
                 neighbor = neighbor,
                 onLink = { open() },
+                // The way there opens at once, as on the web's sheet.
+                onDirections = { address -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) } },
                 photo = { item, modifier, _ -> photo(item.url, modifier) },
                 onPhoto = { open() },
                 ground = MaterialTheme.colorScheme.surface,

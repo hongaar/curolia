@@ -7,6 +7,7 @@
     "test": "node --test",
     "generate:theme": "node scripts/generate-android-theme.mjs",
     "generate:art": "node scripts/generate-android-art.mjs",
+    "generate:emoji": "node scripts/generate-android-emoji.mjs",
     "sync": "cap sync ios",
     "copy": "cap copy",
     "open:ios": "cap open ios",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "9.2.1",
-    "@capacitor/ios": "9.2.1"
+    "@capacitor/ios": "9.2.1",
+    "emojibase-data": "18.0.0"
   }
 }

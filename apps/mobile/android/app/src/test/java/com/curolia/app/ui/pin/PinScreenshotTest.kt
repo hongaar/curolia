@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import com.curolia.app.ui.emoji.Emoji
+import com.curolia.app.ui.emoji.EmojiGroup
 import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.map.parseHexColor
 import com.curolia.app.ui.theme.CuroliaTheme
@@ -96,7 +98,7 @@ class PinScreenshotTest {
     // Written long ago, so that the pictures do not change with the day they are drawn on.
     private val comments = PinComments(
         listOf(
-            PinComment("a", "Anna", "The carbonara here was the best of the whole trip.", "2020-03-06T21:20:00+00:00", mine = true),
+            PinComment("a", "Anna", "The carbonara here was the best of the whole trip.", "2020-03-06T21:20:00+00:00", mine = true, picture = "https://example.com/anna.jpg", profile = "/anna"),
             PinComment("b", "Ben", "Adding this to my list!", "2020-03-07T08:00:00+00:00"),
         ),
         canComment = true,
@@ -156,6 +158,43 @@ class PinScreenshotTest {
     @Test
     fun linkedPlaceDark() = capture(dark = true, PinState.Loaded(linked))
 
+    private val place = PlaceDetails(
+        line = listOf(PlaceWord("Restaurant"), PlaceWord("Italian"), PlaceWord("Wheelchair friendly", true), PlaceWord("Dogs unwelcome", false)),
+        rows = listOf(
+            PlaceRow("dietary_options", "Vegetarian · Vegan"),
+            PlaceRow("opening_hours", "Mo-Fr 12:00-15:00\nSa 19:00-23:00"),
+            PlaceRow("phone", "+39 06 123 4567", "tel:+39061234567"),
+            PlaceRow("website", "daenzo.example/menu", "https://daenzo.example/menu"),
+            PlaceRow("email", "ciao@daenzo.example", "mailto:ciao@daenzo.example"),
+        ),
+        sources = listOf("Points of interest"),
+    )
+    private val directions = PinDirections("https://www.google.com/maps/dir/?api=1&destination=41.9%2C12.5", "Google Maps")
+
+    /** A pin of a known place, for someone with the Directions plugin: the button stands in the row above the title. */
+    private val known = pin.copy(description = "The best carbonara of the trip.", photos = emptyList(), links = emptyList(), trip = null, tags = emptyList(), placeDetails = place, directions = directions)
+
+    @Test
+    fun placeDetails() = capture(dark = false, PinState.Loaded(known))
+
+    @Test
+    fun placeDetailsDark() = capture(dark = true, PinState.Loaded(known))
+
+    /** With a cover, the Directions button floats on it beside Edit. */
+    @Test
+    fun directionsOnTheCover() = capture(dark = false, PinState.Loaded(pin.copy(directions = directions, placeDetails = place.copy(rows = emptyList()))))
+
+    private val emoji = listOf(
+        EmojiGroup("Smileys & emotion", "😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😙".split(" ").map { Emoji(it, "face") }),
+        EmojiGroup("Food & drink", "🍇 🍈 🍉 🍊 🍋 🍌 🍍 🥭 🍎 🍏 🍐 🍑".split(" ").map { Emoji(it, "fruit") }),
+    )
+
+    @Test
+    fun emojiPicker() = capture(dark = false, PinState.Loaded(discussed), pickingEmoji = true)
+
+    @Test
+    fun emojiPickerDark() = capture(dark = true, PinState.Loaded(discussed), pickingEmoji = true)
+
     @Test
     fun sections() = capture(dark = false, PinState.Loaded(enriched))
 
@@ -171,7 +210,7 @@ class PinScreenshotTest {
     @Test
     fun failed() = capture(dark = false, PinState.Failed)
 
-    private fun capture(dark: Boolean, state: PinState, mayEdit: Boolean = true, openPhoto: Int? = null) {
+    private fun capture(dark: Boolean, state: PinState, mayEdit: Boolean = true, openPhoto: Int? = null, pickingEmoji: Boolean = false) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
                 Box(Modifier.size(360.dp, 640.dp)) {
@@ -188,6 +227,8 @@ class PinScreenshotTest {
                             Box(place.background(MaterialTheme.colorScheme.outlineVariant))
                         },
                         openPhoto = openPhoto,
+                        pickingEmoji = pickingEmoji,
+                        emoji = emoji,
                     )
                 }
             }

@@ -11,7 +11,9 @@ import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.util.concurrent.CompletableFuture
+import java.time.Instant
 import java.time.LocalDate
+import kotlin.math.abs
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -67,6 +69,10 @@ data class PinDetail(
     val placeId: String? = null,
     /** What is known about that place. */
     val linkedPlace: LinkedPlace? = null,
+    /** Where the Directions button leads, for people who have the Directions plugin on. */
+    val directions: PinDirections? = null,
+    /** What is stored about the pin's place: its kind, opening hours, phone number, website. */
+    val placeDetails: PlaceDetails? = null,
 ) {
     val name: String get() = title ?: "Untitled place"
 
@@ -305,6 +311,8 @@ class PinSource(
         val comments = CompletableFuture.supplyAsync { runCatching { comments(pin) }.getOrNull() }
         val sections = CompletableFuture.supplyAsync { runCatching { sections(pin) }.getOrDefault(emptyMap()) }
         val linkedPlace = CompletableFuture.supplyAsync { runCatching { linkedPlace(pin) }.getOrNull() }
+        val directions = CompletableFuture.supplyAsync { runCatching { pinDirections(ownPlugins(), pin.lat, pin.lng) }.getOrNull() }
+        val placeDetails = CompletableFuture.supplyAsync { runCatching { placeDetails(pin.id) }.getOrNull() }
         val photos = parsePhotos(
             rest.get("photos?select=id,storage_path,external_ref,width,height,is_cover&pin_id=eq.$id&order=sort_order"),
         )
@@ -326,7 +334,46 @@ class PinSource(
             route = parseRoute(sections.join()["route"]),
             music = parseMusic(sections.join()["spotify"]),
             linkedPlace = linkedPlace.join(),
+            directions = directions.join(),
+            placeDetails = placeDetails.join(),
         )
+    }
+
+    /** The plugins the signed-in person has on, with their settings; none for a visitor. */
+    private fun ownPlugins(): Map<String, JSONObject> {
+        val me = rest.userId() ?: return emptyMap()
+        return pluginsThatAreOn(rest.get("user_plugins?select=plugin_type_id,enabled,config&user_id=eq.$me"))
+    }
+
+    /** What is stored about the pin's place (`usePinMetadata`). */
+    private fun placeDetails(pinId: String): PlaceDetails? =
+        placeDetails(parsePlaceFacts(rest.get("pin_metadata?select=field_key,source_plugin_id,value,updated_at&pin_id=eq.$pinId&order=updated_at.desc")))
+
+    /**
+     * For people who have the Points of interest plugin on, on a map that looks places up by
+     * itself: asks the plugin's Edge Function what stands at a pin it has not looked at yet, and
+     * answers with the pin's place details as they are stored then (`usePoiPinSync`,
+     * `shouldTriggerPoiAutoLookup`). Null when nothing was asked.
+     */
+    fun freshPlaceDetails(pin: PinDetail, now: Instant = Instant.now()): PlaceDetails? {
+        val mapId = pin.mapId ?: return null
+        val lat = pin.lat ?: return null
+        val lng = pin.lng ?: return null
+        if (POI !in ownPlugins()) return null
+        val onMap = JSONArray(rest.get("map_plugins?select=enabled,config&map_id=eq.$mapId&plugin_type_id=eq.$POI")).optJSONObject(0)
+        if (!looksPlacesUp(onMap)) return null
+        val looked = JSONArray(rest.get("plugin_entity_data?select=data&entity_type=eq.pin&entity_id=eq.${pin.id}&plugin_type_id=eq.$POI"))
+            .optJSONObject(0)?.optJSONObject("data")
+        if (lookedAt(looked, lat, lng, now)) return null
+        val job = JSONArray(
+            rest.get(
+                "plugin_sync_jobs?select=status&plugin_type_id=eq.$POI&entity_type=eq.pin&entity_id=eq.${pin.id}" +
+                    "&event=eq.$PLACE_MOVED&order=created_at.desc&limit=1",
+            ),
+        ).optJSONObject(0)
+        if (job?.optString("status") == "failed") return null
+        rest.callFunction(POI, JSONObject().put("action", "run_pin_auto_lookup").put("pinId", pin.id))
+        return placeDetails(pin.id)?.also { details -> ReadPins.of(pin.id)?.let { ReadPins.keep(it.copy(placeDetails = details), Changes.pins) } }
     }
 
     /** What the `places` Edge Function knows about the place the pin is linked to, as the web asks it. */
@@ -385,9 +432,15 @@ class PinSource(
         if (!rest.pinPluginIsOn(mapId, "comments")) return null
         val me = rest.userId()
         val rows = rest.get("pin_comments?select=id,author_user_id,author_display_name,body,created_at&pin_id=eq.${pin.id}&order=created_at")
+        // The writers' pictures and profiles, for those who wrote with an account (`usePinComments`).
+        val ids = JSONArray(rows).let { list -> (0 until list.length()).map { list.getJSONObject(it) } }
+            .filter { !it.isNull("author_user_id") }.map { it.getString("author_user_id") }.distinct()
+        val writers = if (ids.isEmpty()) emptyMap() else runCatching {
+            parseCommentWriters(rest.get("profiles?select=id,avatar_url,gravatar_hash,slug&id=in.(${ids.joinToString(",")})"))
+        }.getOrDefault(emptyMap())
         val role = me?.let { role(mapId, it) }
         val may = me != null && (role != null || openToAll(mapId, "comments", "allowAnonymousComments"))
-        return PinComments(parseComments(rows, me), may, canModerate = role == "owner" || role == "editor")
+        return PinComments(parseComments(rows, me, writers), may, canModerate = role == "owner" || role == "editor")
     }
 
     /** Writes the person's comment on the pin and answers with the pin's comments as they are stored then. */
@@ -467,6 +520,34 @@ class PinSource(
         return storedWeather(JSONArray().put(JSONObject().put("data", data)).toString(), asked, lat, lng)
             ?.also { weather -> ReadPins.of(pin.id)?.let { ReadPins.keep(it.copy(weather = weather), Changes.pins) } }
     }
+}
+
+/** The Points of interest plugin, which looks up what stands at a pin. */
+private const val POI = "poi"
+
+/** The event a map names to have places looked up by themselves (`PLUGIN_SYNC_EVENT_PIN_COORDINATES_CHANGED`). */
+private const val PLACE_MOVED = "pin_coordinates_changed"
+
+/** Whether a map has the plugin on and lets it look places up by itself (`isMapPoiAutoLookupEnabled`). */
+fun looksPlacesUp(mapPlugin: JSONObject?): Boolean {
+    if (mapPlugin?.optBoolean("enabled") != true) return false
+    val events = mapPlugin.optJSONObject("config")?.optJSONArray("syncEvents") ?: return false
+    return (0 until events.length()).any { events.opt(it) == PLACE_MOVED }
+}
+
+/**
+ * Whether what the plugin stored for a pin still counts: it was looked up at this spot, at most
+ * a week ago (`parsePoiPinPayload`, `poiPayloadMatches`).
+ */
+fun lookedAt(stored: JSONObject?, lat: Double, lng: Double, now: Instant): Boolean {
+    if (stored == null || stored.opt("schemaVersion") != 1) return false
+    val at = (stored.opt("lat") as? Number)?.toDouble() ?: return false
+    val on = (stored.opt("lng") as? Number)?.toDouble() ?: return false
+    val fetched = (stored.opt("fetchedAt") as? String)?.let { runCatching { OffsetDateTime.parse(it).toInstant() }.getOrNull() } ?: return false
+    if (stored.opt("noPoi") != true && (stored.opt("osmId") !is Number || stored.optString("osmType") !in setOf("node", "way", "relation") || stored.optJSONObject("tags") == null)) return false
+    if (abs(at - lat) >= 0.0001 || abs(on - lng) >= 0.0001) return false
+    val age = now.toEpochMilli() - fetched.toEpochMilli()
+    return age in 0..7L * 24 * 60 * 60 * 1000
 }
 
 /** The most pins kept as they were read. */

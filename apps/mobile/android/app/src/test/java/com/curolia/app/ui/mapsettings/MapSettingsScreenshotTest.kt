@@ -1,5 +1,7 @@
 package com.curolia.app.ui.mapsettings
 
+import com.curolia.app.ui.emoji.Emoji
+import com.curolia.app.ui.emoji.EmojiGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -56,10 +58,14 @@ class MapSettingsScreenshotTest {
     @Test
     fun notTheOwner() = capture(dark = false, editing, owner = false)
 
+    /** The icon is chosen from every emoji, in a sheet. */
+    @Test
+    fun choosingTheIcon() = capture(dark = false, editing, height = 640, pickingIcon = true)
+
     @Test
     fun failed() = capture(dark = false, MapSettingsState.Failed, height = 640)
 
-    private fun capture(dark: Boolean, state: MapSettingsState, owner: Boolean = true, height: Int = 1900, cover: MapCoverState = MapCoverState(MapCover("photo"))) {
+    private fun capture(dark: Boolean, state: MapSettingsState, owner: Boolean = true, height: Int = 1900, cover: MapCoverState = MapCoverState(MapCover("photo")), pickingIcon: Boolean = false) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
                 Box(Modifier.size(360.dp, height.dp)) {
@@ -85,6 +91,10 @@ class MapSettingsScreenshotTest {
                         sharing = {},
                         // And so have these (MapPluginsScreenshotTest).
                         plugins = {},
+                        pickingIcon = pickingIcon,
+                        emoji = listOf(
+                            EmojiGroup("Travel & places", "🌍 🌎 🌏 🗺️ 🧭 🏔️ ⛰️ 🌋 🗻 🏕️ 🏖️ 🏜️".split(" ").map { Emoji(it, "place") }),
+                        ),
                     )
                 }
             }

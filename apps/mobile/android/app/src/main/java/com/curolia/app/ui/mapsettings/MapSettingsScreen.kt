@@ -1,5 +1,15 @@
 package com.curolia.app.ui.mapsettings
 
+import com.curolia.app.ui.map.SlidingSheet
+import com.curolia.app.ui.emoji.EmojiSheet
+import com.curolia.app.ui.emoji.EmojiGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.activity.compose.BackHandler
 import com.curolia.app.ui.form.FieldName
 import com.curolia.app.ui.form.Hint
 import com.curolia.app.ui.form.FormButton
@@ -159,7 +169,13 @@ fun MapSettingsScreen(
     sharing: @Composable () -> Unit,
     /** What the person's plugins do on the map, for its owner. */
     plugins: @Composable () -> Unit,
+    /** Whether the picker for the map's icon is open at first. */
+    pickingIcon: Boolean = false,
+    /** The emoji of that picker; null reads the app's own. */
+    emoji: List<EmojiGroup>? = null,
 ) {
+    var picking by rememberSaveable { mutableStateOf(pickingIcon) }
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -188,7 +204,22 @@ fun MapSettingsScreen(
                     Hint("The map's settings could not be loaded.")
                     TextButton(onClick = onRetry) { Text("Try again") }
                 }
-                is MapSettingsState.Editing -> MapSettingsForm(state, owner, onDraft, onSave, cover, sharing, plugins)
+                is MapSettingsState.Editing -> MapSettingsForm(state, owner, onDraft, onSave, cover, sharing, plugins) { picking = true }
+            }
+        }
+    }
+        // The map's icon is chosen from every emoji, as on the web, in a sheet like the app's menus.
+        val draft = (state as? MapSettingsState.Editing)?.draft
+        BackHandler(enabled = picking) { picking = false }
+        SlidingSheet(if (picking && draft != null) draft else null) { now ->
+            val pick: (String) -> Unit = {
+                picking = false
+                onDraft(now.copy(icon = it))
+            }
+            if (emoji != null) {
+                EmojiSheet(pick, onClose = { picking = false }, title = "Map icon", groups = emoji)
+            } else {
+                EmojiSheet(pick, onClose = { picking = false }, title = "Map icon")
             }
         }
     }
@@ -203,20 +234,29 @@ private fun MapSettingsForm(
     cover: @Composable (icon: String) -> Unit,
     sharing: @Composable () -> Unit,
     plugins: @Composable () -> Unit,
+    onPickIcon: () -> Unit,
 ) {
     val draft = state.draft
     val open = owner && !state.saving
     if (!owner) Hint("Only owners can change map settings.")
 
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Not typed: a tap anywhere on it opens the emoji to choose from.
+        val taps = remember { MutableInteractionSource() }
+        val pick by rememberUpdatedState(onPickIcon)
+        LaunchedEffect(taps) {
+            taps.interactions.collect { if (it is PressInteraction.Release) pick() }
+        }
         FormField(
             value = draft.icon,
-            onValueChange = { onDraft(draft.copy(icon = it.take(MAX_ICON_LENGTH))) },
+            onValueChange = {},
             label = { Text("Icon") },
+            readOnly = true,
             singleLine = true,
             enabled = open,
+            interactionSource = taps,
             textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
-            modifier = Modifier.width(76.dp),
+            modifier = Modifier.width(76.dp).semantics { contentDescription = "Map icon: ${draft.icon}. Choose another" },
         )
         FormField(
             value = draft.name,
@@ -377,4 +417,3 @@ internal fun Problem(text: String) {
 }
 
 /** Room for one emoji, which can be several characters long. */
-private const val MAX_ICON_LENGTH = 16
