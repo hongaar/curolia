@@ -1,5 +1,5 @@
 {
-  "title": "Food bloggers",
+  "title": "Food",
   "path": "/for/food",
   "theme": "table",
   "hero": {
@@ -113,8 +113,8 @@
   ],
   "closing": {
     "photo": {
-      "src": "/media/audiences/food-market.jpg",
-      "alt": "A market stall with bowls of vegetables"
+      "src": "/media/audiences/street-market.jpg",
+      "alt": "A street market with vegetables laid out on both sides of the road"
     },
     "photoCaption": "Tomorrow: the market",
     "cta": {
