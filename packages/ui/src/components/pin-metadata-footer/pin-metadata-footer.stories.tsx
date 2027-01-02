@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { componentStoryMeta, storyDocs } from "../../storybook/docs";
 import { StoryFrame } from "../../storybook/story-frame";
-import { Button } from "../button";
-import { PinMetadataFooter } from "./pin-metadata-footer";
+import {
+  PinMetadataFooter,
+  PinMetadataFooterAction,
+} from "./pin-metadata-footer";
 
 const meta = {
   title: "Pin Metadata Footer",
@@ -50,12 +52,10 @@ export const WithModified: Story = {
 };
 
 export const WithAction: Story = {
-  parameters: storyDocs("`action` adds a button at the end of the strip."),
+  parameters: storyDocs(
+    "`action` adds a button in the strip's own text style at its end.",
+  ),
   args: {
-    action: (
-      <Button variant="ghost" size="sm">
-        Report pin
-      </Button>
-    ),
+    action: <PinMetadataFooterAction>Report pin</PinMetadataFooterAction>,
   },
 };

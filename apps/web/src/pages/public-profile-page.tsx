@@ -132,7 +132,7 @@ function ProfileModerationMenu({ id, name }: { id: string; name: string }) {
       report={{ type: "profile", id, person }}
       reportLabel="Report profile"
       person={person}
-      size="icon"
+      prominent
     />
   );
 }

@@ -14,19 +14,24 @@ export function ModerationMenu({
   report,
   reportLabel,
   person,
-  size = "icon-sm",
+  prominent = false,
 }: {
   report: ReportTarget;
   reportLabel: string;
   person: BlockTarget;
-  size?: "icon-sm" | "icon";
+  /** As tall as a normal button and with its border, to stand beside one. */
+  prominent?: boolean;
 }) {
   const { openReport, openBlock } = useModeration();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size={size} aria-label="More options" />
+          <Button
+            variant={prominent ? "outline" : "ghost"}
+            size={prominent ? "icon" : "icon-sm"}
+            aria-label="More options"
+          />
         }
       >
         <Ellipsis />

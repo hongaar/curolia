@@ -7,7 +7,7 @@ export type PinMetadataFooterProps = {
   createdLine: React.ReactNode;
   /** Optional last-modified line; hidden when omitted. */
   modifiedLine?: React.ReactNode;
-  /** Button at the end of the strip, such as a way to report the pin. */
+  /** A `PinMetadataFooterAction` at the end of the strip, such as a way to report the pin. */
   action?: React.ReactNode;
 };
 
@@ -25,5 +25,20 @@ export function PinMetadataFooter({
       )}
       {action}
     </footer>
+  );
+}
+
+/** A button that reads as part of the footer's text. */
+export function PinMetadataFooterAction({
+  onClick,
+  children,
+}: {
+  onClick?: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button type="button" className={styles.action} onClick={onClick}>
+      {children}
+    </button>
   );
 }
