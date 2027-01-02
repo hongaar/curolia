@@ -36,7 +36,8 @@ function pageNames(): string[] {
   const files = readdirSync(path.join(src, "../public"), {
     withFileTypes: true,
   })
-    .filter((entry) => entry.isDirectory())
+    // A profile URL has no dots, so `.well-known` needs no reserving.
+    .filter((entry) => entry.isDirectory() && !entry.name.includes("."))
     .map((entry) => entry.name);
   return [...new Set([...routes, ...pages, ...files])];
 }
