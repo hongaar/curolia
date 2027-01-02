@@ -47,7 +47,19 @@ wait_for() {
     if python3 "$here/android-screen.py" has "$out/screen.xml" "$1"; then return 0; fi
   done
   echo "\"$1\" did not appear on screen."
+  unread_screen
   return 1
+}
+
+# Says why the screen's text could not be read, when it could not: what the reader answered, which
+# window has the focus, and what the app was busy with.
+unread_screen() {
+  read_screen && return 0
+  echo "The screen's text could not be read:"
+  adb shell uiautomator dump /sdcard/screen.xml 2>&1 | tail -3 | sed 's/^/  /'
+  adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | sed 's/^ */  /'
+  adb shell top -H -b -n 1 -m 5 -p "$(adb shell pidof "$package" | tr -d '\r')" 2>&1 | tail -6 | sed 's/^/  /'
+  adb logcat -d -t 40 -s CuroliaNav:* Choreographer:* AndroidRuntime:* UiAutomation:* | sed 's/^/  /'
 }
 
 # Taps the middle of the first thing on screen with this text, or the nth text field ("field:1").
