@@ -26,6 +26,15 @@ data class ListMap(
     val views: Set<MapView> = MapView.entries.toSet(),
     /** Who made the map, or null on the person's own map. */
     val owner: ListOwner? = null,
+    val emoji: String? = null,
+)
+
+/** Who looks at the list, for the account button: their name, the address of their picture and their unread notifications. */
+data class ListAccount(
+    val signedIn: Boolean = true,
+    val person: String? = null,
+    val avatar: String? = null,
+    val unread: Int = 0,
 )
 
 /** The person whose map it is, as the web's `BlogAuthorCard` shows them. */

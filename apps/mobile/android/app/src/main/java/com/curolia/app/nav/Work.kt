@@ -162,7 +162,7 @@ class Work(private val rest: SupabaseRest, private val maps: MapDirectory, priva
             val plain = words { scalar(rest.rpc("slugify_text", JSONObject().put("p_raw", slug))) }
                 ?: throw NotDone("Enter a profile URL with letters or numbers.")
             val claimed = words { scalar(rest.rpc("profile_claim_slug", JSONObject().put("p_profile_id", userId).put("p_desired", slug))) }
-            if (claimed != plain) throw NotDone("“$plain” is already taken. Try a different profile URL.")
+            if (claimed != plain) throw NotDone("“$plain” is not available. Try a different profile URL.")
         }
         val fields = JSONObject()
             .put("display_name", data.optString("displayName").trim().ifEmpty { null } ?: JSONObject.NULL)

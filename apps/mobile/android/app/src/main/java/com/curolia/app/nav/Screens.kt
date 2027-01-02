@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.curolia.app.data.SupabaseRest
+import com.curolia.app.session.Passkeys
+import com.curolia.app.session.PhonePasskeys
 import com.curolia.app.ui.about.LicensesScreen
 import com.curolia.app.ui.about.TextRoute
 import com.curolia.app.ui.about.androidSoftware
@@ -16,6 +18,7 @@ import com.curolia.app.ui.developers.parseApiGroups
 import com.curolia.app.ui.edit.PinEditRoute
 import com.curolia.app.ui.edit.PinEditSource
 import com.curolia.app.ui.invitation.InvitationRoute
+import com.curolia.app.ui.list.ListAccount
 import com.curolia.app.ui.list.ListMap
 import com.curolia.app.ui.list.ListRoute
 import com.curolia.app.ui.list.ListSource
@@ -44,8 +47,10 @@ import com.curolia.app.ui.plugins.PluginsRoute
 import com.curolia.app.ui.plugins.parsePluginChoices
 import com.curolia.app.ui.profile.ProfileRoute
 import com.curolia.app.ui.profile.ProfileSource
+import com.curolia.app.ui.publicprofile.FollowersSource
 import com.curolia.app.ui.publicprofile.PublicProfileRoute
 import com.curolia.app.ui.publicprofile.parsePublicProfile
+import com.curolia.app.ui.search.SearchSource
 import com.curolia.app.ui.settings.SettingsRoute
 import com.curolia.app.ui.settings.SettingsSource
 import com.curolia.app.ui.signin.ForgotPasswordRoute
@@ -76,6 +81,8 @@ interface ScreenHost {
     fun askForAnswer(what: String, data: JSONObject, done: (Boolean, String?) -> Unit)
 
     fun rest(): SupabaseRest
+
+    fun passkeys(): Passkeys
 }
 
 /**
@@ -105,7 +112,7 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
         val maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }
         val source = remember { MapSource(host.rest()) }
         val places = remember { PlaceSource() }
-        MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(host.rest()) }, timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), unread = params.getString("unread")?.toIntOrNull() ?: 0, onAsk = host::ask, tagSource = remember { TagSource(host.rest()) }, onNavigate = host::navigate)
+        MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(host.rest()) }, searchSource = remember { SearchSource(host.rest()) }, timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), unread = params.getString("unread")?.toIntOrNull() ?: 0, onAsk = host::ask, tagSource = remember { TagSource(host.rest()) }, onNavigate = host::navigate)
     },
     // Kept, so that coming back from a pin finds the list where it was left.
     "blog" to Screen(keep = true) { params -> ListRoute(MapView.Blog, params, host) },
@@ -131,6 +138,7 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
     "publicProfile" to Screen { params ->
         PublicProfileRoute(
             profile = remember(params.getString("profile")) { parsePublicProfile(params.getString("profile")!!) },
+            followers = remember { FollowersSource(host.rest()::rpc) },
             onAsk = host::askForAnswer,
             onBack = host::back,
             onNavigate = host::navigate,
@@ -156,7 +164,7 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
     },
     "apiKeys" to Screen { ApiKeysRoute(remember { ApiKeysSource(host.rest()) }, onBack = host::back, onLink = rememberOpenLink(host::navigate)) },
     "whatsNew" to Screen { WhatsNewRoute(remember { WhatsNewSource(host.rest()) }, onBack = host::back, onNavigate = host::navigate) },
-    "settings" to Screen { SettingsRoute(remember { SettingsSource(host.rest()) }, onAsk = host::askForAnswer, onBack = host::back) },
+    "settings" to Screen { SettingsRoute(remember { SettingsSource(host.rest()) }, onAsk = host::askForAnswer, onBack = host::back, passkeys = remember { if (PhonePasskeys.available) host.passkeys() else null }) },
     "invitation" to Screen { params ->
         InvitationRoute(
             hasToken = params.getString("token") == "1",
@@ -204,9 +212,9 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
     "pinEdit" to Screen { params ->
         PinEditRoute(
             id = params.getString("id")!!,
-            fullPath = params.getString("full")!!,
             mapPath = params.getString("map")!!,
             style = params.getString("style") ?: "",
+            ownsMap = params.getString("owner") == "1",
             onAsk = host::ask,
             source = remember { PinEditSource(host.rest()) },
             tagSource = remember { TagSource(host.rest()) },
@@ -223,6 +231,7 @@ private fun ListRoute(view: MapView, params: Params, host: ScreenHost) = ListRou
     listMap(params),
     remember { ListSource(host.rest()) },
     remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") },
+    account = listAccount(params),
     canEdit = params.getString("canAdd") == "1",
     tagSource = remember { TagSource(host.rest()) },
     onAsk = host::ask,
@@ -236,5 +245,13 @@ private fun listMap(params: Params) = ListMap(
     path = params.getString("path")!!,
     views = parseViews(params.getString("views")),
     owner = params.getString("owner")?.let(::parseOwner),
+    emoji = params.getString("emoji"),
+)
+
+private fun listAccount(params: Params) = ListAccount(
+    signedIn = params.getString("signedIn") == "1",
+    person = params.getString("person"),
+    avatar = params.getString("avatar"),
+    unread = params.getString("unread")?.toIntOrNull() ?: 0,
 )
 

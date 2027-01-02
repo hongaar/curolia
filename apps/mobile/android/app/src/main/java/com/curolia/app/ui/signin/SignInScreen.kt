@@ -1,39 +1,26 @@
 package com.curolia.app.ui.signin
 
-import com.curolia.app.ui.form.FormButton
-import com.curolia.app.ui.form.ControlShape
-import com.curolia.app.ui.form.FormField
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import com.curolia.app.R
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -51,13 +38,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.curolia.app.R
+import com.curolia.app.session.PhonePasskeys
+import com.curolia.app.ui.form.ControlShape
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormField
+import com.curolia.app.ui.form.FormOutlinedButton
+import com.curolia.app.ui.map.KeyIcon
 import org.json.JSONObject
 
 /** Leaves work to the web app and hears whether it worked, with the web app's message when not. */
@@ -122,6 +125,17 @@ fun SignInRoute(
                 }
             }
         },
+        onPasskey = if (!PhonePasskeys.available) null else fun() {
+            if (busy) return
+            busy = true
+            message = null
+            onAsk("signInWithPasskey", JSONObject()) { ok, problem ->
+                busy = false
+                Log.i("CuroliaSignIn", if (ok) "Passkey accepted" else "Passkey not used")
+                // No words when the person closed the phone's window.
+                message = problem
+            }
+        },
         onForgot = { onNavigate("/forgot-password") },
         onBack = onBack,
     )
@@ -134,6 +148,8 @@ fun SignInScreen(
     onEmail: (String) -> Unit,
     onPassword: (String) -> Unit,
     onSubmit: () -> Unit,
+    /** Null on a phone that has no passkeys. */
+    onPasskey: (() -> Unit)?,
     onForgot: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -183,6 +199,12 @@ fun SignInScreen(
         state.message?.let { Notice(it) }
         FormButton(onClick = onSubmit, enabled = state.ready, modifier = Modifier.fillMaxWidth()) {
             Text(if (state.busy) "One moment…" else state.tab.action)
+        }
+        if (state.tab == SignInTab.SignIn && onPasskey != null) {
+            FormOutlinedButton(onClick = onPasskey, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                Icon(KeyIcon, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
+                Text("Use a passkey")
+            }
         }
         // Close together, so that the form fits a small phone without scrolling.
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

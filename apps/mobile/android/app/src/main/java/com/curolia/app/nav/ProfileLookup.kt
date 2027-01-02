@@ -15,8 +15,10 @@ private fun count(answer: String): Int = answer.trim().toDoubleOrNull()?.toInt()
  * (`parsePublicProfile`). The rules are those of the web's `public-profile-page.tsx`, so change
  * both together: a public or unlisted profile shows, a restricted one only its card until the
  * person is an approved follower, and a private one only to its owner.
+ *
+ * @param openRequests The address ends in `?followers=requests`.
  */
-fun lookUpProfile(rows: MapRows, maps: MapDirectory, slug: String, loginPath: String): JSONObject {
+fun lookUpProfile(rows: MapRows, maps: MapDirectory, slug: String, loginPath: String, openRequests: Boolean = false): JSONObject {
     val viewer = rows.userId()
     val (profileId, canonical) = maps.resolveProfile(slug) ?: return JSONObject().put("kind", "missing").put("login", loginPath)
     val visibility = rowsOf(rows.rpc("resolve_profile_slug", JSONObject().put("p_slug", canonical.lowercase()))).firstOrNull()?.word("visibility")
@@ -55,6 +57,9 @@ fun lookUpProfile(rows: MapRows, maps: MapDirectory, slug: String, loginPath: St
         .put("requiresApproval", shown == "restricted")
         .put("follow", follow ?: JSONObject.NULL)
         .put("canFollow", viewer != null && !owner && shown != "private")
+        .put("removeFollowers", owner && shown == "restricted")
+        // The link in a notification about a follow request: the owner's list opens with the page.
+        .put("openRequests", owner && openRequests)
     if (owner || shown == "public" || shown == "unlisted" || (shown == "restricted" && follow == "approved")) {
         result.put("followers", count(rows.rpc("profile_follower_count", JSONObject().put("p_profile_id", profileId))))
         result.put("following", count(rows.rpc("profile_following_count", JSONObject().put("p_profile_id", profileId))))

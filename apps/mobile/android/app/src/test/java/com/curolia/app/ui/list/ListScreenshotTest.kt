@@ -42,7 +42,7 @@ class ListScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val map = ListMap("m", "Italy 2026", "Two weeks from Rome to the lakes.", "/anna/italy")
+    private val map = ListMap("m", "Italy 2026", "Two weeks from Rome to the lakes.", "/anna/italy", emoji = "🍝")
     private val owner = ListOwner("Anna", "Always looking for the next lake.", "https://example.com/anna.jpg", "/anna")
     private val summaries = mapOf("2" to PinSummary(listOf(Reaction("👍", 3), Reaction("❤️", 1)), comments = 2))
     private val wide = PinPhoto("w", "", 4000, 3000)
@@ -117,6 +117,29 @@ class ListScreenshotTest {
         assertEquals(listOf("/anna/italy/map", "/anna/italy/settings"), went)
         scrollOn()
         compose.onNodeWithContentDescription("Show toolbar").assertExists()
+        compose.onNodeWithContentDescription("Account").assertDoesNotExist()
+    }
+
+    /** The account menu is there without the map, which may be turned off. */
+    @Test
+    fun accountMenu() {
+        val went = mutableListOf<String>()
+        capture(MapView.Blog, dark = false, ListState.Loaded(pins), onNavigate = { went += it }, map = map.copy(views = setOf(MapView.Blog))) {
+            scrollOn()
+            compose.onNodeWithContentDescription("Show toolbar").performClick()
+            compose.onNodeWithContentDescription("Account").performClick()
+        }
+        compose.onNodeWithText("Settings").performClick()
+        assertEquals(listOf("/settings"), went)
+    }
+
+    /** A visitor who is not signed in gets the sign in instead of a menu. */
+    @Test
+    fun accountOfAVisitor() {
+        val went = mutableListOf<String>()
+        capture(MapView.Gallery, dark = true, ListState.Loaded(pins), onNavigate = { went += it }, maps = emptyList(), account = ListAccount(signedIn = false), map = map.copy(name = "Three months along the coast of the Mediterranean"))
+        compose.onNodeWithContentDescription("Account").performClick()
+        assertEquals(listOf("/login"), went)
     }
 
     @Test
@@ -210,6 +233,7 @@ class ListScreenshotTest {
         openPhoto: Pair<String, Int>? = null,
         map: ListMap = this.map,
         summaries: Map<String, PinSummary> = emptyMap(),
+        account: ListAccount = ListAccount(person = "Anna", avatar = "https://example.com/anna.jpg", unread = 2),
         onNavigate: (String) -> Unit = {},
         canEdit: Boolean = false,
         mapTags: List<PinTag> = emptyList(),
@@ -232,6 +256,7 @@ class ListScreenshotTest {
                         filter = filter,
                         opened = opened,
                         maps = maps,
+                        account = account,
                         openPhoto = openPhoto,
                         summaries = summaries,
                         canEdit = canEdit,

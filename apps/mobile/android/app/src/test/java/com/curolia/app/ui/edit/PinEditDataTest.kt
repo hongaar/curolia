@@ -1,6 +1,7 @@
 package com.curolia.app.ui.edit
 
 import java.time.Instant
+import androidx.compose.ui.geometry.Offset
 import org.json.JSONObject
 import com.curolia.app.ui.map.LngLat
 import org.junit.Assert.assertEquals
@@ -14,13 +15,16 @@ import org.robolectric.RobolectricTestRunner
 class PinEditDataTest {
     @Test
     fun `reads a pin as a draft with its map`() {
-        val (mapId, draft, at) = parsePinDraft(
+        val (mapId, draft, at, place) = parsePinDraft(
             """[{"id":"p","map_id":"m","title":" Lisbon ","date":"2026-03-04","end_date":null,"lat":38.72,"lng":-9.14,
-                "description":"A **long** walk\n\n- Tarts","pin_tags":[{"tag_id":"t1"},{"tag_id":"t2"}]}]""",
+                "description":"A **long** walk\n\n- Tarts","location_label_detail":"city_country",
+                "geocode":{"source":"photon","lat":38.72,"lng":-9.14,"properties":{"street":"Rua","city":"Lisbon","country":"Portugal"}},"pin_tags":[{"tag_id":"t1"},{"tag_id":"t2"}]}]""",
         )!!
         assertEquals("m", mapId)
         assertEquals(LngLat(-9.14, 38.72), at)
         assertEquals(PinDraft("Lisbon", "2026-03-04", null, "A **long** walk\n\n- Tarts", setOf("t1", "t2")), draft)
+        assertEquals("Lisbon, Portugal", place.name)
+        assertTrue(knowsPlace(place.geocode, at))
         assertNull(parsePinDraft("[]"))
     }
 
@@ -55,15 +59,56 @@ class PinEditDataTest {
     @Test
     fun `saves what was typed, and nothing typed as nothing`() {
         val now = Instant.parse("2026-03-06T20:14:00Z")
-        val filled = pinUpdate(PinDraft(" Lisbon ", "2026-03-04", "2026-03-06", "Hello\n"), now)
+        val filled = pinUpdate(PinDraft(" Lisbon ", "2026-03-04", "2026-03-06", "Hello\n"), PinPlace(), now)
         assertEquals("Lisbon", filled.getString("title"))
         assertEquals("Hello\n", filled.getString("description"))
         assertEquals("2026-03-04", filled.getString("date"))
         assertEquals("2026-03-06", filled.getString("end_date"))
         assertEquals("2026-03-06T20:14:00Z", filled.getString("updated_at"))
-        val empty = pinUpdate(PinDraft(title = "  ", description = " \n"), now)
+        val empty = pinUpdate(PinDraft(title = "  ", description = " \n"), PinPlace(), now)
         for (field in listOf("title", "description", "date", "end_date")) assertTrue(field, empty.isNull(field))
         assertTrue(JSONObject(empty.toString()).has("title"))
+    }
+
+    private val lisbon = JSONObject("""{"source":"photon","lat":38.72,"lng":-9.14,"properties":{"street":"Rua","city":"Lisbon","state":"Lisbon","country":"Portugal"}}""")
+
+    @Test
+    fun `offers the names the address allows, and saves the chosen one`() {
+        val place = pinPlace(lisbon, null)
+        // Not with the region, which has the name of the town.
+        assertEquals(
+            mapOf("street_city_country" to "Rua, Lisbon, Portugal", "city_country" to "Lisbon, Portugal", "region_country" to "Lisbon, Portugal", "country" to "Portugal"),
+            place.names,
+        )
+        assertEquals("street_city_country", place.pattern)
+        assertEquals("street_city_country", pinPlace(lisbon, "city_region_country").pattern)
+        val saved = pinUpdate(PinDraft(), place.copy(pattern = "country"), Instant.EPOCH)
+        assertEquals("country", saved.getString("location_label_detail"))
+        // What was stored already is not sent again, but an address that was just looked up is.
+        assertEquals(false, saved.has("geocode"))
+        assertTrue(pinUpdate(PinDraft(), pinPlace(lisbon, null, fresh = true), Instant.EPOCH).has("geocode"))
+        // Nothing is known, so nothing is overwritten.
+        assertEquals(false, pinUpdate(PinDraft(), PinPlace(), Instant.EPOCH).has("location_label_detail"))
+    }
+
+    @Test
+    fun `an address counts only for the spot it was asked for`() {
+        assertTrue(knowsPlace(lisbon, LngLat(-9.14, 38.72)))
+        assertEquals(false, knowsPlace(lisbon, LngLat(-9.15, 38.72)))
+        assertEquals(false, knowsPlace(null, LngLat(-9.14, 38.72)))
+    }
+
+    @Test
+    fun `a dragged photo goes to the nearest place`() {
+        assertEquals(listOf("b", "c", "a"), listOf("a", "b", "c").moved(0, 2))
+        val grid = TileGrid(columns = 3, side = 100f, gap = 10f)
+        assertEquals(Offset(110f, 110f), grid.corner(4))
+        assertEquals(210f, grid.height(4))
+        assertEquals(0f, grid.height(0))
+        assertEquals(1, grid.nearest(Offset(60f, 0f), 7))
+        assertEquals(0, grid.nearest(Offset(-80f, -300f), 7))
+        // Past the last photo is still the last place.
+        assertEquals(6, grid.nearest(Offset(220f, 900f), 7))
     }
 
     @Test
@@ -88,9 +133,11 @@ class PinEditDataTest {
         // A photo that cannot be shown still has its place in the order.
         assertEquals(3, photos.nextOrder)
         assertEquals("a", photos.coverId)
-        // The first photo is the cover when none is chosen, so choosing it saves no choice.
-        assertEquals(null, photos.coverChoice("a"))
-        assertEquals("b", photos.coverChoice("b"))
+        // It is saved after the others when those are put in another order.
+        assertEquals(listOf("c"), photos.hidden)
+        val turned = photos.inOrder(listOf("b", "a"))
+        assertEquals(listOf("b", "a"), turned.photos.map { it.photo.id })
+        assertEquals("b", turned.coverId)
         assertEquals("b", photos.copy(photos = photos.photos.map { it.copy(chosen = it.photo.id == "b") }).coverId)
     }
 

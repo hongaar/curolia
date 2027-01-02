@@ -12,3 +12,4 @@ export {
 } from "./text-pages";
 export { StoryPage } from "./story-page";
 export { SignInShell } from "./sign-in-shell";
+export { useSignInLink } from "./landing-theme";

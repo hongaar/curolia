@@ -70,22 +70,34 @@ fun placeTitle(about: JSONObject, zoom: Double): String {
 private const val TITLE_ZOOM_COUNTRY = 6.0
 private const val TITLE_ZOOM_TOWN = 12.0
 
-private val PLACE_PATTERNS = listOf("street_city_region_country", "street_city_country", "city_region_country", "city_country", "region_country", "country")
+/** The ways to write out a place, from long to short, as `LOCATION_LABEL_PATTERNS` on the web names them. */
+val PLACE_PATTERNS = listOf("street_city_region_country", "street_city_country", "city_region_country", "city_country", "region_country", "country")
 
-/** How a new place is written out (`defaultLocationLabelDetail`): street, town and country when the place has them, else the first pattern it can fill. */
-fun defaultPlacePattern(about: JSONObject?): String {
-    val default = "street_city_country"
-    about ?: return default
+/** The way that is used when a pin names none it can fill (`DEFAULT_LOCATION_LABEL_DETAIL`). */
+const val DEFAULT_PLACE_PATTERN = "street_city_country"
+
+/**
+ * The patterns a place can fill, each with the place written out that way
+ * (`locationLabelDetailPreviewItems`). A pattern cannot be used when a level is missing or
+ * repeats the one before.
+ */
+fun placeNames(about: JSONObject?): Map<String, String> {
+    about ?: return emptyMap()
     val levels = mapOf(
         "street" to about.first("street", "name"),
         "city" to about.first("city", "town", "village"),
         "region" to about.first("state"),
         "country" to about.first("country"),
     )
-    fun fits(pattern: String): Boolean {
-        val parts = pattern.split("_").map { levels[it] ?: return false }
-        return parts.zipWithNext().none { (a, b) -> a == b }
+    fun write(pattern: String): String? {
+        val parts = pattern.split("_").map { levels[it] ?: return null }
+        return if (parts.zipWithNext().any { (a, b) -> a == b }) null else parts.joinToString(", ")
     }
-    val available = PLACE_PATTERNS.filter(::fits)
-    return if (default in available) default else available.firstOrNull() ?: default
+    return PLACE_PATTERNS.mapNotNull { pattern -> write(pattern)?.let { pattern to it } }.toMap()
+}
+
+/** How a new place is written out (`defaultLocationLabelDetail`): street, town and country when the place has them, else the first pattern it can fill. */
+fun defaultPlacePattern(about: JSONObject?): String {
+    val names = placeNames(about)
+    return if (DEFAULT_PLACE_PATTERN in names) DEFAULT_PLACE_PATTERN else names.keys.firstOrNull() ?: DEFAULT_PLACE_PATTERN
 }
