@@ -28,7 +28,7 @@ interface Content {
     /** The API docs: their `base` address and `groups` of endpoints. */
     fun developers(): JSONObject
 
-    /** Every plugin that works: `id`, `name`, `description`, `experimental`, and `mapSettings` for one with a part in a map's settings. */
+    /** Every plugin that works: `id`, `name`, `description`, `experimental`, `tint` (its icon is one color, to be drawn in the text's), and `mapSettings` for one with a part in a map's settings. */
     fun plugins(): List<JSONObject>
 }
 
@@ -224,6 +224,7 @@ class Resolver(
                     .put("name", it.getString("name"))
                     .put("description", it.getString("description"))
                     .put("experimental", it.optBoolean("experimental"))
+                    .put("tint", it.optBoolean("tint"))
                     .put("enabled", it.getString("id") in on)
             },
         )

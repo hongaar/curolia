@@ -81,3 +81,4 @@ lint/tmp/
 
 # What the app shows from the repository, written by apps/web/scripts/generate-android-content.mjs
 app/src/main/assets/content.json
+app/src/main/assets/plugin-icons/

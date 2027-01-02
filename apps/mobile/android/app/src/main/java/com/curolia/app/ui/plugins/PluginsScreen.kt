@@ -1,5 +1,12 @@
 package com.curolia.app.ui.plugins
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.Image
+import android.graphics.BitmapFactory
 import com.curolia.app.ui.form.FormOutlinedButton
 import android.util.Log
 import androidx.compose.foundation.background
@@ -51,6 +58,8 @@ data class PluginChoice(
     val description: String,
     val experimental: Boolean,
     val enabled: Boolean,
+    /** The icon is a drawing in one color, which takes the color of the text. */
+    val tint: Boolean = false,
 )
 
 /** The list the web app passes, as JSON. */
@@ -63,6 +72,7 @@ fun parsePluginChoices(json: String): List<PluginChoice> {
             description = it.getString("description"),
             experimental = it.optBoolean("experimental"),
             enabled = it.optBoolean("enabled"),
+            tint = it.optBoolean("tint"),
         )
     }
 }
@@ -99,6 +109,7 @@ fun PluginsRoute(
             }
         },
         onBack = onBack,
+        icon = { PluginIcon(it) },
         setup = { plugin, setup ->
             PluginSetupRoute(plugin.id, setup, setupSource) { onAsk("pluginChanged", JSONObject()) { _, _ -> } }
         },
@@ -115,6 +126,8 @@ fun PluginsScreen(
     onBack: () -> Unit,
     /** An open plugin's account or options. */
     setup: @Composable (PluginChoice, PluginSetup) -> Unit,
+    /** The plugin's icon, which fills the room it is given. */
+    icon: @Composable (PluginChoice) -> Unit = {},
     showExperimentalAtStart: Boolean = false,
     openAtStart: String? = null,
 ) {
@@ -122,7 +135,7 @@ fun PluginsScreen(
     // The plugin whose setup is open; one at a time.
     var open by rememberSaveable { mutableStateOf(openAtStart) }
     val card: @Composable (PluginChoice) -> Unit = { plugin ->
-        PluginCard(plugin, changing, open == plugin.id, onToggle, onOpen = { open = if (it) plugin.id else null }, setup)
+        PluginCard(plugin, changing, open == plugin.id, onToggle, onOpen = { open = if (it) plugin.id else null }, setup, icon)
     }
     val stable = plugins.filter { !it.experimental }
     val experimental = plugins.filter { it.experimental }
@@ -194,6 +207,7 @@ private fun PluginCard(
     onToggle: (PluginChoice, Boolean) -> Unit,
     onOpen: (Boolean) -> Unit,
     setup: @Composable (PluginChoice, PluginSetup) -> Unit,
+    icon: @Composable (PluginChoice) -> Unit,
 ) {
     val shape = RoundedCornerShape(12.dp)
     Column(
@@ -206,6 +220,7 @@ private fun PluginCard(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+            Box(Modifier.size(40.dp)) { icon(plugin) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     plugin.name,
@@ -228,4 +243,22 @@ private fun PluginCard(
             FormOutlinedButton(onClick = { onOpen(!open) }) { Text(if (open) "Close" else "Set up ${plugin.name}") }
         }
     }
+}
+
+/**
+ * A plugin's icon as the website draws it: a picture that `android:content` makes of the
+ * plugin's own icon and puts in the app's assets under the plugin's id.
+ */
+@Composable
+fun PluginIcon(plugin: PluginChoice) {
+    val context = LocalContext.current
+    val picture = remember(plugin.id) {
+        runCatching { context.assets.open("plugin-icons/${plugin.id}.png").use(BitmapFactory::decodeStream).asImageBitmap() }.getOrNull()
+    } ?: return
+    Image(
+        picture,
+        contentDescription = null,
+        colorFilter = if (plugin.tint) ColorFilter.tint(MaterialTheme.colorScheme.onSurface) else null,
+        modifier = Modifier.fillMaxSize(),
+    )
 }
