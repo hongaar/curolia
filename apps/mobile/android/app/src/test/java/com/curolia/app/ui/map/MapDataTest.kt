@@ -124,6 +124,44 @@ class MapDataTest {
         assertEquals(MapStyle.Address("https://tiles.openfreemap.org/styles/dark"), mapStyle("auto", dark = true))
         assertEquals(MapStyle.Address("https://tiles.openfreemap.org/styles/liberty"), mapStyle("street", dark = true))
         assertTrue(mapStyle("satellite", dark = false) is MapStyle.Json)
+        // Place names come as a whole style, and only the satellite map takes it.
+        assertEquals(MapStyle.Json("{}"), mapStyle("satellite", dark = false, labelsStyle = "{}"))
+        assertEquals(MapStyle.Address("https://tiles.openfreemap.org/styles/liberty"), mapStyle("street", dark = false, labelsStyle = "{}"))
+    }
+
+    @Test
+    fun `reads the route's and the terrain's look as the web app writes them`() {
+        val route = parseRouteLook(
+            """{"light":{"line-color":"#e0662a","line-dasharray":[0,2.25],"line-width":4},"dark":{"line-color":"#f0803c","line-dasharray":[0,2.25],"line-width":4}}""",
+        )
+        assertEquals(RouteLook("#e0662a", "#f0803c", listOf(0f, 2.25f), 4f), route)
+        val terrain = parseTerrain(
+            """{"source":{"type":"raster-dem","tiles":["https://hills/{z}/{x}/{y}.webp"],"encoding":"terrarium","tileSize":512,"maxzoom":12},
+               "paint":{"hillshade-exaggeration":0.35,"hillshade-shadow-color":"#473B24","hillshade-highlight-color":"#FFFFFF"}}""",
+        )
+        assertEquals(Terrain(listOf("https://hills/{z}/{x}/{y}.webp"), "terrarium", 512, 12f, 0.35f, "#473B24", "#FFFFFF"), terrain)
+        // Without its look, nothing is drawn.
+        assertEquals(null, parseRouteLook("{}"))
+        assertEquals(null, parseTerrain("{}"))
+    }
+
+    @Test
+    fun `the marker menu puts a tag on a pin and takes it off`() {
+        val food = PinTag("t1", "Food", "🍝", null)
+        val views = PinTag("t2", "Views", null, null)
+        val pin = MapPin("1", "rome", "Rome", 41.9, 12.5, tags = listOf(food))
+        assertEquals(listOf(food, views), pin.withTag(views, on = true).tags)
+        // A tag it has already is not put on twice.
+        assertEquals(listOf(food), pin.withTag(food, on = true).tags)
+        assertEquals(emptyList<PinTag>(), pin.withTag(food, on = false).tags)
+    }
+
+    @Test
+    fun `credits the sources of what the map draws`() {
+        assertEquals(listOf("OpenStreetMap", "OpenFreeMap", "OpenMapTiles", "MapLibre"), mapCredits("street").map { it.name })
+        assertEquals(listOf("OpenStreetMap", "OpenFreeMap", "OpenMapTiles", "Mapterhorn", "MapLibre"), mapCredits("street", terrain = true).map { it.name })
+        assertEquals(listOf("Esri", "MapLibre"), mapCredits("satellite").map { it.name })
+        assertEquals(listOf("Esri", "OpenStreetMap", "OpenFreeMap", "OpenMapTiles", "MapLibre"), mapCredits("satellite", labels = true).map { it.name })
     }
 
     @Test

@@ -1,3 +1,4 @@
+/** The Android app draws the same line (`RouteCurve.kt`, with these test cases), so change both together. */
 export type LngLatPair = [number, number];
 type Point = { x: number; y: number };
 

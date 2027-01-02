@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes the web app's color tokens (packages/ui/src/styles/tokens.css) as Kotlin, so the native
-// screens use the same colors. Run through `npm run generate:theme -w @curolia/mobile`; a test
+// screens use the same colors, with the two colors of the welcome tour that are no tokens. Run through `npm run generate:theme -w @curolia/mobile`; a test
 // fails when the committed file is out of date.
 import fs from "node:fs";
 import path from "node:path";
@@ -38,7 +38,30 @@ const names = [
   "destructive",
   "border",
   "ring",
+  "chart-1",
+  "chart-2",
+  "chart-3",
+  "chart-5",
 ];
+
+/** The welcome tour's two colors that are no tokens, by the name of their rule in the web's stylesheet. */
+const tourPath = path.resolve(
+  mobileRoot,
+  "../../packages/ui/src/components/onboarding/onboarding.module.css",
+);
+const tourTones = ["Violet", "Rose"];
+
+function tourColors() {
+  const css = fs.readFileSync(tourPath, "utf8");
+  return tourTones.map((tone) => {
+    const match = css.match(
+      new RegExp(`\\.tone${tone} \\{\\s*--onboarding-tone:\\s*([^;]+);`),
+    );
+    if (!match)
+      throw new Error(`No .tone${tone} color in onboarding.module.css`);
+    return `    tour${tone} = Color(0x${oklchToArgb(match[1].trim())}),`;
+  });
+}
 
 /** The declarations of the first rule that starts with `selector {`. */
 function block(css, selector) {
@@ -99,14 +122,17 @@ import androidx.compose.ui.graphics.Color
 
 data class CuroliaColors(
 ${names.map((name) => `    val ${camel(name)}: Color,`).join("\n")}
+${tourTones.map((tone) => `    val tour${tone}: Color,`).join("\n")}
 )
 
 val LightColors = CuroliaColors(
 ${colors(css, ":root").join("\n")}
+${tourColors().join("\n")}
 )
 
 val DarkColors = CuroliaColors(
 ${colors(css, ".dark").join("\n")}
+${tourColors().join("\n")}
 )
 `;
 }

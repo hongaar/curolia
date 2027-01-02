@@ -50,9 +50,6 @@ function NotificationPreferences({
   const [emailNotif, setEmailNotif] = useState(
     () => profile?.notification_email_enabled ?? true,
   );
-  const [pushNotif, setPushNotif] = useState(
-    () => profile?.notification_push_enabled ?? false,
-  );
   const [savingNotif, setSavingNotif] = useState(false);
 
   async function saveNotificationPrefs() {
@@ -61,7 +58,6 @@ function NotificationPreferences({
       .from("profiles")
       .update({
         notification_email_enabled: emailNotif,
-        notification_push_enabled: pushNotif,
         updated_at: new Date().toISOString(),
       })
       .eq("id", user.id);
@@ -79,8 +75,8 @@ function NotificationPreferences({
       <Field>
         <FieldLabel>Notifications</FieldLabel>
         <FieldDescription>
-          In-app notifications are always on. Email and push control how we may
-          reach you when delivery is available.
+          In-app notifications are always on. Email controls how we may reach
+          you when delivery is available.
         </FieldDescription>
       </Field>
       <PageSwitchRow
@@ -94,17 +90,7 @@ function NotificationPreferences({
           />
         }
       />
-      <PageSwitchRow
-        label={<Label htmlFor="notif-push">Push (native app)</Label>}
-        hint="When enabled, mobile app installs can receive invitation push notifications."
-        control={
-          <Switch
-            id="notif-push"
-            checked={pushNotif}
-            onCheckedChange={(c) => setPushNotif(c === true)}
-          />
-        }
-      />
+      {/* Push notifications are turned on in the Android app, the only place that gets them. */}
       <FormActions>
         <Button
           type="button"

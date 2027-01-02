@@ -1,5 +1,9 @@
 package com.curolia.app.ui.pin
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import com.curolia.app.ui.map.PlusIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -91,12 +95,12 @@ fun groupReactions(json: String, userId: String?): List<Reaction> {
 }
 
 /**
- * The pin's reactions as chips, then the offered emoji nobody chose yet. The web's picker for
- * any other emoji is not here yet.
+ * The pin's reactions as chips, then the offered emoji nobody chose yet and, where [onMore] is
+ * given, a plus that opens the picker for any other emoji (`PinReactionBar` on the web).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ReactionBar(reactions: PinReactions, onReact: ((String) -> Unit)?) {
+internal fun ReactionBar(reactions: PinReactions, onReact: ((String) -> Unit)?, onMore: (() -> Unit)? = null) {
     val tap = onReact.takeIf { reactions.canReact }
     FlowRow(
         Modifier.semantics { contentDescription = "Pin reactions" },
@@ -107,6 +111,20 @@ internal fun ReactionBar(reactions: PinReactions, onReact: ((String) -> Unit)?) 
             ReactionChip(reaction.emoji, reaction.count, reaction.mine, "${reaction.emoji} ${reaction.count}", tap)
         }
         for (emoji in reactions.offered) ReactionChip(emoji, 0, false, "React $emoji", tap)
+        if (tap != null && onMore != null) {
+            val shape = RoundedCornerShape(50)
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(shape)
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                    .clickable(role = Role.Button, onClick = onMore),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(PlusIcon, contentDescription = "Add another reaction", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            }
+        }
     }
 }
 

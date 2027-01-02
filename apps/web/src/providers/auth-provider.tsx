@@ -147,7 +147,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { captchaToken },
+        options: {
+          captchaToken,
+          // The sign-up form only sends once the terms are agreed to; this keeps when.
+          data: { terms_accepted_at: new Date().toISOString() },
+        },
       });
       return { error: error as Error | null };
     },

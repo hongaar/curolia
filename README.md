@@ -124,14 +124,14 @@ Google Play tests each uploaded build with a robot that fills in forms. The data
 
 #### GitHub `production` environment secrets
 
-| Secret                             | Purpose                                                                            |
-| ---------------------------------- | ---------------------------------------------------------------------------------- |
-| `ANDROID_KEYSTORE_BASE64`          | Base64-encoded upload keystore                                                     |
-| `ANDROID_KEYSTORE_PASSWORD`        | Keystore password                                                                  |
-| `ANDROID_KEY_ALIAS`                | Key alias (`curolia` with the command above)                                       |
-| `ANDROID_KEY_PASSWORD`             | Key password (same as the keystore password with the command above)                |
-| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Full JSON key of the service account; not needed for `build-only`                  |
-| `GOOGLE_SERVICES_JSON_BASE64`      | Firebase `google-services.json`; without it the app crashes when push is turned on |
+| Secret                             | Purpose                                                             |
+| ---------------------------------- | ------------------------------------------------------------------- |
+| `ANDROID_KEYSTORE_BASE64`          | Base64-encoded upload keystore                                      |
+| `ANDROID_KEYSTORE_PASSWORD`        | Keystore password                                                   |
+| `ANDROID_KEY_ALIAS`                | Key alias (`curolia` with the command above)                        |
+| `ANDROID_KEY_PASSWORD`             | Key password (same as the keystore password with the command above) |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Full JSON key of the service account; not needed for `build-only`   |
+| `GOOGLE_SERVICES_JSON_BASE64`      | Firebase `google-services.json`; see **Push notifications**         |
 
 #### Repository variables
 
@@ -145,7 +145,8 @@ Google Play tests each uploaded build with a robot that fills in forms. The data
 
 - Finish the store listing, content rating, data safety form, and privacy policy link (`/privacy`).
 - Google requires apps with sign-up to offer [account deletion](https://support.google.com/googleplay/android-developer/answer/13327111) in the app and on a web page. Both are there (see [Deleting an account](#deleting-an-account)); enter `https://curolia.com/delete-account` under **Data deletion** in the data safety form.
-- Google asks apps with content made by users for reporting and blocking inside the app. The website has both (see [Reports and blocks](#reports-and-blocks)); the Android app does not yet. Sign-up does not ask people to accept the terms either.
+- Google asks apps with content made by users for reporting and blocking inside the app. The website and the Android app have both; see [Reports and blocks](#reports-and-blocks).
+- The terms do not say yet which content and behavior are not allowed, which Google's [user-generated content policy](https://support.google.com/googleplay/android-developer/answer/9876937) asks for. Sign-up already asks people to agree to the terms, as that policy requires.
 - Submit the Advertising ID and Location permission declarations in Play Console, and make the target age match the privacy policy.
 - Personal developer accounts created after 13 November 2023 need a [closed test](https://support.google.com/googleplay/android-developer/answer/14151465) with at least 12 testers for 14 days in a row before they can apply for production.
 
@@ -176,53 +177,27 @@ Stopping: Ctrl+C stops the Turbo dev tasks; `**npm run db:stop -w @curolia/supab
 
 **Edge Functions:** `**npm run dev`** pulls plugin handlers in via `**stack**`. After changing files under `**packages/plugins/\*/supabase/functions/**`, restart `**npm run dev**`(or run`**npx turbo run functions:sync**`and restart`**functions serve\*\*` only).
 
-### Push notifications (first mobile feature)
+### Push notifications
 
-Push delivery is currently enabled for `map_invitation` notifications when the recipient has push enabled in settings.
+The Android app shows everything that appears under **Notifications** as a push notification too, for people who turned it on in the app's settings. The web and the iOS app have no push notifications, so they do not show the setting.
 
-1. Ensure local Supabase and functions are running (`npm run dev` from repo root covers this):
+A new notification puts a message for each of the person's phones in `public.push_notification_outbox`, and the database calls the **`push-dispatch`** Edge Function at once (`pg_net`). That sends it with Firebase Cloud Messaging. What fails for a moment is tried again every few minutes for a day (`private.run_push_dispatch()`, on `pg_cron`). `public.push_tokens` holds the phones, by their Firebase installation id. The app adds its phone when push is on, and removes it when the person signs out.
 
-```bash
-npm run db:start -w @curolia/supabase
-npx turbo run functions:sync
-npm run functions:start -w @curolia/supabase
+**One-time setup:**
+
+1. In the [Firebase console](https://console.firebase.google.com/), create a project (Google Analytics is not needed) and add an Android app with the package name `com.curolia.app`. Download its `google-services.json`, skip the other steps, and save the file as the secret `GOOGLE_SERVICES_JSON_BASE64` in the GitHub environment **production**: `base64 -w0 google-services.json` (on macOS `base64 -i google-services.json`).
+2. In the same project, open Project settings → Service accounts → **Generate new private key**. Save the whole JSON as the secret `FIREBASE_SERVICE_ACCOUNT_JSON` in both GitHub environments, **staging** and **production**.
+
+The next staging deploy and the next release then turn it on by themselves (`scripts/set-up-push.sh`). Without these secrets the workflows give a warning and everything else works.
+
+To see what was sent and why something was not, in the SQL editor:
+
+```sql
+select created_at, status, attempts, title, last_error
+from public.push_notification_outbox order by created_at desc limit 20;
 ```
 
-1. Set local function secrets for the dispatcher. The Supabase CLI has **no** `secrets set --local`; use an env file next to the functions instead:
-
-```bash
- cp packages/supabase/supabase/functions/.env.example packages/supabase/supabase/functions/.env
- # Edit `.env`: set PUSH_DISPATCH_SECRET and FCM_SERVER_KEY
-```
-
-Restart `**npm run functions:start -w @curolia/supabase**` (or your dev stack) after changing `packages/supabase/supabase/functions/.env`. 2. Apply migrations and regenerate DB types:
-
-```bash
-npm run db:migrate -w @curolia/supabase
-npm run db:types -w @curolia/supabase
-```
-
-1. Build web, sync native shells, and run on device/emulator:
-
-```bash
-npx turbo run generate:native android:content   # then open apps/mobile/android in Android Studio
-# or, on macOS: npx turbo run sync --filter=@curolia/mobile && npm run open:ios -w @curolia/mobile
-```
-
-1. Trigger dispatch (example):
-
-```bash
-curl -X POST http://127.0.0.1:54321/functions/v1/push-dispatch \
-  -H "Authorization: Bearer <PUSH_DISPATCH_SECRET>" \
-  -H "Content-Type: application/json" \
-  -d '{"limit":50}'
-```
-
-Notes:
-
-- Device tokens are stored in `public.push_tokens`.
-- Pending deliveries are queued in `public.push_notification_outbox`.
-- The web/native app registers tokens only on native platforms and only when `notification_push_enabled` is true.
+**Locally:** set `PUSH_DISPATCH_SECRET` and `FIREBASE_SERVICE_ACCOUNT_JSON` in `packages/supabase/supabase/functions/.env`, and the same secret in the database (`update private.worker_config set value = '…' where key = 'push_dispatch_secret'`). Build the app with `google-services.json` in `apps/mobile/android/app`.
 
 ### Plugin sync jobs (background POI sync, etc.)
 
@@ -230,7 +205,7 @@ Plugin-owned `**plugin-sync-dispatch**` / `***-dispatch**` workers process rows 
 
 **Local:**
 
-1. Add `**PLUGIN_SYNC_DISPATCH_SECRET`** to `**packages/supabase/supabase/functions/.env**`(generate with`openssl rand -base64 32`; same pattern as `**PUSH_DISPATCH_SECRET\*\*`).
+1. Add `**PLUGIN_SYNC_DISPATCH_SECRET`** to `**packages/supabase/supabase/functions/.env**`(generate with `openssl rand -base64 32`).
 2. After migrations, sync the secret into the local DB (so pg_cron can call dispatch):
 
 ```bash
@@ -292,7 +267,7 @@ Common steps:
 
 1. Run Supabase and functions (see above). After changing files under `**packages/plugins/*/supabase/functions/`**, run `**npx turbo run functions:sync**`and restart`**functions serve\*\*` if needed.
 2. `**apps/web/.env**`: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (see `[apps/web/.env.example](apps/web/.env.example)`).
-3. `**packages/supabase/supabase/functions/.env**`: copy from `[.env.example](packages/supabase/supabase/functions/.env.example)`. Always set `**PLUGIN_OAUTH_ENCRYPTION_KEY**` (generate with `openssl rand -base64 32`) and `**PUBLIC_APP_ORIGIN**` (e.g. `http://127.0.0.1:5173`). Add provider vars for the plugins you use (`**GOOGLE_***`, `**SPOTIFY_***`, `**LASTFM_API_KEY**`). For push dispatch set `**PUSH_DISPATCH_SECRET**` / `**FCM_SERVER_KEY**`; for plugin sync jobs set `**PLUGIN_SYNC_DISPATCH_SECRET**` (see **Plugin sync jobs** above). Restart `**npm run functions:start -w @curolia/supabase`\*\* after edits.
+3. `**packages/supabase/supabase/functions/.env**`: copy from `[.env.example](packages/supabase/supabase/functions/.env.example)`. Always set `**PLUGIN_OAUTH_ENCRYPTION_KEY**` (generate with `openssl rand -base64 32`) and `**PUBLIC_APP_ORIGIN**` (e.g. `http://127.0.0.1:5173`). Add provider vars for the plugins you use (`**GOOGLE_***`, `**SPOTIFY_***`, `**LASTFM_API_KEY**`). For push notifications see **Push notifications** above; for plugin sync jobs set `**PLUGIN_SYNC_DISPATCH_SECRET**` (see **Plugin sync jobs** above). Restart `**npm run functions:start -w @curolia/supabase`\*\* after edits.
 4. `**redirect_uri` / Kong:** locally, Edge may see `SUPABASE_URL` as `**http://kong:8000`**. `**plugin-oauth**`maps that to`**http://127.0.0.1:54321**`for the OAuth callback when the hostname is`kong`. Override with `**SUPABASE_PUBLIC_PORT**`or`**PLUGIN_OAUTH_CALLBACK_URL**` if needed.
 
 On first signup, a **profile**, personal **map**, and **owner** membership are created automatically (via the migration trigger).
@@ -348,6 +323,8 @@ The staging and deploy workflows set them with [`label-live-prs.sh`](scripts/lab
 
 Error reports in Bugsink show real file names and lines, because every release sends its source maps there. [`upload-source-maps.sh`](scripts/upload-source-maps.sh) does this for the website and the Android app, just before they ship, and then deletes the maps from the build, so they are never public.
 
+The Android app reports its crashes to the same Bugsink project, when it is built with `VITE_BUGSINK_DSN`: a crash is written to a file as the app stops and sent the next time it opens, with the app's version, the Android version and the phone's model, and nothing that names the person. Its reports need no maps, because the app keeps the names of its classes.
+
 It needs the secret `BUGSINK_AUTH_TOKEN` in the GitHub `production` environment: a token from Bugsink → Tokens → Add Token, limited to the project, with only the capability `debug-files:upload`. Without the token, or when Bugsink does not answer, the release goes on with a warning in its Deploy run, and the errors of that release stay hard to read. Errors from before a release with source maps do not become readable afterwards.
 
 ### Staging
@@ -397,7 +374,7 @@ Create a GitHub Actions environment named `production` and add these secrets bef
   - `ANDROID_KEY_ALIAS`
   - `ANDROID_KEY_PASSWORD`
   - `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`
-  - `GOOGLE_SERVICES_JSON_BASE64` _(needed for push notifications)_
+  - `GOOGLE_SERVICES_JSON_BASE64` and `FIREBASE_SERVICE_ACCOUNT_JSON` _(push notifications; the second also in the environment `staging`)_
 - Error reports:
   - `BUGSINK_AUTH_TOKEN` _(optional; see [Readable error reports](#readable-error-reports))_
 
@@ -418,7 +395,9 @@ When env vars are already configured in Vercel UI, copy these frontend vars manu
 
 ### Passkeys
 
-People add a passkey under Settings and can then sign in with it instead of their password. The deploy workflows turn this on in Supabase, for `curolia.com` in production and `next.curolia.com` on staging, so a passkey from one does not work on the other. Changing `webauthn_rp_id` breaks every passkey people have added. Locally, open the app at `http://localhost:5173`, because browsers refuse passkeys on an IP address. The mobile apps run on `localhost` and do not offer passkeys.
+People add a passkey under Settings and can then sign in with it instead of their password. The deploy workflows turn this on in Supabase, for `curolia.com` in production and `next.curolia.com` on staging, so a passkey from one does not work on the other. Changing `webauthn_rp_id` breaks every passkey people have added. Locally, open the app at `http://localhost:5173`, because browsers refuse passkeys on an IP address. The iOS app runs on `localhost` and does not offer passkeys.
+
+The Android app uses the same passkeys as the website. Two things allow that, and both name the certificate Google Play signs the app with (Play Console → **App integrity** → **App signing key certificate**): `apps/web/public/.well-known/assetlinks.json` on the website, and the `android:apk-key-hash:…` in `webauthn_rp_origins` in both deploy workflows, which is the same fingerprint in another notation. A test in `apps/mobile` checks that they match. An app you build yourself is signed with another key, so passkeys do not work in it.
 
 ### Changing the password
 

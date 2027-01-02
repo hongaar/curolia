@@ -1,5 +1,10 @@
 package com.curolia.app.ui.plugins
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
@@ -83,6 +88,8 @@ class PluginsScreenshotTest {
                         onToggle = { _, _ -> },
                         onBack = {},
                         setup = { _, setup -> PluginSetupSection(setup, setupState, {}, {}, {}, {}) },
+                        // The real icons are made when the app is built; this stands in their place.
+                        icon = { Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primary)) },
                         showExperimentalAtStart = showExperimental,
                         openAtStart = open,
                     )

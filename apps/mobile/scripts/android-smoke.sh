@@ -117,7 +117,7 @@ native_sign_up() {
   adb shell input keyevent BACK
   # The screen is drawn anew from the address, which still says "sign up".
   wait_for "native:Create account" || return 1
-  tap "native:Sign in" && wait_for "native:Forgot password?" || return 1
+  tap "native:Sign in" && wait_for "native:Use a passkey" || return 1
   tap "native:field:1" && sleep 1 && type_whole "$1" || return 1
   # The keyboard covers the password field, so it is reached with Tab instead of a tap.
   adb shell input keyevent TAB && sleep 1 || return 1
@@ -126,8 +126,32 @@ native_sign_up() {
   wait_for "native:Invalid login credentials" || return 1
   report sign-in
   wait_for "native:Sign up" && tap "native:Sign up" && wait_for "native:Create account" || return 1
+  # Without agreeing to the terms the button does nothing, so the sign up screen stays.
+  tap "native:Create account" && sleep 4 && reread_screen || return 1
+  python3 "$here/android-screen.py" has "$out/screen.xml" "native:Agree to the terms" || {
+    echo "An account was made without agreeing to the terms."
+    return 1
+  }
+  tap "native:Agree to the terms" && sleep 2 && reread_screen || return 1
+  report sign-up
   tap "native:Create account" || return 1
-  echo "Was refused on the native sign in screen with the web app's message, then signed up there."
+  echo "Was refused on the native sign in screen with the web app's message, then agreed to the terms and signed up there."
+}
+
+# A new account gets the welcome tour over its map: five steps, the second of which names the map.
+tour() {
+  wait_for "native:Take the tour" && report tour || return 1
+  tap "native:Take the tour" && wait_for "native:Everything lives on a map" || return 1
+  tap "native:Next" && wait_for "native:Drop your first pin" || return 1
+  tap "native:Next" && wait_for "native:Make it your own" || return 1
+  tap "native:Next" && wait_for "native:Explore plugins" || return 1
+  report tour-end
+  tap "native:Finish" && wait_for "native:Search" || return 1
+  if python3 "$here/android-screen.py" has "$out/screen.xml" "native:Skip"; then
+    echo "The welcome tour is still up after \"Finish\"."
+    return 1
+  fi
+  echo "Walked through the welcome tour."
 }
 
 sign_up() {
@@ -135,6 +159,8 @@ sign_up() {
   local signed_in="native:My map"
   local email="android-check-$(date +%s)-$RANDOM@example.com"
   native_sign_up "$email" || return 1
+  # The tour lies over the map in a window of its own, so the map's name is read after it.
+  tour || return 1
   wait_for "$signed_in" || return 1
   report signed-in
 
@@ -155,6 +181,12 @@ sign_up() {
   adb shell am force-stop "$package"
   adb shell am start -W -n "$package/.MainActivity" > /dev/null
   wait_for "$signed_in" || return 1
+  # The tour is for the first time only.
+  sleep 8 && reread_screen || return 1
+  if python3 "$here/android-screen.py" has "$out/screen.xml" "native:Take the tour"; then
+    echo "The welcome tour came back after a restart."
+    return 1
+  fi
   local opened="Opened with the native screen map" launches
   # One line for each start: the last one is this restart's.
   launches=$(adb logcat -d -s CuroliaLaunch | grep "Opened with" || true)
@@ -165,6 +197,12 @@ sign_up() {
   fi
   # Time for the map's tiles and pins, so the last picture shows them.
   sleep 15
+  # The app hears at once about new notifications while it is on screen.
+  if ! adb logcat -d -s CuroliaLive | grep -q "Listening for notifications"; then
+    echo "The app is not listening for new notifications."
+    adb logcat -d -s CuroliaLive | tail -5
+    return 1
+  fi
   echo "Signed up, and still signed in after a restart."
   map_controls || return 1
 }
@@ -197,22 +235,86 @@ map_controls() {
   map_speed || return 1
   pin_page || return 1
   close_sheet || return 1
+  sleep 3
+  marker_menu || return 1
   map_lists || return 1
   pin_delete || return 1
   pin_add || return 1
   map_timeline || return 1
   settings || return 1
+  push_tap || return 1
   profile || return 1
   map_settings || return 1
   whats_new || return 1
   plugins || return 1
+  map_explore || return 1
   pin_reaction || return 1
   blog_summary || return 1
   map_plugins || return 1
   public_profile || return 1
   small_pages || return 1
   site_links || return 1
+  tags || return 1
+  new_map || return 1
   sign_out || return 1
+}
+
+# Taps the button that sends a form in a sheet. The keyboard may cover it, and the back button
+# then takes the keyboard away first.
+send_form() {
+  sleep 1
+  reread_screen || return 1
+  if ! python3 "$here/android-screen.py" has "$out/screen.xml" "native:$1"; then
+    adb shell input keyevent BACK
+  fi
+  wait_for "native:$1" && tap "native:$1"
+}
+
+# Waits, for at most 20 seconds, until the tag forms say this in the device's log.
+tags_did() {
+  for _ in $(seq 1 10); do
+    adb logcat -d -s CuroliaTags | grep -q "$1" && return 0
+    sleep 2
+  done
+  echo "The tag form did not get to \"$1\"."
+  return 1
+}
+
+# Makes a tag from the native map's list of tags and gives it another color.
+tags() {
+  wait_for "native:Tag filters" && tap "native:Tag filters" && wait_for "native:New tag…" || return 1
+  tap "native:New tag…" && wait_for "native:Create tag" || return 1
+  tap "native:field:2" && sleep 1 && type_whole "Hikes" || return 1
+  report tag-new
+  send_form "Create tag" && tags_did "Tag added" || return 1
+  wait_for "native:Tag filters" && tap "native:Tag filters" && wait_for "native:Edit tag Hikes" || return 1
+  tap "native:Edit tag Hikes" && wait_for "native:Save tag" || return 1
+  tap "native:Color 20" && sleep 1 && send_form "Save tag" && tags_did "Tag changed" || return 1
+  wait_for "native:Tag filters" && tap "native:Tag filters" && wait_for "native:Hikes" || return 1
+  report tag-changed
+  adb shell input keyevent BACK
+  wait_for "native:Fit pins" || return 1
+  echo "Made a tag on the native map and gave it another color."
+}
+
+# Makes a second map from the list of maps; the app then opens it, and the list has both.
+new_map() {
+  wait_for "native:My map" && tap "native:My map" && wait_for "native:New map…" || return 1
+  tap "native:New map…" && wait_for "native:Create" || return 1
+  tap "native:field:2" && sleep 1 && type_whole "Second" || return 1
+  report map-new
+  send_form "Create" || return 1
+  # The form closes once the map is made; until then its field also says "Second".
+  for _ in $(seq 1 15); do
+    sleep 2
+    reread_screen || continue
+    python3 "$here/android-screen.py" has "$out/screen.xml" "native:Create" || break
+  done
+  wait_for "native:Second" && tap "native:Second" && wait_for "native:New map…" && wait_for "native:My map" || return 1
+  report map-made
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Made a second map, which opened, and found both in the list of maps."
 }
 
 # Waits until an app other than ours is in front, which for a web page is the browser.
@@ -301,18 +403,24 @@ small_pages() {
   echo "Opened About, a text, the licenses, the API docs and the API keys, and made and revoked a key."
 }
 
-# Opens the person's own public profile, which Android draws itself, from What's new.
+# Opens the person's own public profile, which Android draws itself, from What's new, and its list of followers.
 public_profile() {
   wait_for "native:Account" && tap "native:Account" && wait_for "native:What's new" || return 1
   tap "native:What's new" && wait_for "native:View my profile" || return 1
   tap "native:View my profile" && wait_for "native:Edit profile" || return 1
   report public-profile
-  wait_for "native:Followers" || return 1
+  # The number opens the list of followers, which a new account has none of.
+  wait_for "native:Followers:*" && tap "native:Followers:*" || return 1
+  wait_for "native:No followers yet." || return 1
+  report followers
+  # Android's back button closes the list first, then leaves the page.
+  adb shell input keyevent BACK
+  sleep 2
   adb shell input keyevent BACK
   wait_for "native:View my profile" || return 1
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
-  echo "Opened the native public profile from What's new."
+  echo "Opened the native public profile from What's new, and its empty list of followers."
 }
 
 # Opens the list of plugins Android draws itself from the account menu and turns one on, which
@@ -345,6 +453,37 @@ plugins() {
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
   echo "Opened the native plugins list from the account menu and turned a plugin on."
+}
+
+# Turns on the plugin with the Explore chips for places, taps one on the map and waits for what
+# the `places` function answers. Whatever it finds, the map must say that it drew the answer.
+map_explore() {
+  wait_for "native:Account" && tap "native:Account" && wait_for "native:Plugins" || return 1
+  tap "native:Plugins" && wait_for "native:Enable *" || return 1
+  # The plugin is experimental, and those show only after their switch at the end of the list.
+  scroll_to "native:Show experimental plugins" 7 4 && drag 7 5 && wait_for "native:Show experimental plugins" || return 1
+  tap "native:Show experimental plugins" || return 1
+  # Its row may be only half above the screen's edge, where a tap misses the switch.
+  scroll_to "native:Enable Points of interest" 7 4 && drag 7 5 && wait_for "native:Enable Points of interest" || return 1
+  tap "native:Enable Points of interest" || return 1
+  sleep 4
+  adb shell input keyevent BACK
+  wait_for "native:Coffee" || return 1
+  report map-explore-chips
+  tap "native:Coffee" && wait_for "native:Close Coffee" || return 1
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+    adb logcat -d -s CuroliaMap | grep -q "Explore shows" && break
+    sleep 2
+  done
+  if ! adb logcat -d -s CuroliaMap | grep -q "Explore shows"; then
+    echo "The map did not show what Explore found:"
+    adb logcat -d -s CuroliaMap | tail -5 | sed 's/^/  /'
+    return 1
+  fi
+  adb logcat -d -s CuroliaMap | grep "Explore shows" | tail -1 | sed 's/^/  /'
+  report map-explore
+  tap "native:Close Coffee" && wait_for "native:Search" || return 1
+  echo "Turned on the places plugin and explored coffee places on the native map."
 }
 
 # Reacts to a pin on its native page, now that the Reactions plugin is on.
@@ -424,11 +563,13 @@ whats_new() {
   echo "Opened the native What's new from the account menu."
 }
 
-# Opens the map's settings Android draws itself from the map, turns on the route lines
-# and saves.
+# Opens the map's settings Android draws itself from the map, turns on the terrain and the
+# route lines and saves.
 map_settings() {
   wait_for "native:Map settings" && tap "native:Map settings" && wait_for "native:Manage your map settings." || return 1
   report map-settings
+  # A new map is a street map, which is the one that can show terrain.
+  scroll_to "native:Terrain" 8 4 && tap "native:Terrain" || return 1
   scroll_to "native:Connect dated pins*" 8 4 && tap "native:Connect dated pins*" || return 1
   scroll_to "native:Save" 7 4 && tap "native:Save" || return 1
   for _ in 1 2 3 4 5; do
@@ -445,7 +586,28 @@ map_settings() {
   map_cover || return 1
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
-  echo "Opened the native map settings from the list of maps, turned on the route lines and saved."
+  echo "Opened the native map settings from the list of maps, turned on the terrain and the route lines and saved."
+  map_overlays || return 1
+}
+
+# Back on the map, which now draws what the settings turned on: the line between the dated pins
+# and the hills. The picture shows them; the log says that the map was handed them.
+map_overlays() {
+  for said in "Route drawn through" "Terrain drawn"; do
+    for _ in 1 2 3 4 5; do
+      adb logcat -d -s CuroliaMap | grep -q "$said" && break
+      sleep 2
+    done
+    if ! adb logcat -d -s CuroliaMap | grep -q "$said"; then
+      echo "The map did not say \"$said\" after its settings turned that on:"
+      adb logcat -d -s CuroliaMap | tail -5 | sed 's/^/  /'
+      return 1
+    fi
+  done
+  # The hills' tiles take a moment to arrive.
+  sleep 5
+  report map-route
+  echo "The map draws its route and terrain after the settings turned them on."
 }
 
 # Waits, for at most 20 seconds, until the native map settings say this in the device's log.
@@ -547,6 +709,12 @@ change_password() {
   report settings-password
 }
 
+# A passkey cannot be made here: Android only allows that in the app as Google Play signs it.
+passkeys() {
+  scroll_to "native:No passkeys yet." 7 4 || return 1
+  report settings-passkeys
+}
+
 # Opens the account menu on the native map and the settings Android draws itself, chooses the
 # dark theme, which goes to the web app and comes back, saves a notification choice and changes
 # the password.
@@ -573,6 +741,7 @@ settings() {
   scroll_to "native:Notification preferences saved" 7 5 || return 1
   report settings
   change_password || return 1
+  passkeys || return 1
   # Back to how it was, for whoever looks at later pictures.
   scroll_to "native:System" 3 8 && tap "native:System" && wait_for "native:Active appearance*" || return 1
   adb shell input keyevent BACK
@@ -580,17 +749,29 @@ settings() {
   echo "Opened the native settings from the account menu, chose a theme, saved a notification choice and changed the password."
 }
 
+# Starts the app as Android does when a push notification is tapped: with the values of the message.
+# The emulator's app has no Firebase, so no real message can arrive.
+push_tap() {
+  adb shell am start -n "$package/.MainActivity" --es action_path /plugins > /dev/null || return 1
+  wait_for "native:Plugins" || return 1
+  report push-tap
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Opened the address of a tapped push notification, and went back to the map."
+}
+
 # Switches to the gallery and the blog, which Android draws itself, and back to the map.
 map_lists() {
   wait_for "native:Gallery" && tap "native:Gallery" && wait_for "native:oldest first" || return 1
-  wait_for "native:4 Mar 2026" && wait_for "native:1 photo" || return 1
+  wait_for "native:4 Mar 2026" && scroll_to "native:1 photo" 7 5 || return 1
   # The tag chosen on the map still filters here; its button shows how many are chosen.
   wait_for "native:1" && tap "native:Filter by tag" && wait_for "native:Show all pins" || return 1
   # The open sheet hides the list from the screen's text, so the pins are looked for once it is closed.
   tap "native:Show all pins" || return 1
   sleep 2
   adb shell input keyevent BACK
-  wait_for "native:2 Mar 2026" || return 1
+  # The end of a card may be below the screen's edge, under the header.
+  scroll_to "native:2 Mar 2026" 7 5 || return 1
   sleep 5
   report gallery
   # A pin's page slides up over the gallery, and Android's back button slides it down again.
@@ -602,7 +783,8 @@ map_lists() {
   wait_for "native:chronological" && wait_for "native:2 Mar 2026" || return 1
   tap "native:2 Mar 2026" && wait_for "native:Back" || return 1
   adb shell input keyevent BACK
-  wait_for "native:chronological" || return 1
+  # Back at the top, where the header's sentence is.
+  wait_for "native:Filter by tag" && scroll_to "native:chronological" 4 8 || return 1
   tap "native:chronological" && wait_for "native:Order" || return 1
   tap "native:Created" && wait_for "native:newest first" || return 1
   # The blog is a screen of its own, so it shows the order only if the phone kept it.
@@ -617,9 +799,13 @@ map_lists() {
   report blog-photo
   adb shell input keyevent BACK
   wait_for "native:Pin details" || return 1
-  # Once scrolled only the logo is in view; a tap on it opens the bar.
+  # Once scrolled only the logo is in view; a tap on it opens the bar with the account button.
   wait_for "native:Show toolbar" && tap "native:Show toolbar" && wait_for "native:Curolia" || return 1
   report blog-toolbar
+  tap "native:Account" && wait_for "native:Sign out" || return 1
+  report blog-account
+  adb shell input keyevent BACK
+  wait_for "native:Pin details" || return 1
   tap "native:Map" && wait_for "native:Tag filters" || return 1
   echo "Looked at the gallery and the blog, changed their tags and order, and went back to the map."
 }
@@ -853,6 +1039,47 @@ map_timeline() {
     return 1
   fi
   echo "Opened the timeline below the native map, chose a pin on it, opened its page, and found it still open after a restart."
+}
+
+# Holds a finger on a pin's marker, which opens its menu, and moves the marker from there. The
+# search opens the pin's sheet first, because the map then puts the pin in the middle of what the
+# sheet leaves free: a quarter of the screen from the top.
+marker_menu() {
+  local width height part before
+  wait_for "native:Search" && tap "native:Search" && wait_for "native:Close search" || return 1
+  adb shell input text "Lisb"
+  # The journey has renamed the pin by now.
+  wait_for "native:Pins" && tap "native:Lisbon2" && wait_for "native:Open pin" || return 1
+  sleep 2
+  IFS=x read -r width height <<< "$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*')"
+  before=$(adb logcat -d -s CuroliaMap | grep -c "Long press on the map" || true)
+  for part in 25 24 26; do
+    adb shell input swipe $((width / 2)) $((height * part / 100)) $((width / 2)) $((height * part / 100)) 1200
+    sleep 2
+    adb logcat -d -s CuroliaMap | grep -q "Long press on a marker" && break
+    # Beside the marker, the press starts a new pin instead.
+    if [ "$(adb logcat -d -s CuroliaMap | grep -c "Long press on the map" || true)" != "$before" ]; then break; fi
+  done
+  if ! adb logcat -d -s CuroliaMap | grep -q "Long press on a marker"; then
+    echo "A long press on the pin's marker did not open its menu."
+    report marker-menu-missing
+    return 1
+  fi
+  wait_for "native:Move marker" && wait_for "native:Set tags" && wait_for "native:Remove" || return 1
+  report marker-menu
+  tap "native:Move marker" && wait_for "native:Move pin here" || return 1
+  report marker-move
+  tap "native:Move pin here" || return 1
+  for _ in 1 2 3 4 5 6 7 8; do
+    sleep 2
+    adb logcat -d -s CuroliaMap | grep -q "Marker moved" && break
+  done
+  if ! adb logcat -d -s CuroliaMap | grep -q "Marker moved"; then
+    echo "The marker was not moved."
+    return 1
+  fi
+  wait_for "native:Tag filters" || return 1
+  echo "Opened a marker's menu with a long press and moved the marker from it."
 }
 
 # Holds a finger on a free part of the native map until the new pin's marker stands there.

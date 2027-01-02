@@ -49,8 +49,35 @@ export function exploreLayerFingerprint(input: ExploreLayerSyncInput): string {
     .join(";")}`;
 }
 
+/**
+ * How the results look on the map. The Android app's map draws them from these same numbers
+ * (`android-content.ts`), so change the look here.
+ */
+export const EXPLORE_LAYER_LOOK = {
+  fallbackColor: "#64748b",
+  poi: {
+    radius: 7,
+    selectedRadius: 10,
+    strokeWidth: 2,
+    strokeColor: "#ffffff",
+    opacity: 0.92,
+  },
+  route: { width: 4, selectedWidth: 6, opacity: 0.85 },
+  cluster: {
+    radius: 18,
+    color: "#334155",
+    strokeWidth: 2,
+    strokeColor: "#ffffff",
+    opacity: 0.88,
+    textSize: 12,
+    textColor: "#ffffff",
+  },
+} as const;
+
 function exploreColor(categoryId: string): string {
-  return exploreCategoryById(categoryId)?.color ?? "#64748b";
+  return (
+    exploreCategoryById(categoryId)?.color ?? EXPLORE_LAYER_LOOK.fallbackColor
+  );
 }
 
 function poiGeoJson(
@@ -175,11 +202,16 @@ function upsertExploreLayers(
       type: "circle",
       source: EXPLORE_POI_SOURCE_ID,
       paint: {
-        "circle-radius": ["case", ["get", "selected"], 10, 7],
+        "circle-radius": [
+          "case",
+          ["get", "selected"],
+          EXPLORE_LAYER_LOOK.poi.selectedRadius,
+          EXPLORE_LAYER_LOOK.poi.radius,
+        ],
         "circle-color": ["get", "color"],
-        "circle-stroke-width": 2,
-        "circle-stroke-color": "#ffffff",
-        "circle-opacity": 0.92,
+        "circle-stroke-width": EXPLORE_LAYER_LOOK.poi.strokeWidth,
+        "circle-stroke-color": EXPLORE_LAYER_LOOK.poi.strokeColor,
+        "circle-opacity": EXPLORE_LAYER_LOOK.poi.opacity,
       },
     });
   }
@@ -196,8 +228,13 @@ function upsertExploreLayers(
       },
       paint: {
         "line-color": ["get", "color"],
-        "line-width": ["case", ["get", "selected"], 6, 4],
-        "line-opacity": 0.85,
+        "line-width": [
+          "case",
+          ["get", "selected"],
+          EXPLORE_LAYER_LOOK.route.selectedWidth,
+          EXPLORE_LAYER_LOOK.route.width,
+        ],
+        "line-opacity": EXPLORE_LAYER_LOOK.route.opacity,
       },
     });
   }
@@ -209,11 +246,11 @@ function upsertExploreLayers(
       type: "circle",
       source: EXPLORE_CLUSTER_SOURCE_ID,
       paint: {
-        "circle-radius": 18,
-        "circle-color": "#334155",
-        "circle-stroke-width": 2,
-        "circle-stroke-color": "#ffffff",
-        "circle-opacity": 0.88,
+        "circle-radius": EXPLORE_LAYER_LOOK.cluster.radius,
+        "circle-color": EXPLORE_LAYER_LOOK.cluster.color,
+        "circle-stroke-width": EXPLORE_LAYER_LOOK.cluster.strokeWidth,
+        "circle-stroke-color": EXPLORE_LAYER_LOOK.cluster.strokeColor,
+        "circle-opacity": EXPLORE_LAYER_LOOK.cluster.opacity,
       },
     });
   }
@@ -224,11 +261,11 @@ function upsertExploreLayers(
       source: EXPLORE_CLUSTER_SOURCE_ID,
       layout: {
         "text-field": ["to-string", ["get", "count"]],
-        "text-size": 12,
+        "text-size": EXPLORE_LAYER_LOOK.cluster.textSize,
         "text-font": ["Open Sans Bold", "Arial Unicode MS Bold"],
       },
       paint: {
-        "text-color": "#ffffff",
+        "text-color": EXPLORE_LAYER_LOOK.cluster.textColor,
       },
     });
   }

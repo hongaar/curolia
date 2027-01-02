@@ -48,7 +48,7 @@ class RoutesTest {
     @Test
     fun linksToTheSiteThatBelongInTheBrowser() {
         listOf(
-            "/reset-password#token=1", "/confirm-email#token=1", "/plugins-overview", "/for/travel", "/stories/rome",
+            "/reset-password#token=1", "/confirm-email#token=1", "/plugins-overview", "/reports", "/for/travel", "/stories/rome",
             "/admin", "/admin/index.html", "/api/pin-story?url=x", "/cms-preview/index.html", "/licenses.txt",
             "/.well-known/assetlinks.json", "/plugins?plugin_oauth=success",
         ).forEach { assertTrue(it, opensOnWebsite(it)) }
@@ -61,7 +61,7 @@ class RoutesTest {
     fun theManifestLeavesTheSamePagesToTheBrowser() {
         val left = Regex("allow=\"false\"[^>]*>\\s*<data android:path(Prefix)?=\"([^\"]+)\"").findAll(java.io.File("src/main/AndroidManifest.xml").readText())
             .map { it.groupValues[2] + if (it.groupValues[1].isEmpty()) "" else "x" }.toList()
-        assertEquals(9, left.size)
+        assertEquals(10, left.size)
         left.forEach { assertTrue(it, opensOnWebsite(it)) }
     }
 
