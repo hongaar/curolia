@@ -59,6 +59,15 @@ class RoutesTest {
         assertEquals(listOf("/login"), stack.all)
     }
 
+    /** So that back from a pin that was swiped to leads to the blog or gallery, not through every pin. */
+    @Test
+    fun pinsOfAMapAreOnePlace() {
+        assertTrue(besideEachOther(routeOf("/anna/rome/pin/tram"), routeOf("/Anna/rome/pin/bus")))
+        assertFalse(besideEachOther(routeOf("/anna/rome/pin/tram"), routeOf("/anna/paris/pin/bus")))
+        assertFalse(besideEachOther(routeOf("/anna/rome/pin/tram"), routeOf("/anna/rome/pin/tram/edit")))
+        assertFalse(besideEachOther(routeOf("/anna/rome/gallery"), routeOf("/anna/rome/pin/tram")))
+    }
+
     @Test
     fun backFromALinkedAddressLeadsSomewhere() {
         assertEquals("/anna/rome/map", parentOf("/anna/rome/pin/tram"))

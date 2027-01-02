@@ -125,6 +125,16 @@ class PinDataTest {
     }
 
     @Test
+    fun `a pin of the trip is known by name and day before it is read`() {
+        val pin = PinDetail("a", "first", "First", mapId = "m", trip = tripPlace(trip, "a"))
+        val next = pin.ahead("second")!!
+        assertEquals("Untitled place", next.name)
+        assertEquals(tripPlace(trip, "b"), next.trip)
+        assertNull(pin.ahead("gone"))
+        assertNull(PinDetail("a", "first", "First").ahead("second"))
+    }
+
+    @Test
     fun `no place in the trip without a day or without another dated pin`() {
         assertNull(tripPlace(trip, "d"))
         assertNull(tripPlace("""[{"id":"a","slug":"first","title":"First","date":"2026-03-04"}]""", "a"))
