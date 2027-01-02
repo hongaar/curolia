@@ -58,8 +58,16 @@ android {
         buildConfig = true
     }
     buildTypes {
+        debug {
+            // `-Pshrunk` leaves unused code out, as a release does. The Android check starts this
+            // app on its emulator, so code that only shrinking breaks is caught there.
+            minifyEnabled project.hasProperty('shrunk')
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
         release {
-            minifyEnabled false
+            // Leaves out the code and pictures the app never uses: most of the libraries' size.
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (hasReleaseSigning) {
                 signingConfig signingConfigs.release
