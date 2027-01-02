@@ -12,8 +12,17 @@ object Changes {
     var pins by mutableIntStateOf(0)
         private set
 
-    /** A pin was added, changed or removed. */
+    /** Counts the tags that were added, which changes no pin. */
+    var tags by mutableIntStateOf(0)
+        private set
+
+    /** A pin was added, changed or removed, or a tag got another name, color or emoji. */
     fun pinsChanged() {
         pins++
+    }
+
+    /** A map got a new tag. */
+    fun tagsChanged() {
+        tags++
     }
 }

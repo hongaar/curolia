@@ -2,6 +2,7 @@ package com.curolia.app.nav
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WorkTest {
@@ -25,6 +26,19 @@ class WorkTest {
             profileProblem("23514", "violates check constraint \"profiles_slug_format\""),
         )
         assertEquals("Could not save profile.", profileProblem(null, ""))
+    }
+
+    @Test
+    fun aNewMapIsMadeAsTheWebMakesIt() {
+        val row = newMapRow(" Summer in Sweden ", "🚐", "u1")
+        assertEquals("Summer in Sweden", row.getString("name"))
+        assertEquals("u1", row.getString("created_by_user_id"))
+        assertEquals("🚐", row.getString("icon_emoji"))
+        assertEquals("street", row.getString("style"))
+        assertEquals(false, row.getBoolean("show_pin_route"))
+        // The default icon is not kept, so it can change for every map at once.
+        assertTrue(newMapRow("Home", "📔", "u1").isNull("icon_emoji"))
+        assertTrue(newMapRow("Home", " ", "u1").isNull("icon_emoji"))
     }
 
     @Test

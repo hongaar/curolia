@@ -73,7 +73,18 @@ import com.curolia.app.ui.map.SlidingSheet
 import com.curolia.app.ui.map.MapSettingsButton
 import com.curolia.app.ui.map.MapChoice
 import com.curolia.app.ui.map.MapView
+import com.curolia.app.ui.map.FormSheets
 import com.curolia.app.ui.map.MapsSheet
+import com.curolia.app.ui.map.NEW_MAP_FAILED
+import com.curolia.app.ui.map.PinTag
+import com.curolia.app.ui.map.SheetForm
+import com.curolia.app.ui.map.TAG_FAILED
+import com.curolia.app.ui.map.saveTag
+import com.curolia.app.ui.tags.TagDraft
+import com.curolia.app.ui.tags.TagSource
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import org.json.JSONObject
 import com.curolia.app.ui.map.PanelIcon
 import com.curolia.app.ui.map.PhotosIcon
 import com.curolia.app.ui.map.SheetRow
@@ -110,7 +121,25 @@ private const val SORTS = "list-sorts"
 
 /** The blog or the gallery of a map with its data. */
 @Composable
-fun ListRoute(view: MapView, map: ListMap, source: ListSource, maps: List<MapChoice> = emptyList(), onNavigate: (path: String) -> Unit) {
+fun ListRoute(
+    view: MapView,
+    map: ListMap,
+    source: ListSource,
+    maps: List<MapChoice> = emptyList(),
+    /** Whether the person may change the map, and so its tags. */
+    canEdit: Boolean = false,
+    tagSource: TagSource? = null,
+    /** Leaves work to whoever shows the screen: making a new map. */
+    onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
+    onNavigate: (path: String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    // Every tag of the map, also those no pin carries yet, for people who may change them.
+    var mapTags by remember(map.id) { mutableStateOf<List<PinTag>>(emptyList()) }
+    LaunchedEffect(map.id, canEdit, Changes.pins, Changes.tags) {
+        if (!canEdit || tagSource == null) return@LaunchedEffect
+        withContext(Dispatchers.IO) { runCatching { tagSource.tags(map.id) }.getOrNull() }?.let { mapTags = it }
+    }
     // Pins that were read before are shown at once and read again behind that.
     var state by remember(map.id) { mutableStateOf<ListState>(source.remembered(map.id)?.let(ListState::Loaded) ?: ListState.Loading) }
     var attempt by remember(map.id) { mutableIntStateOf(0) }
@@ -162,6 +191,10 @@ fun ListRoute(view: MapView, map: ListMap, source: ListSource, maps: List<MapCho
         summaries = summaries,
         filter = TagFilters.of(map.id),
         onFilter = { TagFilters.choose(map.id, it) },
+        canEdit = canEdit,
+        mapTags = mapTags,
+        onNewMap = { name, icon, done -> onAsk("newMap", JSONObject().put("name", name).put("icon", icon)) { ok -> done(NEW_MAP_FAILED.takeIf { !ok }) } },
+        onSaveTag = { tag, draft, done -> if (tagSource != null) scope.launch { done(saveTag(tagSource, map.id, tag, draft)) } else done(TAG_FAILED) },
     )
 }
 
@@ -195,14 +228,28 @@ fun ListScreen(
     maps: List<MapChoice> = emptyList(),
     /** The pin and the place of the photo that is open from the start, for pictures of this screen. */
     openPhoto: Pair<String, Int>? = null,
+    /** Whether the person may change the map's tags; they then choose from [mapTags], every tag of the map. */
+    canEdit: Boolean = false,
+    mapTags: List<PinTag> = emptyList(),
+    /** The form that is open from the start, for pictures of this screen. */
+    openForm: SheetForm? = null,
+    onNewMap: (name: String, icon: String, done: (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
+    onSaveTag: (tag: PinTag?, draft: TagDraft, done: (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
 ) {
     // A photo of the blog that is open over the whole screen.
     var viewing by remember(map.id) { mutableStateOf(openPhoto) }
     var menu by remember { mutableStateOf(opened) }
+    var form by remember { mutableStateOf(openForm) }
+    val onForm: (SheetForm?) -> Unit = {
+        // A form takes the place of the list it was opened from.
+        if (it != null) menu = null
+        form = it
+    }
     val onPin: (ListPin) -> Unit = { onNavigate("${map.path}/pin/${it.slug}") }
     val all = (state as? ListState.Loaded)?.pins.orEmpty()
-    val tags = remember(all) { tagsOf(all) }
-    // Only tags that pins carry count, so a filter never leaves the list empty.
+    // Only tags that pins carry count, so a filter never leaves the list empty. Who may change the
+    // tags sees them all, as on the web, or a tag without pins could not be changed here.
+    val tags = remember(all, mapTags, canEdit) { if (canEdit && mapTags.isNotEmpty()) mapTags else tagsOf(all) }
     val chosen = remember(filter, tags) { filter.intersect(tags.map { it.id }.toSet()) }
     val grid = remember(map.id) { ScrollState(0) }
     val stories = remember(map.id) { LazyListState() }
@@ -212,7 +259,7 @@ fun ListScreen(
     LaunchedEffect(toolbar) {
         snapshotFlow { if (view == MapView.Gallery) grid.value > 0 else stories.canScrollBackward }.collect { if (!it) toolbar.scrolledTo(0f) }
     }
-    BackHandler(enabled = LocalScreenInFront.current && menu != null) { menu = null }
+    BackHandler(enabled = LocalScreenInFront.current && (menu != null || form != null)) { if (form != null) form = null else menu = null }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).nestedScroll(toolbar)) {
             val pins = remember(all, sort, chosen) { orderedPins(pinsWithTags(all, chosen), sort) }
@@ -244,7 +291,7 @@ fun ListScreen(
             }
             ViewTabs(view, map.path, onNavigate, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), map.views)
             // Beside the view tabs, in the spot of the map's lowest button, so that nothing jumps between the views.
-            if (tags.isNotEmpty()) {
+            if (tags.isNotEmpty() || canEdit) {
                 BoxWithConstraints(Modifier.align(Alignment.BottomEnd).fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
                     Box(Modifier.padding(end = 12.dp, bottom = cornerButtonBottom(maxWidth))) {
                         TagFilterButton("Filter by tag", chosen.size) { menu = ListMenu.Tags }
@@ -275,10 +322,17 @@ fun ListScreen(
                     ) {}
                 }
             }
-            ListMenu.Tags -> TagsSheet(tags, chosen, onFilter) { menu = null }
-            ListMenu.Maps -> MapsSheet(map.id, map.name, maps, onNavigate) { menu = null }
+            ListMenu.Tags -> TagsSheet(
+                tags,
+                chosen,
+                onFilter,
+                onNew = if (canEdit) ({ onForm(SheetForm.newTag()) }) else null,
+                onEdit = if (canEdit) ({ onForm(SheetForm.edit(it)) }) else null,
+            ) { menu = null }
+            ListMenu.Maps -> MapsSheet(map.id, map.name, maps, onNavigate, onNew = { onForm(SheetForm.NewMap) }) { menu = null }
             }
         }
+        FormSheets(form, onForm, onNewMap, onSaveTag)
         viewing?.let { (pinId, index) ->
             val photos = all.firstOrNull { it.id == pinId }?.photos.orEmpty()
             if (index in photos.indices) PhotoViewer(photos, index, photo, onClose = { viewing = null })

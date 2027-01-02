@@ -22,6 +22,7 @@ import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.map.parseHexColor
 import com.curolia.app.ui.pin.PinPhoto
 import com.curolia.app.ui.pin.Reaction
+import com.curolia.app.ui.map.SheetForm
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -183,6 +184,21 @@ class ListScreenshotTest {
     @Test
     fun tags() = capture(MapView.Gallery, dark = true, ListState.Loaded(pins), filter = setOf("t1"), opened = ListMenu.Tags)
 
+    /** Who may change the map sees all of its tags, with a pencil on each and "New tag…". */
+    @Test
+    fun tagsToChange() = capture(MapView.Blog, dark = false, ListState.Loaded(pins), opened = ListMenu.Tags, canEdit = true, mapTags = mapTags)
+
+    @Test
+    fun mapsWithNewMap() = capture(MapView.Gallery, dark = false, ListState.Loaded(pins), opened = ListMenu.Maps)
+
+    @Test
+    fun editTag() = capture(MapView.Gallery, dark = false, ListState.Loaded(pins), canEdit = true, mapTags = mapTags, openForm = SheetForm.edit(mapTags.last()))
+
+    private val mapTags = listOf(
+        PinTag("t1", "Food", "🍝", 0xFF6366F1.toInt()),
+        PinTag("t9", "Someday", null, 0xFF2D6A5D.toInt()),
+    )
+
     private fun capture(
         view: MapView,
         dark: Boolean,
@@ -195,6 +211,9 @@ class ListScreenshotTest {
         map: ListMap = this.map,
         summaries: Map<String, PinSummary> = emptyMap(),
         onNavigate: (String) -> Unit = {},
+        canEdit: Boolean = false,
+        mapTags: List<PinTag> = emptyList(),
+        openForm: SheetForm? = null,
         before: () -> Unit = {},
     ) {
         compose.setContent {
@@ -215,6 +234,9 @@ class ListScreenshotTest {
                         maps = maps,
                         openPhoto = openPhoto,
                         summaries = summaries,
+                        canEdit = canEdit,
+                        mapTags = mapTags,
+                        openForm = openForm,
                     )
                 }
             }

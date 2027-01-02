@@ -119,6 +119,9 @@ class ResolverTest {
         assertEquals("/ben", owner.getString("path"))
         assertEquals("https://www.gravatar.com/avatar/abc?s=128&d=404&r=g", owner.getString("avatar"))
         assertFalse(shown(resolver().resolve("/anna/rome/blog")).second.has("owner"))
+        // Who may change the map gets the tag forms in the blog too; a visitor does not.
+        assertEquals("1", shown(resolver().resolve("/anna/rome/blog")).second.getString("canAdd"))
+        assertFalse(params.has("canAdd"))
     }
 
     @Test

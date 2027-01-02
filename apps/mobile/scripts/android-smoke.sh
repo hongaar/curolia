@@ -200,7 +200,67 @@ map_controls() {
   map_plugins || return 1
   public_profile || return 1
   small_pages || return 1
+  tags || return 1
+  new_map || return 1
   sign_out || return 1
+}
+
+# Taps the button that sends a form in a sheet. The keyboard may cover it, and the back button
+# then takes the keyboard away first.
+send_form() {
+  sleep 1
+  reread_screen || return 1
+  if ! python3 "$here/android-screen.py" has "$out/screen.xml" "native:$1"; then
+    adb shell input keyevent BACK
+  fi
+  wait_for "native:$1" && tap "native:$1"
+}
+
+# Waits, for at most 20 seconds, until the tag forms say this in the device's log.
+tags_did() {
+  for _ in $(seq 1 10); do
+    adb logcat -d -s CuroliaTags | grep -q "$1" && return 0
+    sleep 2
+  done
+  echo "The tag form did not get to \"$1\"."
+  return 1
+}
+
+# Makes a tag from the native map's list of tags and gives it another color.
+tags() {
+  wait_for "native:Tag filters" && tap "native:Tag filters" && wait_for "native:New tag…" || return 1
+  tap "native:New tag…" && wait_for "native:Create tag" || return 1
+  tap "native:field:2" && sleep 1 && type_whole "Hikes" || return 1
+  report tag-new
+  send_form "Create tag" && tags_did "Tag added" || return 1
+  wait_for "native:Tag filters" && tap "native:Tag filters" && wait_for "native:Edit tag Hikes" || return 1
+  tap "native:Edit tag Hikes" && wait_for "native:Save tag" || return 1
+  tap "native:Color 20" && sleep 1 && send_form "Save tag" && tags_did "Tag changed" || return 1
+  wait_for "native:Tag filters" && tap "native:Tag filters" && wait_for "native:Hikes" || return 1
+  report tag-changed
+  adb shell input keyevent BACK
+  wait_for "native:Fit pins" || return 1
+  echo "Made a tag on the native map and gave it another color."
+}
+
+# Makes a second map from the list of maps; the app then opens it, and the list has both.
+new_map() {
+  wait_for "native:My map" && tap "native:My map" && wait_for "native:New map…" || return 1
+  tap "native:New map…" && wait_for "native:Create" || return 1
+  tap "native:field:2" && sleep 1 && type_whole "Second" || return 1
+  report map-new
+  send_form "Create" || return 1
+  # The form closes once the map is made; until then its field also says "Second".
+  for _ in $(seq 1 15); do
+    sleep 2
+    reread_screen || continue
+    python3 "$here/android-screen.py" has "$out/screen.xml" "native:Create" || break
+  done
+  wait_for "native:Second" && tap "native:Second" && wait_for "native:New map…" && wait_for "native:My map" || return 1
+  report map-made
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Made a second map, which opened, and found both in the list of maps."
 }
 
 # Signs out from the account menu, which ends on the native welcome. Android's back button

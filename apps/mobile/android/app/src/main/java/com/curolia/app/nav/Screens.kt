@@ -49,6 +49,7 @@ import com.curolia.app.ui.publicprofile.parsePublicProfile
 import com.curolia.app.ui.settings.SettingsRoute
 import com.curolia.app.ui.settings.SettingsSource
 import com.curolia.app.ui.signin.ForgotPasswordRoute
+import com.curolia.app.ui.tags.TagSource
 import com.curolia.app.ui.signin.SignInRoute
 import com.curolia.app.ui.signin.SignInTab
 import com.curolia.app.ui.signin.WelcomeScreen
@@ -104,11 +105,11 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
         val maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }
         val source = remember { MapSource(host.rest()) }
         val places = remember { PlaceSource() }
-        MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(host.rest()) }, timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), unread = params.getString("unread")?.toIntOrNull() ?: 0, onAsk = host::ask, onNavigate = host::navigate)
+        MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(host.rest()) }, timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), unread = params.getString("unread")?.toIntOrNull() ?: 0, onAsk = host::ask, tagSource = remember { TagSource(host.rest()) }, onNavigate = host::navigate)
     },
     // Kept, so that coming back from a pin finds the list where it was left.
-    "blog" to Screen(keep = true) { params -> ListRoute(MapView.Blog, listMap(params), remember { ListSource(host.rest()) }, remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }, onNavigate = host::navigate) },
-    "gallery" to Screen(keep = true) { params -> ListRoute(MapView.Gallery, listMap(params), remember { ListSource(host.rest()) }, remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }, onNavigate = host::navigate) },
+    "blog" to Screen(keep = true) { params -> ListRoute(MapView.Blog, params, host) },
+    "gallery" to Screen(keep = true) { params -> ListRoute(MapView.Gallery, params, host) },
     "pin" to Screen { params ->
         PinRoute(
             id = params.getString("id")!!,
@@ -208,10 +209,24 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
             style = params.getString("style") ?: "",
             onAsk = host::ask,
             source = remember { PinEditSource(host.rest()) },
+            tagSource = remember { TagSource(host.rest()) },
             onBack = host::back,
             onNavigate = host::navigate,
         )
     },
+)
+
+/** The blog or the gallery, with what both take from the address. */
+@Composable
+private fun ListRoute(view: MapView, params: Params, host: ScreenHost) = ListRoute(
+    view,
+    listMap(params),
+    remember { ListSource(host.rest()) },
+    remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") },
+    canEdit = params.getString("canAdd") == "1",
+    tagSource = remember { TagSource(host.rest()) },
+    onAsk = host::ask,
+    onNavigate = host::navigate,
 )
 
 private fun listMap(params: Params) = ListMap(

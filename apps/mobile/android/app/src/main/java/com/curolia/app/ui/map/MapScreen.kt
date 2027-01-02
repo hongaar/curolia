@@ -8,6 +8,10 @@ import androidx.compose.animation.AnimatedVisibility
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormOutlinedButton
 import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.filled.Edit
+import com.curolia.app.ui.tags.TagDraft
+import com.curolia.app.ui.tags.TagSource
+import com.curolia.app.ui.tags.save
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Place
@@ -155,8 +159,12 @@ fun MapRoute(
     unread: Int = 0,
     /** Leaves work to the web app: making a pin and naming its place, and signing out. */
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
+    /** Adds and changes the map's tags, for people who may. */
+    tagSource: TagSource? = null,
     onNavigate: (path: String) -> Unit,
 ) {
+    var form by remember(open.id) { mutableStateOf<SheetForm?>(null) }
+    val scope = rememberCoroutineScope()
     var pins by remember(open.id) { mutableStateOf<List<MapPin>>(emptyList()) }
     var tags by remember(open.id) { mutableStateOf<List<PinTag>>(emptyList()) }
     val filter = TagFilters.of(open.id)
@@ -201,7 +209,10 @@ fun MapRoute(
     LaunchedEffect(open.id, Changes.pins) {
         val version = Changes.pins
         pins = withContext(Dispatchers.IO) { runCatching { withPhotoKeys(source.pins(open.id), version) }.getOrDefault(emptyList()) }
-        tags = withContext(Dispatchers.IO) { runCatching { source.tags(open.id) }.getOrDefault(emptyList()) }
+    }
+    // A new tag changes no pin, so only the tags are read again.
+    LaunchedEffect(open.id, Changes.pins, Changes.tags) {
+        withContext(Dispatchers.IO) { runCatching { source.tags(open.id) }.getOrNull() }?.let { tags = it }
     }
     val shown = remember(pins, filter) { filterByTags(pins, filter) }
     val pin = shown.firstOrNull { it.id == pinId }
@@ -232,10 +243,11 @@ fun MapRoute(
     )
     // While the pin's page covers the map, the back button is that page's. An open timeline is part
     // of the map and stays open until next time, so the back button leaves it alone.
-    BackHandler(enabled = LocalScreenInFront.current && (adding != null || search != null || menu != null || group != null || pin != null)) {
+    BackHandler(enabled = LocalScreenInFront.current && (adding != null || search != null || form != null || menu != null || group != null || pin != null)) {
         when {
             adding != null -> if (adding?.sending != true) adding = null
             search != null -> search = null
+            form != null -> form = null
             menu != null -> menu = null
             group != null -> group = null
             else -> pinId = null
@@ -316,6 +328,14 @@ fun MapRoute(
         onFilter = { TagFilters.choose(open.id, it) },
         menu = menu,
         onMenu = { menu = it },
+        form = form,
+        onForm = {
+            // A form takes the place of the list it was opened from.
+            if (it != null) menu = null
+            form = it
+        },
+        onNewMap = { name, icon, done -> onAsk("newMap", JSONObject().put("name", name).put("icon", icon)) { ok -> done(NEW_MAP_FAILED.takeIf { !ok }) } },
+        onSaveTag = { tag, draft, done -> if (tagSource != null) scope.launch { done(saveTag(tagSource, open.id, tag, draft)) } else done(TAG_FAILED) },
         signedIn = signedIn,
         person = person,
         avatar = avatar,
@@ -455,6 +475,11 @@ fun MapScreen(
     onFilter: (Set<String>) -> Unit = {},
     menu: MapMenu? = null,
     onMenu: (MapMenu?) -> Unit = {},
+    /** The form that is open: a new map, or a tag. Only people who may change the map ([canAdd]) get the tag's. */
+    form: SheetForm? = null,
+    onForm: (SheetForm?) -> Unit = {},
+    onNewMap: (name: String, icon: String, done: (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
+    onSaveTag: (tag: PinTag?, draft: TagDraft, done: (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
     signedIn: Boolean = true,
     person: String? = null,
     avatar: String? = null,
@@ -596,11 +621,12 @@ fun MapScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (canAdd) RoundButton(Icons.Filled.Add, "Add pin") { onAdding(true) }
-                if (tags.isNotEmpty()) {
+                // Without tags there is nothing to filter by, but someone who may change the map can make the first.
+                if (tags.isNotEmpty() || canAdd) {
                     TagFilterButton("Tag filters", filter.size) { onMenu(MapMenu.Tags) }
                 }
                 RoundButton(FitIcon, "Fit pins", onFit)
-                locate(menu != null || group != null)
+                locate(menu != null || group != null || form != null)
             }
         }
         // Over the timeline too, when that is open.
@@ -620,16 +646,40 @@ fun MapScreen(
         SlidingSheet(group.takeIf { colors != null }) { group -> if (colors != null) GroupSheet(group, colors, onPickPin, onCloseGroup) }
         SlidingSheet(menu) { menu ->
             when (menu) {
-            MapMenu.Maps -> MapsSheet(open.id, open.name, maps, onNavigate) { onMenu(null) }
-            MapMenu.Tags -> TagsSheet(tags, filter, onFilter) { onMenu(null) }
+            MapMenu.Maps -> MapsSheet(open.id, open.name, maps, onNavigate, onNew = { onForm(SheetForm.NewMap) }) { onMenu(null) }
+            MapMenu.Tags -> TagsSheet(
+                tags,
+                filter,
+                onFilter,
+                onNew = if (canAdd) ({ onForm(SheetForm.newTag()) }) else null,
+                onEdit = if (canAdd) ({ onForm(SheetForm.edit(it)) }) else null,
+            ) { onMenu(null) }
             MapMenu.Account -> AccountSheet(person, unread, onNavigate, onProfile, onAbout = { onMenu(MapMenu.About) }, onSignOut) { onMenu(null) }
             MapMenu.About -> AboutSheet(BuildConfig.VERSION_NAME, onNavigate) { onMenu(null) }
             MapMenu.Credits -> CreditsSheet(open.style) { onMenu(null) }
             }
         }
+        FormSheets(form, onForm, onNewMap, onSaveTag)
         if (search != null && colors != null) SearchPanel(search, colors, onSearch, onFoundPin, onFoundPlace)
     }
 }
+
+/** What the forms say when their work did not go through. */
+internal const val NEW_MAP_FAILED = "Could not create the map. Try again."
+internal const val TAG_FAILED = "Could not save the tag. Try again."
+
+/** Saves a tag's form off the main thread; gives why it failed, or null when it worked. */
+internal suspend fun saveTag(source: TagSource, mapId: String, tag: PinTag?, draft: TagDraft): String? =
+    withContext(Dispatchers.IO) { runCatching { source.save(mapId, tag, draft) } }.fold(
+        onSuccess = {
+            Log.i("CuroliaTags", if (tag == null) "Tag added" else "Tag changed")
+            null
+        },
+        onFailure = {
+            Log.w("CuroliaTags", "Could not save the tag", it)
+            TAG_FAILED
+        },
+    )
 
 /**
  * A marker over the middle of the map and, at the bottom, the button that puts a new pin there.
@@ -895,7 +945,15 @@ private fun BoxScope.GroupSheet(
 
 /** The maps to switch to, as in the web app's map picker. On someone else's map it only leads home. */
 @Composable
-internal fun BoxScope.MapsSheet(openId: String, openName: String, maps: List<MapChoice>, onNavigate: (String) -> Unit, onClose: () -> Unit) {
+internal fun BoxScope.MapsSheet(
+    openId: String,
+    openName: String,
+    maps: List<MapChoice>,
+    onNavigate: (String) -> Unit,
+    /** Opens the form for a new map, as the web's "New map…" below the person's own maps. */
+    onNew: (() -> Unit)? = null,
+    onClose: () -> Unit,
+) {
     val go = { path: String ->
         onClose()
         onNavigate(path)
@@ -906,6 +964,13 @@ internal fun BoxScope.MapsSheet(openId: String, openName: String, maps: List<Map
             items(maps, key = { it.id }) { map ->
                 SheetRow(map.name, checked = map.id == openId, onClick = { if (map.id == openId) onClose() else go(map.path) }) {
                     Text(map.emoji, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            if (onNew != null) {
+                item {
+                    SheetRow("New map…", onClick = onNew) {
+                        Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         } else {
@@ -1005,13 +1070,46 @@ private fun BoxScope.AccountSheet(person: String?, unread: Int, onNavigate: (Str
     }
 }
 
-/** The map's tags. Pins with any of the chosen tags stay on the map. */
+/**
+ * The map's tags, as the web's tag menu. Pins with any of the chosen tags stay on the map.
+ * People who may change the map get a pencil on each tag ([onEdit]) and "New tag…" ([onNew]).
+ */
 @Composable
-internal fun BoxScope.TagsSheet(tags: List<PinTag>, filter: Set<String>, onFilter: (Set<String>) -> Unit, onClose: () -> Unit) {
+internal fun BoxScope.TagsSheet(
+    tags: List<PinTag>,
+    filter: Set<String>,
+    onFilter: (Set<String>) -> Unit,
+    onNew: (() -> Unit)? = null,
+    onEdit: ((PinTag) -> Unit)? = null,
+    onClose: () -> Unit,
+) {
     ListSheet("Filter by tag", onClose) {
+        if (tags.isEmpty()) {
+            item {
+                Text(
+                    "No tags yet",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+                )
+            }
+        }
         items(tags, key = { it.id }) { tag ->
             val chosen = tag.id in filter
-            SheetRow(tag.name, checked = chosen, onClick = { onFilter(if (chosen) filter - tag.id else filter + tag.id) }) {
+            SheetRow(
+                tag.name,
+                checked = chosen,
+                onClick = { onFilter(if (chosen) filter - tag.id else filter + tag.id) },
+                trail = if (onEdit != null) {
+                    {
+                        IconButton(onClick = { onEdit(tag) }) {
+                            Icon(Icons.Filled.Edit, contentDescription = "Edit tag ${tag.name}", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                } else {
+                    null
+                },
+            ) {
                 Box(
                     Modifier.size(28.dp).clip(CircleShape).background(tag.color?.let { Color(it) } ?: MaterialTheme.colorScheme.secondary),
                     contentAlignment = Alignment.Center,
@@ -1024,6 +1122,13 @@ internal fun BoxScope.TagsSheet(tags: List<PinTag>, filter: Set<String>, onFilte
             item {
                 SheetRow("Show all pins", onClick = { onFilter(emptySet()) }) {
                     Icon(Icons.Filled.Close, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+        if (onNew != null) {
+            item {
+                SheetRow("New tag…", onClick = onNew) {
+                    Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

@@ -7,6 +7,7 @@ import com.curolia.app.data.SupabaseRest
 import com.curolia.app.data.defaultPlacePattern
 import com.curolia.app.data.placeTitle
 import com.curolia.app.data.storedPlace
+import com.curolia.app.ui.mapsettings.DEFAULT_MAP_ICON
 import java.net.URI
 import java.time.Instant
 import org.json.JSONArray
@@ -40,6 +41,7 @@ class Work(private val rest: SupabaseRest, private val maps: MapDirectory, priva
         "saveProfile" -> saveProfile(data)
         "openProfile" -> openProfile()
         "setPluginEnabled" -> setPluginEnabled(data.getString("id"), data.getBoolean("enabled"))
+        "newMap" -> newMap(data.getString("name"), data.optString("icon"))
         "mapDeleted" -> mapDeleted(params.getString("id"))
         "pinsImported" -> Done().also { Changes.pinsChanged() }
         "mapChanged" -> Done().also { maps.forget() }
@@ -221,6 +223,21 @@ class Work(private val rest: SupabaseRest, private val maps: MapDirectory, priva
         return Done()
     }
 
+    /** `createMap` on the web and its "New map" dialog: the person owns the new map, which then opens. */
+    private fun newMap(name: String, icon: String): Done {
+        val userId = rest.userId() ?: throw NotDone("Signed out")
+        val map = try {
+            val made = JSONArray(rest.insertReturning("maps", newMapRow(name, icon, userId))).getJSONObject(0)
+            rest.insert("map_members", JSONArray().put(JSONObject().put("map_id", made.getString("id")).put("user_id", userId).put("role", "owner")))
+            made.getString("id")
+        } catch (error: java.io.IOException) {
+            throw NotDone("Could not create the map. Try again.")
+        }
+        maps.forget()
+        val known = runCatching { maps.memberMaps().firstOrNull { it.id == map } }.getOrNull()
+        return Done(known?.let { "${it.path}/map" } ?: "/", replace = true)
+    }
+
     /** After a map is deleted another one opens, or the start when it was the last. */
     private fun mapDeleted(mapId: String): Done {
         maps.forget()
@@ -246,6 +263,14 @@ private fun JSONObject.word(name: String): String? = if (isNull(name)) null else
 
 /** A database function's answer that is one text, or null. */
 internal fun scalar(answer: String): String? = (runCatching { JSONTokener(answer).nextValue() }.getOrNull() as? String)?.ifEmpty { null }
+
+/** A new map as the web makes it (`createMap`): a street map without route lines, and no icon when it is the default one. */
+internal fun newMapRow(name: String, icon: String, userId: String): JSONObject = JSONObject()
+    .put("name", name.trim())
+    .put("created_by_user_id", userId)
+    .put("icon_emoji", icon.trim().takeIf { it.isNotEmpty() && it != DEFAULT_MAP_ICON } ?: JSONObject.NULL)
+    .put("style", "street")
+    .put("show_pin_route", false)
 
 /** A typed link as it is kept (`normalizeUrlInput` on the web): http or https, with a host that has a dot. */
 fun normalLink(typed: String): String? {

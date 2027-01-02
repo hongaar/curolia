@@ -126,16 +126,16 @@ class Resolver(
             .put("path", map.path)
             .put("views", mapViews(map))
             .put("maps", mapChoices(maps.memberMaps()))
+            // Who may change the map gets "Add pin" on the map and the tag forms on every look.
+            .putText("canAdd", "1".takeIf { canChange(map) })
         if (route.look != MapLook.Map) {
             params.putText("description", map.description)
             if (!map.member || map.ownerId != rows.userId()) params.putText("owner", ownerCard(map.id))
             return Resolved.Show(route.look.segment, params)
         }
         val account = runCatching { account() }.getOrNull()
-        val role = if (map.member) maps.role(map.id) else null
         params.putText("emoji", map.emoji)
             .put("style", map.style)
-            .putText("canAdd", "1".takeIf { role == "owner" || role == "editor" })
             .putText("signedIn", "1".takeIf { rows.userId() != null })
             .putText("person", account?.name)
             .putText("avatar", account?.avatar)
