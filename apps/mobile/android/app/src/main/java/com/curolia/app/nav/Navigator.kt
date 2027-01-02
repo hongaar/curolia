@@ -212,7 +212,7 @@ class Navigator(
                 open()
             }
             is Resolved.Outside -> {
-                outside(siteOrigin + resolved.address)
+                activity.openInBrowser(Uri.parse(siteOrigin + resolved.address))
                 // The app stays where it was; with nothing up yet, that is the start.
                 if (!history.back()) history.restart("/")
                 if (front == null) open()
