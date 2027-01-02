@@ -168,6 +168,8 @@ jobs:
           echo "VITE_SUPABASE_URL=https://$STAGING_SUPABASE_REF.supabase.co" >> "$GITHUB_ENV"
           echo "VITE_SUPABASE_PUBLISHABLE_KEY=$STAGING_SUPABASE_PUBLISHABLE_KEY" >> "$GITHUB_ENV"
           echo "VITE_SITE_ORIGIN=https://next.curolia.com" >> "$GITHUB_ENV"
+          # The app then says "Staging" on every screen, so testers know these are not their real maps.
+          echo "CUROLIA_ENVIRONMENT=staging" >> "$GITHUB_ENV"
 
       # Releases count from 1, so these numbers stay clear of them.
       - name: Number the build

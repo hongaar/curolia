@@ -94,6 +94,7 @@ jobs:
     env:
       VITE_SUPABASE_URL: https://wtezvgcnjfubjrsvjlmb.supabase.co
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_NnujzpSLpVI3rcO8UgzhQg_QTBfza2s
+      CUROLIA_ENVIRONMENT: staging
     steps:
       - uses: actions/checkout@v7
 

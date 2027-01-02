@@ -671,6 +671,28 @@ pin_move() {
   echo "Moved a pin on the native map and had the web app name its new place."
 }
 
+# Chooses a shorter name for the place of the open form's pin. The names come from a service on the
+# internet, so the check goes on without them when it did not answer.
+pin_place_name() {
+  scroll_to "native:Place name" 7 4 && tap "native:Place name" || return 1
+  sleep 3
+  reread_screen || return 1
+  if ! python3 "$here/android-screen.py" has "$out/screen.xml" "native:Portugal"; then
+    report pin-place-name
+    echo "No names to choose from for the pin's place; going on without."
+    return 0
+  fi
+  report pin-place-name
+  tap "native:Portugal" || return 1
+  sleep 2
+  reread_screen || return 1
+  python3 "$here/android-screen.py" has "$out/screen.xml" "native:Portugal" || {
+    echo "The chosen name of the place is not on the form."
+    return 1
+  }
+  echo "Chose a shorter name for the pin's place."
+}
+
 # Adds a link to the pin of the open form, which the web app reads the page of, and removes it.
 pin_links() {
   scroll_to "native:Where to eat tarts" 7 4 && scroll_to "native:Add a link" 7 4 && tap "native:Add a link" || return 1
@@ -694,6 +716,7 @@ pin_edit() {
   tap "native:Edit" && wait_for "native:Edit pin" && wait_for "native:Save" || return 1
   report pin-edit
   pin_move || return 1
+  pin_place_name || return 1
   pin_links || return 1
   # Back to the start of the form, where the title is. With photos it is more than one screen up.
   scroll_to "native:Lisbon" 3 8 || return 1
@@ -731,19 +754,10 @@ pin_delete() {
   echo "Deleted a pin on the native form and saw the gallery without it."
 }
 
-# Puts a picture on the device, adds it to the open pin with Android's photo picker, and removes
-# it again.
-pin_photos() {
-  if ! command -v convert > /dev/null; then
-    echo "No photo to add: ImageMagick's convert is not installed."
-    return 1
-  fi
-  convert -size 800x600 gradient:orange-navy "$out/curolia-photo.jpg"
-  adb push "$out/curolia-photo.jpg" /sdcard/Pictures/curolia-photo.jpg > /dev/null
-  adb shell content call --method scan_volume --uri content://media --arg external_primary > /dev/null 2>&1 || true
-  sleep 5
+# Chooses the newest picture on the device for the open pin, in Android's photo picker, which opens
+# from the form. The picker is Android's own, so its words differ between versions of Android.
+pick_photo() {
   scroll_to "native:Add photos" 7 4 && tap "native:Add photos" || return 1
-  # The picker is Android's own, so its words differ between versions of Android.
   wait_for "native:Photo taken*" || {
     report photo-picker
     return 1
@@ -760,23 +774,57 @@ pin_photos() {
     fi
     if python3 "$here/android-screen.py" has "$out/screen.xml" "$confirm"; then break; fi
   done
-  tap "$confirm" || return 1
-  wait_for "native:Remove photo 1" || return 1
-  if ! adb logcat -d -s CuroliaEdit | grep -q "Photo added"; then
-    echo "The photo was not added."
-    return 1
-  fi
-  report pin-photo
-  tap "native:Remove photo 1" || return 1
+  tap "$confirm"
+}
+
+# Waits until the form has said this in the device's log at least so many times.
+pin_form_did() {
   for _ in $(seq 1 15); do
     sleep 4
-    if adb logcat -d -s CuroliaEdit | grep -q "Photo removed"; then
-      echo "Added a photo to a pin with Android's photo picker and removed it again."
+    if [ "$(adb logcat -d -s CuroliaEdit | grep -c "$1")" -ge "${2:-1}" ]; then
+      # The form reads the photos again before the next change can be made.
+      sleep 4
       return 0
     fi
   done
-  echo "The photo was not removed."
+  echo "The form did not say \"$1\"."
   return 1
+}
+
+# Chooses something from the menu of one of the photos on the form.
+photo_menu() {
+  scroll_to "native:Options for photo $1" 4 6 && tap "native:Options for photo $1" && wait_for "native:$2" || return 1
+  if [ -n "${3:-}" ]; then report "$3"; fi
+  tap "native:$2"
+}
+
+# Puts a picture on the device, adds it to the open pin twice, drags the first photo to the place of
+# the second, makes one the map's cover, and removes both again.
+pin_photos() {
+  if ! command -v convert > /dev/null; then
+    echo "No photo to add: ImageMagick's convert is not installed."
+    return 1
+  fi
+  convert -size 800x600 gradient:orange-navy "$out/curolia-photo.jpg"
+  adb push "$out/curolia-photo.jpg" /sdcard/Pictures/curolia-photo.jpg > /dev/null
+  adb shell content call --method scan_volume --uri content://media --arg external_primary > /dev/null 2>&1 || true
+  sleep 5
+  pick_photo && pin_form_did "Photo added" 1 || return 1
+  pick_photo && pin_form_did "Photo added" 2 || return 1
+  scroll_to "native:Drag photo 2 to reorder" 4 6 || return 1
+  report pin-photo
+  local from to
+  from=$(python3 "$here/android-screen.py" point "$out/screen.xml" "native:Drag photo 1 to reorder") || return 1
+  to=$(python3 "$here/android-screen.py" point "$out/screen.xml" "native:Drag photo 2 to reorder") || return 1
+  # shellcheck disable=SC2086
+  adb shell input swipe $from $to 1500
+  pin_form_did "Photos reordered" || return 1
+  photo_menu 2 "Use as map cover" pin-photo-menu && pin_form_did "Map cover chosen" || return 1
+  wait_for "native:Map cover" || return 1
+  report pin-photo-map-cover
+  photo_menu 1 "Remove photo" && pin_form_did "Photo removed" 1 || return 1
+  photo_menu 1 "Remove photo" && pin_form_did "Photo removed" 2 || return 1
+  echo "Added two photos to a pin with Android's photo picker, dragged one to another place, made one the map's cover and removed them again."
 }
 
 # Opens the timeline below the native map, chooses a pin on it and opens that pin's page.
