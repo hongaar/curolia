@@ -31,7 +31,7 @@ class RoutesTest {
         assertEquals(Route.MapView("anna", "rome", MapLook.Map), routeOf("/anna/rome/map#pin"))
         assertEquals(Route.MapSettings("anna", "rome"), routeOf("/anna/rome/settings"))
         assertEquals(Route.Pin("anna", "rome", "the tram"), routeOf("/anna/rome/pin/the%20tram"))
-        assertEquals(Route.PinEdit("anna", "rome", "tram"), routeOf("/anna/rome/pin/tram/edit?form=full"))
+        assertEquals(Route.PinEdit("anna", "rome", "tram"), routeOf("/anna/rome/pin/tram/edit"))
     }
 
     @Test
@@ -41,6 +41,26 @@ class RoutesTest {
         assertEquals(Route.Outside("/plugins-overview"), routeOf("/plugins-overview"))
         assertEquals(Route.Outside("/stories/rome"), routeOf("/stories/rome"))
         assertEquals(Route.Outside("/anna/rome/other"), routeOf("/anna/rome/other"))
+    }
+
+    @Test
+    fun linksToTheSiteThatBelongInTheBrowser() {
+        listOf(
+            "/reset-password#token=1", "/confirm-email#token=1", "/plugins-overview", "/for/families", "/stories/rome",
+            "/admin", "/admin/index.html", "/api/pin-story?url=x", "/cms-preview/index.html", "/licenses.txt",
+            "/.well-known/assetlinks.json", "/plugins?plugin_oauth=success",
+        ).forEach { assertTrue(it, opensOnWebsite(it)) }
+        listOf("/", "/anna", "/administrator", "/anna/rome", "/anna/rome/map?pin=tram&bbox=1.5,2,3,4", "/anna/rome/pin/tram", "/invitations?token=a.b", "/plugins", "/privacy")
+            .forEach { assertFalse(it, opensOnWebsite(it)) }
+    }
+
+    /** The manifest and [opensOnWebsite] must leave the same pages to the browser. */
+    @Test
+    fun theManifestLeavesTheSamePagesToTheBrowser() {
+        val left = Regex("allow=\"false\"[^>]*>\\s*<data android:path(Prefix)?=\"([^\"]+)\"").findAll(java.io.File("src/main/AndroidManifest.xml").readText())
+            .map { it.groupValues[2] + if (it.groupValues[1].isEmpty()) "" else "x" }.toList()
+        assertEquals(9, left.size)
+        left.forEach { assertTrue(it, opensOnWebsite(it)) }
     }
 
     @Test
@@ -57,6 +77,15 @@ class RoutesTest {
         assertFalse(stack.back())
         stack.restart("/login")
         assertEquals(listOf("/login"), stack.all)
+    }
+
+    /** So that back from a pin that was swiped to leads to the blog or gallery, not through every pin. */
+    @Test
+    fun pinsOfAMapAreOnePlace() {
+        assertTrue(besideEachOther(routeOf("/anna/rome/pin/tram"), routeOf("/Anna/rome/pin/bus")))
+        assertFalse(besideEachOther(routeOf("/anna/rome/pin/tram"), routeOf("/anna/paris/pin/bus")))
+        assertFalse(besideEachOther(routeOf("/anna/rome/pin/tram"), routeOf("/anna/rome/pin/tram/edit")))
+        assertFalse(besideEachOther(routeOf("/anna/rome/gallery"), routeOf("/anna/rome/pin/tram")))
     }
 
     @Test

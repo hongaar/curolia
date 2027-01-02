@@ -1,8 +1,15 @@
 package com.curolia.app.ui.edit
 
+import com.curolia.app.data.DEFAULT_PLACE_PATTERN
+import com.curolia.app.data.PlaceNames
 import com.curolia.app.data.SupabaseRest
+import com.curolia.app.data.defaultPlacePattern
+import com.curolia.app.data.placeNames
+import com.curolia.app.data.storedPlace
 import com.curolia.app.ui.map.LngLat
 import com.curolia.app.ui.map.PinTag
+import com.curolia.app.ui.mapsettings.CoverPhoto
+import com.curolia.app.ui.mapsettings.MapCoverSource
 import com.curolia.app.ui.pin.PinLink
 import com.curolia.app.ui.pin.PinPhoto
 import com.curolia.app.ui.pin.StoredPhoto
@@ -15,6 +22,11 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -27,6 +39,34 @@ data class PinDraft(
     val tagIds: Set<String> = emptySet(),
 )
 
+/**
+ * What is known about the pin's place ([geocode], the web's `PinGeocode`) and the way it is
+ * written out ([pattern]). [looking] while the address is being asked for, and [fresh] when it
+ * was, so that it is saved with the form.
+ */
+data class PinPlace(
+    val geocode: JSONObject? = null,
+    val pattern: String = DEFAULT_PLACE_PATTERN,
+    val looking: Boolean = false,
+    val fresh: Boolean = false,
+) {
+    /** The names to choose from, by their pattern. */
+    val names: Map<String, String> = placeNames(geocode?.optJSONObject("properties"))
+
+    val name: String? get() = names[pattern]
+}
+
+/** A place with the way the pin writes it out, or the web's default when the place cannot be written that way. */
+fun pinPlace(geocode: JSONObject?, pattern: String?, fresh: Boolean = false): PinPlace {
+    val about = geocode?.optJSONObject("properties")
+    return PinPlace(geocode, pattern?.takeIf { it in placeNames(about) } ?: defaultPlacePattern(about), fresh = fresh)
+}
+
+/** Whether what is stored is about the spot the pin is at now (`geocodeMatchesCoords`). */
+fun knowsPlace(geocode: JSONObject?, at: LngLat): Boolean =
+    geocode != null && geocode.optString("source") == "photon" &&
+        abs(geocode.optDouble("lat") - at.lat) < 1e-6 && abs(geocode.optDouble("lng") - at.lng) < 1e-6
+
 /** A pin as it was loaded for changing, with the tags its map offers. */
 data class EditablePin(
     val id: String,
@@ -34,6 +74,7 @@ data class EditablePin(
     val draft: PinDraft,
     val tags: List<PinTag>,
     val at: LngLat,
+    val place: PinPlace,
     val links: PinLinks,
     val photos: PinPhotos,
 )
@@ -42,12 +83,19 @@ data class EditablePin(
 data class EditPhoto(val photo: PinPhoto, val storagePath: String?, val chosen: Boolean)
 
 /** A pin's photos in their order, and the place in that order the next one gets. */
-data class PinPhotos(val photos: List<EditPhoto> = emptyList(), val nextOrder: Int = 0) {
+data class PinPhotos(
+    val photos: List<EditPhoto> = emptyList(),
+    val nextOrder: Int = 0,
+    /** Photos that cannot be shown now, which keep a place after the others when those are reordered. */
+    val hidden: List<String> = emptyList(),
+    /** The photo the map's own cover was made from, which may be one of another pin. */
+    val mapCoverId: String? = null,
+) {
     /** The photo that stands for the pin: the chosen one, else the first (`pinCoverPhoto` on the web). */
     val coverId: String? get() = (photos.firstOrNull { it.chosen } ?: photos.firstOrNull())?.photo?.id
 
-    /** What to save when [id] is made the cover: the first photo is the cover when none is chosen. */
-    fun coverChoice(id: String): String? = if (photos.firstOrNull()?.photo?.id == id) null else id
+    /** The photos in the order of [ids] (`reorderPhotosByIds` on the web). */
+    fun inOrder(ids: List<String>): PinPhotos = copy(photos = photos.sortedBy { ids.indexOf(it.photo.id) })
 }
 
 /** The photos that can be shown, as the form lists them; a new one goes after all that are saved. */
@@ -56,6 +104,7 @@ fun pinPhotos(rows: List<StoredPhoto>, signed: Map<String, String>): PinPhotos {
     return PinPhotos(
         rows.mapNotNull { row -> shown[row.id]?.let { EditPhoto(it, row.storagePath, row.cover) } },
         nextOrder = rows.size,
+        hidden = rows.map { it.id }.filter { it !in shown },
     )
 }
 
@@ -85,8 +134,8 @@ fun parsePinLinks(json: String): PinLinks {
     return PinLinks(parseLinks(json), next)
 }
 
-/** A row of `pins` as the form reads it: its map, what can be typed, and where it is. */
-data class PinRow(val mapId: String, val draft: PinDraft, val at: LngLat)
+/** A row of `pins` as the form reads it: its map, what can be typed, where it is, and how that place is named. */
+data class PinRow(val mapId: String, val draft: PinDraft, val at: LngLat, val place: PinPlace)
 
 private fun JSONObject.text(name: String): String? =
     if (isNull(name)) null else optString(name).trim().ifEmpty { null }
@@ -103,12 +152,13 @@ fun parsePinDraft(json: String): PinRow? {
         description = if (row.isNull("description")) "" else row.optString("description"),
         tagIds = (0 until links.length()).map { links.getJSONObject(it).getString("tag_id") }.toSet(),
     )
-    return PinRow(row.getString("map_id"), draft, LngLat(row.optDouble("lng", 0.0), row.optDouble("lat", 0.0)))
+    val place = pinPlace(row.optJSONObject("geocode"), row.text("location_label_detail"))
+    return PinRow(row.getString("map_id"), draft, LngLat(row.optDouble("lng", 0.0), row.optDouble("lat", 0.0)), place)
 }
 
 const val PHOTO_EDIT_COLUMNS = "id,storage_path,external_ref,width,height,is_cover"
 
-const val PIN_EDIT_COLUMNS = "id,map_id,title,date,end_date,description,lat,lng,pin_tags(tag_id)"
+const val PIN_EDIT_COLUMNS = "id,map_id,title,date,end_date,description,lat,lng,geocode,location_label_detail,pin_tags(tag_id)"
 
 /**
  * What is wrong with the days, in the web form's words, or null when the draft can be saved.
@@ -119,13 +169,20 @@ fun draftProblem(draft: PinDraft): String? = when {
     else -> null
 }
 
-/** The fields of `pins` a draft changes, as the web form saves them: nothing typed is null. */
-fun pinUpdate(draft: PinDraft, now: Instant): JSONObject = JSONObject()
+/**
+ * The fields of `pins` a draft changes, as the web form saves them: nothing typed is null. The
+ * place is left as it is while nothing is known about it.
+ */
+fun pinUpdate(draft: PinDraft, place: PinPlace, now: Instant): JSONObject = JSONObject()
     .put("title", draft.title.trim().ifEmpty { null } ?: JSONObject.NULL)
     .put("description", draft.description.ifBlank { null } ?: JSONObject.NULL)
     .put("date", draft.date ?: JSONObject.NULL)
     .put("end_date", draft.endDate ?: JSONObject.NULL)
     .put("updated_at", now.toString())
+    .apply {
+        if (place.name != null) put("location_label_detail", place.pattern)
+        if (place.fresh && place.geocode != null) put("geocode", place.geocode)
+    }
 
 /** A day as the pickers give it (the start of the day in UTC) and back. */
 fun dayToMillis(day: String?): Long? = day?.let { runCatching { LocalDate.parse(it).toEpochDay() * 86_400_000L }.getOrNull() }
@@ -137,16 +194,28 @@ fun shortDay(day: String?, locale: Locale = Locale.getDefault()): String? =
     day?.let { runCatching { DateTimeFormatter.ofPattern("d MMM yyyy", locale).format(LocalDate.parse(it)) }.getOrNull() }
 
 /** Reads a pin for changing and saves it, as the signed-in person. Calls block. */
-class PinEditSource(private val rest: SupabaseRest) {
+class PinEditSource(private val rest: SupabaseRest, private val places: PlaceNames = PlaceNames()) {
+    /** The map's own cover, which can be made from a photo of the pin. */
+    val mapCovers = MapCoverSource(rest)
+
     fun load(id: String): EditablePin? {
-        val (mapId, draft, at) = parsePinDraft(rest.get("pins?select=$PIN_EDIT_COLUMNS&id=eq.$id")) ?: return null
+        val (mapId, draft, at, place) = parsePinDraft(rest.get("pins?select=$PIN_EDIT_COLUMNS&id=eq.$id")) ?: return null
         val tags = parseTags(rest.get("tags?select=id,name,color,icon_emoji&map_id=eq.$mapId&order=name"))
-        return EditablePin(id, mapId, draft, tags, at, links(id), photos(id))
+        return EditablePin(id, mapId, draft, tags, at, place, links(id), photos(mapId, id))
+    }
+
+    /** The pin's place as it is stored now, after the pin was moved. */
+    fun place(id: String): PinPlace? = parsePinDraft(rest.get("pins?select=$PIN_EDIT_COLUMNS&id=eq.$id"))?.place
+
+    /** Asks what is at a spot, for a pin that does not know it; keeps the way [now] writes it out when it can. */
+    fun lookUp(at: LngLat, now: PinPlace): PinPlace {
+        val about = places.at(at.lat, at.lng) ?: return now.copy(looking = false)
+        return pinPlace(storedPlace(about, at.lat, at.lng), now.pattern, fresh = true)
     }
 
     /** Saves the pin's fields, then its tags, in the web form's order. */
-    fun save(id: String, draft: PinDraft) {
-        rest.patch("pins?id=eq.$id", pinUpdate(draft, Instant.now()))
+    fun save(id: String, draft: PinDraft, place: PinPlace) {
+        rest.patch("pins?id=eq.$id", pinUpdate(draft, place, Instant.now()))
         rest.delete("pin_tags?pin_id=eq.$id")
         if (draft.tagIds.isNotEmpty()) {
             rest.insert("pin_tags", JSONArray(draft.tagIds.map { JSONObject().put("pin_id", id).put("tag_id", it) }))
@@ -158,9 +227,10 @@ class PinEditSource(private val rest: SupabaseRest) {
 
     fun removeLink(linkId: String) = rest.delete("pin_links?id=eq.$linkId")
 
-    fun photos(id: String): PinPhotos {
+    fun photos(mapId: String, id: String): PinPhotos {
         val rows = parsePhotos(rest.get("photos?select=$PHOTO_EDIT_COLUMNS&pin_id=eq.$id&order=sort_order"))
-        return pinPhotos(rows, rest.signedPhotoUrls(rows.mapNotNull { it.storagePath }))
+        val photos = pinPhotos(rows, rest.signedPhotoUrls(rows.mapNotNull { it.storagePath }))
+        return if (rows.isEmpty()) photos else photos.copy(mapCoverId = mapCovers.cover(mapId).photoId)
     }
 
     /** Stores a photo and adds it to the pin, in the web's order: the file first, then its row. */
@@ -175,8 +245,7 @@ class PinEditSource(private val rest: SupabaseRest) {
      * made from it, which the web app then has to clear.
      */
     fun removePhoto(mapId: String, photo: EditPhoto): Boolean {
-        val map = JSONArray(rest.get("maps?select=cover_photo_id&id=eq.$mapId")).optJSONObject(0)
-        val wasMapCover = map?.text("cover_photo_id") == photo.photo.id
+        val wasMapCover = mapCovers.cover(mapId).photoId == photo.photo.id
         rest.delete("photos?id=eq.${photo.photo.id}")
         // The photo is off the pin by now; a file that stays behind is only lost room.
         photo.storagePath?.let { runCatching { rest.removeStored(it) } }
@@ -191,6 +260,17 @@ class PinEditSource(private val rest: SupabaseRest) {
             rest.patch("photos?pin_id=eq.$pinId&is_cover=eq.true", JSONObject().put("is_cover", false))
         }
     }
+
+    /** Saves the order of the photos, all at the same time (`persistPinPhotoOrder` on the web). */
+    suspend fun setOrder(ids: List<String>) = coroutineScope {
+        ids.mapIndexed { index, id ->
+            async(Dispatchers.IO) { rest.patch("photos?id=eq.$id", JSONObject().put("sort_order", index)) }
+        }.awaitAll()
+    }
+
+    /** The photo itself, to make the map's cover of. */
+    fun readPhoto(photo: EditPhoto): PickedPhoto =
+        mapCovers.read(CoverPhoto(photo.photo.id, photo.storagePath ?: error("The photo is not kept by Curolia")))
 
     /** Deletes the pin; the database takes its tags, photos and links with it. */
     fun delete(id: String) = rest.delete("pins?id=eq.$id")

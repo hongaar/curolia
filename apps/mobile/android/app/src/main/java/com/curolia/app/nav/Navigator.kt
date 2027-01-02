@@ -11,6 +11,8 @@ import androidx.activity.OnBackPressedCallback
 import com.curolia.app.data.SignedOutException
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.Auth
+import com.curolia.app.session.PasskeyResult
+import com.curolia.app.session.Passkeys
 import com.curolia.app.ui.theme.AppAppearance
 import java.io.IOException
 import java.util.concurrent.Executors
@@ -39,12 +41,17 @@ class Navigator(
     private val resolver: Resolver,
     private val work: Work,
     private val auth: Auth,
+    private val passkeys: Passkeys,
     /** The site people's links start with, such as `https://curolia.com`. */
     private val siteOrigin: String,
     private val captcha: Captcha = Captcha.None,
     /** Forgets everything the app read for the person who was signed in. */
     private val forget: () -> Unit = {},
     private val onSignedIn: () -> Unit = {},
+    /** The person signs out; called off the main thread, while the session still works. */
+    private val onSigningOut: () -> Unit = {},
+    /** The person turned push notifications on. */
+    private val onPushWanted: () -> Unit = {},
     /** The person chose another theme. */
     private val onTheme: () -> Unit = {},
     onShown: (name: String) -> Unit = {},
@@ -77,6 +84,8 @@ class Navigator(
 
     override fun rest(): SupabaseRest = rest
 
+    override fun passkeys(): Passkeys = passkeys
+
     /**
      * Makes a pin from text another app shared, when it holds a link that names a place
      * (`useNativeShareLink` on the web). It goes on the map that is open, else on the person's own.
@@ -107,6 +116,8 @@ class Navigator(
         when {
             // The looks of a map, and the maps themselves, are one place: going from one to another is no step to go back over.
             routeOf(history.current).isBase() && to.isBase() -> history.go(path, replace = true)
+            // So are the pins of a map: back from a pin that was swiped to leads to the map, blog or gallery.
+            besideEachOther(routeOf(history.current), to) -> history.go(path, replace = true)
             // Back to the map the person came from, as after deleting a pin: what was opened over it is left behind.
             to.isBase() && history.all.firstOrNull()?.let { mapOf(routeOf(it)) } == mapOf(to) && mapOf(to) != null -> history.restart(path)
             else -> history.go(path, replace = false)
@@ -137,13 +148,26 @@ class Navigator(
                     if (problem == null && auth.signedIn()) signedIn()
                 }
             }
+            "signInWithPasskey" -> captcha.pass { token ->
+                inBackground({ passkeys.signIn(token) }) { result ->
+                    done(result == PasskeyResult.Done, (result as? PasskeyResult.Refused)?.words)
+                    if (result == PasskeyResult.Done) signedIn()
+                }
+            }
             "resetPassword" -> captcha.pass { token ->
                 inBackground({ auth.resetPassword(data.optString("email"), token) }) { problem -> done(problem == null, problem) }
             }
             "changePassword" -> inBackground({
                 auth.changePassword(data.optString("currentPassword"), data.optString("newPassword"), data.optString("confirmPassword"))
             }) { problem -> done(problem == null, problem) }
-            "signOut" -> inBackground({ auth.signOut() }) {
+            "enablePush" -> {
+                onPushWanted()
+                done(true, null)
+            }
+            "signOut" -> inBackground({
+                onSigningOut()
+                auth.signOut()
+            }) {
                 done(true, null)
                 forgetPerson()
                 start("/")
@@ -212,7 +236,7 @@ class Navigator(
                 open()
             }
             is Resolved.Outside -> {
-                outside(siteOrigin + resolved.address)
+                activity.openInBrowser(Uri.parse(siteOrigin + resolved.address))
                 // The app stays where it was; with nothing up yet, that is the start.
                 if (!history.back()) history.restart("/")
                 if (front == null) open()
@@ -250,6 +274,10 @@ class Navigator(
 
 /** Whether a route is one of the looks of a map, which lie at the bottom with the other screens stacked over them. */
 internal fun Route.isBase(): Boolean = this is Route.MapView || this is Route.MapHome || this is Route.Root
+
+/** Whether both routes are pins of one map, which a person swipes between. */
+internal fun besideEachOther(one: Route, other: Route): Boolean =
+    one is Route.Pin && other is Route.Pin && one.profile.equals(other.profile, ignoreCase = true) && one.map.equals(other.map, ignoreCase = true)
 
 /** The map a look of a map belongs to, as the two first parts of its address; null for any other route. */
 internal fun mapOf(route: Route): Pair<String, String>? = when (route) {
