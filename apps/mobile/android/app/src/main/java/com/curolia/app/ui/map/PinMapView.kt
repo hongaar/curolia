@@ -4,6 +4,7 @@ import android.graphics.RectF
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
+import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -112,6 +113,8 @@ fun PinMapView(
     onPin: (MapPin) -> Unit,
     onGroup: (List<MapPin>) -> Unit,
     modifier: Modifier = Modifier,
+    /** Hears a long press beside the markers, and the place moves to the middle; null when it does nothing. */
+    onLongPress: ((place: LngLat, zoom: Double) -> Unit)? = null,
     /** The pin whose sheet is open: its marker gets a ring and moves into view above the sheet. */
     selected: MapPin? = null,
     /** Counts the taps on "Fit pins"; each one brings every pin back into view. */
@@ -134,6 +137,7 @@ fun PinMapView(
     val onPinNow by rememberUpdatedState(onPin)
     val onGroupNow by rememberUpdatedState(onGroup)
     val onRestNow by rememberUpdatedState(onRest)
+    val onLongPressNow by rememberUpdatedState(onLongPress)
     val coveredNow by rememberUpdatedState(covered)
     val colorsNow by rememberUpdatedState(colors)
     val photosNow by rememberUpdatedState(photos)
@@ -173,6 +177,15 @@ fun PinMapView(
         Log.i(TAG, "${MapPerf.line()} (${markers.size} markers at zoom $zoom)")
     }
 
+    /** The marker under a finger on [point]. */
+    fun markerAt(ready: MapLibreMap, point: LatLng): Marker? {
+        val at = ready.projection.toScreenLocation(point)
+        val reach = MARKER_COLLISION_RADIUS.toFloat() * density
+        val touched = ready.queryRenderedFeatures(RectF(at.x - reach, at.y - reach, at.x + reach, at.y + reach), PINS)
+        val key = touched.firstOrNull()?.getStringProperty("key")
+        return drawn.markers.firstOrNull { it.key == key }
+    }
+
     LaunchedEffect(mapView) {
         mapView.getMapAsync { ready ->
             ready.uiSettings.isRotateGesturesEnabled = false
@@ -210,12 +223,18 @@ fun PinMapView(
             }
             // The map may drop a photo marker's picture once it is out of view; it asks again later.
             mapView.addOnCanRemoveUnusedStyleImageListener { name -> name in drawn.photoLooks }
+            ready.addOnMapLongClickListener { point ->
+                val hear = onLongPressNow ?: return@addOnMapLongClickListener false
+                if (markerAt(ready, point) != null) return@addOnMapLongClickListener false
+                mapView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                // So that the sheet of an open pin, which closes, does not take the map back.
+                drawn.movedByHand = true
+                ready.animateCamera(CameraUpdateFactory.newLatLng(point), 300)
+                hear(LngLat(point.longitude, point.latitude), ready.cameraPosition.zoom)
+                true
+            }
             ready.addOnMapClickListener { point ->
-                val at = ready.projection.toScreenLocation(point)
-                val reach = MARKER_COLLISION_RADIUS.toFloat() * density
-                val touched = ready.queryRenderedFeatures(RectF(at.x - reach, at.y - reach, at.x + reach, at.y + reach), PINS)
-                val key = touched.firstOrNull()?.getStringProperty("key")
-                val marker = drawn.markers.firstOrNull { it.key == key } ?: return@addOnMapClickListener false
+                val marker = markerAt(ready, point) ?: return@addOnMapClickListener false
                 if (marker.pins.size == 1) {
                     onPinNow(marker.pins[0])
                 } else {

@@ -350,6 +350,18 @@ fun MapRoute(
             colors = colors,
             onPin = { pinId = it.id },
             onGroup = { group = it },
+            // As "Add pin" does, but with the pressed place already under the marker.
+            onLongPress = if (canAdd && adding == null && search == null && menu == null && group == null) {
+                { place, zoom ->
+                    Log.i("CuroliaMap", "Long press on the map")
+                    // Known before the map has come to rest there.
+                    rest[0] = place to zoom
+                    pinId = null
+                    adding = AddingPin()
+                }
+            } else {
+                null
+            },
             selected = pin,
             fits = fits,
             mapId = open.id,
