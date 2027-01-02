@@ -14,9 +14,10 @@ const STACK_ROUTE_PATTERNS: readonly RegExp[] = [
   /^\/plugins\/?$/,
   /^\/notifications\/?$/,
   /^\/invitations\/?$/,
+  /^\/reports\/?$/,
   /^\/whats-new\/?$/,
   /^\/developers\/keys\/?$/,
-  /^\/(?!profile$|settings$|plugins$|notifications$|invitations$|whats-new$)[^/]+\/?$/,
+  /^\/(?!profile$|settings$|plugins$|notifications$|invitations$|reports$|whats-new$)[^/]+\/?$/,
   /^\/[^/]+\/[^/]+\/settings\/?$/,
   /^\/[^/]+\/[^/]+\/pin\//,
 ];

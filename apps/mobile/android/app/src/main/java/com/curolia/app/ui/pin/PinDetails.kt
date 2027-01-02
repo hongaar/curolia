@@ -17,10 +17,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.util.lerp
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -36,7 +38,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -74,8 +75,17 @@ import com.curolia.app.ui.list.PhotoRows
 import com.curolia.app.ui.map.TagChip
 import com.curolia.app.ui.map.pinDates
 
-/** The cover is this much wider than high, on the page and on the sheet. */
-internal const val COVER_SHAPE = 1.9f
+/** The cover is this much wider than high on the sheet at its half, and on the page, where it has more room. */
+private const val COVER_SHAPE = 1.9f
+internal const val GROWN_COVER_SHAPE = 1.4f
+
+/** The cover's height for its width: [grown] goes from 0 on the half sheet to 1 on the whole screen. */
+private fun Modifier.coverHeight(grown: () -> Float): Modifier = layout { part, room ->
+    val width = room.maxWidth
+    val height = lerp(width / COVER_SHAPE, width / GROWN_COVER_SHAPE, grown().coerceIn(0f, 1f)).roundToInt()
+    val placed = part.measure(Constraints.fixed(width, height))
+    layout(width, height) { placed.place(0, 0) }
+}
 
 /** The room left and right of everything but the cover. */
 private val SIDE = 20.dp
@@ -120,9 +130,11 @@ internal fun PinDetails(
     neighbor: (slug: String) -> PinDetail? = { null },
     /** How far the details are scrolled, as the pin that is swiped in starts at its top. */
     scrolled: () -> Int = { 0 },
+    /** How far the sheet is drawn up, from 0 at its half to 1 on the whole screen; the cover grows with it. */
+    grown: () -> Float = { 0f },
 ) {
     SwipeBetween(pin, neighbor, scrolled, onPin) { shown ->
-        Details(shown, onBack, onClose, onEdit, onPin, onLink, photo, onPhoto, ground, onReact, onComment, onRemoveComment, underStatusBar, neighborButtons)
+        Details(shown, onBack, onClose, onEdit, onPin, onLink, photo, onPhoto, ground, onReact, onComment, onRemoveComment, underStatusBar, neighborButtons, grown)
     }
 }
 
@@ -143,12 +155,13 @@ private fun Details(
     onRemoveComment: ((String) -> Unit)?,
     underStatusBar: Boolean,
     neighborButtons: Boolean,
+    grown: () -> Float,
 ) {
     val top = if (underStatusBar) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier
     val cover = pin.cover
     Column {
         if (cover != null) {
-            Box(Modifier.fillMaxWidth().aspectRatio(COVER_SHAPE).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            Box(Modifier.fillMaxWidth().coverHeight(grown).background(MaterialTheme.colorScheme.surfaceVariant)) {
                 photo(
                     cover,
                     Modifier.matchParentSize().clickable(onClickLabel = "Open photo") { onPhoto(pin.photos.indexOf(cover)) },
