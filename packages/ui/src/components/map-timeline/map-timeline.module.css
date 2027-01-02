@@ -5,7 +5,9 @@
  */
 [data-map-root] {
   /* Phones: the view switcher floats over the bottom of the map and timeline. */
-  --map-timeline-nav: calc(1.5rem + var(--control-h-lg) + var(--space-2));
+  --map-timeline-nav: calc(
+    var(--nav-shell-pad) + var(--control-h-lg) + var(--space-2)
+  );
   --map-timeline-h: calc(
     min(12.5rem, 30dvh) + var(--map-timeline-nav) + var(--safe-bottom)
   );

@@ -6,7 +6,11 @@ import { Button } from "../button";
 import { DropdownMenu } from "../dropdown-menu";
 import { AccountMenuContent, AccountMenuTrigger } from "../floating-nav-bar";
 import { Input } from "../input";
-import { MapPickerContent, MapPickerTrigger } from "../map-picker";
+import {
+  MapPickerContent,
+  MapPickerSettingsButton,
+  MapPickerTrigger,
+} from "../map-picker";
 import {
   NotificationsIconPopoverTrigger,
   NotificationsPopoverContent,
@@ -82,10 +86,14 @@ function DemoSearch({ mobileOpen = false }: { mobileOpen?: boolean }) {
   );
 }
 
-function DemoAccountMenu() {
+function DemoAccountMenu({ unreadCount }: { unreadCount?: number }) {
   return (
     <DropdownMenu>
-      <AccountMenuTrigger title="Account" aria-label="Account menu">
+      <AccountMenuTrigger
+        title="Account"
+        aria-label="Account menu"
+        unreadCount={unreadCount}
+      >
         <UserAvatar
           email="demo@curolia.app"
           storedAvatarUrl={null}
@@ -156,7 +164,7 @@ export const WithInputSearch: Story = {
 export const MobileMapChrome: Story = {
   parameters: {
     ...storyDocs(
-      "Small viewport: map picker (with label) beside the brand, the search button at the bottom left and `mobileBottom` at the bottom center (both hidden from 40rem).",
+      "Small viewport: map picker (with label) and settings beside the brand, unread notifications counted on the account button, the search button at the bottom left and `mobileBottom` at the bottom center (both hidden from 40rem).",
     ),
     viewport: { defaultViewport: "mobile1" },
   },
@@ -164,10 +172,14 @@ export const MobileMapChrome: Story = {
     <div style={{ minHeight: "12rem" }}>
       <MainToolbar
         {...args}
-        mapPicker={<DemoMapPicker />}
+        mapPicker={
+          <>
+            <DemoMapPicker />
+            <MapPickerSettingsButton aria-label="Map settings" />
+          </>
+        }
         search={<DemoSearch />}
-        notifications={<DemoNotifications />}
-        accountMenu={<DemoAccountMenu />}
+        accountMenu={<DemoAccountMenu unreadCount={3} />}
         mobileBottom={
           <Button variant="secondary" rounded>
             Map · Blog · Gallery
@@ -240,7 +252,6 @@ export const MobileCollapsedOnScroll: Story = {
             </MainToolbarBrandAnchor>
           }
           mapPicker={<DemoMapPicker />}
-          notifications={<DemoNotifications />}
           accountMenu={<DemoAccountMenu />}
         />
       </div>

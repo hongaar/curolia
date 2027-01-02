@@ -101,7 +101,7 @@ function normalizePadding(padding: Padding): {
 }
 
 /** Bottom view switcher on phones: its offset, height and some air above it. */
-const PHONE_BOTTOM_NAV_REM = 1.5 + 2.75 + 0.5;
+const PHONE_BOTTOM_NAV_REM = 0.75 + 2.75 + 0.5;
 
 /** Screen height below the map, taken by the timeline when it is expanded. */
 export function heightBelowMapLayer(): number {

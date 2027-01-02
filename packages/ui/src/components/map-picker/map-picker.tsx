@@ -1,7 +1,8 @@
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Settings } from "lucide-react";
 import type * as React from "react";
 
 import { cn } from "../../lib/utils";
+import { buttonClassName } from "../button";
 import { DropdownMenuContent, DropdownMenuTrigger } from "../dropdown-menu";
 import styles from "./map-picker.module.css";
 
@@ -49,6 +50,34 @@ export function MapPickerContent({
     >
       {children}
     </DropdownMenuContent>
+  );
+}
+
+/**
+ * Gear directly right of the map's name. It has no background of its own, so that it
+ * reads as part of the name.
+ */
+export function MapPickerSettingsButton({
+  surfaceTone,
+  ...props
+}: Omit<React.ComponentProps<"button">, "children" | "className"> & {
+  /** How bright the map behind the gear is. Without it, the theme's colors. */
+  surfaceTone?: "light" | "dark";
+}) {
+  return (
+    <button
+      type="button"
+      className={buttonClassName({
+        variant: "ghost",
+        size: "icon",
+        rounded: true,
+        className: styles.settingsButton,
+      })}
+      data-surface-tone={surfaceTone}
+      {...props}
+    >
+      <Settings aria-hidden />
+    </button>
   );
 }
 

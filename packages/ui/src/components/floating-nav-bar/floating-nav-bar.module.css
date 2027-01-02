@@ -61,3 +61,31 @@
   border-radius: var(--radius-full);
   background: var(--destructive);
 }
+
+.menuItemLabel:has(> .unreadBadge) {
+  flex: 1;
+  justify-content: space-between;
+}
+
+.unreadBadge {
+  display: inline-flex;
+  box-sizing: border-box;
+  min-width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  padding: 0 0.25rem;
+  color: var(--primary-foreground);
+  font-size: 0.6875rem;
+  font-weight: var(--font-weight-medium);
+  line-height: 1;
+}
+
+.unreadBadge[data-corner] {
+  position: absolute;
+  top: -0.25rem;
+  right: -0.25rem;
+}

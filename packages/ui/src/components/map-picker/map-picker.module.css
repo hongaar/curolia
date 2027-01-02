@@ -106,6 +106,35 @@
   height: var(--icon-size-md);
 }
 
+/* On a phone the pill shares its row with the logo and the gear. */
+.trigger[data-density="full"],
+.publicInfo[data-density="full"] {
+  flex-shrink: 1;
+  min-width: 0;
+}
+
+.settingsButton {
+  flex-shrink: 0;
+  margin-left: calc(-1 * var(--space-1));
+}
+
+/* Larger than the icon of a button this size: it stands alone on the map. */
+.settingsButton.settingsButton svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* On a map: the colors of the light or dark theme, whichever stands out there. */
+.settingsButton[data-surface-tone="light"] {
+  --foreground: oklch(0.2 0.055 260);
+  --muted: oklch(0.91 0.03 82);
+}
+
+.settingsButton[data-surface-tone="dark"] {
+  --foreground: oklch(0.94 0.025 95);
+  --muted: oklch(0.28 0.035 260);
+}
+
 .content {
   min-width: 14rem;
   max-width: min(20rem, calc(100vw - 2rem));
