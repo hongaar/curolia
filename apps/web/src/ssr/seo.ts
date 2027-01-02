@@ -35,6 +35,7 @@ const SPA_TITLES: Record<string, string> = {
   "/plugins": "Plugins",
   "/notifications": "Notifications",
   "/invitations": "Map invitation",
+  "/reports": "Reports",
   "/whats-new": "What's new",
   "/developers/keys": "API keys",
 };
