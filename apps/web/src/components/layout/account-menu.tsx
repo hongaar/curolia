@@ -1,6 +1,7 @@
 import { useOpenOwnProfile, useOwnProfile } from "@/hooks/use-own-profile";
 import { UserAvatar } from "@/components/user-avatar";
 import { useUnreadNotificationsCount } from "@/hooks/use-map-access";
+import { useMaxSm } from "@/hooks/use-max-sm";
 import { useAuth } from "@/providers/auth-provider";
 import { useNavigationShell } from "@/providers/navigation-shell-provider";
 import {
@@ -28,12 +29,24 @@ export function AccountMenu() {
   const openProfile = useOpenOwnProfile();
 
   const unreadQuery = useUnreadNotificationsCount(user?.id);
-  const hasUnread = (unreadQuery.data ?? 0) > 0;
+  const unread = unreadQuery.data ?? 0;
+  // Phones have no bell beside this menu, so the number of unread ones is shown here.
+  const unreadCount = useMaxSm() ? unread : 0;
+  const unreadText =
+    unreadCount === 1
+      ? ", 1 unread notification"
+      : unreadCount > 1
+        ? `, ${unreadCount} unread notifications`
+        : "";
 
   return (
     <>
       <DropdownMenu>
-        <AccountMenuTrigger title="Account" aria-label="Account menu">
+        <AccountMenuTrigger
+          title="Account"
+          aria-label={`Account menu${unreadText}`}
+          unreadCount={unreadCount}
+        >
           <UserAvatar
             storedAvatarUrl={profileQuery.data?.avatar_url}
             email={user?.email}
@@ -60,7 +73,10 @@ export function AccountMenu() {
               <AccountMenuItemIcon>
                 <Bell />
               </AccountMenuItemIcon>
-              <AccountMenuItemLabel showUnreadDot={hasUnread}>
+              <AccountMenuItemLabel
+                showUnreadDot={unread > 0 && unreadCount === 0}
+                unreadCount={unreadCount}
+              >
                 Notifications
               </AccountMenuItemLabel>
             </DropdownMenuItem>

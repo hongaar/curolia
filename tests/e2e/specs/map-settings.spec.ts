@@ -62,18 +62,17 @@ test.describe("map settings", () => {
   });
 
   for (const view of ["map", "blog", "gallery"] as const) {
-    test(`owner can open map settings from the map menu in ${view} view`, async ({
+    test(`owner can open map settings beside the map name in ${view} view`, async ({
       page,
       consoleErrors,
     }, testInfo) => {
       test.skip(
         testInfo.project.name !== "mobile-chromium",
-        "phones host map settings in the map menu",
+        "phones have the button beside the map name",
       );
       await page.goto(`/${seed.profileSlug}/${seed.mapSlug}/${view}`);
 
-      await page.getByRole("button", { name: "Select map" }).click();
-      await page.getByTitle("Map settings").click();
+      await page.getByRole("button", { name: "Map settings" }).click();
       const close = page.getByRole("button", { name: "Close map settings" });
       await expect(close).toBeVisible();
       await expect(page.getByRole("textbox", { name: "Map name" })).toHaveValue(

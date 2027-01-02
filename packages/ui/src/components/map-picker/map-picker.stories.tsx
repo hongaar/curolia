@@ -6,7 +6,12 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
 } from "../dropdown-menu";
-import { MapNavButton, MapPickerContent, MapPickerTrigger } from "./map-picker";
+import {
+  MapNavButton,
+  MapPickerContent,
+  MapPickerSettingsButton,
+  MapPickerTrigger,
+} from "./map-picker";
 
 const meta = {
   title: "Map Picker",
@@ -89,5 +94,40 @@ export const FullDensity: Story = {
         <DropdownMenuItem>Summer trip</DropdownMenuItem>
       </MapPickerContent>
     </DropdownMenu>
+  ),
+};
+
+export const WithSettings: Story = {
+  parameters: storyDocs(
+    "A gear right of the name opens the map's settings. `surfaceTone` names the brightness of the map behind it, so that it stands out in either theme.",
+  ),
+  render: () => (
+    <div style={{ display: "flex" }}>
+      {(["light", "dark"] as const).map((tone) => (
+        <div
+          key={tone}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "0.25rem",
+            padding: "1rem",
+            background: tone === "light" ? "#f8f4f0" : "#26331f",
+          }}
+        >
+          <DropdownMenu>
+            <MapPickerTrigger
+              mapEmoji="🗺️"
+              mapName="Summer trip"
+              density="full"
+              aria-label="Select map"
+            />
+          </DropdownMenu>
+          <MapPickerSettingsButton
+            surfaceTone={tone}
+            aria-label={`Settings on a ${tone} map`}
+          />
+        </div>
+      ))}
+    </div>
   ),
 };

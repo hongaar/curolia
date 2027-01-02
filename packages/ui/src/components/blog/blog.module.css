@@ -9,8 +9,8 @@
   pointer-events: none;
   position: absolute;
   z-index: 10;
-  right: calc(1rem + var(--safe-right));
-  bottom: calc(1.5rem + var(--safe-bottom));
+  right: calc(var(--nav-shell-pad) + var(--safe-right));
+  bottom: calc(var(--nav-shell-pad) + var(--safe-bottom));
 }
 
 .fabSlot > * {
@@ -20,6 +20,7 @@
 @media (min-width: 40rem) {
   .fabSlot {
     right: calc(1.5rem + var(--safe-right));
+    bottom: calc(1.5rem + var(--safe-bottom));
   }
 }
 

@@ -37,19 +37,17 @@ test.describe("phone toolbar on blog and gallery", () => {
 
       const picker = page.getByRole("button", { name: "Select map" });
       const account = page.getByRole("button", { name: "Account menu" });
-      const notifications = page.getByRole("button", {
-        name: /^Notifications/,
-      });
+      const settings = page.getByRole("button", { name: "Map settings" });
       const collapsedLogo = page.getByRole("link", { name: "Show toolbar" });
       const homeLogo = page.getByRole("link", { name: "Curolia", exact: true });
       const expectOpen = async () => {
         await expect(homeLogo).toBeVisible();
-        for (const control of [picker, account, notifications])
+        for (const control of [picker, settings, account])
           await expect(control).toBeVisible();
       };
       const expectCollapsed = async () => {
         await expect(collapsedLogo).toBeVisible();
-        for (const control of [picker, account, notifications])
+        for (const control of [picker, settings, account])
           await expect(control).toBeHidden();
       };
 

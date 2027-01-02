@@ -468,7 +468,7 @@
   .mobileTrigger {
     display: block;
     position: fixed;
-    bottom: calc(1.5rem + var(--safe-bottom));
+    bottom: calc(var(--nav-shell-pad) + var(--safe-bottom));
     left: calc(var(--nav-shell-pad) + var(--safe-left));
   }
 

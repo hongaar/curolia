@@ -1,10 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { Bell } from "lucide-react";
 import { componentStoryMeta, storyDocs } from "../../storybook/docs";
 import { Button } from "../button";
-import { DropdownMenu } from "../dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+} from "../dropdown-menu";
 import { UserAvatar } from "../user-avatar";
 import {
   AccountMenuContent,
+  AccountMenuItemIcon,
+  AccountMenuItemLabel,
   AccountMenuSignedInLabel,
   AccountMenuTrigger,
 } from "./floating-nav-bar";
@@ -66,6 +73,42 @@ export const UnreadDotOnTrigger: Story = {
       </AccountMenuTrigger>
       <AccountMenuContent>
         <AccountMenuSignedInLabel email="demo@curolia.app" />
+      </AccountMenuContent>
+    </DropdownMenu>
+  ),
+};
+
+export const UnreadNotifications: Story = {
+  parameters: storyDocs(
+    "The number of unread notifications on the corner of the button and in the menu's row; more than nine show as 9+.",
+  ),
+  args: { unreadCount: 3 },
+  render: (args) => (
+    <DropdownMenu defaultOpen>
+      <AccountMenuTrigger
+        {...args}
+        title="Account"
+        aria-label={`Account menu, ${args.unreadCount} unread notifications`}
+      >
+        <UserAvatar
+          email="demo@curolia.app"
+          storedAvatarUrl={null}
+          label="Demo"
+          size="full"
+        />
+      </AccountMenuTrigger>
+      <AccountMenuContent>
+        <DropdownMenuGroup>
+          <AccountMenuSignedInLabel email="demo@curolia.app" />
+          <DropdownMenuItem>
+            <AccountMenuItemIcon>
+              <Bell />
+            </AccountMenuItemIcon>
+            <AccountMenuItemLabel unreadCount={args.unreadCount}>
+              Notifications
+            </AccountMenuItemLabel>
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
       </AccountMenuContent>
     </DropdownMenu>
   ),

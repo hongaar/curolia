@@ -8,10 +8,27 @@ import {
 } from "../dropdown-menu";
 import styles from "./floating-nav-bar.module.css";
 
+/** How many notifications are unread. Say the number in the button's or row's name too. */
+function UnreadBadge({ count, corner }: { count: number; corner?: boolean }) {
+  return (
+    <span
+      className={styles.unreadBadge}
+      data-corner={corner || undefined}
+      aria-hidden
+    >
+      {count > 9 ? "9+" : count}
+    </span>
+  );
+}
+
 export function AccountMenuTrigger({
   children,
+  unreadCount = 0,
   ...props
-}: React.ComponentProps<typeof DropdownMenuTrigger>) {
+}: React.ComponentProps<typeof DropdownMenuTrigger> & {
+  /** Shown on the corner of the button. */
+  unreadCount?: number;
+}) {
   return (
     <DropdownMenuTrigger
       className={buttonClassName({
@@ -21,6 +38,7 @@ export function AccountMenuTrigger({
       {...props}
     >
       {children}
+      {unreadCount > 0 ? <UnreadBadge count={unreadCount} corner /> : null}
     </DropdownMenuTrigger>
   );
 }
@@ -64,9 +82,12 @@ export function AccountMenuItemIcon({
 export function AccountMenuItemLabel({
   children,
   showUnreadDot = false,
+  unreadCount = 0,
 }: {
   children: React.ReactNode;
   showUnreadDot?: boolean;
+  /** The number at the end of the row, instead of the dot. */
+  unreadCount?: number;
 }) {
   return (
     <span className={styles.menuItemLabel}>
@@ -74,6 +95,7 @@ export function AccountMenuItemLabel({
       {showUnreadDot ? (
         <span className={styles.menuItemUnreadDot} aria-hidden />
       ) : null}
+      {unreadCount > 0 ? <UnreadBadge count={unreadCount} /> : null}
     </span>
   );
 }

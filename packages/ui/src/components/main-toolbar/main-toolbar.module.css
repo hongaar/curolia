@@ -252,6 +252,8 @@
 .mapPicker {
   display: flex;
   min-width: 0;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .mobileBottom {
@@ -263,7 +265,7 @@
     pointer-events: auto;
     position: fixed;
     left: 50%;
-    bottom: calc(1.5rem + var(--safe-bottom));
+    bottom: calc(var(--nav-shell-pad) + var(--safe-bottom));
     display: flex;
     justify-content: center;
     transform: translateX(-50%);

@@ -1,8 +1,7 @@
-import { mapViewHref, mapViewSegmentFromPathname } from "@/lib/app-paths";
-import { isMapChromeRoute } from "@/lib/map-chrome";
+import { useBasemapTone } from "@/hooks/use-basemap-tone";
 import { useMaxSm } from "@/hooks/use-max-sm";
+import { mapViewHref } from "@/lib/app-paths";
 import { mapRouteForMap } from "@/lib/map-route";
-import { normalizeMapStylePreset } from "@/lib/map-style";
 import { resolveMemberMapHomeHref } from "@/lib/member-map-home";
 import { getStoredActiveMapId, useAuth } from "@/providers/auth-provider";
 import { useMap } from "@/providers/map-context";
@@ -30,25 +29,12 @@ export function MainToolbarBrandLink({
   const { pathname } = useLocation();
   const { user } = useAuth();
   const { resolvedTheme } = useTheme();
-  const isMobile = useMaxSm();
   const { activeMap, memberMaps } = useMap();
-  const overlayNameTone = isMapChromeRoute(pathname)
-    ? (() => {
-        const preset = normalizeMapStylePreset(activeMap?.style);
-        if (preset === "satellite") return "light" as const;
-        if (preset === "street") return "dark" as const;
-        return undefined;
-      })()
-    : undefined;
-
+  const isMobile = useMaxSm();
+  const basemapTone = useBasemapTone();
   // On a phone map the logo sits straight on the basemap, elsewhere on the theme.
-  const basemapTone =
-    isMobile && mapViewSegmentFromPathname(pathname) === "map"
-      ? overlayNameTone
-      : undefined;
-  const onDarkSurface = basemapTone
-    ? basemapTone === "light"
-    : resolvedTheme === "dark";
+  const onDarkSurface =
+    ((isMobile ? basemapTone : undefined) ?? resolvedTheme) === "dark";
 
   const brandTo = useMemo(() => {
     if (!user) return "/";
@@ -80,7 +66,6 @@ export function MainToolbarBrandLink({
           }}
         >
           <MainToolbarBrand
-            overlayNameTone={overlayNameTone}
             logoSrc={onDarkSurface ? "/logo-dark.svg" : "/logo.svg"}
           />
         </Link>

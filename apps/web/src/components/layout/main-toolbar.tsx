@@ -1,6 +1,7 @@
 import { MapToolbarPicker } from "@/components/map/map-secondary-toolbar";
 import { AccountMenu } from "@/components/layout/account-menu";
 import { MainToolbarBrandLink } from "@/components/layout/main-toolbar-brand-link";
+import { MapToolbarSettingsButton } from "@/components/map/map-toolbar-settings-button";
 import { NotificationsMenu } from "@/components/layout/notifications-menu";
 import { MapViewSwitcher } from "@/components/layout/map-view-switcher";
 import { Search } from "@/components/layout/search";
@@ -68,14 +69,22 @@ export function MainToolbar() {
       }
       rightPromo={user ? <WhatsNewToolbarButton /> : null}
       search={user ? <Search /> : null}
+      // On phones they are in the account menu.
+      notifications={user && !isMobile ? <NotificationsMenu /> : null}
       accountMenu={<ToolbarAccountMenu />}
-      mapPicker={mobileMapChrome ? <MapToolbarPicker density="full" /> : null}
+      mapPicker={
+        mobileMapChrome ? (
+          <>
+            <MapToolbarPicker density="full" />
+            <MapToolbarSettingsButton />
+          </>
+        ) : null
+      }
       mobileBottom={
         mobileMapChrome ? (
           <MapViewSwitcher size="default" labelMode="viewport" />
         ) : null
       }
-      notifications={user ? <NotificationsMenu /> : null}
     />
   );
 }
