@@ -7,7 +7,6 @@ import {
   AppShellFrame,
   SignedInAppProviders,
 } from "@/components/layout/app-shell";
-import { useNativeTheme } from "@/hooks/use-native-theme";
 // Before any screen shows an image: says how images are resized.
 import "@/lib/image-storage";
 import { whenIdle } from "@/lib/preload-app-area";
@@ -30,8 +29,6 @@ import { Route, Routes } from "react-router-dom";
 export function AppArea() {
   // Pin and blog texts need it; fetching it early avoids a gap on first open.
   useEffect(() => whenIdle(preloadMarkdownContent), []);
-  useNativeTheme();
-
   return (
     <Routes>
       <Route element={<ProtectedLayout />}>
@@ -47,7 +44,6 @@ export function AppArea() {
 
 /** Signed-in `/`: opens the active map inside the app shell. */
 export function SignedInRoot() {
-  useNativeTheme();
   return (
     <MapProvider>
       <ExploreProvider>

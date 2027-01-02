@@ -69,8 +69,6 @@ jobs:
         env:
           ANDROID_SMOKE_SIGN_UP: "1"
           ANDROID_SMOKE_ONLY: location
-          ANDROID_SMOKE_NATIVE_MAP: "1"
-          ANDROID_SMOKE_NATIVE_SIGN_IN: "1"
         with:
           api-level: "37.0"
           target: google_apis

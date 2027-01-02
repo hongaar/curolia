@@ -5,14 +5,16 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/developers/ApiKeysScreenshotTest.kt"
     },
     "app-settings-page": {
-      "android": "native",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/settings/SettingsScreenshotTest.kt"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/settings/SettingsScreenshotTest.kt",
+      "missing": "The Passkeys section."
     },
     "blog-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt"
     },
     "confirm-email-page": {
-      "android": "webview"
+      "android": "browser"
     },
     "developers-page": {
       "android": "native",
@@ -23,7 +25,8 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/signin/SignInScreenshotTest.kt"
     },
     "gallery-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt"
     },
     "invitations-page": {
       "android": "native",
@@ -34,27 +37,12 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/signin/SignInScreenshotTest.kt"
     },
     "map-page": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/map/MapScreenshotTest.kt"
     },
     "map-settings-page": {
       "android": "native",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/mapsettings/MapSettingsScreenshotTest.kt"
-    },
-    "native-list-page": {
-      "android": "native",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt"
-    },
-    "native-map-page": {
-      "android": "native",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/map/MapScreenshotTest.kt"
-    },
-    "native-pin-edit-page": {
-      "android": "native",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/edit/PinEditScreenshotTest.kt"
-    },
-    "native-pin-page": {
-      "android": "native",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinScreenshotTest.kt"
     },
     "notifications-page": {
       "android": "native",
@@ -65,10 +53,14 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/about/AboutScreenshotTest.kt"
     },
     "pin-detail-page": {
-      "android": "webview"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinScreenshotTest.kt",
+      "missing": "The Last.fm section and the Directions button."
     },
     "pin-edit-page": {
-      "android": "webview"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/edit/PinEditScreenshotTest.kt",
+      "missing": "How the place is named, photos from Google Photos, Flickr and Wikimedia Commons, and the music, place and Wikipedia sections of plugins. \"More options\" opens the website for these."
     },
     "plugins-page": {
       "android": "native",
@@ -83,7 +75,7 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/publicprofile/PublicProfileScreenshotTest.kt"
     },
     "reset-password-page": {
-      "android": "webview"
+      "android": "browser"
     },
     "root-page": {
       "android": "native",
@@ -96,49 +88,71 @@
   },
   "plugins": {
     "comments": {
-      "android": "webview"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinCommentsTest.kt",
+      "missing": "The writers' pictures and the links to their profiles."
     },
     "commons": {
-      "android": "webview"
+      "android": "missing"
     },
     "directions": {
-      "android": "webview"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/plugins/PluginSetupTest.kt",
+      "missing": "The Directions button on a pin."
     },
     "flickr": {
-      "android": "webview"
+      "android": "missing"
     },
     "google-maps-saved-lists": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/mapsettings/GoogleMapsImportTest.kt"
     },
     "google-photos": {
-      "android": "webview"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/plugins/PluginSetupTest.kt",
+      "missing": "Adding photos from Google Photos to a pin."
     },
     "ical": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/mapsettings/MapPluginsTest.kt"
     },
     "lastfm": {
-      "android": "webview"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/mapsettings/MapPluginsTest.kt",
+      "missing": "The section on a pin."
     },
     "open-meteo": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinWeatherTest.kt"
     },
     "poi": {
-      "android": "webview"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/mapsettings/MapPluginsTest.kt",
+      "missing": "The place's section on the pin form and suggestions for a new pin."
     },
     "polarsteps": {
-      "android": "webview"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/mapsettings/PolarstepsImportTest.kt"
     },
     "reactions": {
-      "android": "webview"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinReactionsTest.kt",
+      "missing": "The picker for any other emoji."
     },
     "route": {
-      "android": "webview"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinPluginsTest.kt",
+      "missing": "The route lines between pins on the map."
     },
     "spotify": {
-      "android": "webview"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinPluginsTest.kt",
+      "missing": "Choosing a pin's music on the pin form."
     },
     "wikidata": {
-      "android": "webview"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinPluginsTest.kt",
+      "missing": "Choosing the article on the pin form and suggestions for a new pin."
     }
   }
 }

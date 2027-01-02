@@ -1,11 +1,5 @@
 import { nativePageParams } from "@/lib/native-pages";
-import { describe, expect, it, vi } from "vitest";
-
-vi.mock("@/generated/licenses.gen", () => ({
-  LICENSES: {
-    website: [{ name: "react", version: "19", licenses: "MIT" }],
-  },
-}));
+import { describe, expect, it } from "vitest";
 
 describe("nativePageParams", () => {
   it("passes a text page as Markdown", async () => {
@@ -30,12 +24,5 @@ describe("nativePageParams", () => {
     );
     expect(create.details.request).toContain(`curl -X POST ${base}/v1/maps/`);
     expect(create.details.body.example).toContain("Colosseum");
-  });
-
-  it("lists the npm packages", async () => {
-    const { packages } = await nativePageParams("licenses");
-    expect(JSON.parse(packages!)).toEqual([
-      { name: "react", version: "19", licenses: "MIT" },
-    ]);
   });
 });

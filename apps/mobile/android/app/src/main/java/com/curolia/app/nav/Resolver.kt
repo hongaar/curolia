@@ -48,8 +48,7 @@ data class Account(val name: String?, val avatar: String?, val unread: Int)
 
 /**
  * Works out what an address shows and what that screen needs: which map, which pin, whether the
- * person may change it. This was the web app's work while it drew the pages underneath
- * (`native-map-page.tsx`, `native-pin-page.tsx` and the routes beside them), by whose rules it goes.
+ * person may change it, by the rules of the web's routes and pages for the same addresses.
  *
  * It asks the database and waits, so call it off the main thread.
  */
@@ -198,7 +197,7 @@ class Resolver(
         return (0 until chosen.length()).map(chosen::getJSONObject).filter { it.optBoolean("enabled") }.map { it.getString("plugin_type_id") }.toSet()
     }
 
-    /** Every plugin with the person's choice, for the list of plugins (`plugins-route.tsx` on the web). */
+    /** Every plugin with the person's choice, for the list of plugins (`plugins-page.tsx` on the web). */
     private fun pluginChoices(): JSONArray {
         val on = pluginsOn()
         return JSONArray(

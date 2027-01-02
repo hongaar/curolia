@@ -1,4 +1,3 @@
-import type { NativeScreenParams } from "@/lib/native-screen";
 import { publicApiBaseUrl } from "@/lib/public-api";
 import {
   contactPage,
@@ -10,12 +9,12 @@ import {
 } from "@curolia/site/content";
 
 export type NativePage =
-  "contact" | "privacy" | "terms" | "openSource" | "developers" | "licenses";
+  "contact" | "privacy" | "terms" | "openSource" | "developers";
 
-/** What the Android app's own screens of the small pages show. */
+/** What the Android app's own screens of the small pages show, as text. */
 export async function nativePageParams(
   page: NativePage,
-): Promise<NativeScreenParams> {
+): Promise<Record<string, string | null>> {
   switch (page) {
     case "contact":
       return {
@@ -49,11 +48,6 @@ export async function nativePageParams(
           })),
         ),
       };
-    }
-    case "licenses": {
-      const { LICENSES } = await import("@/generated/licenses.gen");
-      // The app has its own list of its own libraries.
-      return { packages: JSON.stringify(LICENSES.website) };
     }
   }
 }

@@ -55,19 +55,6 @@ describe("featureFlags", () => {
       sideSheetPhotoGrid: true,
       bottomSheetPhotoGrid: true,
       timelineView: true,
-      nativeMap: false,
-      nativeLists: false,
-      nativePin: false,
-      nativePinEdit: false,
-      nativeSignIn: false,
-      nativeSettings: false,
-      nativeProfile: false,
-      nativeMapSettings: false,
-      nativeInvitations: false,
-      nativeWhatsNew: false,
-      nativePlugins: false,
-      nativePublicProfile: false,
-      nativeSmallPages: false,
     });
     expect(localStorage.length).toBe(1);
   });

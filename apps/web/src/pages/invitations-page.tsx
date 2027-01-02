@@ -1,9 +1,6 @@
 import { PageBackButton } from "@/components/layout/page-back-button";
-import { useNativeScreen } from "@/hooks/use-native-screen";
 import { mapSettingsHref, mapViewHref } from "@/lib/app-paths";
-import { featureFlags } from "@/lib/feature-flags";
 import { mapRouteForMap } from "@/lib/map-route";
-import { hasNativeScreens } from "@/lib/native-screen";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import { useMap } from "@/providers/map-context";
@@ -134,20 +131,6 @@ export function InvitationsPage() {
     navigate("/notifications", { replace: true });
     return null;
   }
-
-  // Behind the flag `nativeInvitations` the Android app draws this page itself; the page stays
-  // underneath and does the accepting and declining.
-  useNativeScreen("invitation", {
-    enabled: featureFlags.nativeInvitations && hasNativeScreens(),
-    params: { token: token ? "1" : "0", ready: ready ? "1" : "0" },
-    onAsk: async (what) => {
-      if (what !== "accept" && what !== "decline") {
-        throw new Error(`Cannot do "${what}"`);
-      }
-      const problem = await (what === "accept" ? accept() : decline());
-      if (problem) throw new Error(problem);
-    },
-  });
 
   if (!token) {
     return (
