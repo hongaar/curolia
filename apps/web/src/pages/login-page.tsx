@@ -11,6 +11,8 @@ import { SignInShell } from "@curolia/site/pages";
 import {
   LoginActions,
   LoginActionsSecondaryLink,
+  LoginConsent,
+  LoginConsentLink,
   LoginError,
   LoginField,
   LoginFooterLink,
@@ -19,6 +21,7 @@ import {
   LoginTabPanel,
 } from "@curolia/ui/login-layout";
 import { Tabs, TabsList, TabsTrigger } from "@curolia/ui/tabs";
+import { Capacitor } from "@capacitor/core";
 import { KeyRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
@@ -38,6 +41,9 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  // The iPhone app's web view cannot open a second tab.
+  const newTab = !Capacitor.isNativePlatform();
   const { captcha, withCaptcha } = useCaptcha();
 
   useEffect(() => preloadAppAreaWhenIdle(), []);
@@ -65,6 +71,10 @@ export function LoginPage() {
   }
 
   async function onSignUp() {
+    if (!agreed) {
+      setError("Agree to the terms to create an account.");
+      return;
+    }
     setBusy(true);
     setError(null);
     const { error: err } = await withCaptcha((token) =>
@@ -158,6 +168,24 @@ export function LoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
               />
             </LoginField>
+            <LoginConsent
+              checked={agreed}
+              onCheckedChange={(next) => {
+                setAgreed(next);
+                if (next) setError(null);
+              }}
+              disabled={busy}
+            >
+              I agree to the{" "}
+              <LoginConsentLink href="/terms" newTab={newTab}>
+                Terms
+              </LoginConsentLink>{" "}
+              and the{" "}
+              <LoginConsentLink href="/privacy" newTab={newTab}>
+                Privacy Policy
+              </LoginConsentLink>
+              .
+            </LoginConsent>
             {error ? <LoginError>{error}</LoginError> : null}
             <LoginActions>
               <Button type="submit" disabled={busy}>

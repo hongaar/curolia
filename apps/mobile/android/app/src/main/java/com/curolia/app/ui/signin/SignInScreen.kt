@@ -40,6 +40,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -54,7 +55,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -75,8 +83,10 @@ data class SignInState(
     val busy: Boolean = false,
     /** What went wrong, or what the person has to do next. */
     val message: String? = null,
+    /** Whether the box that agrees to the terms is ticked; signing up needs it. */
+    val agreed: Boolean = false,
 ) {
-    val ready get() = !busy && email.isNotBlank() && password.isNotEmpty()
+    val ready get() = !busy && email.isNotBlank() && password.isNotEmpty() && (tab == SignInTab.SignIn || agreed)
 }
 
 /**
@@ -96,7 +106,8 @@ fun SignInRoute(
     var password by remember { mutableStateOf("") }
     var busy by rememberSaveable { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
-    val state = SignInState(tab, email, password, busy, message)
+    var agreed by rememberSaveable { mutableStateOf(false) }
+    val state = SignInState(tab, email, password, busy, message, agreed)
     BackHandler(onBack = onBack)
 
     SignInScreen(
@@ -107,6 +118,8 @@ fun SignInRoute(
         },
         onEmail = { email = it },
         onPassword = { password = it },
+        onAgreed = { agreed = it },
+        onOpen = onNavigate,
         onSubmit = {
             if (!state.ready) return@SignInScreen
             busy = true
@@ -133,6 +146,9 @@ fun SignInScreen(
     onTab: (SignInTab) -> Unit,
     onEmail: (String) -> Unit,
     onPassword: (String) -> Unit,
+    onAgreed: (Boolean) -> Unit,
+    /** Opens the terms or the privacy policy. */
+    onOpen: (path: String) -> Unit,
     onSubmit: () -> Unit,
     onForgot: () -> Unit,
     onBack: () -> Unit,
@@ -180,6 +196,7 @@ fun SignInScreen(
             ),
             modifier = Modifier.fillMaxWidth(),
         )
+        if (state.tab == SignInTab.SignUp) AgreeToTerms(state.agreed, enabled = !state.busy, onAgreed, onOpen)
         state.message?.let { Notice(it) }
         FormButton(onClick = onSubmit, enabled = state.ready, modifier = Modifier.fillMaxWidth()) {
             Text(if (state.busy) "One moment…" else state.tab.action)
@@ -352,6 +369,37 @@ private fun EmailField(value: String, onValue: (String) -> Unit, enabled: Boolea
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+/**
+ * The box to tick before an account is made, as on the web's sign up form. The box and the two
+ * links are apart, so that a tap on the sentence never ticks the box by accident.
+ */
+@Composable
+private fun AgreeToTerms(agreed: Boolean, enabled: Boolean, onAgreed: (Boolean) -> Unit, onOpen: (path: String) -> Unit) {
+    val link = TextLinkStyles(
+        SpanStyle(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline),
+    )
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(
+            checked = agreed,
+            onCheckedChange = onAgreed,
+            enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = "Agree to the terms" },
+        )
+        Text(
+            buildAnnotatedString {
+                append("I agree to the ")
+                withLink(LinkAnnotation.Clickable("terms", link) { onOpen("/terms") }) { append("Terms") }
+                append(" and the ")
+                withLink(LinkAnnotation.Clickable("privacy", link) { onOpen("/privacy") }) { append("Privacy Policy") }
+                append(".")
+            },
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable
