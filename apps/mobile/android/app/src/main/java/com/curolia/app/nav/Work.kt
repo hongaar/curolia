@@ -3,6 +3,7 @@ package com.curolia.app.nav
 import com.curolia.app.data.AnsweredException
 import com.curolia.app.data.Changes
 import com.curolia.app.data.PlaceNames
+import com.curolia.app.data.RefusedException
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.data.defaultPlacePattern
 import com.curolia.app.data.placeTitle
@@ -18,7 +19,12 @@ import org.json.JSONTokener
 class NotDone(message: String) : Exception(message)
 
 /** Where the app goes once the work is done, if anywhere. */
-data class Done(val goTo: String? = null, val replace: Boolean = false)
+data class Done(
+    val goTo: String? = null,
+    val replace: Boolean = false,
+    /** Whether everything before it is left behind, so that back does not lead there. */
+    val fresh: Boolean = false,
+)
 
 /**
  * The work a screen leaves to whoever shows it (`ScreenHost.ask`): naming a place, reading a
@@ -50,9 +56,39 @@ class Work(private val rest: SupabaseRest, private val maps: MapDirectory, priva
         "mapChanged" -> Done().also { maps.forget() }
         "profileChanged", "pluginChanged" -> Done()
         "toggleFollow" -> toggleFollow(JSONObject(params.getString("profile")))
+        "blockProfile" -> blockProfile(data.getString("id"), params)
+        "unblockProfile" -> unblockProfile(data.getString("id"))
         "accept" -> acceptInvitation(params.getString("invitation"))
         "decline" -> declineInvitation(params.getString("invitation"))
         else -> throw NotDone("Cannot do \"$what\"")
+    }
+
+    /** `useBlockProfile` on the web: a map of theirs that is open can no longer be read, so the person goes home. */
+    private fun blockProfile(profileId: String, params: JSONObject): Done {
+        refusedInWords { rest.rpc("block_profile", JSONObject().put("p_profile_id", profileId)) }
+        peopleChanged()
+        val (profile, map) = mapIn(params) ?: return Done()
+        // When the map cannot be asked for now, the person stays where they are.
+        val gone = runCatching { maps.find(profile, map) == null }.getOrDefault(false)
+        return if (gone) Done("/", fresh = true) else Done()
+    }
+
+    private fun unblockProfile(profileId: String): Done {
+        refusedInWords { rest.rpc("unblock_profile", JSONObject().put("p_profile_id", profileId)) }
+        peopleChanged()
+        return Done()
+    }
+
+    /** Pins are read again too, for the comments and reactions that come and go with a person. */
+    private fun peopleChanged() {
+        maps.forget()
+        Changes.pinsChanged()
+    }
+
+    private fun refusedInWords(ask: () -> Unit) = try {
+        ask()
+    } catch (error: RefusedException) {
+        throw NotDone(error.message.orEmpty())
     }
 
     private fun now() = Instant.now().toString()
@@ -304,6 +340,13 @@ internal fun newMapRow(name: String, icon: String, userId: String): JSONObject =
     .put("icon_emoji", icon.trim().takeIf { it.isNotEmpty() && it != DEFAULT_MAP_ICON } ?: JSONObject.NULL)
     .put("style", "street")
     .put("show_pin_route", false)
+
+/** The map a screen shows something of, as the two first parts of its address; null for a screen that shows no map. */
+fun mapIn(params: JSONObject): Pair<String, String>? {
+    val address = listOf("path", "pins").firstNotNullOfOrNull { params.word(it) } ?: return null
+    val parts = address.split('/').filter { it.isNotEmpty() }
+    return if (parts.size < 2) null else parts[0] to parts[1]
+}
 
 /** A typed link as it is kept (`normalizeUrlInput` on the web): http or https, with a host that has a dot. */
 fun normalLink(typed: String): String? {

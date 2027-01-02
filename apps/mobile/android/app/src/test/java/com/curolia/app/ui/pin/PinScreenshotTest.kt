@@ -15,6 +15,9 @@ import com.curolia.app.ui.emoji.Emoji
 import com.curolia.app.ui.emoji.EmojiGroup
 import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.map.parseHexColor
+import androidx.compose.runtime.CompositionLocalProvider
+import com.curolia.app.ui.moderation.LocalModeration
+import com.curolia.app.ui.moderation.Moderation
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -99,7 +102,7 @@ class PinScreenshotTest {
     private val comments = PinComments(
         listOf(
             PinComment("a", "Anna", "The carbonara here was the best of the whole trip.", "2020-03-06T21:20:00+00:00", mine = true, picture = "https://example.com/anna.jpg", profile = "/anna"),
-            PinComment("b", "Ben", "Adding this to my list!", "2020-03-07T08:00:00+00:00"),
+            PinComment("b", "Ben", "Adding this to my list!", "2020-03-07T08:00:00+00:00", authorId = "ben-id"),
         ),
         canComment = true,
     )
@@ -110,6 +113,16 @@ class PinScreenshotTest {
 
     @Test
     fun reactionsDark() = capture(dark = true, PinState.Loaded(discussed))
+
+    /** Someone else's pin: it can be reported, and so can the comments of others. */
+    @Test
+    fun ofSomeoneElse() = capture(dark = false, PinState.Loaded(discussed), mayEdit = false, moderation = true)
+
+    @Test
+    fun ofSomeoneElseDark() = capture(dark = true, PinState.Loaded(discussed), mayEdit = false, moderation = true)
+
+    @Test
+    fun reportPin() = capture(dark = false, PinState.Loaded(discussed.copy(reactions = null, comments = null)), mayEdit = false, moderation = true)
 
     private val enriched = pin.copy(
         description = null,
@@ -210,10 +223,10 @@ class PinScreenshotTest {
     @Test
     fun failed() = capture(dark = false, PinState.Failed)
 
-    private fun capture(dark: Boolean, state: PinState, mayEdit: Boolean = true, openPhoto: Int? = null, pickingEmoji: Boolean = false) {
+    private fun capture(dark: Boolean, state: PinState, mayEdit: Boolean = true, openPhoto: Int? = null, pickingEmoji: Boolean = false, moderation: Boolean = false) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
-                Box(Modifier.size(360.dp, 640.dp)) {
+                CompositionLocalProvider(LocalModeration provides if (moderation) Moderation({}, {}) else null) { Box(Modifier.size(360.dp, 640.dp)) {
                     PinScreen(
                         state,
                         onBack = {},
@@ -230,7 +243,7 @@ class PinScreenshotTest {
                         pickingEmoji = pickingEmoji,
                         emoji = emoji,
                     )
-                }
+                } }
             }
         }
         compose.onRoot().captureRoboImage()

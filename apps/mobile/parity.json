@@ -5,14 +5,12 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/developers/ApiKeysScreenshotTest.kt"
     },
     "app-settings-page": {
-      "android": "partial",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/settings/SettingsScreenshotTest.kt",
-      "missing": "The list of blocked people."
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/settings/SettingsScreenshotTest.kt"
     },
     "blog-page": {
-      "android": "partial",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt",
-      "missing": "Reporting a map and blocking its owner."
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt"
     },
     "confirm-email-page": {
       "android": "browser"
@@ -26,9 +24,8 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/signin/SignInScreenshotTest.kt"
     },
     "gallery-page": {
-      "android": "partial",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt",
-      "missing": "Reporting a map and blocking its owner."
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt"
     },
     "invitations-page": {
       "android": "native",
@@ -41,7 +38,7 @@
     "map-page": {
       "android": "partial",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/map/MapScreenshotTest.kt",
-      "missing": "The welcome tour, the commands for Explore, the open pin and a new map in the search, and reporting a map and blocking its owner."
+      "missing": "The welcome tour, and the commands for Explore, the open pin and a new map in the search."
     },
     "map-settings-page": {
       "android": "partial",
@@ -59,7 +56,7 @@
     "pin-detail-page": {
       "android": "partial",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinScreenshotTest.kt",
-      "missing": "The Last.fm section. Reporting a pin."
+      "missing": "The Last.fm section."
     },
     "pin-edit-page": {
       "android": "partial",
@@ -77,7 +74,7 @@
     "public-profile-page": {
       "android": "partial",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/publicprofile/PublicProfileScreenshotTest.kt",
-      "missing": "The owner's visibility menu and \"New map\". Reporting a profile and blocking someone."
+      "missing": "The owner's visibility menu and \"New map\"."
     },
     "reports-page": {
       "android": "browser"
@@ -96,9 +93,8 @@
   },
   "plugins": {
     "comments": {
-      "android": "partial",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinCommentsTest.kt",
-      "missing": "Reporting a comment."
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinCommentsTest.kt"
     },
     "commons": {
       "android": "native",

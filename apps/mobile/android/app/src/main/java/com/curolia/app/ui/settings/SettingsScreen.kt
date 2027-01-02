@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.curolia.app.push.notificationsAllowed
 import com.curolia.app.session.Passkeys
+import com.curolia.app.ui.moderation.ModerationSource
 import com.curolia.app.ui.signin.AskForAnswer
 import com.curolia.app.ui.theme.AppAppearance
 import com.curolia.app.ui.theme.Appearance
@@ -77,10 +78,12 @@ sealed interface PrefsState {
 @Composable
 fun SettingsRoute(
     source: SettingsSource,
+    moderation: ModerationSource,
     onAsk: AskForAnswer,
     onBack: () -> Unit,
     /** Null on a phone that has no passkeys. */
     passkeys: Passkeys?,
+    onNavigate: (path: String) -> Unit,
 ) {
     var state by remember { mutableStateOf<PrefsState>(PrefsState.Loading) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -136,6 +139,7 @@ fun SettingsRoute(
         onBack = onBack,
         password = { PasswordRoute(onAsk) },
         passkeys = { if (passkeys != null) PasskeysRoute(passkeys) },
+        blocked = { BlockedPeopleRoute(moderation, onAsk, onReports = { onNavigate("/reports") }) },
     )
 }
 
@@ -153,6 +157,8 @@ fun SettingsScreen(
     onBack: () -> Unit,
     password: @Composable () -> Unit,
     passkeys: @Composable () -> Unit,
+    /** The people this person has blocked. */
+    blocked: @Composable () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -238,6 +244,8 @@ fun SettingsScreen(
             password()
 
             passkeys()
+
+            blocked()
         }
     }
 }

@@ -34,6 +34,10 @@ import com.curolia.app.ui.search.FoundPin
 import com.curolia.app.ui.search.SearchPlace
 import com.curolia.app.ui.search.SearchState
 import com.curolia.app.ui.search.searchCommands
+import androidx.compose.runtime.CompositionLocalProvider
+import com.curolia.app.ui.list.ListOwner
+import com.curolia.app.ui.moderation.LocalModeration
+import com.curolia.app.ui.moderation.Moderation
 import com.curolia.app.ui.theme.CuroliaTheme
 import org.junit.Assert.assertEquals
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -184,6 +188,14 @@ class MapScreenshotTest {
 
     @Test
     fun mapsOfSomeoneElse() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Maps, maps = maps.drop(1))
+
+    /** A menu takes the place of the gear, to report the map or block who made it. */
+    @Test
+    fun ofSomeoneElse() = capture(dark = false, name = "Italy 2026", maps = maps.drop(1), owner = ListOwner("Ben", null, null, "/ben", "ben-id"))
+
+    @Test
+    fun ofSomeoneElseOnSatellite() =
+        capture(dark = false, name = "A road trip through all of Scandinavia", style = "satellite", maps = maps.drop(1), owner = ListOwner("Ben", null, null, "/ben", "ben-id"))
 
     @Test
     fun accountLight() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Account)
@@ -480,8 +492,9 @@ class MapScreenshotTest {
         before: () -> Unit = {},
         markerMenu: MarkerMenu? = null,
         explore: ExploreModel? = null,
+        owner: ListOwner? = null,
     ) {
-        show(dark, name, group, pin, pinDetail, menu, person, avatar, unread, style, maps, search, canAdd, adding, timeline, place, tags, form, onNewMap, onSaveTag, markerMenu, explore)
+        show(dark, name, group, pin, pinDetail, menu, person, avatar, unread, style, maps, search, canAdd, adding, timeline, place, tags, form, onNewMap, onSaveTag, markerMenu, explore, owner)
         before()
         compose.onRoot().captureRoboImage()
     }
@@ -509,13 +522,15 @@ class MapScreenshotTest {
         onSaveTag: (PinTag?, TagDraft, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
         markerMenu: MarkerMenu? = null,
         explore: ExploreModel? = null,
+        owner: ListOwner? = null,
     ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
-                Box(Modifier.size(360.dp, 640.dp)) {
+                CompositionLocalProvider(LocalModeration provides Moderation({}, {}).takeIf { owner != null }) { Box(Modifier.size(360.dp, 640.dp)) {
                     MapScreen(
                         OpenMap("1", name, "🍝", style, "/anna/italy"),
                         onNavigate = {},
+                        owner = owner,
                         canAdd = canAdd,
                         adding = adding,
                         markerMenu = markerMenu,
@@ -548,7 +563,7 @@ class MapScreenshotTest {
                         }
                         Box(Modifier.fillMaxSize().background(ground))
                     }
-                }
+                } }
             }
         }
     }

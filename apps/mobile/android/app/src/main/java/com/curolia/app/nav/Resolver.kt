@@ -157,9 +157,11 @@ class Resolver(
             .putText("unread", account?.unread?.takeIf { it > 0 }?.toString())
         if (route.look != MapLook.Map) {
             params.putText("description", map.description)
-            if (!map.member || map.ownerId != rows.userId()) params.putText("owner", ownerCard(map.id))
+            if (!map.member || map.ownerId != rows.userId()) params.putText("owner", ownerCard(map))
             return Resolved.Show(route.look.segment, params)
         }
+        // Only someone else's map has its maker beside its name, to report it or block them.
+        if (!map.member) params.putText("owner", runCatching { ownerCard(map) }.getOrNull())
         params.put("style", map.style)
             .putText("timeline", "1".takeIf { timeline })
             // As on the web: terrain is for the street map, place names for the satellite one.
@@ -170,11 +172,12 @@ class Resolver(
         return Resolved.Show("map", params)
     }
 
-    /** Who made the map, for the card on someone else's blog and gallery (`nativeMapOwner` on the web). */
-    private fun ownerCard(mapId: String): String? {
-        val row = JSONArray(rows.rpc("get_map_owner_card", JSONObject().put("p_map_id", mapId))).optJSONObject(0) ?: return null
+    /** Who made the map, for the card on someone else's blog and gallery and the menu beside its name on the map (`nativeMapOwner` on the web). */
+    private fun ownerCard(map: KnownMap): String? {
+        val row = JSONArray(rows.rpc("get_map_owner_card", JSONObject().put("p_map_id", map.id))).optJSONObject(0) ?: return null
         val slug = row.text("slug") ?: return null
         return JSONObject()
+            .put("id", map.ownerId)
             .put("name", row.text("display_name") ?: slug)
             .put("bio", row.text("bio") ?: JSONObject.NULL)
             .put("avatar", row.text("avatar_url") ?: row.text("gravatar_hash")?.let(::gravatarOfHash) ?: JSONObject.NULL)
