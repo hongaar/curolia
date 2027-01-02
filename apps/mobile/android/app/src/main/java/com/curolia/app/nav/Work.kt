@@ -34,6 +34,8 @@ class Work(private val rest: SupabaseRest, private val maps: MapDirectory, priva
     fun run(what: String, data: JSONObject, params: JSONObject): Done = when (what) {
         "addPin" -> addPin(params.getString("id"), params.getString("path"), data.getDouble("lat"), data.getDouble("lng"), data.optDouble("zoom"))
         "movePin" -> movePin(params.getString("id"), data.getDouble("lat"), data.getDouble("lng"))
+        // From the map, where the pin is the one whose marker was pressed.
+        "moveMarker" -> movePin(data.getString("pin"), data.getDouble("lat"), data.getDouble("lng")).also { Changes.pinsChanged() }
         "addLink" -> addLink(params.getString("id"), params.getString("mapId"), data.getString("url"), data.optInt("order"))
         "sharedLink" -> sharedLink(params.getString("id"), params.getString("path"), data.getString("url"))
         "removeMapCover" -> removeMapCover(params.getString("mapId"))

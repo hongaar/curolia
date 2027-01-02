@@ -146,6 +146,17 @@ class MapDataTest {
     }
 
     @Test
+    fun `the marker menu puts a tag on a pin and takes it off`() {
+        val food = PinTag("t1", "Food", "🍝", null)
+        val views = PinTag("t2", "Views", null, null)
+        val pin = MapPin("1", "rome", "Rome", 41.9, 12.5, tags = listOf(food))
+        assertEquals(listOf(food, views), pin.withTag(views, on = true).tags)
+        // A tag it has already is not put on twice.
+        assertEquals(listOf(food), pin.withTag(food, on = true).tags)
+        assertEquals(emptyList<PinTag>(), pin.withTag(food, on = false).tags)
+    }
+
+    @Test
     fun `credits the sources of what the map draws`() {
         assertEquals(listOf("OpenStreetMap", "OpenFreeMap", "OpenMapTiles", "MapLibre"), mapCredits("street").map { it.name })
         assertEquals(listOf("OpenStreetMap", "OpenFreeMap", "OpenMapTiles", "Mapterhorn", "MapLibre"), mapCredits("street", terrain = true).map { it.name })

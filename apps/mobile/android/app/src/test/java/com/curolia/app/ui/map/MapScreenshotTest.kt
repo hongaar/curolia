@@ -79,6 +79,24 @@ class MapScreenshotTest {
     fun addingFailed() = capture(dark = false, name = "Italy 2026", canAdd = true, adding = AddingPin(problem = "Could not add a pin here."))
 
     @Test
+    fun movingMarker() = capture(dark = false, name = "Italy 2026", canAdd = true, adding = AddingPin(moving = pin))
+
+    @Test
+    fun markerMenuLight() = capture(dark = false, name = "Italy 2026", canAdd = true, markerMenu = MarkerMenu.Actions(pin))
+
+    @Test
+    fun markerMenuDark() = capture(dark = true, name = "Italy 2026", canAdd = true, markerMenu = MarkerMenu.Actions(pin))
+
+    @Test
+    fun markerMenuViewer() = capture(dark = false, name = "Italy 2026", markerMenu = MarkerMenu.Actions(pin))
+
+    @Test
+    fun markerTagsLight() = capture(dark = false, name = "Italy 2026", canAdd = true, markerMenu = MarkerMenu.Tags(pin))
+
+    @Test
+    fun markerTagsDark() = capture(dark = true, name = "Italy 2026", canAdd = true, markerMenu = MarkerMenu.Tags(pin, problem = "Could not update tags."))
+
+    @Test
     fun light() = capture(dark = false, name = "Italy 2026")
 
     @Test
@@ -314,6 +332,7 @@ class MapScreenshotTest {
         canAdd: Boolean = false,
         adding: AddingPin? = null,
         timeline: MapTimeline? = null,
+        markerMenu: MarkerMenu? = null,
     ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
@@ -323,6 +342,7 @@ class MapScreenshotTest {
                         onNavigate = {},
                         canAdd = canAdd,
                         adding = adding,
+                        markerMenu = markerMenu,
                         timeline = timeline,
                         photo = { _, modifier -> Box(modifier.background(MaterialTheme.colorScheme.outlineVariant)) },
                         group = group,

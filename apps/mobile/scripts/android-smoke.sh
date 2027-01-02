@@ -186,6 +186,7 @@ map_controls() {
   pin_page || return 1
   adb shell input keyevent BACK
   sleep 3
+  marker_menu || return 1
   map_lists || return 1
   pin_delete || return 1
   pin_add || return 1
@@ -781,6 +782,47 @@ map_timeline() {
     return 1
   fi
   echo "Opened the timeline below the native map, chose a pin on it, opened its page, and found it still open after a restart."
+}
+
+# Holds a finger on a pin's marker, which opens its menu, and moves the marker from there. The
+# search opens the pin's sheet first, because the map then puts the pin in the middle of what the
+# sheet leaves free: a quarter of the screen from the top.
+marker_menu() {
+  local width height part before
+  wait_for "native:Search" && tap "native:Search" && wait_for "native:Close search" || return 1
+  adb shell input text "Lisb"
+  # The journey has renamed the pin by now.
+  wait_for "native:Pins" && tap "native:Lisbon2" && wait_for "native:Open pin" || return 1
+  sleep 2
+  IFS=x read -r width height <<< "$(adb shell wm size | tail -1 | grep -o '[0-9]*x[0-9]*')"
+  before=$(adb logcat -d -s CuroliaMap | grep -c "Long press on the map" || true)
+  for part in 25 24 26; do
+    adb shell input swipe $((width / 2)) $((height * part / 100)) $((width / 2)) $((height * part / 100)) 1200
+    sleep 2
+    adb logcat -d -s CuroliaMap | grep -q "Long press on a marker" && break
+    # Beside the marker, the press starts a new pin instead.
+    if [ "$(adb logcat -d -s CuroliaMap | grep -c "Long press on the map" || true)" != "$before" ]; then break; fi
+  done
+  if ! adb logcat -d -s CuroliaMap | grep -q "Long press on a marker"; then
+    echo "A long press on the pin's marker did not open its menu."
+    report marker-menu-missing
+    return 1
+  fi
+  wait_for "native:Move marker" && wait_for "native:Set tags" && wait_for "native:Remove" || return 1
+  report marker-menu
+  tap "native:Move marker" && wait_for "native:Move pin here" || return 1
+  report marker-move
+  tap "native:Move pin here" || return 1
+  for _ in 1 2 3 4 5 6 7 8; do
+    sleep 2
+    adb logcat -d -s CuroliaMap | grep -q "Marker moved" && break
+  done
+  if ! adb logcat -d -s CuroliaMap | grep -q "Marker moved"; then
+    echo "The marker was not moved."
+    return 1
+  fi
+  wait_for "native:Tag filters" || return 1
+  echo "Opened a marker's menu with a long press and moved the marker from it."
 }
 
 # Holds a finger on a free part of the native map until the new pin's marker stands there.

@@ -168,6 +168,9 @@ fun MapRoute(
     var framing by remember(open.id) { mutableStateOf<Framing?>(null) }
     var own by remember { mutableStateOf<LngLat?>(null) }
     var adding by remember(open.id) { mutableStateOf<AddingPin?>(null) }
+    var markerMenu by remember(open.id) { mutableStateOf<MarkerMenu?>(null) }
+    var removing by remember(open.id) { mutableStateOf<RemovingPin?>(null) }
+    val working = rememberCoroutineScope()
     var covers by remember(open.id) { mutableStateOf<Map<String, String>>(emptyMap()) }
     val context = LocalContext.current
     var timelineOpen by remember { mutableStateOf(TimelineChoice.open(context)) }
@@ -234,8 +237,9 @@ fun MapRoute(
     )
     // While the pin's page covers the map, the back button is that page's. An open timeline is part
     // of the map and stays open until next time, so the back button leaves it alone.
-    BackHandler(enabled = LocalScreenInFront.current && (adding != null || search != null || menu != null || group != null || pin != null)) {
+    BackHandler(enabled = LocalScreenInFront.current && (markerMenu != null || adding != null || search != null || menu != null || group != null || pin != null)) {
         when {
+            markerMenu != null -> markerMenu = null
             adding != null -> if (adding?.sending != true) adding = null
             search != null -> search = null
             menu != null -> menu = null
@@ -255,7 +259,16 @@ fun MapRoute(
         },
         onAddHere = {
             val (center, zoom) = rest[0] ?: run {
-                adding = AddingPin(problem = "The map is still loading. Try again in a moment.")
+                adding = (adding ?: AddingPin()).copy(problem = "The map is still loading. Try again in a moment.")
+                return@MapScreen
+            }
+            val moving = adding?.moving
+            if (moving != null) {
+                adding = AddingPin(sending = true, moving = moving)
+                onAsk("moveMarker", JSONObject().put("pin", moving.id).put("lat", center.lat).put("lng", center.lng)) { moved ->
+                    if (moved) Log.i("CuroliaMap", "Marker moved")
+                    adding = if (moved) null else AddingPin(problem = "Could not move the pin.", moving = moving)
+                }
                 return@MapScreen
             }
             adding = AddingPin(sending = true)
@@ -267,6 +280,58 @@ fun MapRoute(
                     adding = null
                 } else {
                     adding = AddingPin(problem = "Could not add a pin here.")
+                }
+            }
+        },
+        // With the pin as it is now, so that the check marks follow its tags.
+        markerMenu = markerMenu?.let { menu ->
+            val now = pins.firstOrNull { it.id == menu.pin.id } ?: menu.pin
+            when (menu) {
+                is MarkerMenu.Actions -> menu.copy(pin = now)
+                is MarkerMenu.Tags -> menu.copy(pin = now)
+            }
+        },
+        onMarkerChoice = { choice ->
+            val marked = markerMenu?.pin
+            if (marked != null) {
+                when (choice) {
+                    MarkerChoice.Close -> markerMenu = null
+                    MarkerChoice.Open -> {
+                        markerMenu = null
+                        pinId = marked.id
+                    }
+                    MarkerChoice.Edit -> {
+                        markerMenu = null
+                        onNavigate("${open.path}/pin/${marked.slug}/edit")
+                    }
+                    MarkerChoice.Move -> {
+                        markerMenu = null
+                        pinId = null
+                        // The pin goes under the marker in the middle, from where the map moves it.
+                        framing = Framing(listOf(marked.spot), rest[0]?.second ?: OWN_POSITION_ZOOM, (framing?.serial ?: 0) + 1)
+                        adding = AddingPin(moving = marked)
+                    }
+                    MarkerChoice.SetTags -> markerMenu = MarkerMenu.Tags(marked)
+                    is MarkerChoice.Tag -> tags.firstOrNull { it.id == choice.id }?.let { tag ->
+                        // Shown at once; what is stored takes its place when the pins are read again.
+                        val before = pins
+                        pins = pins.map { if (it.id == marked.id) it.withTag(tag, choice.on) else it }
+                        markerMenu = MarkerMenu.Tags(marked)
+                        working.launch {
+                            val stored = withContext(Dispatchers.IO) { runCatching { source.tagPin(marked.id, tag.id, choice.on) }.isSuccess }
+                            if (stored) {
+                                Log.i("CuroliaMap", "Tag ${if (choice.on) "set" else "taken off"}")
+                                Changes.pinsChanged()
+                            } else {
+                                pins = before
+                                if (markerMenu is MarkerMenu.Tags) markerMenu = MarkerMenu.Tags(marked, problem = "Could not update tags.")
+                            }
+                        }
+                    }
+                    MarkerChoice.Remove -> {
+                        markerMenu = null
+                        removing = RemovingPin(marked)
+                    }
                 }
             }
         },
@@ -353,7 +418,15 @@ fun MapRoute(
             onPin = { pinId = it.id },
             onGroup = { group = it },
             // As "Add pin" does, but with the pressed place already under the marker.
-            onLongPress = if (canAdd && adding == null && search == null && menu == null && group == null) {
+            onMarkerLongPress = if (adding == null && search == null && menu == null && group == null && markerMenu == null) {
+                { pressed ->
+                    Log.i("CuroliaMap", "Long press on a marker")
+                    markerMenu = MarkerMenu.Actions(pressed)
+                }
+            } else {
+                null
+            },
+            onLongPress = if (canAdd && adding == null && search == null && menu == null && group == null && markerMenu == null) {
                 { place, zoom ->
                     Log.i("CuroliaMap", "Long press on the map")
                     // Known before the map has come to rest there.
@@ -376,6 +449,26 @@ fun MapRoute(
             routeLook = open.route,
             darkMap = darkMap(open.style),
             terrain = open.terrain,
+        )
+    }
+    removing?.let { asked ->
+        RemovePinQuestion(
+            asked,
+            onCancel = { removing = null },
+            onDelete = {
+                removing = asked.copy(deleting = true, problem = null)
+                working.launch {
+                    val deleted = withContext(Dispatchers.IO) { runCatching { source.deletePin(asked.pin.id) }.isSuccess }
+                    if (deleted) {
+                        Log.i("CuroliaMap", "Pin removed")
+                        if (pinId == asked.pin.id) pinId = null
+                        removing = null
+                        Changes.pinsChanged()
+                    } else {
+                        removing = asked.copy(deleting = false, problem = "Could not delete this pin.")
+                    }
+                }
+            },
         )
     }
 }
@@ -411,8 +504,11 @@ internal fun cornerButtonBottom(width: Dp, tabsBottom: Dp = 12.dp): Dp {
 private val TIMELINE_MOST = 200.dp
 private const val TIMELINE_PART = 0.3f
 
-/** A new pin's place is being chosen; [sending] while it is made, [problem] when that failed. */
-data class AddingPin(val sending: Boolean = false, val problem: String? = null)
+/**
+ * A new pin's place is being chosen; [sending] while it is made, [problem] when that failed.
+ * With [moving], it is that pin's new place instead ("Move marker" in the marker's menu).
+ */
+data class AddingPin(val sending: Boolean = false, val problem: String? = null, val moving: MapPin? = null)
 
 /** The lists that open from the map's controls. */
 enum class MapMenu { Maps, Tags, Account, About, Credits }
@@ -438,6 +534,9 @@ fun MapScreen(
     adding: AddingPin? = null,
     onAdding: (start: Boolean) -> Unit = {},
     onAddHere: () -> Unit = {},
+    /** The menu a long press on a marker opened, and what was chosen in it. */
+    markerMenu: MarkerMenu? = null,
+    onMarkerChoice: (MarkerChoice) -> Unit = {},
     group: List<MapPin>? = null,
     colors: MarkerColors? = null,
     onPickPin: (MapPin) -> Unit = {},
@@ -606,7 +705,7 @@ fun MapScreen(
                     TagFilterButton("Tag filters", filter.size) { onMenu(MapMenu.Tags) }
                 }
                 RoundButton(FitIcon, "Fit pins", onFit)
-                locate(menu != null || group != null)
+                locate(menu != null || group != null || markerMenu != null)
             }
         }
         // Over the timeline too, when that is open.
@@ -624,6 +723,7 @@ fun MapScreen(
             )
         }
         SlidingSheet(group.takeIf { colors != null }) { group -> if (colors != null) GroupSheet(group, colors, onPickPin, onCloseGroup) }
+        SlidingSheet(markerMenu) { marked -> MarkerSheet(marked, tags, canAdd, onMarkerChoice) }
         SlidingSheet(menu) { menu ->
             when (menu) {
             MapMenu.Maps -> MapsSheet(open.id, open.name, maps, onNavigate) { onMenu(null) }
@@ -645,7 +745,7 @@ private fun BoxScope.AddPinHere(adding: AddingPin, onCancel: () -> Unit, onAddHe
     // The marker's tip, not its middle, is on the spot.
     Icon(
         Icons.Filled.Place,
-        contentDescription = "The new pin's place",
+        contentDescription = if (adding.moving != null) "The pin's new place" else "The new pin's place",
         tint = MaterialTheme.colorScheme.primary,
         modifier = Modifier.align(Alignment.Center).size(44.dp).offset(y = (-20).dp),
     )
@@ -667,7 +767,13 @@ private fun BoxScope.AddPinHere(adding: AddingPin, onCancel: () -> Unit, onAddHe
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FormOutlinedButton(onClick = onCancel, enabled = !adding.sending) { Text("Cancel") }
             FormButton(onClick = onAddHere, enabled = !adding.sending, modifier = Modifier.weight(1f)) {
-                Text(if (adding.sending) "Adding…" else "Add pin here", maxLines = 1)
+                Text(
+                    when {
+                        adding.moving != null -> if (adding.sending) "Moving…" else "Move pin here"
+                        else -> if (adding.sending) "Adding…" else "Add pin here"
+                    },
+                    maxLines = 1,
+                )
             }
         }
     }

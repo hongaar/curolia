@@ -284,6 +284,19 @@ class MapSource(private val rest: SupabaseRest) {
         }.toMap()
     }
 
+    /** Puts a tag on a pin or takes it off, as the web's marker menu does. */
+    fun tagPin(pinId: String, tagId: String, on: Boolean) {
+        if (on) {
+            rest.insert("pin_tags", JSONArray().put(JSONObject().put("pin_id", pinId).put("tag_id", tagId)))
+        } else {
+            rest.delete("pin_tags?pin_id=eq.$pinId&tag_id=eq.$tagId")
+        }
+    }
+
+    fun deletePin(pinId: String) {
+        rest.delete("pins?id=eq.$pinId")
+    }
+
     fun tags(mapId: String): List<PinTag> =
         parseTags(rest.get("tags?select=id,name,color,icon_emoji&map_id=eq.$mapId&order=name"))
 }

@@ -122,6 +122,8 @@ fun PinMapView(
     modifier: Modifier = Modifier,
     /** Hears a long press beside the markers, and the place moves to the middle; null when it does nothing. */
     onLongPress: ((place: LngLat, zoom: Double) -> Unit)? = null,
+    /** Hears a long press on a single pin's marker; null when it does nothing. A group has no menu, as on the web. */
+    onMarkerLongPress: ((MapPin) -> Unit)? = null,
     /** The pin whose sheet is open: its marker gets a ring and moves into view above the sheet. */
     selected: MapPin? = null,
     /** Counts the taps on "Fit pins"; each one brings every pin back into view. */
@@ -152,6 +154,7 @@ fun PinMapView(
     val onGroupNow by rememberUpdatedState(onGroup)
     val onRestNow by rememberUpdatedState(onRest)
     val onLongPressNow by rememberUpdatedState(onLongPress)
+    val onMarkerLongPressNow by rememberUpdatedState(onMarkerLongPress)
     val coveredNow by rememberUpdatedState(covered)
     val colorsNow by rememberUpdatedState(colors)
     val photosNow by rememberUpdatedState(photos)
@@ -238,8 +241,15 @@ fun PinMapView(
             // The map may drop a photo marker's picture once it is out of view; it asks again later.
             mapView.addOnCanRemoveUnusedStyleImageListener { name -> name in drawn.photoLooks }
             ready.addOnMapLongClickListener { point ->
+                val marker = markerAt(ready, point)
+                if (marker != null) {
+                    val menu = onMarkerLongPressNow ?: return@addOnMapLongClickListener false
+                    if (marker.pins.size != 1) return@addOnMapLongClickListener false
+                    mapView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    menu(marker.pins[0])
+                    return@addOnMapLongClickListener true
+                }
                 val hear = onLongPressNow ?: return@addOnMapLongClickListener false
-                if (markerAt(ready, point) != null) return@addOnMapLongClickListener false
                 mapView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 // So that the sheet of an open pin, which closes, does not take the map back.
                 drawn.movedByHand = true
