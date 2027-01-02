@@ -1,5 +1,7 @@
 package com.curolia.app.ui.profile
 
+import com.curolia.app.ui.form.FieldName
+import com.curolia.app.ui.form.Hint
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormField
 import com.curolia.app.ui.form.FormOutlinedButton
@@ -385,15 +387,7 @@ private fun ProfileForm(
     FormButton(onClick = onSave, enabled = !state.saving) { Text(if (state.saving) "Saving…" else "Save changes") }
 }
 
-@Composable
-private fun FieldName(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
-}
 
-@Composable
-private fun Hint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
 
 @Composable
 private fun Problem(text: String) {

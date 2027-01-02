@@ -1,5 +1,7 @@
 package com.curolia.app.ui.mapsettings
 
+import com.curolia.app.ui.form.FieldName
+import com.curolia.app.ui.form.Hint
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormField
 import com.curolia.app.ui.form.FormOutlinedButton
@@ -356,15 +358,7 @@ internal fun Option(label: String, checked: Boolean, enabled: Boolean, onChange:
     }
 }
 
-@Composable
-internal fun FieldName(text: String) {
-    Text(text, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
-}
 
-@Composable
-internal fun Hint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
 
 @Composable
 internal fun SectionTitle(text: String) {

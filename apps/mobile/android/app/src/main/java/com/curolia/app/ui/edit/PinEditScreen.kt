@@ -1,5 +1,8 @@
 package com.curolia.app.ui.edit
 
+import com.curolia.app.ui.form.FieldName
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormField
 import com.curolia.app.ui.form.FormOutlinedButton
@@ -661,39 +664,30 @@ private fun DeleteQuestion(onDismiss: () -> Unit, onDelete: () -> Unit) {
     )
 }
 
-@Composable
-private fun FieldName(text: String) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
 
-/** A day to pick from a calendar, with a cross to clear it. */
+/**
+ * A day to pick from a calendar, with a cross to clear it. It is the form's own field, which
+ * cannot be typed in: a tap anywhere on it opens the calendar.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DayField(name: String, day: String?, onDay: (String?) -> Unit, modifier: Modifier) {
     var picking by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(4.dp)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        FieldName(name)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .border(1.dp, MaterialTheme.colorScheme.outline, shape)
-                .clickable(onClickLabel = "Pick the ${name.lowercase()}") { picking = true }
-                .heightIn(min = 52.dp)
-                .padding(start = 12.dp, end = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                shortDay(day) ?: "No date",
-                maxLines = 1,
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (day != null) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            if (day != null) {
-                // Smaller than a usual icon button, so that the day fits beside it on a narrow phone.
-                IconButton(onClick = { onDay(null) }, modifier = Modifier.size(36.dp)) {
+    val taps = remember { MutableInteractionSource() }
+    LaunchedEffect(taps) {
+        taps.interactions.collect { if (it is PressInteraction.Release) picking = true }
+    }
+    FormField(
+        value = shortDay(day).orEmpty(),
+        onValueChange = {},
+        modifier = modifier,
+        label = { Text(name, maxLines = 1) },
+        readOnly = true,
+        singleLine = true,
+        interactionSource = taps,
+        trailingIcon = if (day != null) {
+            {
+                IconButton(onClick = { onDay(null) }) {
                     Icon(
                         Icons.Filled.Close,
                         contentDescription = "Clear the ${name.lowercase()}",
@@ -701,11 +695,11 @@ private fun DayField(name: String, day: String?, onDay: (String?) -> Unit, modif
                         modifier = Modifier.size(18.dp),
                     )
                 }
-            } else {
-                Spacer(Modifier.size(12.dp))
             }
-        }
-    }
+        } else {
+            null
+        },
+    )
     if (picking) {
         val picker = rememberDatePickerState(initialSelectedDateMillis = dayToMillis(day))
         DatePickerDialog(

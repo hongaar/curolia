@@ -1,5 +1,7 @@
 package com.curolia.app.ui.mapsettings
 
+import com.curolia.app.ui.form.FieldName
+import com.curolia.app.ui.form.Hint
 import com.curolia.app.ui.map.SlidingSheet
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormField

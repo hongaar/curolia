@@ -1,5 +1,6 @@
 package com.curolia.app.ui.settings
 
+import com.curolia.app.ui.form.Hint
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormOutlinedButton
 import android.util.Log
@@ -234,7 +235,3 @@ private fun SwitchRow(name: String, hint: String, checked: Boolean, enabled: Boo
     }
 }
 
-@Composable
-internal fun Hint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
