@@ -11,6 +11,7 @@ import { useMinMd } from "@/hooks/use-min-md";
 import { pinDetailHref } from "@/lib/app-paths";
 import { featureFlags } from "@/lib/feature-flags";
 import type { MapRoute } from "@/lib/map-route";
+import { reportablePerson } from "@/lib/moderation";
 import { pinCoverPhoto } from "@/lib/pin-cover";
 import { formatPinDateRange } from "@/lib/pin-dates";
 import {
@@ -28,6 +29,7 @@ import {
   usePinOutputPlugins,
 } from "@/lib/use-pin-output-plugins";
 import { useAuth } from "@/providers/auth-provider";
+import { useModeration } from "@/providers/moderation-provider";
 import type { Photo, Pin } from "@/types/database";
 import {
   OPEN_METEO_PLUGIN_ID,
@@ -128,6 +130,7 @@ function PinDetailBodyContent({
     PinTripTimelineSection,
   } = use(loadPinDetailParts());
   const { user } = useAuth();
+  const { openReport } = useModeration();
   const { plugins: enabledPlugins } = useEnabledPlugins();
   const { mapOutputPlugins, viewerOutputPlugins } = usePinOutputPlugins(
     pin.id,
@@ -434,6 +437,17 @@ function PinDetailBodyContent({
               pinDate={pin.date}
               pinEndDate={pin.end_date}
               pinSurface="display"
+              onReportComment={(comment) =>
+                openReport({
+                  type: "comment",
+                  id: comment.id,
+                  person: reportablePerson(
+                    comment.authorUserId,
+                    comment.authorName,
+                    user?.id,
+                  ),
+                })
+              }
             />
           );
         })}
@@ -442,6 +456,27 @@ function PinDetailBodyContent({
           updatedAt={pin.updated_at}
           creatorDisplayName={pin.creator?.display_name}
           modifierDisplayName={pin.modifier?.display_name}
+          action={
+            canEdit ? null : (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  openReport({
+                    type: "pin",
+                    id: pin.id,
+                    person: reportablePerson(
+                      pin.created_by_user_id,
+                      pin.creator?.display_name,
+                      user?.id,
+                    ),
+                  })
+                }
+              >
+                Report pin
+              </Button>
+            )
+          }
         />
       </PinDetailContent>
       <PinPhotoLightbox

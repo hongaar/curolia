@@ -17,7 +17,7 @@ import {
 } from "@curolia/ui/plugin-pin";
 import { Textarea } from "@curolia/ui/textarea";
 import { useQuery } from "@tanstack/react-query";
-import { Trash2Icon } from "lucide-react";
+import { FlagIcon, Trash2Icon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { CommentAuthorAvatar } from "./comment-author-avatar";
@@ -44,6 +44,7 @@ export function CommentsPinInteractionSection({
   userId,
   pinId,
   mapId,
+  onReportComment,
 }: PinInteractionSectionProps) {
   const [body, setBody] = useState("");
   const [displayName, setDisplayName] = useState(() =>
@@ -178,6 +179,22 @@ export function CommentsPinInteractionSection({
                       />
                       <p>{comment.body}</p>
                     </PluginPinItemMain>
+                    {!isAuthor && onReportComment ? (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label="Report comment"
+                        onClick={() =>
+                          onReportComment({
+                            id: comment.id,
+                            authorUserId: comment.author_user_id,
+                            authorName: comment.author_display_name,
+                          })
+                        }
+                      >
+                        <FlagIcon />
+                      </Button>
+                    ) : null}
                     {canRemove ? (
                       <Button
                         variant="ghost"
