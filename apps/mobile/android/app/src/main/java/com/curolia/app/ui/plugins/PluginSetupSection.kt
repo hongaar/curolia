@@ -1,5 +1,7 @@
 package com.curolia.app.ui.plugins
 
+import com.curolia.app.ui.form.FieldName
+import com.curolia.app.ui.form.Hint
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormField
 import com.curolia.app.ui.form.FormOutlinedButton
@@ -21,8 +23,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.curolia.app.ui.mapsettings.Choices
-import com.curolia.app.ui.mapsettings.FieldName
-import com.curolia.app.ui.mapsettings.Hint
 import com.curolia.app.ui.mapsettings.Notice
 import com.curolia.app.ui.mapsettings.Problem
 import kotlinx.coroutines.Dispatchers

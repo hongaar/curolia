@@ -1,5 +1,6 @@
 package com.curolia.app.ui.developers
 
+import com.curolia.app.ui.form.Hint
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormField
 import com.curolia.app.ui.form.FormOutlinedButton
@@ -287,10 +288,6 @@ internal fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScop
     )
 }
 
-@Composable
-internal fun Hint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
 
 @Composable
 internal fun Modifier.codeBox(): Modifier = clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant)

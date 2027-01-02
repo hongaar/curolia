@@ -1,5 +1,6 @@
 package com.curolia.app.ui.invitation
 
+import com.curolia.app.ui.form.Hint
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormOutlinedButton
 import androidx.compose.foundation.background
@@ -105,7 +106,3 @@ fun InvitationScreen(
     }
 }
 
-@Composable
-private fun Hint(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
