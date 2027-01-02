@@ -59,6 +59,7 @@ import com.curolia.app.ui.settings.SettingsSource
 import com.curolia.app.ui.signin.ForgotPasswordRoute
 import com.curolia.app.ui.signin.SignInRoute
 import com.curolia.app.ui.signin.SignInTab
+import com.curolia.app.ui.signin.WelcomeScreen
 import com.curolia.app.ui.plugins.PluginSetupSource
 import com.curolia.app.ui.plugins.PluginsRoute
 import com.curolia.app.ui.plugins.parsePluginChoices
@@ -87,8 +88,18 @@ private const val COVERED_MILLIS = 300L
 /**
  * Lets a screen that moves aside, such as the pin's page while it is pulled down, have the kept
  * screen it covers drawn below it (true), and hidden again when it is back in place (false).
+ * The answer says whether that screen is the map, where the pin's sheet stands at half height.
  */
-val LocalPeekBelow = compositionLocalOf<(Boolean) -> Unit> { {} }
+val LocalPeekBelow = compositionLocalOf<(Boolean) -> Boolean> { { false } }
+
+/** The kept screen below the screen in front: its name, and whether it is still drawn, as it is just after it was covered. */
+data class ScreenBelow(val name: String, val drawn: Boolean)
+
+/**
+ * The kept screen that lies below the screen in front, or null when there is none. A pin's page
+ * reads it to know whether it opened over the blog or gallery, where it slides up.
+ */
+val LocalScreenBelow = compositionLocalOf<() -> ScreenBelow?> { { null } }
 
 /**
  * Draws a native screen over the web view while the web app is on that screen's route.
@@ -109,10 +120,13 @@ class NativeScreenPlugin : Plugin() {
     /** Whether the screen in front has moved aside and shows the kept screen below it. */
     private var peeking = false
 
-    private fun peekBelow(show: Boolean) {
+    private fun screenBelow(): ScreenBelow? = covered?.let { name -> shown[name]?.let { ScreenBelow(name, it.view.visibility == View.VISIBLE) } }
+
+    private fun peekBelow(show: Boolean): Boolean {
         peeking = show
-        val below = shown[covered] ?: return
+        val below = shown[covered] ?: return false
         if (!below.inFront.value) below.view.visibility = if (show) View.VISIBLE else View.GONE
+        return covered == "map"
     }
 
     @PluginMethod
@@ -134,7 +148,7 @@ class NativeScreenPlugin : Plugin() {
                 val inFront = mutableStateOf(true)
                 val view = ComposeView(activity).also {
                     it.setContent {
-                        CompositionLocalProvider(LocalScreenInFront provides inFront.value, LocalPeekBelow provides ::peekBelow) {
+                        CompositionLocalProvider(LocalScreenInFront provides inFront.value, LocalPeekBelow provides ::peekBelow, LocalScreenBelow provides ::screenBelow) {
                             CuroliaTheme { screen.content(state.value) }
                         }
                     }
@@ -357,6 +371,9 @@ class NativeScreenPlugin : Plugin() {
                 onBack = ::back,
                 onNavigate = ::navigate,
             )
+        },
+        "welcome" to Screen {
+            WelcomeScreen(onSignUp = { navigate("/login?tab=signup") }, onLogIn = { navigate("/login") })
         },
         "forgotPassword" to Screen { ForgotPasswordRoute(onAsk = ::askForAnswer, onBack = ::back) },
         "pinEdit" to Screen { params ->

@@ -1,10 +1,11 @@
 package com.curolia.app.ui.mapsettings
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormField
+import com.curolia.app.ui.form.FormOutlinedButton
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -159,7 +160,7 @@ fun GoogleMapsSection(
             }
             else -> {
                 Hint(googleMapsStatusLine(status))
-                if (status.linked && !state.open) OutlinedButton(onClick = onOpen) { Text(openLabel(status)) }
+                if (status.linked && !state.open) FormOutlinedButton(onClick = onOpen) { Text(openLabel(status)) }
                 if (status.linked && state.open) GoogleMapsForm(state, status, onDownload, onSelect, onRetry)
             }
         }
@@ -167,7 +168,7 @@ fun GoogleMapsSection(
         state.notice?.let { Notice(it) }
         if (state.open && status?.run { linked && !importing && !downloading } == true && state.lists != null) {
             val places = state.chosen.sumOf { it.places }
-            Button(onClick = onImport, enabled = state.canImport) {
+            FormButton(onClick = onImport, enabled = state.canImport) {
                 Text(
                     when {
                         state.starting -> "Starting…"
@@ -200,7 +201,7 @@ private fun GoogleMapsForm(
             "Curolia copies places from your Google Maps saved lists and My Maps into pins on this map. Download your Google " +
                 "data once, then import one or more lists to any map.",
         )
-        OutlinedButton(onClick = onDownload, enabled = !state.starting) { Text(if (state.starting) "Starting…" else "Start download") }
+        FormOutlinedButton(onClick = onDownload, enabled = !state.starting) { Text(if (state.starting) "Starting…" else "Start download") }
     }
     if (!status.downloaded) return
     val lists = state.lists

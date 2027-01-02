@@ -1,15 +1,15 @@
 package com.curolia.app.ui.settings
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormField
+import com.curolia.app.ui.form.FormOutlinedButton
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -72,7 +72,7 @@ fun PasswordSection(state: PasswordState, onState: (PasswordState) -> Unit, onSu
     if (!state.open) {
         Section("Password", "You need your current password to choose a new one.") {
             state.message?.let { Notice(it) }
-            Button(onClick = { onState(PasswordState(open = true)) }) { Text("Change password") }
+            FormButton(onClick = { onState(PasswordState(open = true)) }) { Text("Change password") }
         }
         return
     }
@@ -91,10 +91,10 @@ fun PasswordSection(state: PasswordState, onState: (PasswordState) -> Unit, onSu
         ) { onState(state.copy(confirm = it)) }
         state.message?.let { Notice(it) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onSubmit, enabled = state.ready) {
+            FormButton(onClick = onSubmit, enabled = state.ready) {
                 Text(if (state.busy) "One moment…" else "Save new password")
             }
-            OutlinedButton(onClick = { onState(PasswordState()) }, enabled = !state.busy) { Text("Cancel") }
+            FormOutlinedButton(onClick = { onState(PasswordState()) }, enabled = !state.busy) { Text("Cancel") }
         }
     }
 }
@@ -113,7 +113,7 @@ private fun PasswordField(
     onDone: (() -> Unit)? = null,
     onValue: (String) -> Unit,
 ) {
-    OutlinedTextField(
+    FormField(
         value = value,
         onValueChange = onValue,
         label = { Text(label) },

@@ -1,3 +1,6 @@
+import { useNativeScreen } from "@/hooks/use-native-screen";
+import { featureFlags } from "@/lib/feature-flags";
+import { hasNativeScreens } from "@/lib/native-screen";
 import { mayHaveSession } from "@/lib/stored-session";
 import { useAuth } from "@/providers/auth-provider";
 import { LazySignedInRoot } from "@/routes/lazy-app-area";
@@ -10,6 +13,12 @@ import { useState } from "react";
 export function RootPage() {
   const { user, loading } = useAuth();
   const [waitForSession] = useState(mayHaveSession);
+  const guest = !user && !(loading && waitForSession);
+
+  // The Android app draws the welcome itself; its buttons lead to the sign in routes.
+  useNativeScreen("welcome", {
+    enabled: featureFlags.nativeSignIn && hasNativeScreens() && guest,
+  });
 
   if (user) return <LazySignedInRoot />;
 

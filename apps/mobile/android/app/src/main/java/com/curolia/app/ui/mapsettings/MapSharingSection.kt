@@ -1,5 +1,8 @@
 package com.curolia.app.ui.mapsettings
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormField
+import com.curolia.app.ui.form.FormOutlinedButton
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,15 +24,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -253,7 +253,7 @@ fun MapSharingSection(
         Panel(error = true) {
             Text("Delete map", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onBackground)
             Hint("Permanently delete “${sharing.name}” and all of its pins. You cannot delete your only map.")
-            Button(
+            FormButton(
                 onClick = { actions.onState(state.copy(question = SharingQuestion.Delete, notice = null, problem = null)) },
                 enabled = !state.busy,
                 colors = dangerous(),
@@ -320,7 +320,7 @@ private fun Member(
 @Composable
 private fun InvitePart(state: MapSharingState, actions: SharingActions) {
     Part("Invite by email") {
-        OutlinedTextField(
+        FormField(
             value = state.inviteEmail,
             onValueChange = { actions.onState(state.copy(inviteEmail = it)) },
             label = { Text("Email") },
@@ -342,7 +342,7 @@ private fun InvitePart(state: MapSharingState, actions: SharingActions) {
                 }
             }
             Box(Modifier.weight(1f))
-            Button(onClick = actions.onInvite, enabled = !state.busy && state.inviteEmail.isNotBlank()) { Text("Send invite") }
+            FormButton(onClick = actions.onInvite, enabled = !state.busy && state.inviteEmail.isNotBlank()) { Text("Send invite") }
         }
         Hint(
             "If they already have an account, they get an in-app notification. Pending invites work after they sign up " +
@@ -379,7 +379,7 @@ private fun VisibilityPart(state: MapSharingState, sharing: MapSharing, link: St
                     )
                 }
             }
-            OutlinedTextField(
+            FormField(
                 value = link,
                 onValueChange = {},
                 label = { Text("Public link") },
@@ -387,7 +387,7 @@ private fun VisibilityPart(state: MapSharingState, sharing: MapSharing, link: St
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedButton(onClick = actions.onCopyLink) { Text("Copy link") }
+            FormOutlinedButton(onClick = actions.onCopyLink) { Text("Copy link") }
         }
     }
 }
@@ -416,7 +416,7 @@ internal fun TransferForm(state: MapSharingState, mapName: String, onEmail: (Str
             "Enter the new owner's email. They must have an account. You will become a contributor. All map " +
                 "plugins and calendar feed links for “$mapName” will be removed. This cannot be undone from here.",
         )
-        OutlinedTextField(
+        FormField(
             value = state.transferEmail,
             onValueChange = onEmail,
             label = { Text("New owner email") },

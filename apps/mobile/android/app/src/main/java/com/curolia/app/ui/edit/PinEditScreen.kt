@@ -1,5 +1,8 @@
 package com.curolia.app.ui.edit
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormField
+import com.curolia.app.ui.form.FormOutlinedButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,7 +33,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -38,7 +40,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -67,7 +68,6 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -383,7 +383,7 @@ fun PinEditScreen(
                     if (state.problem != null) {
                         Text(state.problem, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                     }
-                    OutlinedTextField(
+                    FormField(
                         value = draft.title,
                         onValueChange = { onDraft(draft.copy(title = it)) },
                         label = { Text("Title") },
@@ -396,7 +396,7 @@ fun PinEditScreen(
                         DayField("Start date", draft.date, { onDraft(draft.copy(date = it)) }, Modifier.weight(1f))
                         DayField("End date", draft.endDate, { onDraft(draft.copy(endDate = it)) }, Modifier.weight(1f))
                     }
-                    OutlinedTextField(
+                    FormField(
                         value = draft.description,
                         onValueChange = { onDraft(draft.copy(description = it)) },
                         label = { Text("Description") },
@@ -495,7 +495,7 @@ private fun PhotosEditor(
                 )
             }
         }
-        OutlinedButton(onClick = onAdd, enabled = !state.busy) { Text(state.photoWork ?: "Add photos") }
+        FormOutlinedButton(onClick = onAdd, enabled = !state.busy) { Text(state.photoWork ?: "Add photos") }
         if (state.photoProblem != null) {
             Text(state.photoProblem, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
@@ -549,7 +549,7 @@ private fun LinksEditor(state: PinEditState.Editing, onDraft: (String) -> Unit, 
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
+            FormField(
                 value = state.linkDraft,
                 onValueChange = onDraft,
                 label = { Text("Add a link") },
@@ -638,7 +638,7 @@ private fun PlacePicker(
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (state.problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Button(onClick = { onMove(center) }, enabled = !state.moving, modifier = Modifier.fillMaxWidth()) {
+            FormButton(onClick = { onMove(center) }, enabled = !state.moving, modifier = Modifier.fillMaxWidth()) {
                 Text(if (state.moving) "Moving…" else "Move pin here")
             }
         }

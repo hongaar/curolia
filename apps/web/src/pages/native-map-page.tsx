@@ -44,7 +44,12 @@ export function NativeMapPage() {
     enabled: true,
     // A new pin is made here, where its place is named, and then opened to be filled in.
     onAsk: async (what, data) => {
-      if (what === "signOut") return signOut();
+      if (what === "signOut") {
+        await signOut();
+        // This address needs an account, so leave it for the welcome.
+        void navigate("/", { replace: true });
+        return;
+      }
       if (what !== "addPin" || !activeMap || !route || !canEdit) {
         throw new Error(`Cannot do "${what}"`);
       }
