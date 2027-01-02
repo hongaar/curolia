@@ -72,6 +72,13 @@ function DemoChangelog({ admin = false }: { admin?: boolean }) {
           </Button>
         ) : undefined
       }
+      footer={
+        admin ? (
+          <Button size="xs" variant="link">
+            View all
+          </Button>
+        ) : undefined
+      }
     >
       <HomeFeedChangelogItem
         date="Nov 23, 2026"
@@ -168,7 +175,7 @@ export const ChangelogAdmin: Story = {
     </div>
   ),
   ...storyDocs(
-    "Admin view: add action in the header, edit controls per entry.",
+    "Admin view: add action in the header, edit controls per entry, link to older entries.",
   ),
 };
 

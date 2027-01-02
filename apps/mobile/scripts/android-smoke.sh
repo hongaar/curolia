@@ -495,11 +495,13 @@ map_cover() {
   echo "Made a pin's photo the map's cover."
 }
 
-# Opens the profile Android draws itself from the account menu, makes the profile unlisted and
-# saves a name, which the web app does.
+# Opens the public profile from the account menu and from there the form, which Android draws
+# itself, makes the profile unlisted and saves a name, which the web app does.
 profile() {
   wait_for "native:Account" && tap "native:Account" && wait_for "native:Sign out" || return 1
-  tap "native:Profile" && wait_for "native:Upload photo" || return 1
+  # The menu opens the public page, which leads to the form.
+  tap "native:Profile" && wait_for "native:Edit profile" || return 1
+  tap "native:Edit profile" && wait_for "native:Upload photo" || return 1
   report profile
   tap "native:field:1" && sleep 1 && adb shell input text "Anna" || return 1
   # Closes the keyboard, which covers the lower half of the form.
@@ -518,8 +520,10 @@ profile() {
   scroll_to "native:Profile saved" 7 5 || return 1
   report profile-saved
   adb shell input keyevent BACK
+  wait_for "native:Edit profile" || return 1
+  adb shell input keyevent BACK
   wait_for "native:Account" || return 1
-  echo "Opened the native profile from the account menu, made it unlisted and saved a name."
+  echo "Opened the native public profile from the account menu and its form from there, made it unlisted and saved a name."
 }
 
 # Opens and fills in the password form at the end of the native settings; the web app changes the password.

@@ -5,6 +5,7 @@
  */
 import siteFile from "../../content/site.json";
 import type {
+  LandingLink,
   LandingPageContent,
   LandingPageFile,
   LandingSection,
@@ -67,6 +68,17 @@ export function storyAt(name: string): StoryContent | undefined {
   return story ? withMediaUrls(story) : undefined;
 }
 
+/** A story with a longer text invites to read on, on its own page. */
+export function storyLink(
+  name: string,
+  story: StoryContent,
+): LandingLink | undefined {
+  if (story.link) return story.link;
+  return story.body
+    ? { label: "Read the whole story", to: `/stories/${name}` }
+    : undefined;
+}
+
 /** Fills in the stories a page names. A story that is gone is left out. */
 export function withStories(page: LandingPageFile): LandingPageContent {
   return {
@@ -75,12 +87,7 @@ export function withStories(page: LandingPageFile): LandingPageContent {
       if (section.kind !== "story") return [section];
       const story = storyNamed(section.story);
       if (!story) return [];
-      // A story with a longer text invites to read on, on its own page.
-      const link =
-        story.link ??
-        (story.body
-          ? { label: "Read the whole story", to: `/stories/${section.story}` }
-          : undefined);
+      const link = storyLink(section.story, story);
       return [{ ...story, link, kind: "story", id: section.id }];
     }),
   };

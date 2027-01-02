@@ -1,4 +1,9 @@
+import {
+  SegmentedSwitcher,
+  SegmentedSwitcherLink,
+} from "@curolia/ui/segmented-switcher";
 import * as React from "react";
+import { useLocation } from "react-router-dom";
 
 import type {
   LandingPageFile,
@@ -7,11 +12,13 @@ import type {
 } from "../content/landing-types";
 import {
   siteContent,
+  storyLink,
   withMediaUrls,
   withStories,
 } from "../content/site-content";
 import type { ContactPage, TextPage } from "../content/text-pages";
 import { LandingPage, LandingStoryPage } from "../pages/landing-page";
+import { StoryArticle } from "../pages/story-page";
 import { ContactPageContent, TextPageContent } from "../pages/text-pages";
 import {
   currentDraft,
@@ -42,13 +49,61 @@ class DraftBoundary extends React.Component<
   }
 }
 
+/**
+ * A story in both places it is shown: on a landing page and on its own page.
+ * The address inside the frame says which, so that "Read the whole story" on
+ * the short form opens the full page here too.
+ */
+function DraftStory({ story, name }: { story: StoryContent; name?: string }) {
+  const full = useLocation().pathname.startsWith("/stories");
+
+  React.useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [full]);
+
+  return (
+    <>
+      {full ? (
+        // Its links lead to the site itself, which would replace the preview.
+        <div
+          onClickCapture={(event) => {
+            if ((event.target as Element).closest("a")) event.preventDefault();
+          }}
+        >
+          <StoryArticle name={name} story={story} />
+        </div>
+      ) : (
+        <LandingStoryPage
+          story={{ ...story, link: storyLink(name ?? "new", story) }}
+        />
+      )}
+      <div style={SWITCH_STYLE}>
+        <SegmentedSwitcher aria-label="Preview">
+          <SegmentedSwitcherLink to="/" end>
+            Landing page
+          </SegmentedSwitcherLink>
+          <SegmentedSwitcherLink to="/stories">Full page</SegmentedSwitcherLink>
+        </SegmentedSwitcher>
+      </div>
+    </>
+  );
+}
+
+const SWITCH_STYLE: React.CSSProperties = {
+  position: "fixed",
+  bottom: "1rem",
+  left: "50%",
+  zIndex: 10,
+  transform: "translateX(-50%)",
+};
+
 function DraftPage({ draft }: { draft: PreviewDraft }) {
   const data = withMediaUrls(draft.data);
   if (draft.collection === "pages") {
     return <LandingPage page={withStories(data as LandingPageFile)} />;
   }
   if (draft.collection === "stories") {
-    return <LandingStoryPage story={data as StoryContent} />;
+    return <DraftStory story={data as StoryContent} name={draft.slug} />;
   }
   if (draft.collection === "texts") {
     return draft.file === "contact" ? (

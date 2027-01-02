@@ -1,7 +1,6 @@
-import { useOwnProfile } from "@/hooks/use-own-profile";
+import { useOpenOwnProfile, useOwnProfile } from "@/hooks/use-own-profile";
 import { UserAvatar } from "@/components/user-avatar";
 import { useUnreadNotificationsCount } from "@/hooks/use-map-access";
-import { profileEditHref, publicProfileHref } from "@/lib/profile-route";
 import { useAuth } from "@/providers/auth-provider";
 import { useNavigationShell } from "@/providers/navigation-shell-provider";
 import {
@@ -26,15 +25,10 @@ export function AccountMenu() {
   const { openAboutDialog } = useNavigationShell();
 
   const profileQuery = useOwnProfile();
+  const openProfile = useOpenOwnProfile();
 
   const unreadQuery = useUnreadNotificationsCount(user?.id);
   const hasUnread = (unreadQuery.data ?? 0) > 0;
-
-  async function openProfile() {
-    // A quick click can come before the profile is there.
-    const profile = profileQuery.data ?? (await profileQuery.refetch()).data;
-    navigate(profile ? publicProfileHref(profile.slug) : profileEditHref());
-  }
 
   return (
     <>

@@ -9,6 +9,8 @@ export type PreviewDraft = {
   collection: string;
   /** Name of the file, for a collection of fixed files. */
   file?: string;
+  /** Name of the entry's file, for other collections. A new entry has none. */
+  slug?: string;
   /** The values of the fields, as they would be saved. */
   data: Record<string, unknown>;
 };
@@ -19,6 +21,7 @@ type EditorMessage = {
   type?: string;
   collection?: string;
   file?: string;
+  slug?: string;
   data?: Record<string, unknown>;
   assets?: DraftAsset[];
   keyPath?: string;
@@ -78,6 +81,7 @@ function connect(): void {
       latest = {
         collection: data.collection,
         file: data.file,
+        slug: data.slug,
         data: withDraftAssets(data.data ?? {}, data.assets ?? [], assetUrls),
       };
       for (const listener of listeners) listener();

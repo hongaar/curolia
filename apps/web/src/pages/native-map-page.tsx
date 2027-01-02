@@ -6,6 +6,7 @@ import {
   useUnreadNotificationsCount,
 } from "@/hooks/use-map-access";
 import { useNativeAccount } from "@/hooks/use-native-account";
+import { useOpenOwnProfile } from "@/hooks/use-own-profile";
 import { pinEditHref } from "@/lib/app-paths";
 import { createPinAtLocation } from "@/lib/create-pin-at-location";
 import { featureFlags } from "@/lib/feature-flags";
@@ -31,6 +32,7 @@ export function NativeMapPage() {
   const { activeMap, memberMaps } = useMap();
   const { user, signOut } = useAuth();
   const account = useNativeAccount();
+  const openProfile = useOpenOwnProfile();
   const unread = useUnreadNotificationsCount(user?.id).data ?? 0;
   // The maps to switch to. Someone else's map is not among them, so the list then leads home.
   const maps = nativeMapChoices(memberMaps);
@@ -48,6 +50,10 @@ export function NativeMapPage() {
         await signOut();
         // This address needs an account, so leave it for the welcome.
         void navigate("/", { replace: true });
+        return;
+      }
+      if (what === "openProfile") {
+        await openProfile();
         return;
       }
       if (what !== "addPin" || !activeMap || !route || !canEdit) {

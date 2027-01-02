@@ -221,6 +221,7 @@ internal fun PinDetails(
             val others = pin.photos.filter { it.id != cover?.id }
             if (others.isNotEmpty()) PhotoRows(others, photo) { onPhoto(pin.photos.indexOf(others[it])) }
             if (pin.links.isNotEmpty()) LinkList(pin.links, onLink, photo)
+            if (pin.linkedPlace != null) LinkedPlaceCards(pin.linkedPlace)
             if (pin.music != null) MusicCard(pin.music, onLink, photo)
             if (pin.article != null) ArticleCard(pin.article, onLink, photo)
             if (pin.route != null) RouteCard(pin.route)

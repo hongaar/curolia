@@ -25,6 +25,26 @@ class PinPluginsTest {
     }
 
     @Test
+    fun readsALinkedPlace() {
+        val answer = """{"place":{"placeId":"p1","name":"Colosseum","subtitle":"monument","pinCount":3,
+            "metadata":{"wikipedia_extract":{"value":" An amphitheatre. "}}}}"""
+        val place = parseLinkedPlace(answer)
+        assertEquals(LinkedPlace("monument", 3, "An amphitheatre."), place)
+        assertEquals(listOf("Type" to "monument", "Saved by" to "3 travelers"), place?.facts)
+    }
+
+    @Test
+    fun aLinkedPlaceSavedOnceHasOneTraveler() {
+        assertEquals(listOf("Saved by" to "1 traveler"), parseLinkedPlace("""{"place":{"pinCount":1}}""")?.facts)
+    }
+
+    @Test
+    fun aLinkedPlaceWithNothingToShowIsNone() {
+        assertNull(parseLinkedPlace("""{"place":{"name":"Place","pinCount":0,"metadata":{}}}"""))
+        assertNull(parseLinkedPlace("""{"error":"place_not_found"}"""))
+    }
+
+    @Test
     fun readsAnArticle() {
         assertEquals(
             PinArticle("Colosseum", "An amphitheatre.", "https://it.wikipedia.org/wiki/Colosseo", null, "IT"),
