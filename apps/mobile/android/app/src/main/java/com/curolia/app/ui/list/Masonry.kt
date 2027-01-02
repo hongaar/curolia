@@ -1,5 +1,6 @@
 package com.curolia.app.ui.list
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
@@ -64,12 +65,12 @@ fun <T : Any> MasonryGrid(
     below: Dp,
     side: Dp,
     bottom: Dp,
+    scroll: ScrollState = rememberScrollState(),
     header: @Composable () -> Unit,
     card: @Composable (T) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val viewport = constraints.maxHeight
-        val scroll = rememberScrollState()
         // Cards are added and removed in steps, so most frames of a scroll lay out nothing.
         val step = (viewport / 4).coerceAtLeast(1)
         val scrolled by remember(step) { derivedStateOf { scroll.value / step * step } }

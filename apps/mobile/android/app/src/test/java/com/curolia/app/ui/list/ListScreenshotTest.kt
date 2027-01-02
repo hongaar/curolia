@@ -5,20 +5,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import com.curolia.app.ui.map.MapChoice
 import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.map.parseHexColor
 import com.curolia.app.ui.pin.PinPhoto
+import com.curolia.app.ui.pin.Reaction
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -39,6 +42,8 @@ class ListScreenshotTest {
     val compose = createComposeRule()
 
     private val map = ListMap("m", "Italy 2026", "Two weeks from Rome to the lakes.", "/anna/italy")
+    private val owner = ListOwner("Anna", "Always looking for the next lake.", "https://example.com/anna.jpg", "/anna")
+    private val summaries = mapOf("2" to PinSummary(listOf(Reaction("👍", 3), Reaction("❤️", 1)), comments = 2))
     private val wide = PinPhoto("w", "", 4000, 3000)
     private val tall = PinPhoto("t", "", 3000, 4000)
     private val pins = listOf(
@@ -78,9 +83,51 @@ class ListScreenshotTest {
     @Test
     fun blogDark() = capture(MapView.Blog, dark = true, ListState.Loaded(pins))
 
-    /** Someone else's map has no settings button. */
+    /** Someone else's map names its owner above the order and has no settings button. */
     @Test
-    fun ofSomeoneElse() = capture(MapView.Gallery, dark = false, ListState.Loaded(pins), maps = emptyList())
+    fun ofSomeoneElse() = capture(MapView.Gallery, dark = false, ListState.Loaded(pins), maps = emptyList(), map = map.copy(owner = owner))
+
+    @Test
+    fun ofSomeoneElseDark() = capture(MapView.Blog, dark = true, ListState.Loaded(pins), maps = emptyList(), map = map.copy(owner = owner.copy(bio = null, avatar = null)))
+
+    @Test
+    fun blogSummaries() = capture(MapView.Blog, dark = false, ListState.Loaded(pins), summaries = summaries)
+
+    @Test
+    fun blogSummariesDark() = capture(MapView.Blog, dark = true, ListState.Loaded(pins), summaries = summaries)
+
+    /** Once scrolled, only the logo stays in view. */
+    @Test
+    fun galleryScrolled() = capture(MapView.Gallery, dark = false, ListState.Loaded(pins)) { scrollOn() }
+
+    @Test
+    fun blogScrolledDark() = capture(MapView.Blog, dark = true, ListState.Loaded(pins)) { scrollOn() }
+
+    /** A tap on the logo opens the bar, a second one leads to the map, and scrolling on closes it. */
+    @Test
+    fun blogToolbar() {
+        val went = mutableListOf<String>()
+        capture(MapView.Blog, dark = false, ListState.Loaded(pins), onNavigate = { went += it }) {
+            scrollOn()
+            compose.onNodeWithContentDescription("Show toolbar").performClick()
+        }
+        compose.onNodeWithContentDescription("Curolia").performClick()
+        compose.onNodeWithContentDescription("Map settings").performClick()
+        assertEquals(listOf("/anna/italy/map", "/anna/italy/settings"), went)
+        scrollOn()
+        compose.onNodeWithContentDescription("Show toolbar").assertExists()
+    }
+
+    @Test
+    fun galleryToolbarDark() = capture(MapView.Gallery, dark = true, ListState.Loaded(pins)) {
+        scrollOn()
+        compose.onNodeWithContentDescription("Show toolbar").performClick()
+    }
+
+    private fun scrollOn() {
+        compose.onRoot().performTouchInput { swipeUp(startY = height * 0.7f, endY = height * 0.4f) }
+        compose.waitForIdle()
+    }
 
     /** Photos lie in the web's rows, with none larger than the others for being the first. */
     @Test
@@ -145,6 +192,10 @@ class ListScreenshotTest {
         opened: ListMenu? = null,
         maps: List<MapChoice> = listOf(MapChoice("m", "Italy 2026", "🍝", "/anna/italy")),
         openPhoto: Pair<String, Int>? = null,
+        map: ListMap = this.map,
+        summaries: Map<String, PinSummary> = emptyMap(),
+        onNavigate: (String) -> Unit = {},
+        before: () -> Unit = {},
     ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
@@ -153,7 +204,7 @@ class ListScreenshotTest {
                         view,
                         map,
                         state,
-                        onNavigate = {},
+                        onNavigate = onNavigate,
                         onRetry = {},
                         onLink = {},
                         // A photo is its place in the page here, so the picture needs no network.
@@ -163,10 +214,12 @@ class ListScreenshotTest {
                         opened = opened,
                         maps = maps,
                         openPhoto = openPhoto,
+                        summaries = summaries,
                     )
                 }
             }
         }
+        before()
         compose.onRoot().captureRoboImage()
     }
 }

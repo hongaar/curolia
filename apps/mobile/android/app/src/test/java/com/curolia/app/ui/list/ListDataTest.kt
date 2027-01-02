@@ -107,4 +107,21 @@ class ListDataTest {
         assertEquals(listOf("1", "2"), pinsWithTags(pins, setOf("a", "f")).map { it.id })
         assertEquals(pins, pinsWithTags(pins, emptySet()))
     }
+
+    @Test
+    fun `counts reactions and comments by pin, with at most four reactions`() {
+        val reactions = listOf("👍", "👍", "🎉", "🔥", "👏", "✨").withIndex()
+            .joinToString(",", "[", "]") { (index, emoji) -> """{"id":"$index","pin_id":"a","user_id":null,"emoji":"$emoji"}""" }
+        val summaries = pinSummaries(reactions, """[{"pin_id":"a"},{"pin_id":"b"},{"pin_id":"b"}]""")
+        assertEquals(listOf("👍" to 2, "🎉" to 1, "🔥" to 1, "👏" to 1), summaries.getValue("a").reactions.map { it.emoji to it.count })
+        assertEquals("1 comment", summaries.getValue("a").commentCount)
+        assertEquals("2 comments", summaries.getValue("b").commentCount)
+        assertNull(summaries["c"])
+        assertNull(PinSummary().commentCount)
+    }
+
+    @Test
+    fun `reads who made the map`() {
+        assertEquals(ListOwner("Anna", null, null, "/anna"), parseOwner("""{"name":"Anna","bio":null,"avatar":null,"path":"/anna"}"""))
+    }
 }

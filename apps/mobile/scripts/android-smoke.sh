@@ -228,6 +228,9 @@ map_controls() {
     plugins || return 1
     if [ "${ANDROID_SMOKE_NATIVE_PIN:-}" = "1" ]; then
       pin_reaction || return 1
+      if [ "${ANDROID_SMOKE_NATIVE_LISTS:-}" = "1" ]; then
+        blog_summary || return 1
+      fi
       map_plugins || return 1
     fi
   fi
@@ -384,6 +387,16 @@ pin_reaction() {
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
   echo "Reacted to a pin and wrote a comment on its native page."
+}
+
+# Sees in the blog what the plugins count for the pin that was just reacted to. The blog was open
+# before that, so it must have asked again.
+blog_summary() {
+  wait_for "native:Blog" && tap "native:Blog" && wait_for "native:Filter by tag" || return 1
+  scroll_to "native:1 comment" 7 4 || scroll_to "native:1 comment" 4 7 || return 1
+  report blog-summary
+  tap "native:Map" && wait_for "native:Tag filters" || return 1
+  echo "Saw the reaction and the comment in the blog."
 }
 
 # What a plugin does on the map, at the end of the native map settings: lets visitors who are not
@@ -595,6 +608,9 @@ map_lists() {
   report blog-photo
   adb shell input keyevent BACK
   wait_for "native:Pin details" || return 1
+  # Once scrolled only the logo is in view; a tap on it opens the bar.
+  wait_for "native:Show toolbar" && tap "native:Show toolbar" && wait_for "native:Curolia" || return 1
+  report blog-toolbar
   tap "native:Map" && wait_for "native:Tag filters" || return 1
   echo "Looked at the gallery and the blog, changed their tags and order, and went back to the map."
 }
