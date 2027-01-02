@@ -945,11 +945,15 @@ adb wait-for-device
 adb install -r "$apk"
 adb logcat -c
 # An emulator that has just started is busy for a while, and Android then says that the app is not
-# responding. So the app waits until the device has settled, for at most two minutes.
+# responding. So the app waits until the device has settled, for at most two minutes. The load is
+# an average over a minute, so the device is calm once that is clearly on its way down.
+peak=0
 for _ in $(seq 1 24); do
   load=$(adb shell cat /proc/loadavg 2> /dev/null | grep -o '^[0-9]*' || true)
   echo "The device's load is ${load:-unknown}."
-  if [ "${load:-0}" -lt 6 ]; then break; fi
+  load=${load:-0}
+  if [ "$load" -gt "$peak" ]; then peak=$load; fi
+  if [ "$load" -lt 6 ] || [ "$load" -le $((peak - 5)) ]; then break; fi
   sleep 5
 done
 adb shell am start -W -n "$package/.MainActivity" &
@@ -974,8 +978,21 @@ else
 fi
 
 report screen
-# In debug builds Capacitor logs what plugins return, which includes the session.
-adb logcat -d | grep -v refresh_token > "$out/logcat.txt"
+# In debug builds Capacitor logs what plugins return, which includes the session. Reading a long
+# log can break off halfway, so it gets three tries.
+log_read=
+for _ in 1 2 3; do
+  if adb logcat -d | grep -v refresh_token > "$out/logcat.txt"; then
+    log_read=1
+    break
+  fi
+  echo "Reading the device's log broke off after $(wc -l < "$out/logcat.txt") lines."
+  sleep 2
+done
+if [ -z "$log_read" ]; then
+  echo "The device's log could not be read."
+  status=1
+fi
 
 # The line after "FATAL EXCEPTION" names the process. Other processes can crash too,
 # such as uiautomator, which reads the text on screen.
