@@ -15,6 +15,10 @@ import com.curolia.app.ui.developers.DevelopersScreen
 import com.curolia.app.ui.developers.parseApiGroups
 import com.curolia.app.ui.edit.PinEditRoute
 import com.curolia.app.ui.edit.PinEditSource
+import com.curolia.app.ui.edit.PinExtrasSource
+import com.curolia.app.ui.edit.parseMapChoices
+import com.curolia.app.ui.edit.parsePluginIds
+import com.curolia.app.ui.edit.parsePluginNames
 import com.curolia.app.ui.invitation.InvitationRoute
 import com.curolia.app.ui.list.ListMap
 import com.curolia.app.ui.list.ListRoute
@@ -208,6 +212,10 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
             ownsMap = params.getString("owner") == "1",
             onAsk = host::ask,
             source = remember { PinEditSource(host.rest()) },
+            extraSource = remember { PinExtrasSource(host.rest()) },
+            maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps")) },
+            plugins = remember(params.getString("pluginsOn")) { parsePluginIds(params.getString("pluginsOn")) },
+            pluginNames = remember(params.getString("pluginNames")) { parsePluginNames(params.getString("pluginNames")) },
             onBack = host::back,
             onNavigate = host::navigate,
         )

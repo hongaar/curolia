@@ -61,7 +61,7 @@
     "pin-edit-page": {
       "android": "partial",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/edit/PinEditScreenshotTest.kt",
-      "missing": "Photos from Google Photos, Flickr and Wikimedia Commons, the music, place and Wikipedia sections of plugins, and moving a pin to another map."
+      "missing": "Photos from Flickr, and the plugins' sections for a linked place and a Wikipedia article."
     },
     "plugins-page": {
       "android": "native",
@@ -93,7 +93,8 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinCommentsTest.kt"
     },
     "commons": {
-      "android": "missing"
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/edit/PinExtrasTest.kt"
     },
     "directions": {
       "android": "native",
@@ -107,9 +108,8 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/mapsettings/GoogleMapsImportTest.kt"
     },
     "google-photos": {
-      "android": "partial",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/plugins/PluginSetupTest.kt",
-      "missing": "Adding photos from Google Photos to a pin."
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/edit/PinExtrasTest.kt"
     },
     "ical": {
       "android": "native",
@@ -143,9 +143,8 @@
       "missing": "The route lines between pins on the map."
     },
     "spotify": {
-      "android": "partial",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinPluginsTest.kt",
-      "missing": "Choosing a pin's music on the pin form."
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/edit/PinExtrasTest.kt"
     },
     "wikidata": {
       "android": "partial",

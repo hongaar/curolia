@@ -34,6 +34,7 @@ class Work(private val rest: SupabaseRest, private val maps: MapDirectory, priva
     fun run(what: String, data: JSONObject, params: JSONObject): Done = when (what) {
         "addPin" -> addPin(params.getString("id"), params.getString("path"), data.getDouble("lat"), data.getDouble("lng"), data.optDouble("zoom"))
         "movePin" -> movePin(params.getString("id"), data.getDouble("lat"), data.getDouble("lng"))
+        "movePinToMap" -> movePinToMap(params.getString("id"), data.getString("map"))
         "addLink" -> addLink(params.getString("id"), params.getString("mapId"), data.getString("url"), data.optInt("order"))
         "sharedLink" -> sharedLink(params.getString("id"), params.getString("path"), data.getString("url"))
         "removeMapCover" -> removeMapCover(params.getString("mapId"))
@@ -80,6 +81,36 @@ class Work(private val rest: SupabaseRest, private val maps: MapDirectory, priva
                 .put("updated_at", now()),
         )
         return Done()
+    }
+
+    /**
+     * `confirmMovePin` on the web's pin form: the pin goes to another of the person's maps with
+     * its photos, whose files are stored under the map, and its links. Its tags stay behind,
+     * because a tag belongs to a map.
+     */
+    private fun movePinToMap(pinId: String, mapId: String): Done {
+        val target = maps.memberMaps().firstOrNull { it.id == mapId } ?: throw NotDone("Could not move pin")
+        try {
+            val photos = JSONArray(rest.get("photos?select=id,storage_path&pin_id=eq.$pinId"))
+            for (photo in (0 until photos.length()).map(photos::getJSONObject)) {
+                val path = photo.word("storage_path") ?: continue
+                val next = pathInMap(path, mapId, pinId) ?: continue
+                rest.upload(next, rest.storedPhoto(path), pictureType(path))
+                rest.patch("photos?id=eq.${photo.getString("id")}", JSONObject().put("map_id", mapId).put("storage_path", next))
+                runCatching { rest.removeStored(path) }
+            }
+            rest.delete("pin_tags?pin_id=eq.$pinId")
+            rest.patch("pin_links?pin_id=eq.$pinId", JSONObject().put("map_id", mapId))
+            rest.patch("pins?id=eq.$pinId", JSONObject().put("map_id", mapId).put("updated_at", now()))
+            // The database gives the pin another address when the new map has one of that name.
+            val slug = JSONArray(rest.get("pins?select=slug&id=eq.$pinId")).optJSONObject(0)?.word("slug") ?: throw NotDone("Could not move pin")
+            Changes.pinsChanged()
+            return Done("${target.path}/pin/$slug", replace = true)
+        } catch (error: NotDone) {
+            throw error
+        } catch (error: Exception) {
+            throw NotDone("Could not move pin")
+        }
     }
 
     /** `addPinLink` on the web: a page that gives nothing about itself still gets its link. */
@@ -267,3 +298,23 @@ fun profileProblem(code: String?, words: String): String = when {
 
 /** The zoom a shared link's place is named for, as on the web. */
 private const val SHARED_LINK_ZOOM = 14.0
+
+/**
+ * Where a pin's photo is stored once the pin is in another map: the files lie under the map and
+ * the pin. Null for a path that is not laid out like that, or that is there already.
+ */
+fun pathInMap(path: String, mapId: String, pinId: String): String? {
+    val parts = path.trim().split("/").filter { it.isNotEmpty() }
+    if (parts.size < 3) return null
+    return "$mapId/$pinId/${parts.drop(2).joinToString("/")}".takeIf { it != path.trim() }
+}
+
+/** What kind of picture a stored file is, by its name. */
+fun pictureType(path: String): String = when (path.substringAfterLast('.', "").lowercase()) {
+    "png" -> "image/png"
+    "webp" -> "image/webp"
+    "gif" -> "image/gif"
+    "heic" -> "image/heic"
+    "avif" -> "image/avif"
+    else -> "image/jpeg"
+}

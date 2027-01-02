@@ -1,5 +1,12 @@
 package com.curolia.app.ui.edit
 
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performTextInput
+import com.curolia.app.ui.pin.PinMusic
+import com.curolia.app.ui.pin.parsePlaceFacts
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -198,7 +205,7 @@ class PinEditScreenshotTest {
     @Test
     fun saving() = capture(dark = false, PinEditState.Editing(tags, draft, saving = true))
 
-    /** On a taller screen, so that the end of the form with its delete button is in the picture. */
+    /** On a taller screen, so that the links and tags are in the picture; `extras` shows the end of the form. */
     @Test
     @Config(qualifiers = "w360dp-h1000dp-mdpi")
     fun end() = capture(dark = false, PinEditState.Editing(tags, draft, place = place, links = links), height = 1000)
@@ -230,12 +237,126 @@ class PinEditScreenshotTest {
     @Test
     fun failed() = capture(dark = false, PinEditState.Failed)
 
+    private val facts = FactsState(
+        parsePlaceFacts(
+            """[{"field_key":"place_type","source_plugin_id":"poi","value":{"label":"Restaurant"},"updated_at":"2026-03-04T10:00:00+00:00"},
+            {"field_key":"opening_hours","source_plugin_id":"poi","value":{"raw":"Mo-Fr 12:00-23:00; Sa 18:00-23:00","display":"Mo-Fr 12:00-23:00\nSa 18:00-23:00"},"updated_at":"2026-03-04T10:00:00+00:00"},
+            {"field_key":"website","source_plugin_id":"manual","value":{"url":"https://www.daenzoal29.com/menu","label":"Menu"},"updated_at":"2026-03-04T10:00:00+00:00"}]""",
+        ),
+    )
+    private val maps = listOf(MapChoice("m2", "Lisbon with Anna", "🚋"), MapChoice("m3", "Places to eat", null))
+    private val extras = PinExtras(
+        maps, setOf(SPOTIFY, COMMONS, GOOGLE_PHOTOS), mapOf("poi" to "Points of interest"), facts,
+        MusicState(PinMusic("Volare", "Domenico Modugno", "https://open.spotify.com/track/t1", cover = "https://i.example/1.jpg")),
+    )
+    private val found = MusicResults(
+        listOf(MusicHit(true, "p1", "Rome in the evening", "Anna", "https://open.spotify.com/playlist/p1", null, "playlist")),
+        listOf(
+            MusicHit(false, "t1", "Volare", "Domenico Modugno", "https://open.spotify.com/track/t1", "https://i.example/1.jpg"),
+            MusicHit(false, "t2", "Azzurro", "Adriano Celentano", "https://open.spotify.com/track/t2", "https://i.example/2.jpg"),
+        ),
+    )
+    private val nearby = (1..5).map { CommonsPhoto("File:$it.jpg", "https://upload.example/$it.jpg", "Photo $it", 40.0 + it * 310, "{}") }
+    private val short = PinDraft("Dinner in Trastevere", "2026-03-04", null, "", emptySet())
+
+    /** The parts after the tags: the place's details, the music and the end of the form. */
+    @Test
+    @Config(qualifiers = "w360dp-h1700dp-mdpi")
+    fun extras() = capture(dark = false, PinEditState.Editing(tags, short, extras = extras), height = 1700)
+
+    @Test
+    @Config(qualifiers = "w360dp-h2100dp-mdpi")
+    fun extrasAtWorkDark() = capture(
+        dark = true,
+        PinEditState.Editing(
+            emptyList(), short,
+            extras = extras.copy(
+                maps = emptyList(),
+                music = MusicState(results = found),
+                commons = CommonsState(nearby),
+                photoNotice = "Imported 2 photos. That photo is already on this pin.",
+            ),
+        ),
+        height = 2100,
+        start = FormStart(factDraft = FactDraft("website", "not a site", touched = true), musicQuery = "vola", commonsChosen = setOf("File:2.jpg", "File:4.jpg")),
+    )
+
+    @Test
+    @Config(qualifiers = "w360dp-h1700dp-mdpi")
+    fun importingAndSearching() = capture(
+        dark = false,
+        PinEditState.Editing(
+            emptyList(), short,
+            extras = PinExtras(
+                maps, setOf(SPOTIFY, COMMONS, GOOGLE_PHOTOS),
+                music = MusicState(results = MusicResults(emptyList(), found.catalog, linkNeeded = true)),
+                importing = "Importing photos…",
+                photoNotice = "Date range copied. Paste it into Google Photos search.",
+            ),
+        ),
+        height = 1700,
+        start = FormStart(factDraft = newFactDraft("wheelchair_access"), musicQuery = "vola"),
+    )
+
+    @Test
+    fun addingADetail() = capture(dark = false, PinEditState.Editing(tags, draft, extras = extras), start = FormStart(addingDetail = true))
+
+    @Test
+    fun choosingAnotherMapDark() = capture(dark = true, PinEditState.Editing(tags, draft, extras = extras), start = FormStart(choosingMap = true))
+
+    @Test
+    fun askingBeforeThePinMoves() {
+        show(dark = false, PinEditState.Editing(tags, draft, extras = extras), height = 720, start = FormStart(moveTo = maps[0]))
+        compose.waitForIdle()
+        captureScreenRoboImage()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h1300dp-mdpi")
+    fun addsADetailAndMovesThePin() {
+        var saved: Pair<String, String>? = null
+        var movedTo: MapChoice? = null
+        show(
+            dark = false, PinEditState.Editing(emptyList(), short, extras = extras), height = 1300,
+            extraActions = ExtraActions(onSaveFact = { key, value -> saved = key to value.toString() }, onMoveToMap = { movedTo = it }),
+        )
+        compose.onNodeWithText("Add detail").performClick()
+        compose.onNodeWithText("Phone").performClick()
+        // The first "Add" is the links' own.
+        compose.onAllNodesWithText("Add").onLast().assertIsNotEnabled()
+        compose.onNodeWithText("Phone").performTextInput("+31 20 123 4567")
+        compose.onAllNodesWithText("Add").onLast().performClick()
+        assertEquals("phone" to """{"tel":"+31201234567","display":"+31 20 123 4567"}""", saved)
+        // A fact a plugin found cannot be changed; one typed by hand can.
+        compose.onNodeWithContentDescription("Edit Website").assertIsDisplayed()
+        compose.onAllNodesWithText("via Points of interest").onLast().assertIsDisplayed()
+
+        compose.onNodeWithText("Move to another map…").performScrollTo().performClick()
+        compose.onNodeWithText("Lisbon with Anna").performClick()
+        // The dialog's button; the first "Move pin" is the row that moves it on the map.
+        compose.onAllNodesWithText("Move pin").onLast().performClick()
+        assertEquals(maps[0], movedTo)
+    }
+
+    private fun capture(dark: Boolean, state: PinEditState, height: Int = 720, start: FormStart) {
+        show(dark, state, height, start = start)
+        compose.onRoot().captureRoboImage()
+    }
+
     private fun capture(dark: Boolean, state: PinEditState, height: Int = 720) {
         show(dark, state, height)
         compose.onRoot().captureRoboImage()
     }
 
-    private fun show(dark: Boolean, state: PinEditState, height: Int, photoActions: PhotoActions = PhotoActions(), onPlaceName: (String) -> Unit = {}) {
+    private fun show(
+        dark: Boolean,
+        state: PinEditState,
+        height: Int,
+        photoActions: PhotoActions = PhotoActions(),
+        onPlaceName: (String) -> Unit = {},
+        extraActions: ExtraActions = ExtraActions(),
+        start: FormStart = FormStart(),
+    ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
                 Box(Modifier.size(360.dp, height.dp)) {
@@ -246,6 +367,7 @@ class PinEditScreenshotTest {
                         // Where the map would be; a picture of the screen needs no tiles.
                         placeMap = { _, _ -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) },
                         onPlacing = {}, onMove = {}, onLinkDraft = {}, onAddLink = {}, onRemoveLink = {}, onDraft = {}, onBack = {}, onRetry = {}, onPlaceName = onPlaceName, onDelete = {}, onSave = {},
+                        extraActions = extraActions, start = start,
                     )
                 }
             }

@@ -185,7 +185,11 @@ class Resolver(
         return Resolved.Show(
             "pinEdit",
             JSONObject().put("id", id).put("map", "${map.path}/map").put("style", map.style).put("mapId", map.id)
-                .put("owner", if (maps.role(map.id) == "owner") "1" else "0"),
+                .put("owner", if (maps.role(map.id) == "owner") "1" else "0")
+                // The maps the pin can move to (the web form's `otherMaps`), and the plugins with a part on the form.
+                .put("maps", JSONArray(maps.memberMaps().filter { it.id != map.id }.map { JSONObject().put("id", it.id).put("name", it.name).put("icon", it.emoji ?: JSONObject.NULL) }).toString())
+                .put("pluginsOn", JSONArray(pluginsOn()).toString())
+                .put("pluginNames", JSONObject(content.plugins().associate { it.getString("id") to it.getString("name") }).toString()),
         )
     }
 
