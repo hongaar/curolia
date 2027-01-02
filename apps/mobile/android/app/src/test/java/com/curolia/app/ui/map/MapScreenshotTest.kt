@@ -489,10 +489,10 @@ class MapScreenshotTest {
         form: SheetForm? = null,
         onNewMap: (String, String, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
         onSaveTag: (PinTag?, TagDraft, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
-        before: () -> Unit = {},
         markerMenu: MarkerMenu? = null,
         explore: ExploreModel? = null,
         owner: ListOwner? = null,
+        before: () -> Unit = {},
     ) {
         show(dark, name, group, pin, pinDetail, menu, person, avatar, unread, style, maps, search, canAdd, adding, timeline, place, tags, form, onNewMap, onSaveTag, markerMenu, explore, owner)
         before()

@@ -242,8 +242,8 @@ fun PublicProfileScreen(
     onFollow: () -> Unit,
     onBack: () -> Unit,
     onNavigate: (path: String) -> Unit,
-    picture: @Composable (url: String, modifier: Modifier) -> Unit,
     onUnblock: () -> Unit = {},
+    picture: @Composable (url: String, modifier: Modifier) -> Unit,
 ) {
     // Android's back button closes the open list before it leaves the page.
     BackHandler(enabled = list != null) { onList(null) }
