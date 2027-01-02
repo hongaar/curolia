@@ -4,10 +4,10 @@ DROP A PIN WHERE IT HAPPENED
 Press and hold the spot on the map and write down what you want to remember. Found a place in another app? Share its link to Curolia to start a new pin.
 
 EVERYTHING ABOUT A PLACE, ON ITS PIN
-Each place becomes a page of its own, not just a dot. Give it dates, notes, photos, links and tags, and see what the weather was like that day.
+Each place becomes a page of its own, not just a dot. Give it dates, notes, photos, links and tags, and see what the weather was like that day. Add the song you had on from Spotify, or get directions to go back.
 
 THREE WAYS TO LOOK BACK
-• Map: your photos on the spot where you took them, with a timeline to follow the trip day by day
+• Map: your photos on the spot where you took them, with the route between them and a timeline to follow the trip day by day
 • Blog: the trip as a story, in the order you travelled
 • Gallery: all your places as picture cards
 
@@ -19,6 +19,7 @@ New maps are only for you. Invite people by email to look or to help, share a li
 
 BRING IN WHAT YOU ALREADY HAVE
 • Google Maps: import your starred places, saved lists and My Maps
+• Google Photos: pick photos from your library for a pin
 • Polarsteps: import a trip from its share link
 • Calendar apps: follow a map's dates in your own calendar
 
