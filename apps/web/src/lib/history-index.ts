@@ -1,7 +1,7 @@
 /** React Router history index (`history.state.idx`) per location key. */
 const historyIndexByKey = new Map<string, number>();
 
-function currentHistoryIndex(): number | null {
+export function currentHistoryIndex(): number | null {
   if (typeof window === "undefined") return null;
   const idx = (window.history.state as { idx?: unknown } | null)?.idx;
   return typeof idx === "number" ? idx : null;

@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import org.json.JSONObject
 import com.curolia.app.ui.map.LngLat
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,6 +27,18 @@ class PinEditDataTest {
         assertEquals("Lisbon, Portugal", place.name)
         assertTrue(knowsPlace(place.geocode, at))
         assertNull(parsePinDraft("[]"))
+    }
+
+    @Test
+    fun `knows whether leaving the form loses something`() {
+        val form = PinEditState.Editing(emptyList(), PinDraft("Lisbon", tagIds = setOf("t1")))
+        assertFalse(form.unsaved)
+        assertTrue(form.copy(draft = form.draft.copy(title = "Porto")).unsaved)
+        assertFalse(form.copy(draft = form.draft.copy(title = "Porto")).copy(draft = form.draft).unsaved)
+        assertTrue(form.copy(linkDraft = "example.org").unsaved)
+        assertTrue(form.copy(placeNamed = true).unsaved)
+        // An address that is looked up is not the person's edit.
+        assertFalse(form.copy(place = PinPlace(looking = true)).unsaved)
     }
 
     @Test

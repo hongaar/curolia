@@ -5,6 +5,7 @@ import com.curolia.app.ui.form.Hint
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormField
 import com.curolia.app.ui.form.FormOutlinedButton
+import com.curolia.app.ui.form.askBeforeLeaving
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -85,7 +86,9 @@ sealed interface ProfileState {
         val photoProblem: String? = null,
         val visibilityBusy: Boolean = false,
         val visibilityProblem: String? = null,
-    ) : ProfileState
+    ) : ProfileState {
+        val unsaved get() = draft.tidy() != profile.draft.tidy()
+    }
 }
 
 /**
@@ -230,6 +233,7 @@ fun ProfileScreen(
     /** Draws the profile photo; the screen itself loads nothing. */
     photo: @Composable (url: String, Modifier) -> Unit,
 ) {
+    val leave = askBeforeLeaving((state as? ProfileState.Editing)?.unsaved == true, onBack)
     Column(
         Modifier
             .fillMaxSize()
@@ -237,7 +241,7 @@ fun ProfileScreen(
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState()),
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
+        IconButton(onClick = { leave(onBack) }, modifier = Modifier.padding(4.dp)) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
         }
         Column(

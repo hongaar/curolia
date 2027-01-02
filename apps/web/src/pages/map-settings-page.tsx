@@ -4,6 +4,7 @@ import { PageBackButton } from "@/components/layout/page-back-button";
 import { MapPluginsSection } from "@/components/map-collection/map-plugins-section";
 import { MapSharingSection } from "@/components/map-collection/map-sharing-section";
 import { MapViewsSettingsField } from "@/components/map-collection/map-views-settings-field";
+import { useUnsavedEdits } from "@/components/unsaved-edits/use-unsaved-edits";
 import { MapCoverPinPhotoPicker } from "@/components/map/map-cover-pin-photo-picker";
 import { useActivePageSection } from "@/hooks/use-active-page-section";
 import { useMapSlugRouteSync } from "@/hooks/use-map-slug-route-sync";
@@ -42,6 +43,7 @@ import { supabase } from "@/lib/supabase";
 import { useEnabledPlugins } from "@/lib/use-enabled-plugins";
 import { useAuth } from "@/providers/auth-provider";
 import { useMap } from "@/providers/map-context";
+import type { CuroliaMap } from "@/types/database";
 import { Button } from "@curolia/ui/button";
 import { Checkbox } from "@curolia/ui/checkbox";
 import { ChoiceCard, ChoiceCards } from "@curolia/ui/choice-cards";
@@ -99,6 +101,8 @@ export function MapSettingsPage() {
   } = useMap();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  /** The map whose settings the form was filled with. */
+  const [formMapId, setFormMapId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [iconEmoji, setIconEmoji] = useState("");
   const [mapStyle, setMapStyle] = useState<MapStylePreset>("auto");
@@ -241,7 +245,13 @@ export function MapSettingsPage() {
 
   useEffect(() => {
     if (!map) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset field when switching map
+    // The cover is saved apart from the form.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- follow the stored cover
+    setCoverUrl(map.cover_url ?? "");
+    setCoverPhotoId(map.cover_photo_id ?? null);
+    // A map that was read again must not undo what the person typed.
+    if (formMapId === map.id) return;
+    setFormMapId(map.id);
     setName(map.name);
     setIconEmoji(map.icon_emoji ?? defaultMapIcon());
     setMapStyle(normalizeMapStylePreset(map.style));
@@ -249,9 +259,26 @@ export function MapSettingsPage() {
     setShowPinRoute(normalizeShowPinRoute(map.show_pin_route));
     setMapViewSettings(normalizeMapViewSettings(map));
     setDescription(map.description ?? "");
-    setCoverUrl(map.cover_url ?? "");
-    setCoverPhotoId(map.cover_photo_id ?? null);
-  }, [map]);
+  }, [map, formMapId]);
+
+  function isMapFormDirty(saved: CuroliaMap): boolean {
+    const savedStyleOptions = normalizeMapStyleOptions(saved);
+    return (
+      name.trim() !== saved.name ||
+      normalizeMapIconForPersist(iconEmoji) !== (saved.icon_emoji ?? null) ||
+      mapStyle !== normalizeMapStylePreset(saved.style) ||
+      styleOptions.hillshades !== savedStyleOptions.hillshades ||
+      styleOptions.satelliteLabels !== savedStyleOptions.satelliteLabels ||
+      showPinRoute !== normalizeShowPinRoute(saved.show_pin_route) ||
+      mapViewSettingsDirty(saved, mapViewSettings) ||
+      description.trim() !== (saved.description ?? "").trim()
+    );
+  }
+
+  const dirty = Boolean(
+    map && map.id === formMapId && isOwner && isMapFormDirty(map),
+  );
+  const unsaved = useUnsavedEdits(dirty);
 
   async function uploadCover(file: File) {
     if (!mapId || !isOwner) return;
@@ -328,6 +355,7 @@ export function MapSettingsPage() {
         ]);
         const updated = updatedMaps?.find((m) => m.id === mapId);
         if (updated?.owner_profile_slug && updated.slug) {
+          unsaved.release();
           navigate(mapSettingsHref(mapRouteForMap(updated)), { replace: true });
         }
       }
@@ -374,30 +402,9 @@ export function MapSettingsPage() {
     return <PageCenteredLoading>Loading map…</PageCenteredLoading>;
   }
 
-  const nameDirty = name.trim() !== map.name;
-  const iconToSave = normalizeMapIconForPersist(iconEmoji);
-  const iconDirty = iconToSave !== (map.icon_emoji ?? null);
-  const savedStyleOptions = normalizeMapStyleOptions(map);
-  const styleDirty =
-    mapStyle !== normalizeMapStylePreset(map.style) ||
-    styleOptions.hillshades !== savedStyleOptions.hillshades ||
-    styleOptions.satelliteLabels !== savedStyleOptions.satelliteLabels;
-  const routeDirty = showPinRoute !== normalizeShowPinRoute(map.show_pin_route);
-  const viewsDirty = mapViewSettingsDirty(map, mapViewSettings);
-  const descriptionDirty =
-    description.trim() !== (map.description ?? "").trim();
   const controlsDisabled = !isOwner || roleQuery.isLoading;
 
-  const canSave =
-    isOwner &&
-    Boolean(name.trim()) &&
-    (nameDirty ||
-      iconDirty ||
-      styleDirty ||
-      routeDirty ||
-      viewsDirty ||
-      descriptionDirty) &&
-    !saving;
+  const canSave = Boolean(name.trim()) && dirty && !saving;
 
   const sideNav = showSideNav ? (
     <PageSideNav aria-label="Map settings sections">
@@ -660,6 +667,7 @@ export function MapSettingsPage() {
           }
         />
       </PageSideNavLayout>
+      {unsaved.prompt}
     </AppPageLayout>
   );
 }

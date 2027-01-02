@@ -1,6 +1,7 @@
 import { useOwnProfile } from "@/hooks/use-own-profile";
 import { PageBackButton } from "@/components/layout/page-back-button";
 import { ProfileVisibilitySettings } from "@/components/profile/profile-visibility-controls";
+import { useUnsavedEdits } from "@/components/unsaved-edits/use-unsaved-edits";
 import { UserAvatar } from "@/components/user-avatar";
 import { fitImage } from "@/lib/fit-image";
 import { publicProfileHref } from "@/lib/profile-route";
@@ -66,6 +67,11 @@ function ProfileEditor({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [slugError, setSlugError] = useState<string | null>(null);
+  const unsaved = useUnsavedEdits(
+    displayName.trim() !== (profile?.display_name ?? "").trim() ||
+      bio.trim() !== (profile?.bio ?? "").trim() ||
+      profileSlug.trim() !== (profile?.slug ?? ""),
+  );
 
   async function save() {
     setSaving(true);
@@ -278,6 +284,7 @@ function ProfileEditor({
           Save changes
         </Button>
       </PageFitButton>
+      {unsaved.prompt}
     </PageProfileGrid>
   );
 }
@@ -302,7 +309,8 @@ export function ProfilePage() {
         ) : null}
         {user ? (
           <ProfileEditor
-            key={profileQuery.data?.updated_at ?? user.id}
+            // Not on every read: a new photo must not undo what the person typed.
+            key={`${user.id}:${profileQuery.data ? "stored" : "empty"}`}
             profile={profileQuery.data ?? null}
             user={user}
             profileLoading={profileQuery.isLoading}

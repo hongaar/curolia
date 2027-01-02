@@ -41,6 +41,7 @@ import com.curolia.app.session.PhonePasskeys
 import com.curolia.app.session.SupabaseAuthSend
 import com.curolia.app.session.TurnstileCaptcha
 import com.curolia.app.session.sessionStore
+import com.curolia.app.ui.form.UnsavedEdits
 import com.curolia.app.ui.list.readPinId
 import com.curolia.app.ui.notifications.NotificationsSource
 import com.curolia.app.ui.showStagingHint
@@ -145,7 +146,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (handToBrowser(intent)) return
         setIntent(intent)
-        (tapped(intent) ?: addressOf(intent))?.let(navigator::start)
+        (tapped(intent) ?: addressOf(intent))?.let { address -> UnsavedEdits.leave { navigator.start(address) } }
         share(intent)
     }
 
@@ -204,7 +205,7 @@ class MainActivity : ComponentActivity() {
         val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim().orEmpty()
         // Turning the phone starts the activity again with the same intent.
         intent.action = null
-        if (text.isNotEmpty()) navigator.shared(text)
+        if (text.isNotEmpty()) UnsavedEdits.leave { navigator.shared(text) }
     }
 
     /** Has screens load stored images in the size they show them, when that is turned on. */

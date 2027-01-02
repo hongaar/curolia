@@ -63,6 +63,7 @@ import {
   searchProfiles,
   type ProfileSearchRow,
 } from "@/lib/profile-text-search";
+import { leaveUnsavedEdits } from "@/lib/unsaved-edits";
 import { useAuth } from "@/providers/auth-provider";
 import { useExplore } from "@/providers/explore-context";
 import { useGlobalSearchPlace } from "@/providers/global-search-place-provider";
@@ -448,7 +449,7 @@ export function Search() {
       editSelectedPin,
       moveSelectedPin,
       deleteSelectedPin,
-      signOut,
+      signOut: async () => leaveUnsavedEdits(() => void signOut()),
       activateExploreCategory,
     }),
     [

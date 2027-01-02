@@ -24,7 +24,10 @@ enum class ProfileVisibility(val id: String, val label: String, val hint: String
 }
 
 /** What the person types on the profile form. */
-data class ProfileDraft(val displayName: String = "", val bio: String = "", val slug: String = "")
+data class ProfileDraft(val displayName: String = "", val bio: String = "", val slug: String = "") {
+    /** As it is stored, without the spaces around it. */
+    fun tidy() = ProfileDraft(displayName.trim(), bio.trim(), slug.trim())
+}
 
 data class OwnProfile(
     val draft: ProfileDraft,

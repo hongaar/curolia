@@ -1,3 +1,4 @@
+import { FormDialog } from "@/components/unsaved-edits/form-dialog";
 import {
   CHANGELOG_QUERY_KEY,
   IS_APP_ADMIN_QUERY_KEY,
@@ -13,8 +14,8 @@ import {
 import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@curolia/ui/button";
 import {
-  Dialog,
   DialogBody,
+  DialogClose,
   DialogContent,
   DialogFooter,
   DialogFooterEnd,
@@ -146,9 +147,8 @@ function ChangelogEntryDialog({
   onClose: () => void;
 }) {
   const qc = useQueryClient();
-  const [publishedOn, setPublishedOn] = useState(
-    entry?.published_on ?? todayIsoDate(),
-  );
+  const [initialDate] = useState(() => entry?.published_on ?? todayIsoDate());
+  const [publishedOn, setPublishedOn] = useState(initialDate);
   const [description, setDescription] = useState(entry?.description ?? "");
   const [imageUrl, setImageUrl] = useState<string | null>(
     entry?.image_url ?? null,
@@ -181,10 +181,18 @@ function ChangelogEntryDialog({
     }
   }
 
+  const dirty =
+    publishedOn !== initialDate ||
+    description.trim() !== (entry?.description ?? "").trim() ||
+    imageUrl !== (entry?.image_url ?? null);
   const canSave = Boolean(description.trim() && publishedOn) && !busy;
 
   return (
-    <Dialog open onOpenChange={(next) => (next ? undefined : onClose())}>
+    <FormDialog
+      open
+      dirty={dirty}
+      onOpenChange={(next) => (next ? undefined : onClose())}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
@@ -272,9 +280,9 @@ function ChangelogEntryDialog({
             </DialogFooterStart>
           ) : null}
           <DialogFooterEnd>
-            <Button variant="outline" onClick={onClose}>
+            <DialogClose render={<Button variant="outline" />}>
               Cancel
-            </Button>
+            </DialogClose>
             <Button
               disabled={!canSave}
               onClick={() =>
@@ -294,6 +302,6 @@ function ChangelogEntryDialog({
           </DialogFooterEnd>
         </DialogFooter>
       </DialogContent>
-    </Dialog>
+    </FormDialog>
   );
 }

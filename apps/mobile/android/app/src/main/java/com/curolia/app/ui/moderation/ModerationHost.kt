@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.curolia.app.ui.form.FieldName
 import com.curolia.app.ui.form.FormField
 import com.curolia.app.ui.form.Hint
+import com.curolia.app.ui.form.askBeforeLeaving
 import com.curolia.app.ui.signin.AskForAnswer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -137,8 +138,9 @@ fun ModerationHost(source: ModerationSource, onAsk: AskForAnswer, content: @Comp
 /** The form to report something (`report-dialog.tsx`). */
 @Composable
 fun ReportDialog(target: ReportTarget, form: ReportForm, onForm: (ReportForm) -> Unit, onClose: () -> Unit, onSend: () -> Unit) {
+    val leave = askBeforeLeaving(form.note.isNotBlank(), onClose)
     AlertDialog(
-        onDismissRequest = { if (!form.sending) onClose() },
+        onDismissRequest = { if (!form.sending) leave(onClose) },
         title = { Text(target.kind.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -150,7 +152,7 @@ fun ReportDialog(target: ReportTarget, form: ReportForm, onForm: (ReportForm) ->
         confirmButton = {
             TextButton(onClick = onSend, enabled = form.reason != null && !form.sending) { Text(if (form.sending) "Sending…" else "Send report") }
         },
-        dismissButton = { TextButton(onClick = onClose, enabled = !form.sending) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = { leave(onClose) }, enabled = !form.sending) { Text("Cancel") } },
     )
 }
 

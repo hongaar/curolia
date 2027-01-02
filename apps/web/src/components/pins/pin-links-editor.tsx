@@ -18,17 +18,29 @@ import {
 } from "@curolia/ui/pin-links";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 type PinLinksEditorProps = {
   pinId: string;
   mapId: string;
+  /** Whether an address is typed that is not added yet. */
+  onDraftChange?: (drafted: boolean) => void;
 };
 
-export function PinLinksEditor({ pinId, mapId }: PinLinksEditorProps) {
+export function PinLinksEditor({
+  pinId,
+  mapId,
+  onDraftChange,
+}: PinLinksEditorProps) {
   const qc = useQueryClient();
   const [draftUrl, setDraftUrl] = useState("");
+  const drafted = draftUrl.trim() !== "";
+  useEffect(() => {
+    onDraftChange?.(drafted);
+    return () => onDraftChange?.(false);
+  }, [drafted, onDraftChange]);
+
   const linksQuery = usePinLinks(pinId);
   const links = linksQuery.data ?? [];
 

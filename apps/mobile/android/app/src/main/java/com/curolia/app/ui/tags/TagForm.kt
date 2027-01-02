@@ -68,7 +68,7 @@ internal fun BoxScope.TagFormSheet(tag: PinTag?, start: TagDraft, onSave: (TagDr
             }
         }
     }
-    FormSheet(if (tag != null) "Edit tag" else "New tag", onClose, busy) {
+    FormSheet(if (tag != null) "Edit tag" else "New tag", onClose, busy, unsaved = draft != start) { close ->
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             FormField(
                 value = draft.emoji,
@@ -107,7 +107,7 @@ internal fun BoxScope.TagFormSheet(tag: PinTag?, start: TagDraft, onSave: (TagDr
             },
             enabled = draft.ready,
             busy = busy,
-            onCancel = onClose,
+            onCancel = close,
             onSend = send,
         )
     }

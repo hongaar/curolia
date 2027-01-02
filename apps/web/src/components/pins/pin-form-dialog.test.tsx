@@ -100,3 +100,58 @@ describe("PinFormDialog Google Photos dates", () => {
     expect(text).not.toContain(" - August 12, 2026");
   });
 });
+
+describe("PinFormDialog unsaved edits", () => {
+  afterEach(cleanup);
+
+  const show = () => {
+    const onOpenChange = vi.fn();
+    const view = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <PinFormDialog
+            open
+            onOpenChange={onOpenChange}
+            mapId="map-1"
+            pin={pin}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    return { view, onOpenChange };
+  };
+
+  it("closes at once when nothing changed", () => {
+    const { view, onOpenChange } = show();
+    fireEvent.click(view.getByRole("button", { name: "Cancel" }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("asks before it drops a changed title or a link that was not added", async () => {
+    for (const [field, value] of [
+      ["Title", "Porto"],
+      ["https://example.com/page", "https://example.org"],
+    ]) {
+      const { view, onOpenChange } = show();
+      const input =
+        view.queryByLabelText(field!) ?? view.getByPlaceholderText(field!);
+      fireEvent.change(input, { target: { value } });
+      fireEvent.click(view.getByRole("button", { name: "Close" }));
+      await view.findByText("Discard your changes?");
+      expect(onOpenChange).not.toHaveBeenCalled();
+      fireEvent.click(view.getByText("Discard"));
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+      cleanup();
+    }
+  });
+
+  it("closes without asking once it is saved", async () => {
+    const { view, onOpenChange } = show();
+    fireEvent.change(view.getByLabelText("Title"), {
+      target: { value: "Porto" },
+    });
+    fireEvent.click(view.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(view.queryByText("Discard your changes?")).toBeNull();
+  });
+});

@@ -933,7 +933,13 @@ pin_edit() {
   adb shell input keyevent KEYCODE_MOVE_END
   adb shell input text "2"
   sleep 1
-  # Save stays in view above the keyboard.
+  # The back button hides the keyboard first, then asks before it drops the new title.
+  adb shell input keyevent BACK
+  sleep 1
+  adb shell input keyevent BACK
+  wait_for "native:Discard your changes?" || return 1
+  report pin-edit-discard
+  tap "native:Keep editing" && wait_for "native:Lisbon2" || return 1
   # The moved pin has a place under its title, which pushes the link off the screen's end.
   tap "native:Save" && wait_for "native:Lisbon2" && wait_for "native:The tram" || return 1
   report pin-edited
