@@ -121,7 +121,8 @@ jobs:
       # verifyRoborazziDebug runs the unit tests and compares native screens with their pictures.
       - name: Build Android debug APK and release bundle, and run the tests
         working-directory: apps/mobile/android
-        run: ./gradlew checkLicenses assembleDebug bundleRelease verifyRoborazziDebug
+        # -Pshrunk: the emulator below gets the app without unused code, as releases ship it.
+        run: ./gradlew checkLicenses assembleDebug bundleRelease verifyRoborazziDebug -Pshrunk
 
       - name: Upload changed screen pictures
         if: failure()

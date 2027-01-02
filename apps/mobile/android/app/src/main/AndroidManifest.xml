@@ -46,7 +46,8 @@
     <!-- From Android 17, precise location only comes through the system's location button. -->
     <uses-permission
         android:name="android.permission.ACCESS_FINE_LOCATION"
-        android:usesPermissionFlags="onlyForLocationButton" />
+        android:usesPermissionFlags="onlyForLocationButton"
+    />
     <!-- Without it Android refuses to draw that button ("Unable to bind location button service"). -->
     <uses-permission android:name="android.permission.USE_LOCATION_BUTTON" />
 </manifest>
