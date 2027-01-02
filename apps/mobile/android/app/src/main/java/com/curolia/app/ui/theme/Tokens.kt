@@ -22,6 +22,12 @@ data class CuroliaColors(
     val destructive: Color,
     val border: Color,
     val ring: Color,
+    val chart1: Color,
+    val chart2: Color,
+    val chart3: Color,
+    val chart5: Color,
+    val tourViolet: Color,
+    val tourRose: Color,
 )
 
 val LightColors = CuroliaColors(
@@ -42,6 +48,12 @@ val LightColors = CuroliaColors(
     destructive = Color(0xFFD40924),
     border = Color(0x2E583B29),
     ring = Color(0xFF005A2D),
+    chart1 = Color(0xFF008951),
+    chart2 = Color(0xFF32669A),
+    chart3 = Color(0xFFB2511E),
+    chart5 = Color(0xFFC5AA72),
+    tourViolet = Color(0xFF7E5DB1),
+    tourRose = Color(0xFFCD4F66),
 )
 
 val DarkColors = CuroliaColors(
@@ -62,4 +74,10 @@ val DarkColors = CuroliaColors(
     destructive = Color(0xFFEE343B),
     border = Color(0x24F0EBD9),
     ring = Color(0xFF22A56A),
+    chart1 = Color(0xFF22A56A),
+    chart2 = Color(0xFF4075AA),
+    chart3 = Color(0xFFDE7949),
+    chart5 = Color(0xFFC5AA72),
+    tourViolet = Color(0xFF7E5DB1),
+    tourRose = Color(0xFFCD4F66),
 )

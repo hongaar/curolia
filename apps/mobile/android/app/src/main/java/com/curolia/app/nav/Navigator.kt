@@ -15,6 +15,7 @@ import com.curolia.app.session.PasskeyResult
 import com.curolia.app.session.Passkeys
 import com.curolia.app.ui.theme.AppAppearance
 import java.io.IOException
+import java.net.URLEncoder
 import java.util.concurrent.Executors
 import org.json.JSONObject
 
@@ -85,6 +86,14 @@ class Navigator(
     override fun rest(): SupabaseRest = rest
 
     override fun passkeys(): Passkeys = passkeys
+
+    /**
+     * The person's notifications changed: a map, blog or gallery in front is read again for the
+     * number on its account button. Other screens do not show it, and get it when they come back.
+     */
+    fun notificationsChanged() {
+        if (front in MAP_LOOKS) open()
+    }
 
     /**
      * Makes a pin from text another app shared, when it holds a link that names a place
@@ -160,6 +169,10 @@ class Navigator(
             "changePassword" -> inBackground({
                 auth.changePassword(data.optString("currentPassword"), data.optString("newPassword"), data.optString("confirmPassword"))
             }) { problem -> done(problem == null, problem) }
+            "signInFirst" -> {
+                navigate("/login?next=" + URLEncoder.encode(history.current, "UTF-8"))
+                done(true, null)
+            }
             "enablePush" -> {
                 onPushWanted()
                 done(true, null)
@@ -179,8 +192,12 @@ class Navigator(
                     if (problem != null) Log.w("CuroliaWork", "Could not do $what", problem)
                     done(problem == null, (problem as? NotDone)?.message)
                     result.getOrNull()?.let { finished ->
+                        // What was seen of people before is no longer what the person may see.
+                        if (what in CHANGES_WHO_IS_SEEN) seen.clear()
                         val next = finished.goTo
-                        if (next != null) {
+                        if (next != null && finished.fresh) {
+                            start(next)
+                        } else if (next != null) {
                             history.go(next, finished.replace)
                             open()
                         } else if (what in REREAD_AFTER) {
@@ -268,7 +285,8 @@ class Navigator(
     private companion object {
         /** Work after which the screen in front is opened with what is true now. */
         val MAP_LOOKS = setOf("map", "blog", "gallery")
-        val REREAD_AFTER = setOf("mapChanged", "profileChanged", "pluginChanged", "setPluginEnabled", "pinsImported", "toggleFollow")
+        val REREAD_AFTER = setOf("mapChanged", "profileChanged", "pluginChanged", "setPluginEnabled", "pinsImported", "toggleFollow", "blockProfile", "unblockProfile")
+        val CHANGES_WHO_IS_SEEN = setOf("blockProfile", "unblockProfile")
     }
 }
 

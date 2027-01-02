@@ -20,6 +20,8 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 import com.curolia.app.ui.map.parseHexColor
+import com.curolia.app.ui.moderation.Person
+import com.curolia.app.ui.moderation.reportablePerson
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -48,6 +50,8 @@ data class PinDetail(
     val trip: TripPlace? = null,
     /** Who made or last changed the pin and when, such as "Created 4 Mar 2026, 14:05 by Anna". */
     val footer: String? = null,
+    /** Who made the pin, when that is someone else, to block them with a report. */
+    val maker: Person? = null,
     val mapId: String? = null,
     val lat: Double? = null,
     val lng: Double? = null,
@@ -84,7 +88,7 @@ data class PinDetail(
 const val PIN_DETAIL_COLUMNS =
     "id,slug,map_id,place_id,title,lat,lng,date,end_date,description,geocode,location_label_detail,created_at,updated_at," +
         "pin_tags(tags(id,name,color,icon_emoji))," +
-        "creator:profiles!pins_created_by_user_id_fkey(display_name)," +
+        "creator:profiles!pins_created_by_user_id_fkey(id,display_name)," +
         "modifier:profiles!pins_modified_by_user_id_fkey(display_name)"
 
 private fun JSONObject.text(name: String): String? =
@@ -226,7 +230,7 @@ fun pinFooter(row: JSONObject, zone: ZoneId = ZoneId.systemDefault(), locale: Lo
 }
 
 /** A row of the `pins` table for [PIN_DETAIL_COLUMNS], without its photos. */
-fun parsePinDetail(json: String): PinDetail? {
+fun parsePinDetail(json: String, viewerId: String? = null): PinDetail? {
     val rows = JSONArray(json)
     if (rows.length() == 0) return null
     val row = rows.getJSONObject(0)
@@ -240,6 +244,7 @@ fun parsePinDetail(json: String): PinDetail? {
         description = row.text("description"),
         place = placeLabel(row.optJSONObject("geocode"), row.text("location_label_detail")),
         footer = pinFooter(row),
+        maker = row.optJSONObject("creator")?.let { reportablePerson(it.text("id"), it.text("display_name"), viewerId) },
         mapId = row.text("map_id"),
         placeId = row.text("place_id"),
         lat = row.coordinate("lat"),
@@ -305,7 +310,7 @@ class PinSource(
     }
 
     private fun read(id: String): PinDetail? {
-        val pin = parsePinDetail(rest.get("pins?select=$PIN_DETAIL_COLUMNS&id=eq.$id")) ?: return null
+        val pin = parsePinDetail(rest.get("pins?select=$PIN_DETAIL_COLUMNS&id=eq.$id"), rest.userId()) ?: return null
         // Beside the rest, so that a pin with reactions is not shown later than one without.
         val reactions = CompletableFuture.supplyAsync { runCatching { reactions(pin) }.getOrNull() }
         val comments = CompletableFuture.supplyAsync { runCatching { comments(pin) }.getOrNull() }

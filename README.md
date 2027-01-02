@@ -145,7 +145,8 @@ Google Play tests each uploaded build with a robot that fills in forms. The data
 
 - Finish the store listing, content rating, data safety form, and privacy policy link (`/privacy`).
 - Google requires apps with sign-up to offer [account deletion](https://support.google.com/googleplay/android-developer/answer/13327111) in the app and on a web page. Curolia has neither yet.
-- Google asks apps with content made by users for reporting and blocking inside the app. The website has both (see [Reports and blocks](#reports-and-blocks)); the Android app does not yet. Sign-up does not ask people to accept the terms either.
+- Google asks apps with content made by users for reporting and blocking inside the app. The website and the Android app have both; see [Reports and blocks](#reports-and-blocks).
+- The terms do not say yet which content and behavior are not allowed, which Google's [user-generated content policy](https://support.google.com/googleplay/android-developer/answer/9876937) asks for. Sign-up already asks people to agree to the terms, as that policy requires.
 - Submit the Advertising ID and Location permission declarations in Play Console, and make the target age match the privacy policy.
 - Personal developer accounts created after 13 November 2023 need a [closed test](https://support.google.com/googleplay/android-developer/answer/14151465) with at least 12 testers for 14 days in a row before they can apply for production.
 
@@ -312,6 +313,8 @@ The staging and deploy workflows set them with [`label-live-prs.sh`](scripts/lab
 ### Readable error reports
 
 Error reports in Bugsink show real file names and lines, because every release sends its source maps there. [`upload-source-maps.sh`](scripts/upload-source-maps.sh) does this for the website and the Android app, just before they ship, and then deletes the maps from the build, so they are never public.
+
+The Android app reports its crashes to the same Bugsink project, when it is built with `VITE_BUGSINK_DSN`: a crash is written to a file as the app stops and sent the next time it opens, with the app's version, the Android version and the phone's model, and nothing that names the person. Its reports need no maps, because the app keeps the names of its classes.
 
 It needs the secret `BUGSINK_AUTH_TOKEN` in the GitHub `production` environment: a token from Bugsink → Tokens → Add Token, limited to the project, with only the capability `debug-files:upload`. Without the token, or when Bugsink does not answer, the release goes on with a warning in its Deploy run, and the errors of that release stay hard to read. Errors from before a release with source maps do not become readable afterwards.
 

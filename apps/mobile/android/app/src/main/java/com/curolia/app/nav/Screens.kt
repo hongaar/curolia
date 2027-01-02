@@ -1,7 +1,10 @@
 package com.curolia.app.nav
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.Passkeys
@@ -33,6 +36,10 @@ import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.OpenMap
 import com.curolia.app.ui.map.PlaceSource
 import com.curolia.app.ui.map.parseMapChoices
+import com.curolia.app.ui.map.ExploreSource
+import com.curolia.app.ui.map.parseExplore
+import com.curolia.app.ui.map.parseRouteLook
+import com.curolia.app.ui.map.parseTerrain
 import com.curolia.app.ui.map.parseViews
 import com.curolia.app.ui.mapsettings.GoogleMapsSource
 import com.curolia.app.ui.mapsettings.MapCoverSource
@@ -42,6 +49,8 @@ import com.curolia.app.ui.mapsettings.MapSettingsSource
 import com.curolia.app.ui.mapsettings.MapSharingSource
 import com.curolia.app.ui.mapsettings.PolarstepsSource
 import com.curolia.app.ui.mapsettings.parseMapPlugins
+import com.curolia.app.ui.moderation.ModerationHost
+import com.curolia.app.ui.moderation.ModerationSource
 import com.curolia.app.ui.notifications.NotificationsRoute
 import com.curolia.app.ui.notifications.NotificationsSource
 import com.curolia.app.ui.pin.PinRoute
@@ -62,6 +71,9 @@ import com.curolia.app.ui.tags.TagSource
 import com.curolia.app.ui.signin.SignInRoute
 import com.curolia.app.ui.signin.SignInTab
 import com.curolia.app.ui.signin.WelcomeScreen
+import com.curolia.app.ui.tour.Tour
+import com.curolia.app.ui.tour.TourSeen
+import com.curolia.app.ui.tour.parseTourPlugins
 import com.curolia.app.ui.whatsnew.WhatsNewRoute
 import com.curolia.app.ui.whatsnew.WhatsNewSource
 import org.json.JSONObject
@@ -96,7 +108,12 @@ interface ScreenHost {
 class Screen(val keep: Boolean = false, val content: @Composable (params: Params) -> Unit)
 
 /** Every native screen, by the name its route asks for. Keep in step with `apps/mobile/parity.json`. */
-fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
+fun nativeScreens(host: ScreenHost): Map<String, Screen> = screens(host).mapValues { (_, screen) ->
+    // Every screen can report what someone else made, and block them.
+    Screen(screen.keep) { params -> ModerationHost(remember { ModerationSource(host.rest()) }, host::askForAnswer) { screen.content(params) } }
+}
+
+private fun screens(host: ScreenHost): Map<String, Screen> = mapOf(
     "notifications" to Screen {
         NotificationsRoute(
             source = NotificationsSource(host.rest()),
@@ -112,11 +129,19 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
             style = params.getString("style")!!,
             path = params.getString("path")!!,
             views = parseViews(params.getString("views")),
+            route = remember(params.getString("route")) { params.getString("route")?.let(::parseRouteLook) },
+            terrain = remember(params.getString("terrain")) { params.getString("terrain")?.let(::parseTerrain) },
+            labelsStyle = params.getString("labels"),
         )
         val maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }
         val source = remember { MapSource(host.rest()) }
         val places = remember { PlaceSource() }
-        MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(host.rest()) }, searchSource = remember { SearchSource(host.rest()) }, timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), unread = params.getString("unread")?.toIntOrNull() ?: 0, onAsk = host::ask, tagSource = remember { TagSource(host.rest()) }, onNavigate = host::navigate)
+        // The welcome tour lies over the map for a person who has not seen it.
+        val touring = params.getString("tour")?.let { !TourSeen.by(it) } == true
+        Box(Modifier.fillMaxSize()) {
+            MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(host.rest()) }, timeline = params.getString("timeline") == "1", searchSource = remember { SearchSource(host.rest()) }, exploreSetup = remember(params.getString("explore")) { params.getString("explore")?.let(::parseExplore) }, exploreSource = remember { ExploreSource(host.rest()) }, signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), unread = params.getString("unread")?.toIntOrNull() ?: 0, covered = touring, onAsk = host::ask, tagSource = remember { TagSource(host.rest()) }, owner = remember(params.getString("owner")) { params.getString("owner")?.let(::parseOwner) }, onNavigate = host::navigate)
+            if (touring) NewPersonTour(params, open.name, host)
+        }
     },
     // Kept, so that coming back from a pin finds the list where it was left.
     "blog" to Screen(keep = true) { params -> ListRoute(MapView.Blog, params, host) },
@@ -168,7 +193,7 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
     },
     "apiKeys" to Screen { ApiKeysRoute(remember { ApiKeysSource(host.rest()) }, onBack = host::back, onLink = rememberOpenLink(host::navigate)) },
     "whatsNew" to Screen { WhatsNewRoute(remember { WhatsNewSource(host.rest()) }, onBack = host::back, onNavigate = host::navigate) },
-    "settings" to Screen { SettingsRoute(remember { SettingsSource(host.rest()) }, onAsk = host::askForAnswer, onBack = host::back, passkeys = remember { if (PhonePasskeys.available) host.passkeys() else null }) },
+    "settings" to Screen { SettingsRoute(remember { SettingsSource(host.rest()) }, remember { ModerationSource(host.rest()) }, onAsk = host::askForAnswer, onBack = host::back, passkeys = remember { if (PhonePasskeys.available) host.passkeys() else null }, onNavigate = host::navigate) },
     "invitation" to Screen { params ->
         InvitationRoute(
             hasToken = params.getString("token") == "1",
@@ -245,6 +270,19 @@ private fun ListRoute(view: MapView, params: Params, host: ScreenHost) = ListRou
     onAsk = host::ask,
     onNavigate = host::navigate,
 )
+
+/** The welcome tour over a screen, for a person who has not seen it ([Resolver] says who). */
+@Composable
+private fun NewPersonTour(params: Params, mapName: String?, host: ScreenHost) {
+    val person = params.getString("tour") ?: return
+    if (TourSeen.by(person)) return
+    val plugins = remember(params.getString("tourPlugins")) { parseTourPlugins(params.getString("tourPlugins")) }
+    Tour(mapName, plugins, onDone = { explorePlugins ->
+        TourSeen.done(person)
+        host.ask("tourDone", JSONObject()) {}
+        if (explorePlugins) host.navigate("/plugins")
+    })
+}
 
 private fun listMap(params: Params) = ListMap(
     id = params.getString("id")!!,

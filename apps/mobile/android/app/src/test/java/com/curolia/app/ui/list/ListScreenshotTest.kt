@@ -23,6 +23,9 @@ import com.curolia.app.ui.map.parseHexColor
 import com.curolia.app.ui.pin.PinPhoto
 import com.curolia.app.ui.pin.Reaction
 import com.curolia.app.ui.map.SheetForm
+import androidx.compose.runtime.CompositionLocalProvider
+import com.curolia.app.ui.moderation.LocalModeration
+import com.curolia.app.ui.moderation.Moderation
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -43,7 +46,7 @@ class ListScreenshotTest {
     val compose = createComposeRule()
 
     private val map = ListMap("m", "Italy 2026", "Two weeks from Rome to the lakes.", "/anna/italy", emoji = "🍝")
-    private val owner = ListOwner("Anna", "Always looking for the next lake.", "https://example.com/anna.jpg", "/anna")
+    private val owner = ListOwner("Anna", "Always looking for the next lake.", "https://example.com/anna.jpg", "/anna", "anna-id")
     private val summaries = mapOf("2" to PinSummary(listOf(Reaction("👍", 3), Reaction("❤️", 1)), comments = 2))
     private val wide = PinPhoto("w", "", 4000, 3000)
     private val tall = PinPhoto("t", "", 3000, 4000)
@@ -86,10 +89,10 @@ class ListScreenshotTest {
 
     /** Someone else's map names its owner above the order and has no settings button. */
     @Test
-    fun ofSomeoneElse() = capture(MapView.Gallery, dark = false, ListState.Loaded(pins), maps = emptyList(), map = map.copy(owner = owner))
+    fun ofSomeoneElse() = capture(MapView.Gallery, dark = false, ListState.Loaded(pins), maps = emptyList(), map = map.copy(owner = owner), moderation = true)
 
     @Test
-    fun ofSomeoneElseDark() = capture(MapView.Blog, dark = true, ListState.Loaded(pins), maps = emptyList(), map = map.copy(owner = owner.copy(bio = null, avatar = null)))
+    fun ofSomeoneElseDark() = capture(MapView.Blog, dark = true, ListState.Loaded(pins), maps = emptyList(), map = map.copy(owner = owner.copy(bio = null, avatar = null)), moderation = true)
 
     @Test
     fun blogSummaries() = capture(MapView.Blog, dark = false, ListState.Loaded(pins), summaries = summaries)
@@ -238,11 +241,12 @@ class ListScreenshotTest {
         canEdit: Boolean = false,
         mapTags: List<PinTag> = emptyList(),
         openForm: SheetForm? = null,
+        moderation: Boolean = false,
         before: () -> Unit = {},
     ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
-                Box(Modifier.size(390.dp, 844.dp)) {
+                CompositionLocalProvider(LocalModeration provides if (moderation) Moderation({}, {}) else null) { Box(Modifier.size(390.dp, 844.dp)) {
                     ListScreen(
                         view,
                         map,
@@ -263,7 +267,7 @@ class ListScreenshotTest {
                         mapTags = mapTags,
                         openForm = openForm,
                     )
-                }
+                } }
             }
         }
         before()
