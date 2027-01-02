@@ -9,3 +9,22 @@
   line-height: var(--line-height-relaxed);
   color: var(--muted-foreground);
 }
+
+/* The padding makes it easier to tap and does not move the text. */
+.action {
+  margin: calc(-1 * var(--space-2));
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  padding: var(--space-2);
+  cursor: pointer;
+}
+
+.action:hover {
+  text-decoration: underline;
+}
+
+.action:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

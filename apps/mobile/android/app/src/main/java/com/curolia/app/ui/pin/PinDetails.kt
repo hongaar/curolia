@@ -35,6 +35,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -293,7 +294,11 @@ private fun Details(
             if (pin.footer != null || moderation != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(pin.footer.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                    if (moderation != null) TextButton(onClick = { moderation.report(ReportTarget(ReportKind.Pin, pin.id, pin.maker)) }) { Text("Report pin") }
+                    if (moderation != null) {
+                        TextButton(onClick = { moderation.report(ReportTarget(ReportKind.Pin, pin.id, pin.maker)) }, contentPadding = PaddingValues(0.dp)) {
+                            Text("Report pin", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
             }
         }

@@ -39,6 +39,7 @@ import { POI_PLUGIN_ID } from "@curolia/plugin-poi";
 import { pinLocationLabel } from "@curolia/services/geocoding";
 import { contrastingForeground } from "@curolia/ui";
 import { Button } from "@curolia/ui/button";
+import { PinMetadataFooterAction } from "@curolia/ui/pin-metadata-footer";
 import {
   PinDetailContent,
   PinDetailDescription,
@@ -458,9 +459,7 @@ function PinDetailBodyContent({
           modifierDisplayName={pin.modifier?.display_name}
           action={
             canEdit ? null : (
-              <Button
-                variant="ghost"
-                size="sm"
+              <PinMetadataFooterAction
                 onClick={() =>
                   openReport({
                     type: "pin",
@@ -474,7 +473,7 @@ function PinDetailBodyContent({
                 }
               >
                 Report pin
-              </Button>
+              </PinMetadataFooterAction>
             )
           }
         />

@@ -1,5 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { ChevronDown, Globe, UserMinus } from "lucide-react";
+import {
+  ChevronDown,
+  Ellipsis,
+  Globe,
+  UserMinus,
+  UserPlus,
+} from "lucide-react";
 
 import { withMemoryRouter } from "../../storybook/decorators";
 import { componentStoryMeta, storyDocs } from "../../storybook/docs";
@@ -123,6 +129,17 @@ export const VisitorView: Story = {
             name="Alex Example"
             bio="Mapping cities, coffee stops, and long walks."
           />
+          <PageFitButton>
+            <PageInlineActions spaced="none">
+              <Button>
+                <UserPlus aria-hidden size={16} />
+                Follow
+              </Button>
+              <Button variant="outline" size="icon" aria-label="More options">
+                <Ellipsis />
+              </Button>
+            </PageInlineActions>
+          </PageFitButton>
         </PagePanel>
       </ProfileOverviewAside>
       <ProfileOverviewMain>
