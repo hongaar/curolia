@@ -81,6 +81,17 @@ private val notProfiles = setOf(
     "open-source", "plugins-overview", "licenses", "developers",
 )
 
+/** First parts of an address that the site answers with something other than the web app. */
+private val notTheApp = setOf("admin", "api", "cms-preview")
+
+/**
+ * Whether a link to the site belongs in the browser: pages without a screen here, such as those
+ * the emails link to, files, and the way back from linking a plugin's account on the website. The
+ * manifest leaves the same addresses out of the links that open the app, so change both together.
+ */
+fun opensOnWebsite(address: String): Boolean =
+    "plugin_oauth" in Address.parse(address).query || routeOf(address) is Route.Outside
+
 /** Where [address] leads. */
 fun routeOf(address: String): Route {
     val parsed = Address.parse(address)
@@ -88,6 +99,8 @@ fun routeOf(address: String): Route {
     val outside = Route.Outside(address)
     if (parts.isEmpty()) return Route.Root
     val first = parts[0].lowercase()
+    // No name in an address has a dot, so that is a file, such as `/licenses.txt`.
+    if (first in notTheApp || '.' in parts.last()) return outside
     if (parts.size == 1) {
         return when (first) {
             "login" -> Route.SignIn(signUp = parsed.query["tab"] == "signup")

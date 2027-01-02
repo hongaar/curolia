@@ -111,6 +111,8 @@ class Navigator(
         when {
             // The looks of a map, and the maps themselves, are one place: going from one to another is no step to go back over.
             routeOf(history.current).isBase() && to.isBase() -> history.go(path, replace = true)
+            // So are the pins of a map: back from a pin that was swiped to leads to the map, blog or gallery.
+            besideEachOther(routeOf(history.current), to) -> history.go(path, replace = true)
             // Back to the map the person came from, as after deleting a pin: what was opened over it is left behind.
             to.isBase() && history.all.firstOrNull()?.let { mapOf(routeOf(it)) } == mapOf(to) && mapOf(to) != null -> history.restart(path)
             else -> history.go(path, replace = false)
@@ -223,7 +225,7 @@ class Navigator(
                 open()
             }
             is Resolved.Outside -> {
-                outside(siteOrigin + resolved.address)
+                activity.openInBrowser(Uri.parse(siteOrigin + resolved.address))
                 // The app stays where it was; with nothing up yet, that is the start.
                 if (!history.back()) history.restart("/")
                 if (front == null) open()
@@ -261,6 +263,10 @@ class Navigator(
 
 /** Whether a route is one of the looks of a map, which lie at the bottom with the other screens stacked over them. */
 internal fun Route.isBase(): Boolean = this is Route.MapView || this is Route.MapHome || this is Route.Root
+
+/** Whether both routes are pins of one map, which a person swipes between. */
+internal fun besideEachOther(one: Route, other: Route): Boolean =
+    one is Route.Pin && other is Route.Pin && one.profile.equals(other.profile, ignoreCase = true) && one.map.equals(other.map, ignoreCase = true)
 
 /** The map a look of a map belongs to, as the two first parts of its address; null for any other route. */
 internal fun mapOf(route: Route): Pair<String, String>? = when (route) {

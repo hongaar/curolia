@@ -30,6 +30,7 @@ class ResolverTest {
             pathAndQuery.startsWith("profiles?select=display_name") -> """[{"display_name":"Anna","avatar_url":null}]"""
             pathAndQuery.startsWith("notifications?") -> """[{"id":"n1"},{"id":"n2"}]"""
             pathAndQuery.startsWith("pins?select=id,slug&map_id=eq.1&slug=eq.tram") -> """[{"id":"p1","slug":"tram"}]"""
+            pathAndQuery.startsWith("pins?select=id,slug&map_id=eq.1&id=eq.0a1b2c3d-") -> """[{"id":"p1","slug":"tram"}]"""
             pathAndQuery.startsWith("pins?select=id,slug&id=eq.p1") -> """[{"id":"p1","slug":"tram"}]"""
             pathAndQuery.startsWith("pins?select=id,slug") -> "[]"
             pathAndQuery.startsWith("user_plugins?") -> """[{"plugin_type_id":"comments","enabled":true},{"plugin_type_id":"spotify","enabled":false}]"""
@@ -101,6 +102,13 @@ class ResolverTest {
     }
 
     @Test
+    fun aMapsAddressWithAnOpenPinLeadsToThePin() {
+        assertEquals(Resolved.Redirect("/anna/rome/pin/tram"), resolver().resolve("/anna/rome/map?pin=tram&bbox=1,2,3,4"))
+        assertEquals(Resolved.Redirect("/anna/rome/pin/tram"), resolver().resolve("/anna/rome/map?pin=0a1b2c3d-0000-4000-8000-000000000001"))
+        assertEquals("map", shown(resolver().resolve("/anna/rome/map?pin=gone")).first)
+    }
+
+    @Test
     fun addressesFollowTheMap() {
         assertEquals(Resolved.Redirect("/anna/rome/map?tags=food"), resolver().resolve("/anna/rome?tags=food"))
         assertEquals(Resolved.Redirect("/anna/rome/map"), resolver().resolve("/anna/rome/gallery"))
@@ -131,7 +139,8 @@ class ResolverTest {
         assertEquals(Resolved.Redirect("/anna/rome/pin/tram"), resolver().resolve("/anna/rome/pin/bus"))
         assertTrue(resolver().resolve("/anna/rome/pin/ferry") is Resolved.Missing)
         val form = shown(resolver().resolve("/anna/rome/pin/tram/edit")).second
-        assertEquals("/anna/rome/pin/tram/edit?form=full", form.getString("full"))
+        // An editor, who can change the pin but not the map's cover.
+        assertEquals("0", form.getString("owner"))
         assertEquals("/anna/rome/map", form.getString("map"))
     }
 
@@ -191,11 +200,10 @@ class ResolverTest {
         assertEquals("restricted_signed_out", profile("/cleo", user = null).getString("kind"))
         assertEquals("private", profile("/dan").getString("kind"))
         assertEquals("missing", profile("/nobody").getString("kind"))
-    }
-
-    @Test
-    fun theRestOfThePinFormIsOnTheWebsite() {
-        val full = shown(resolver().resolve("/anna/rome/pin/tram/edit")).second.getString("full")
-        assertTrue(resolver().resolve(full) is Resolved.Outside)
+        // The link in a notification about a follow request opens the owner's list, and nobody else's.
+        assertFalse(ben.getBoolean("openRequests"))
+        assertFalse(profile("/ben?followers=requests").getBoolean("openRequests"))
+        assertTrue(profile("/ben?followers=requests", user = "ben-id").getBoolean("openRequests"))
+        assertFalse(profile("/ben", user = "ben-id").getBoolean("removeFollowers"))
     }
 }

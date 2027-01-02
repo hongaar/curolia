@@ -284,7 +284,13 @@ Merging to `main` does not deploy. [`release.yml`](.github/workflows/release.yml
 - **To release sooner**, merge the release PR.
 - **To hold a release**, mark the release PR as a draft. It then waits until you merge it or mark it as ready.
 
-The release PR also proposes the text for the app's **What's new** section. It takes the `What's new: …` line from each PR's description, or the title of a `feat` PR without one. Edit the text in the release PR's description, or clear it to post nothing; later merges only add lines. The entry appears once the web deploy succeeds, and app admins can still edit it or add an image in the app.
+The release PR also proposes the text for the app's **What's new** section: the most important change, followed by "& more…". It picks that change from the PR descriptions:
+
+1. The newest PR with a line `Highlight: …`.
+2. Without one, the `What's new: …` line of the largest feature (`feat`), or else of the largest other change.
+3. Without those, the title of the largest feature.
+
+To announce something else, edit the text in the release PR's description, or clear it to post nothing; later merges leave an edited text alone. Adding a `Highlight: …` line to a merged PR's description works too, from the next update of the release PR on. The entry appears once the web deploy succeeds, and app admins can still edit it or add an image in the app. The full list of changes is folded up below it.
 
 The PR only includes commits whose whole Test run passed on `main`, so a failing `main` keeps the last good commit ready to release. Everything up to that commit goes out together, database migrations included.
 

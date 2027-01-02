@@ -12,7 +12,7 @@ const meta = {
   title: "Bottom sheet",
   ...componentStoryMeta(
     "Draggable mobile bottom sheet that rests at a list of snap points.",
-    "Drag the handle up to expand, down to collapse or dismiss. `snapPoints` sets the heights it rests at. Browser back closes the sheet when `syncHistoryBack` is enabled.",
+    "Drag the handle up to expand, down to collapse or dismiss. On a touch screen a swipe down anywhere on the content does the same while the content is scrolled to its top; mark a control that has a drag of its own with `data-bottom-sheet-no-drag`. `snapPoints` sets the heights it rests at. Browser back closes the sheet when `syncHistoryBack` is enabled.",
   ),
   component: BottomSheet,
 } satisfies Meta<typeof BottomSheet>;
@@ -49,7 +49,7 @@ function DemoSheet({ snapPoints }: { snapPoints: BottomSheetSnapPoint[] }) {
           <p style={{ marginTop: 0 }}>
             Drag the handle to expand this sheet or pull down to close it.
           </p>
-          {Array.from({ length: 12 }, (_, index) => (
+          {Array.from({ length: 40 }, (_, index) => (
             <p key={index}>Scrollable body content line {index + 1}.</p>
           ))}
         </div>

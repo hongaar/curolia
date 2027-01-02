@@ -6,10 +6,6 @@ import type {
 } from "../content/landing-types";
 import { homePage, siteContent } from "../content/site-content";
 import landingStyles from "../styles/landing.module.css";
-import tableThemeHref from "../styles/landing-theme-table.css?url";
-import coastThemeHref from "../styles/landing-theme-coast.css?url";
-import archiveThemeHref from "../styles/landing-theme-archive.css?url";
-import nightThemeHref from "../styles/landing-theme-night.css?url";
 import {
   LandingClosing as LandingClosingSection,
   LandingExplorers,
@@ -17,6 +13,7 @@ import {
   LandingHero,
   LandingSections,
 } from "./landing-sections";
+import { LandingPathProvider, ThemeStyles } from "./landing-theme";
 
 /**
  * The end of a page: the shared one from `site.json`, with the parts this page
@@ -37,14 +34,6 @@ export function pageClosing(
   };
 }
 
-/** The stylesheet of each look other than the main map's. */
-const themeHrefs = {
-  table: tableThemeHref,
-  coast: coastThemeHref,
-  archive: archiveThemeHref,
-  night: nightThemeHref,
-};
-
 export function LandingPage({
   logoSrc = "/icon.png",
   page = homePage,
@@ -56,27 +45,23 @@ export function LandingPage({
   site?: SiteContent;
 } = {}) {
   return (
-    <div className={landingStyles.page} data-theme={page.theme}>
-      {page.theme && page.theme !== "map" ? (
-        <link
-          rel="stylesheet"
-          href={themeHrefs[page.theme]}
-          precedence="default"
+    <LandingPathProvider page={page}>
+      <div className={landingStyles.page} data-theme={page.theme}>
+        <ThemeStyles theme={page.theme} />
+        <LandingHeader logoSrc={logoSrc} header={site.header} />
+        <main>
+          <LandingHero hero={page.hero} />
+          <LandingSections sections={page.sections} />
+          {page.explorers ? (
+            <LandingExplorers explorers={page.explorers} />
+          ) : null}
+        </main>
+        <LandingClosingSection
+          closing={pageClosing(site.closing, page.closing)}
+          footer={site.footer}
         />
-      ) : null}
-      <LandingHeader logoSrc={logoSrc} header={site.header} />
-      <main>
-        <LandingHero hero={page.hero} />
-        <LandingSections sections={page.sections} />
-        {page.explorers ? (
-          <LandingExplorers explorers={page.explorers} />
-        ) : null}
-      </main>
-      <LandingClosingSection
-        closing={pageClosing(site.closing, page.closing)}
-        footer={site.footer}
-      />
-    </div>
+      </div>
+    </LandingPathProvider>
   );
 }
 

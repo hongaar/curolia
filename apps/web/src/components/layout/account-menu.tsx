@@ -17,7 +17,7 @@ import {
   AccountMenuSignedInLabel,
   AccountMenuTrigger,
 } from "@curolia/ui/floating-nav-bar";
-import { Bell, Info, Plug, Settings2, User } from "lucide-react";
+import { Bell, Info, Plug, Settings2, Star, User } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 export function AccountMenu() {
@@ -31,7 +31,8 @@ export function AccountMenu() {
   const unreadQuery = useUnreadNotificationsCount(user?.id);
   const unread = unreadQuery.data ?? 0;
   // Phones have no bell beside this menu, so the number of unread ones is shown here.
-  const unreadCount = useMaxSm() ? unread : 0;
+  const isPhone = useMaxSm();
+  const unreadCount = isPhone ? unread : 0;
   const unreadText =
     unreadCount === 1
       ? ", 1 unread notification"
@@ -92,6 +93,14 @@ export function AccountMenu() {
               </AccountMenuItemIcon>
               Plugins
             </DropdownMenuItem>
+            {isPhone ? (
+              <DropdownMenuItem onClick={() => navigate("/whats-new")}>
+                <AccountMenuItemIcon>
+                  <Star />
+                </AccountMenuItemIcon>
+                What's new
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuItem onClick={() => openAboutDialog()}>
               <AccountMenuItemIcon>
                 <Info />
