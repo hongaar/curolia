@@ -22,16 +22,11 @@ data class TimelineItem(
     val periodLabel: String? = null,
     /** Empty stretch of the line before the item, in the web's rem (16 dp). */
     val gap: Double = 0.0,
-    /** The stretch before the item stands for more time than it shows. */
-    val gapShortened: Boolean = false,
     /** Not on the line, because it has no date. */
     val offLine: Boolean = false,
 )
 
 private const val MOST_GAP = 7.0
-
-/** From here on the line no longer shows how long the gap is. */
-private const val SHORTENED_GAP_DAYS = 60L
 
 /** Longer gaps in time get more room, but ever less so: years apart must stay scrollable. */
 fun timelineGap(days: Long): Double = if (days > 0) min(MOST_GAP, ln(1.0 + days) / ln(2.0)) else 0.0
@@ -60,7 +55,6 @@ fun timelineItems(pins: List<MapPin>, covers: Map<String, String>, locale: Local
                 dateLabel = pinDates(pin.date?.trim()?.take(10), pin.endDate?.trim()?.take(10), locale, shortMonth = true),
                 periodLabel = periodLabel(date, previousDate, locale),
                 gap = timelineGap(days),
-                gapShortened = days >= SHORTENED_GAP_DAYS,
             )
             previousDate = date
             previousEnd = max(previousEnd ?: Long.MIN_VALUE, (day(pin.endDate) ?: date).toEpochDay())

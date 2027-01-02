@@ -96,8 +96,13 @@ val GripIcon: ImageVector = lucide(
     "M15 5h.01", "M15 12h.01", "M15 19h.01",
 )
 
-/** Lucide's `ellipsis`, the menu of a photo. */
-val EllipsisIcon: ImageVector = lucide("Ellipsis", "M5 12h.01", "M12 12h.01", "M19 12h.01")
+/** Lucide's `ellipsis`, the menu of a photo and the "more" chip of the Explore categories. */
+val EllipsisIcon: ImageVector = lucide(
+    "Ellipsis",
+    "M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+    "M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+    "M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+)
 
 /** Lucide's `map`, for what is about the map itself. */
 val MapIcon: ImageVector = lucide(

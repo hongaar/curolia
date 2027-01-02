@@ -20,6 +20,10 @@ data class KnownMap(
     val views: ViewChoices,
     /** Whether the signed-in person is a member of it; false for someone else's public map. */
     val member: Boolean,
+    /** The map's own choices for what is drawn over its tiles, from its settings. */
+    val route: Boolean = false,
+    val terrain: Boolean = false,
+    val satelliteLabels: Boolean = false,
 ) {
     val path: String get() = "/$ownerSlug/$slug"
 
@@ -44,7 +48,7 @@ interface MapRows {
     fun rpc(name: String, arguments: JSONObject): String
 }
 
-private const val MAP_COLUMNS = "id,name,slug,created_by_user_id,icon_emoji,style,description,default_map_view,enabled_map_views,visibility"
+private const val MAP_COLUMNS = "id,name,slug,created_by_user_id,icon_emoji,style,description,default_map_view,enabled_map_views,visibility,show_pin_route,style_hillshades,style_satellite_labels"
 
 /**
  * Works out which map an address means, by the rules of the web app's `MapProvider`
@@ -142,6 +146,9 @@ internal fun parseMap(row: JSONObject, ownerSlug: String, member: Boolean) = Kno
     description = row.text("description"),
     views = viewChoices(row.text("default_map_view"), row.optJSONObject("enabled_map_views")),
     member = member,
+    route = row.optBoolean("show_pin_route", false),
+    terrain = row.optBoolean("style_hillshades", false),
+    satelliteLabels = row.optBoolean("style_satellite_labels", false),
 )
 
 /** The maps to switch to, as the screens read them (`nativeMapChoices` on the web). */

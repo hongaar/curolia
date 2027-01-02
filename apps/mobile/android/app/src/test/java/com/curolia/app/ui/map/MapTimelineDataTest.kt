@@ -50,8 +50,6 @@ class MapTimelineDataTest {
             Locale.UK,
         )
         assertEquals(listOf("December 2025", "January 2026", "April"), items.map { it.periodLabel })
-        assertFalse(items[1].gapShortened)
-        assertTrue(items[2].gapShortened)
     }
 
     @Test

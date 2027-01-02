@@ -1,9 +1,21 @@
+import { iconPaths } from "@/lib/android-icon";
+import {
+  allExploreCategories,
+  EXPLORE_TEASER_COUNT,
+} from "@/lib/explore-registry";
+import {
+  buildSatelliteStyle,
+  HILLSHADE_PAINT,
+  HILLSHADE_SOURCE,
+} from "@/lib/map-style";
 import { nativePageParams } from "@/lib/native-pages";
+import { EXPLORE_LAYER_LOOK } from "@/lib/pin-map-explore-layer";
+import { pinRoutePaint } from "@/lib/pin-map-route-layers";
 import { pluginList } from "@/plugins/registry";
 
 /**
  * What the Android app's own screens show that is written in this repository, not in the
- * database: the text pages, the API docs and the plugins. `scripts/generate-android-content.mjs`
+ * database: the text pages, the API docs, the plugins and what the map draws over its tiles. `scripts/generate-android-content.mjs`
  * writes it to a file the app is built with, so the app needs no web page to tell it.
  */
 export async function androidContent() {
@@ -15,6 +27,26 @@ export async function androidContent() {
       "open-source": await nativePageParams("openSource"),
     },
     developers: await nativePageParams("developers"),
+    // The native map draws these as they are, so its look is the web map's.
+    map: {
+      satelliteLabels: buildSatelliteStyle(true),
+      terrain: { source: HILLSHADE_SOURCE, paint: HILLSHADE_PAINT },
+      route: { light: pinRoutePaint(false), dark: pinRoutePaint(true) },
+    },
+    // The Explore chips of the plugins, which the map shows for the plugins a person has on.
+    explore: {
+      teaser: EXPLORE_TEASER_COUNT,
+      look: EXPLORE_LAYER_LOOK,
+      categories: allExploreCategories().map((category) => ({
+        id: category.id,
+        label: category.label,
+        color: category.color,
+        plugin: category.pluginId,
+        variant: category.chipVariant,
+        icon: iconPaths(category.icon),
+        filters: category.contribution.filters,
+      })),
+    },
     plugins: pluginList
       .filter((plugin) => plugin.implemented)
       .map((plugin) => ({

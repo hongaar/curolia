@@ -33,6 +33,10 @@ import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.OpenMap
 import com.curolia.app.ui.map.PlaceSource
 import com.curolia.app.ui.map.parseMapChoices
+import com.curolia.app.ui.map.ExploreSource
+import com.curolia.app.ui.map.parseExplore
+import com.curolia.app.ui.map.parseRouteLook
+import com.curolia.app.ui.map.parseTerrain
 import com.curolia.app.ui.map.parseViews
 import com.curolia.app.ui.mapsettings.GoogleMapsSource
 import com.curolia.app.ui.mapsettings.MapCoverSource
@@ -112,11 +116,14 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
             style = params.getString("style")!!,
             path = params.getString("path")!!,
             views = parseViews(params.getString("views")),
+            route = remember(params.getString("route")) { params.getString("route")?.let(::parseRouteLook) },
+            terrain = remember(params.getString("terrain")) { params.getString("terrain")?.let(::parseTerrain) },
+            labelsStyle = params.getString("labels"),
         )
         val maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }
         val source = remember { MapSource(host.rest()) }
         val places = remember { PlaceSource() }
-        MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(host.rest()) }, searchSource = remember { SearchSource(host.rest()) }, timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), unread = params.getString("unread")?.toIntOrNull() ?: 0, onAsk = host::ask, tagSource = remember { TagSource(host.rest()) }, onNavigate = host::navigate)
+        MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(host.rest()) }, timeline = params.getString("timeline") == "1", searchSource = remember { SearchSource(host.rest()) }, exploreSetup = remember(params.getString("explore")) { params.getString("explore")?.let(::parseExplore) }, exploreSource = remember { ExploreSource(host.rest()) }, signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), unread = params.getString("unread")?.toIntOrNull() ?: 0, onAsk = host::ask, tagSource = remember { TagSource(host.rest()) }, onNavigate = host::navigate)
     },
     // Kept, so that coming back from a pin finds the list where it was left.
     "blog" to Screen(keep = true) { params -> ListRoute(MapView.Blog, params, host) },

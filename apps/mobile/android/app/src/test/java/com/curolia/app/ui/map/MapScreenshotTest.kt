@@ -96,6 +96,68 @@ class MapScreenshotTest {
     fun addingFailed() = capture(dark = false, name = "Italy 2026", canAdd = true, adding = AddingPin(problem = "Could not add a pin here."))
 
     @Test
+    fun movingMarker() = capture(dark = false, name = "Italy 2026", canAdd = true, adding = AddingPin(moving = pin))
+
+    @Test
+    fun markerMenuLight() = capture(dark = false, name = "Italy 2026", canAdd = true, markerMenu = MarkerMenu.Actions(pin))
+
+    @Test
+    fun markerMenuDark() = capture(dark = true, name = "Italy 2026", canAdd = true, markerMenu = MarkerMenu.Actions(pin))
+
+    @Test
+    fun markerMenuViewer() = capture(dark = false, name = "Italy 2026", markerMenu = MarkerMenu.Actions(pin))
+
+    @Test
+    fun markerTagsLight() = capture(dark = false, name = "Italy 2026", canAdd = true, markerMenu = MarkerMenu.Tags(pin))
+
+    @Test
+    fun markerTagsDark() = capture(dark = true, name = "Italy 2026", canAdd = true, markerMenu = MarkerMenu.Tags(pin, problem = "Could not update tags."))
+
+    private fun exploring(category: String? = null, expanded: Boolean = false, fetching: Boolean = false, found: Boolean = true, selected: Int? = null) =
+        ExploreModel(parseExplore(EXPLORE_SETUP)).apply {
+            this.expanded = expanded
+            if (category != null) toggle(category)
+            this.fetching = fetching
+            view = ExploreView(LngLat(12.5, 41.9), 13.0, 12.4, 41.8, 12.6, 42.0)
+            if (found) entries = parseExploreEntries(org.json.JSONArray(EXPLORE_ENTRIES))
+            this.selected = selected?.let { entries[it] }
+        }
+
+    @Test
+    fun exploreChipsLight() = capture(dark = false, name = "Italy 2026", explore = exploring())
+
+    @Test
+    fun exploreChipsDark() = capture(dark = true, name = "Italy 2026", explore = exploring())
+
+    @Test
+    fun exploreAllChips() = capture(dark = false, name = "Italy 2026", explore = exploring("poi:parks", expanded = true, found = false))
+
+    @Test
+    fun explorePlacesLight() = capture(dark = false, name = "Italy 2026", explore = exploring("poi:coffee"))
+
+    @Test
+    fun explorePlacesDark() = capture(dark = true, name = "Italy 2026", explore = exploring("poi:coffee"))
+
+    @Test
+    fun exploreLoading() = capture(dark = false, name = "Italy 2026", explore = exploring("poi:coffee", fetching = true, found = false))
+
+    @Test
+    fun exploreRoutes() = capture(dark = false, name = "Italy 2026", explore = exploring("route:hiking"))
+
+    @Test
+    fun exploreNothing() = capture(dark = true, name = "Italy 2026", explore = exploring("route:hiking", found = false))
+
+    @Test
+    fun explorePlaceLight() = capture(dark = false, name = "Italy 2026", canAdd = true, explore = exploring("poi:coffee", selected = 0))
+
+    @Test
+    fun explorePlaceDark() = capture(dark = true, name = "Italy 2026", canAdd = true, explore = exploring("poi:coffee", selected = 0).apply { problem = "Could not save pin" })
+
+    /** Someone who may not change the map cannot save. */
+    @Test
+    fun exploreRouteViewer() = capture(dark = false, name = "Italy 2026", explore = exploring("route:hiking", selected = 3))
+
+    @Test
     fun light() = capture(dark = false, name = "Italy 2026")
 
     @Test
@@ -416,8 +478,10 @@ class MapScreenshotTest {
         onNewMap: (String, String, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
         onSaveTag: (PinTag?, TagDraft, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
         before: () -> Unit = {},
+        markerMenu: MarkerMenu? = null,
+        explore: ExploreModel? = null,
     ) {
-        show(dark, name, group, pin, pinDetail, menu, person, avatar, unread, style, maps, search, canAdd, adding, timeline, place, tags, form, onNewMap, onSaveTag)
+        show(dark, name, group, pin, pinDetail, menu, person, avatar, unread, style, maps, search, canAdd, adding, timeline, place, tags, form, onNewMap, onSaveTag, markerMenu, explore)
         before()
         compose.onRoot().captureRoboImage()
     }
@@ -443,6 +507,8 @@ class MapScreenshotTest {
         form: SheetForm? = null,
         onNewMap: (String, String, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
         onSaveTag: (PinTag?, TagDraft, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
+        markerMenu: MarkerMenu? = null,
+        explore: ExploreModel? = null,
     ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
@@ -452,6 +518,8 @@ class MapScreenshotTest {
                         onNavigate = {},
                         canAdd = canAdd,
                         adding = adding,
+                        markerMenu = markerMenu,
+                        explore = explore,
                         timeline = timeline,
                         photo = { _, modifier -> Box(modifier.background(MaterialTheme.colorScheme.outlineVariant)) },
                         group = group,
