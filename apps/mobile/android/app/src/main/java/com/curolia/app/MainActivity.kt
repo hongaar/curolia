@@ -29,6 +29,7 @@ import com.curolia.app.nav.Work
 import com.curolia.app.nav.openInBrowser
 import com.curolia.app.nav.opensOnWebsite
 import com.curolia.app.push.Push
+import com.curolia.app.report.Crashes
 import com.curolia.app.session.Auth
 import com.curolia.app.session.SupabaseAuthSend
 import com.curolia.app.session.TurnstileCaptcha
@@ -68,6 +69,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (handToBrowser(intent)) return finish()
 
+        Crashes.install(this, BuildConfig.BUGSINK_DSN, "curolia@${BuildConfig.VERSION_NAME}", BuildConfig.DEBUG)
         AppAppearance.load(this)
         styleBars()
         val session = sessionStore(this)

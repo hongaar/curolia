@@ -36,6 +36,8 @@ android {
         manifestPlaceholders.siteHost = new URI(siteOrigin).host
         // Cloudflare Turnstile's key for the sign in forms; empty where the project asks for no such check.
         buildConfigField 'String', 'TURNSTILE_SITE_KEY', "\"${supabaseSetting('VITE_TURNSTILE_SITE_KEY')}\""
+        // Where crashes are reported, as the website's errors are; empty to report none.
+        buildConfigField 'String', 'BUGSINK_DSN', "\"${supabaseSetting('VITE_BUGSINK_DSN')}\""
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     signingConfigs {
