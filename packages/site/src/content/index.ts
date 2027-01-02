@@ -19,6 +19,7 @@ export {
 } from "./text-content";
 export {
   contactPage,
+  deleteAccountPage,
   openSourcePage,
   privacyPage,
   termsPage,

@@ -14,6 +14,8 @@ class RoutesTest {
         assertEquals(Route.SignIn(signUp = true), routeOf("/signup"))
         assertEquals(Route.ForgotPassword, routeOf("/forgot-password"))
         assertEquals(Route.Settings, routeOf("/settings/"))
+        assertEquals(Route.DeleteAccount, routeOf("/settings/delete-account"))
+        assertEquals(Route.Text("delete-account"), routeOf("/delete-account"))
         assertEquals(Route.Plugins, routeOf("/settings/plugins"))
         assertEquals(Route.ApiKeys, routeOf("/developers/keys"))
         assertEquals(Route.Developers, routeOf("/developers"))

@@ -3,6 +3,7 @@ package com.curolia.app.ui.mapsettings
 import com.curolia.app.ui.form.FieldName
 import com.curolia.app.ui.form.Hint
 import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.dangerousColors
 import com.curolia.app.ui.form.FormField
 import com.curolia.app.ui.form.FormOutlinedButton
 import android.util.Log
@@ -258,7 +259,7 @@ fun MapSharingSection(
             FormButton(
                 onClick = { actions.onState(state.copy(question = SharingQuestion.Delete, notice = null, problem = null)) },
                 enabled = !state.busy,
-                colors = dangerous(),
+                colors = dangerousColors(),
             ) { Text("Delete map…") }
         }
         when (state.question) {
@@ -542,12 +543,6 @@ private fun Panel(error: Boolean = false, content: @Composable ColumnScope.() ->
         content = content,
     )
 }
-
-@Composable
-private fun dangerous() = ButtonDefaults.buttonColors(
-    containerColor = MaterialTheme.colorScheme.error,
-    contentColor = MaterialTheme.colorScheme.onPrimary,
-)
 
 private val EMAIL_KEYBOARD = KeyboardOptions(
     capitalization = KeyboardCapitalization.None,

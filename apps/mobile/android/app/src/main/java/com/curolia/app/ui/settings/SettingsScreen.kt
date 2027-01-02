@@ -140,6 +140,7 @@ fun SettingsRoute(
         password = { PasswordRoute(onAsk) },
         passkeys = { if (passkeys != null) PasskeysRoute(passkeys) },
         blocked = { BlockedPeopleRoute(moderation, onAsk, onReports = { onNavigate("/reports") }) },
+        onDeleteAccount = { onNavigate("/settings/delete-account") },
     )
 }
 
@@ -156,6 +157,7 @@ fun SettingsScreen(
     onPhoneSettings: () -> Unit,
     onBack: () -> Unit,
     password: @Composable () -> Unit,
+    onDeleteAccount: () -> Unit,
     passkeys: @Composable () -> Unit,
     /** The people this person has blocked. */
     blocked: @Composable () -> Unit = {},
@@ -246,6 +248,13 @@ fun SettingsScreen(
             passkeys()
 
             blocked()
+
+            Section(
+                "Delete account",
+                "Deletes your account with your maps, pins and photos, for good. You see what goes before you confirm.",
+            ) {
+                FormOutlinedButton(onClick = onDeleteAccount) { Text("Delete account…") }
+            }
         }
     }
 }

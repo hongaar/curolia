@@ -185,6 +185,23 @@ class Navigator(
                 forgetPerson()
                 start("/")
             }
+            // After it there is nobody to sign out, but the phone still holds the session.
+            "deleteAccount" -> inBackground({
+                runCatching { rest.callFunction("delete-account", JSONObject().put("confirm", data.getString("email"))) }
+                    .onSuccess {
+                        onSigningOut()
+                        auth.signOut()
+                    }
+            }) { result ->
+                result.exceptionOrNull()?.let { Log.w("CuroliaSettings", "Could not delete the account", it) }
+                done(result.isSuccess, null)
+                if (result.isSuccess) {
+                    Log.i("CuroliaSettings", "Account deleted")
+                    forgetPerson()
+                    say("Your account is deleted.")
+                    start("/")
+                }
+            }
             else -> {
                 val params = front?.let(screens::params) ?: JSONObject()
                 inBackground({ runCatching { work.run(what, data, params) } }) { result ->
@@ -313,5 +330,6 @@ internal fun parentOf(address: String): String? = when (val route = routeOf(addr
     is Route.PinEdit -> "/${route.profile}/${route.map}/pin/${route.pin}"
     is Route.MapSettings -> "/${route.profile}/${route.map}"
     Route.ForgotPassword -> "/login"
+    Route.DeleteAccount -> "/settings"
     else -> if (route.isBase()) null else "/"
 }

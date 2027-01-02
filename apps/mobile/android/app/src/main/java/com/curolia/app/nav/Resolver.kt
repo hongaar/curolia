@@ -92,6 +92,7 @@ class Resolver(
             is Route.MapSettings -> needsAccount(address) ?: map(route.profile, route.map) { mapSettings(it, route, address) }
             Route.Notifications -> needsAccount(address) ?: Resolved.Show("notifications")
             Route.Settings -> needsAccount(address) ?: Resolved.Show("settings")
+            Route.DeleteAccount -> needsAccount(address) ?: Resolved.Show("deleteAccount")
             Route.WhatsNew -> needsAccount(address) ?: Resolved.Show("whatsNew")
             Route.ApiKeys -> needsAccount(address) ?: Resolved.Show("apiKeys")
             Route.Profile -> needsAccount(address) ?: Resolved.Show("profile", JSONObject().put("host", siteOrigin.substringAfter("://")))

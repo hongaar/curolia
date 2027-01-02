@@ -85,3 +85,6 @@ verify_jwt = false
 [functions.api]
 verify_jwt = false
 
+# Checks the person's session itself, with the sign-in service.
+[functions.delete-account]
+verify_jwt = false

@@ -97,6 +97,13 @@ fun FormButton(
     Button(onClick = onClick, modifier = modifier, enabled = enabled, shape = ControlShape, colors = colors, contentPadding = contentPadding, content = content)
 }
 
+/** The colors of a [FormButton] that destroys something. */
+@Composable
+fun dangerousColors(): ButtonColors = ButtonDefaults.buttonColors(
+    containerColor = MaterialTheme.colorScheme.error,
+    contentColor = MaterialTheme.colorScheme.onPrimary,
+)
+
 /** The button for anything else a form offers. */
 @Composable
 fun FormOutlinedButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable RowScope.() -> Unit) {

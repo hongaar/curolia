@@ -156,6 +156,7 @@ class SettingsScreenshotTest {
                         onPhoneSettings = {},
                         onBack = {},
                         password = { PasswordSection(PasswordState(), onState = {}, onSubmit = {}) },
+                        onDeleteAccount = {},
                         passkeys = { PasskeysSection(PasskeysState(emptyList(), loading = false), {}, {}, {}) },
                     )
                 }

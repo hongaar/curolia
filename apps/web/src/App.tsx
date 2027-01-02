@@ -15,6 +15,7 @@ import {
   AudiencePage,
   StoryPage,
   ContactPageContent,
+  DeleteAccountInfoPageContent,
   OpenSourceMindsetPageContent,
   PluginsOverviewPageContent,
   PrivacyPolicyPageContent,
@@ -54,6 +55,10 @@ export default function App() {
         <Route path="/privacy" element={<PrivacyPolicyPageContent />} />
         <Route path="/terms" element={<TermsPageContent />} />
         <Route path="/open-source" element={<OpenSourceMindsetPageContent />} />
+        <Route
+          path="/delete-account"
+          element={<DeleteAccountInfoPageContent />}
+        />
         <Route path="/developers" element={<DevelopersPage />} />
         <Route path="/licenses" element={<OpenSourceLicensesPage />} />
         <Route

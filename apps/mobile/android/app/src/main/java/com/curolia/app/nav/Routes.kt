@@ -18,7 +18,7 @@ sealed interface Route {
 
     data object ForgotPassword : Route
 
-    /** Contact, privacy, terms and open source, by the name of their file in `packages/site/content/texts`. */
+    /** Contact, privacy, terms, open source and how to delete an account, by the name of their file in `packages/site/content/texts`. */
     data class Text(val page: String) : Route
 
     data object Licenses : Route
@@ -30,6 +30,8 @@ sealed interface Route {
     data object Profile : Route
 
     data object Settings : Route
+
+    data object DeleteAccount : Route
 
     data object Plugins : Route
 
@@ -72,13 +74,13 @@ data class Address(val path: String, val query: Map<String, String>) {
 
 private fun decode(text: String) = runCatching { URLDecoder.decode(text, "UTF-8") }.getOrDefault(text)
 
-private val textPages = mapOf("contact" to "contact", "privacy" to "privacy", "terms" to "terms", "open-source" to "open-source")
+private val textPages = mapOf("contact" to "contact", "privacy" to "privacy", "terms" to "terms", "open-source" to "open-source", "delete-account" to "delete-account")
 
 /** First parts of an address that are pages of the app, so never a person's profile (`profile-route.ts`). */
 private val notProfiles = setOf(
     "for", "stories", "profile", "settings", "plugins", "notifications", "invitations", "whats-new", "map", "pins",
     "login", "signup", "forgot-password", "reset-password", "confirm-email", "contact", "privacy", "terms",
-    "open-source", "plugins-overview", "licenses", "developers", "reports",
+    "open-source", "delete-account", "plugins-overview", "licenses", "developers", "reports",
 )
 
 /** First parts of an address that the site answers with something other than the web app. */
@@ -122,6 +124,7 @@ fun routeOf(address: String): Route {
     if (parts.size == 2) {
         return when {
             first == "developers" && parts[1] == "keys" -> Route.ApiKeys
+            first == "settings" && parts[1] == "delete-account" -> Route.DeleteAccount
             first == "settings" && (parts[1] == "plugins" || parts[1] == "connectors") -> Route.Plugins
             first in notProfiles -> outside
             else -> Route.MapHome(parts[0], parts[1])

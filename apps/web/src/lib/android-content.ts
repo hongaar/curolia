@@ -27,6 +27,7 @@ export async function androidContent() {
       privacy: await nativePageParams("privacy"),
       terms: await nativePageParams("terms"),
       "open-source": await nativePageParams("openSource"),
+      "delete-account": await nativePageParams("deleteAccount"),
     },
     developers: await nativePageParams("developers"),
     // The native map draws these as they are, so its look is the web map's.

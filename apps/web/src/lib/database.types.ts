@@ -1554,6 +1554,10 @@ export type Database = {
     };
     Functions: {
       accept_map_invitation: { Args: { p_token: string }; Returns: string };
+      account_deletion_summary: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       approve_follow_request: {
         Args: { p_follower_id: string };
         Returns: undefined;
@@ -1595,6 +1599,7 @@ export type Database = {
         Returns: undefined;
       };
       decline_map_invitation: { Args: { p_token: string }; Returns: undefined };
+      delete_account: { Args: { p_user_id: string }; Returns: Json };
       delete_map: { Args: { p_map_id: string }; Returns: undefined };
       enqueue_place_enrichment_job: {
         Args: {

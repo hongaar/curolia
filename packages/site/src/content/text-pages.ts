@@ -1,11 +1,13 @@
 /**
- * The text pages in `content/texts/`: privacy, terms, open source and contact.
+ * The text pages in `content/texts/`: privacy, terms, open source, contact and deleting
+ * an account.
  * Edit them at `/admin`, or by hand. Long texts are written in the small part
  * of Markdown that `markdown-text.tsx` draws.
  */
 import type { LandingPrint } from "./landing-types";
 import { withMediaUrls } from "./site-content";
 import contactFile from "../../content/texts/contact.json";
+import deleteAccountFile from "../../content/texts/delete-account.json";
 import openSourceFile from "../../content/texts/open-source.json";
 import privacyFile from "../../content/texts/privacy.json";
 import termsFile from "../../content/texts/terms.json";
@@ -35,6 +37,9 @@ export type ContactPage = PageInfo & {
 
 export const contactPage: ContactPage = withMediaUrls(
   contactFile as ContactPage,
+);
+export const deleteAccountPage: TextPage = withMediaUrls(
+  deleteAccountFile as TextPage,
 );
 export const openSourcePage: TextPage = withMediaUrls(
   openSourceFile as TextPage,

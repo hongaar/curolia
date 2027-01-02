@@ -6,6 +6,7 @@ export { PluginsOverviewPageContent } from "./plugins-overview-page";
 export { DevelopersPageContent } from "./developers-page";
 export {
   ContactPageContent,
+  DeleteAccountInfoPageContent,
   OpenSourceMindsetPageContent,
   PrivacyPolicyPageContent,
   TermsPageContent,
