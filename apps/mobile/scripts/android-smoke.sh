@@ -568,8 +568,8 @@ map_lists() {
   # After a swipe to the next pin, back still leads to the gallery, and another pin opens from there.
   drag 5 5 8 2 && wait_for "native:The tram" || return 1
   adb shell input keyevent BACK
-  wait_for "native:chronological" && wait_for "native:2 Mar 2026" || return 1
-  tap "native:2 Mar 2026" && wait_for "native:Back" || return 1
+  wait_for "native:chronological" && wait_for "native:2 Mar 2026" || return 1
+  tap "native:2 Mar 2026" && wait_for "native:Back" || return 1
   adb shell input keyevent BACK
   wait_for "native:chronological" || return 1
   tap "native:chronological" && wait_for "native:Order" || return 1
