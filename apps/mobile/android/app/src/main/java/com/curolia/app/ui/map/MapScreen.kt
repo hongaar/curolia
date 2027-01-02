@@ -320,6 +320,8 @@ fun MapRoute(
         person = person,
         avatar = avatar,
         unread = unread,
+        // The web app knows the address of the person's own page.
+        onProfile = { onAsk("openProfile", JSONObject()) {} },
         // The web app signs out, as it knows what else to forget; its router then leaves the map.
         onSignOut = { onAsk("signOut", JSONObject()) {} },
         onFit = { fits += 1 },
@@ -445,6 +447,7 @@ fun MapScreen(
     person: String? = null,
     avatar: String? = null,
     unread: Int = 0,
+    onProfile: () -> Unit = {},
     onSignOut: () -> Unit = {},
     onFit: () -> Unit = {},
     search: SearchState? = null,
@@ -607,7 +610,7 @@ fun MapScreen(
             when (menu) {
             MapMenu.Maps -> MapsSheet(open.id, open.name, maps, onNavigate) { onMenu(null) }
             MapMenu.Tags -> TagsSheet(tags, filter, onFilter) { onMenu(null) }
-            MapMenu.Account -> AccountSheet(person, unread, onNavigate, onAbout = { onMenu(MapMenu.About) }, onSignOut) { onMenu(null) }
+            MapMenu.Account -> AccountSheet(person, unread, onNavigate, onProfile, onAbout = { onMenu(MapMenu.About) }, onSignOut) { onMenu(null) }
             MapMenu.About -> AboutSheet(BuildConfig.VERSION_NAME, onNavigate) { onMenu(null) }
             MapMenu.Credits -> CreditsSheet(open.style) { onMenu(null) }
             }
@@ -952,7 +955,7 @@ private fun BoxScope.CreditsSheet(style: String, onClose: () -> Unit) {
 
 /** The web app's account menu. */
 @Composable
-private fun BoxScope.AccountSheet(person: String?, unread: Int, onNavigate: (String) -> Unit, onAbout: () -> Unit, onSignOut: () -> Unit, onClose: () -> Unit) {
+private fun BoxScope.AccountSheet(person: String?, unread: Int, onNavigate: (String) -> Unit, onProfile: () -> Unit, onAbout: () -> Unit, onSignOut: () -> Unit, onClose: () -> Unit) {
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
     val go = { path: String ->
         onClose()
@@ -966,7 +969,15 @@ private fun BoxScope.AccountSheet(person: String?, unread: Int, onNavigate: (Str
             }
         }
         item { SheetRow("What's new", onClick = { go("/whats-new") }) { Icon(Icons.Filled.Star, contentDescription = null, tint = tint) } }
-        item { SheetRow("Profile", onClick = { go("/profile") }) { Icon(Icons.Filled.Person, contentDescription = null, tint = tint) } }
+        item {
+            SheetRow(
+                "Profile",
+                onClick = {
+                    onClose()
+                    onProfile()
+                },
+            ) { Icon(Icons.Filled.Person, contentDescription = null, tint = tint) }
+        }
         item { SheetRow("Settings", onClick = { go("/settings") }) { Icon(Icons.Filled.Settings, contentDescription = null, tint = tint) } }
         item { SheetRow("Plugins", onClick = { go("/plugins") }) { Icon(Icons.Filled.Build, contentDescription = null, tint = tint) } }
         item { SheetRow("About", onClick = onAbout) { Icon(Icons.Filled.Info, contentDescription = null, tint = tint) } }
