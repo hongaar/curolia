@@ -965,7 +965,7 @@ private fun BoxScope.CreditsSheet(style: String, onClose: () -> Unit) {
     }
 }
 
-/** The web app's account menu. */
+/** The web app's account menu on a phone, with the same rows in the same order. */
 @Composable
 private fun BoxScope.AccountSheet(person: String?, unread: Int, onNavigate: (String) -> Unit, onProfile: () -> Unit, onAbout: () -> Unit, onSignOut: () -> Unit, onClose: () -> Unit) {
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -976,12 +976,6 @@ private fun BoxScope.AccountSheet(person: String?, unread: Int, onNavigate: (Str
     // A short menu shows all of its rows: half of a small screen would hide "Sign out".
     ListSheet(person ?: "Account", onClose, maxHeight = 0.85f) {
         item {
-            SheetRow("Notifications", onClick = { go("/notifications") }, trail = if (unread > 0) ({ UnreadBadge(unread) }) else null) {
-                Icon(Icons.Filled.Notifications, contentDescription = null, tint = tint)
-            }
-        }
-        item { SheetRow("What's new", onClick = { go("/whats-new") }) { Icon(Icons.Filled.Star, contentDescription = null, tint = tint) } }
-        item {
             SheetRow(
                 "Profile",
                 onClick = {
@@ -990,8 +984,14 @@ private fun BoxScope.AccountSheet(person: String?, unread: Int, onNavigate: (Str
                 },
             ) { Icon(Icons.Filled.Person, contentDescription = null, tint = tint) }
         }
+        item {
+            SheetRow("Notifications", onClick = { go("/notifications") }, trail = if (unread > 0) ({ UnreadBadge(unread) }) else null) {
+                Icon(Icons.Filled.Notifications, contentDescription = null, tint = tint)
+            }
+        }
         item { SheetRow("Settings", onClick = { go("/settings") }) { Icon(Icons.Filled.Settings, contentDescription = null, tint = tint) } }
         item { SheetRow("Plugins", onClick = { go("/plugins") }) { Icon(Icons.Filled.Build, contentDescription = null, tint = tint) } }
+        item { SheetRow("What's new", onClick = { go("/whats-new") }) { Icon(Icons.Filled.Star, contentDescription = null, tint = tint) } }
         item { SheetRow("About", onClick = onAbout) { Icon(Icons.Filled.Info, contentDescription = null, tint = tint) } }
         item {
             SheetRow(
