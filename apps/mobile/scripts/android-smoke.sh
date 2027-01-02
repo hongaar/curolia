@@ -312,6 +312,9 @@ plugins() {
 map_explore() {
   wait_for "native:Account" && tap "native:Account" && wait_for "native:Plugins" || return 1
   tap "native:Plugins" && wait_for "native:Enable *" || return 1
+  # The plugin is experimental, and those show only after their switch at the end of the list.
+  scroll_to "native:Show experimental plugins" 7 4 && drag 7 5 && wait_for "native:Show experimental plugins" || return 1
+  tap "native:Show experimental plugins" || return 1
   # Its row may be only half above the screen's edge, where a tap misses the switch.
   scroll_to "native:Enable Points of interest" 7 4 && drag 7 5 && wait_for "native:Enable Points of interest" || return 1
   tap "native:Enable Points of interest" || return 1
