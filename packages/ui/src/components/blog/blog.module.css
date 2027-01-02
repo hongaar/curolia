@@ -57,7 +57,7 @@
 
 .authorCard {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   column-gap: var(--space-3);
   margin-top: var(--space-5);

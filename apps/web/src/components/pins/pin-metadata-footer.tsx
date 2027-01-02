@@ -2,6 +2,7 @@ import {
   formatPinMetadataTimestamp,
   pinWasModifiedAfterCreate,
 } from "@/lib/pin-dates";
+import type { ReactNode } from "react";
 import { PinMetadataFooter as UiPinMetadataFooter } from "@curolia/ui/pin-metadata-footer";
 
 type PinMetadataFooterProps = {
@@ -9,6 +10,7 @@ type PinMetadataFooterProps = {
   updatedAt: string;
   creatorDisplayName: string | null | undefined;
   modifierDisplayName: string | null | undefined;
+  action?: ReactNode;
 };
 
 export function PinMetadataFooter({
@@ -16,6 +18,7 @@ export function PinMetadataFooter({
   updatedAt,
   creatorDisplayName,
   modifierDisplayName,
+  action,
 }: PinMetadataFooterProps) {
   const byCreator = creatorDisplayName?.trim();
   const byModifier = modifierDisplayName?.trim();
@@ -23,6 +26,7 @@ export function PinMetadataFooter({
 
   return (
     <UiPinMetadataFooter
+      action={action}
       createdLine={
         <>
           Created {formatPinMetadataTimestamp(createdAt)}

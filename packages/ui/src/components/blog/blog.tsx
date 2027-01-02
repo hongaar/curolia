@@ -45,6 +45,7 @@ export function BlogAuthorCard({
   name,
   nameHref,
   bio,
+  actions,
   surface = "default",
   hidden = false,
 }: {
@@ -54,6 +55,8 @@ export function BlogAuthorCard({
   nameHref?: string;
   /** Optional short profile bio; omitted when empty. */
   bio?: React.ReactNode;
+  /** Buttons at the right end, such as a menu with more options. */
+  actions?: React.ReactNode;
   /** `floating` uses frosted panel styling for map overlays. */
   surface?: "default" | "floating";
   /** Floating only: slides the card out to the left (kept mounted so it can animate back in). */
@@ -83,6 +86,7 @@ export function BlogAuthorCard({
         </p>
         {bio ? <p className={styles.authorBio}>{bio}</p> : null}
       </div>
+      {actions}
     </div>
   );
 }

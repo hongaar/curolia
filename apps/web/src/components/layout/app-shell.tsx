@@ -8,6 +8,7 @@ import { reportAppError } from "@/lib/bugsink";
 import { isPublicProfileViewPathname } from "@/lib/profile-route";
 import { isStackRoute } from "@/lib/stack-routes";
 import { useAuth } from "@/providers/auth-provider";
+import { ModerationProvider } from "@/providers/moderation-provider";
 import { NavigationShellProvider } from "@/providers/navigation-shell-provider";
 import { AppShellLayout } from "@curolia/ui/app-shell";
 import { ErrorBoundary } from "@curolia/ui/error-boundary";
@@ -58,7 +59,9 @@ function AppShellInner() {
 export function SignedInAppProviders({ children }: { children: ReactNode }) {
   return (
     <NavigationShellProvider>
-      <FrozenBaseLocationProvider>{children}</FrozenBaseLocationProvider>
+      <ModerationProvider>
+        <FrozenBaseLocationProvider>{children}</FrozenBaseLocationProvider>
+      </ModerationProvider>
     </NavigationShellProvider>
   );
 }
