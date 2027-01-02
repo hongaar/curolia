@@ -210,7 +210,8 @@ sharing() {
   wait_for "native:Map settings" && tap "native:Map settings" && wait_for "native:Manage your map settings." || return 1
   shot map-settings 4
   scroll_to "native:Send invite" 7 4 && shot sharing-invite 3 || return 1
-  scroll_to "native:Unlisted" 7 5 && shot sharing 3 || return 1
+  # The three choices whole, with the chosen one, Private, last.
+  scroll_to "native:Unlisted" 7 5 && drag 7 5 && shot sharing 3 || return 1
   adb shell input keyevent BACK
   wait_for "native:Tag filters"
 }
