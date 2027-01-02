@@ -4,7 +4,11 @@ import type {
   SiteContent,
   StoryContent,
 } from "../content/landing-types";
-import { homePage, siteContent } from "../content/site-content";
+import {
+  homePage,
+  photoCreditsFor,
+  siteContent,
+} from "../content/site-content";
 import landingStyles from "../styles/landing.module.css";
 import {
   LandingClosing as LandingClosingSection,
@@ -59,6 +63,10 @@ export function LandingPage({
         <LandingClosingSection
           closing={pageClosing(site.closing, page.closing)}
           footer={site.footer}
+          credits={photoCreditsFor(
+            [page, pageClosing(site.closing, page.closing)],
+            site.photoCredits,
+          )}
         />
       </div>
     </LandingPathProvider>

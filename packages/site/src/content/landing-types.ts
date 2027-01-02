@@ -144,6 +144,15 @@ export type LandingPageContent = {
   closing?: Partial<LandingClosing>;
 };
 
+/** Someone from Unsplash whose photos we use. */
+export type PhotoCredit = {
+  name: string;
+  /** Address of their page on Unsplash. */
+  profile: string;
+  /** Files with their photos, also pictures of the app that show one. */
+  photos: string[];
+};
+
 /** `content/site.json`: what every page shares. */
 export type SiteContent = {
   header: { links: LandingLink[]; action: LandingLink };
@@ -156,4 +165,6 @@ export type SiteContent = {
   closing: LandingClosing;
   /** What stands beside the form on the sign in and sign up pages. */
   signIn: { title: string; photo: LandingImage; print?: LandingPrint };
+  /** Named in the footer of each page that shows one of their photos. */
+  photoCredits?: PhotoCredit[];
 };

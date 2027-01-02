@@ -1,32 +1,39 @@
-import type { UnsplashImage } from "../content/unsplash-images";
-import { unsplashProfileUrl } from "../content/unsplash-images";
-import styles from "../styles/site.module.css";
+import { Fragment } from "react";
 
-export function PhotoCredits({ images }: { images: UnsplashImage[] }) {
-  const unique = images.filter(
-    (img, index, arr) =>
-      arr.findIndex((i) => i.credit.username === img.credit.username) === index,
-  );
+import type { PhotoCredit } from "../content/landing-types";
 
+/** The colour of the text around a link in the footer. */
+const LINK_STYLE = { color: "inherit" };
+
+/** Names the makers of the Unsplash photos on a page. */
+export function PhotoCredits({ credits }: { credits: PhotoCredit[] }) {
+  if (credits.length === 0) return null;
   return (
-    <p className={styles.photoCredits}>
-      Photos{" "}
-      {unique.map((img, i) => (
-        <span key={img.credit.username}>
-          {i > 0 ? ", " : null}
+    <p>
+      Also photos by{" "}
+      {credits.map(({ name, profile }, index) => (
+        <Fragment key={name}>
+          {index === 0 ? "" : index === credits.length - 1 ? " and " : ", "}
           <a
-            href={unsplashProfileUrl(img.credit)}
+            href={profile}
+            style={LINK_STYLE}
             target="_blank"
             rel="noopener noreferrer"
           >
-            {img.credit.name}
+            {name}
           </a>
-        </span>
+        </Fragment>
       ))}{" "}
       on{" "}
-      <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">
+      <a
+        href="https://unsplash.com"
+        style={LINK_STYLE}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
         Unsplash
       </a>
+      .
     </p>
   );
 }

@@ -312,26 +312,6 @@
   padding-inline-end: 0.25rem;
 }
 
-.photoCredits {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: 0 1.25rem 2rem;
-  font-size: var(--font-size-xs);
-  line-height: var(--line-height-normal);
-  color: var(--muted-foreground);
-  text-align: center;
-}
-
-.photoCredits a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.photoCredits a:hover {
-  color: var(--foreground);
-}
-
 @media (min-width: 64rem) {
   .hero {
     padding-top: 5rem;
