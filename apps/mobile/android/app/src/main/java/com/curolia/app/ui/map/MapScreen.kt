@@ -64,7 +64,7 @@ import com.curolia.app.ui.pin.PinDetail
 import com.curolia.app.ui.pin.PinDetails
 import com.curolia.app.ui.pin.PinPhoto
 import com.curolia.app.ui.pin.PinSource
-import com.curolia.app.ui.pin.loadNeighborCovers
+import com.curolia.app.ui.pin.loadCovers
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
@@ -254,7 +254,7 @@ fun MapRoute(
         detail?.takeIf { it.id == id }?.let { shown ->
             launch(Dispatchers.IO) {
                 pinSource.readNeighbors(shown)
-                loadNeighborCovers(context, pinSource, shown)
+                loadCovers(context, pinSource, shown)
             }
         }
         // People who may change the map get weather the web app has not stored yet, as on the web.
@@ -1088,6 +1088,7 @@ private fun BoxScope.PinSheet(
                 onEdit = onEdit,
                 onPin = onNeighbor,
                 neighbor = neighbor,
+                grown = { if (room > 0f) -moved / room else 0f },
                 onLink = { open() },
                 photo = { item, modifier, _ -> photo(item.url, modifier) },
                 onPhoto = { open() },

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { componentStoryMeta, storyDocs } from "../../storybook/docs";
 import { StoryFrame } from "../../storybook/story-frame";
+import { Button } from "../button";
 import { PinMetadataFooter } from "./pin-metadata-footer";
 
 const meta = {
@@ -45,5 +46,16 @@ export const WithModified: Story = {
   args: {
     createdLine: "Created 12 Jun 2025",
     modifiedLine: "Updated 14 Jun 2025",
+  },
+};
+
+export const WithAction: Story = {
+  parameters: storyDocs("`action` adds a button at the end of the strip."),
+  args: {
+    action: (
+      <Button variant="ghost" size="sm">
+        Report pin
+      </Button>
+    ),
   },
 };

@@ -10,7 +10,9 @@ export type NotificationType =
   | "pin_reaction"
   | "profile_follow"
   | "profile_follow_request"
-  | "profile_follow_approved";
+  | "profile_follow_approved"
+  | "content_report"
+  | "moderation_notice";
 export type PluginLinkStatus = "disabled" | "pending" | "error" | "connected";
 
 export type Profile = {
