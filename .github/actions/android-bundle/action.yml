@@ -43,9 +43,6 @@ inputs:
   release-notes:
     description: What changed, for testers (default is the last commit's subject)
     required: false
-  bugsink-auth-token:
-    description: Sends source maps to Bugsink; only used when the job sets SOURCE_MAPS to 1
-    required: false
 runs:
   using: composite
   steps:
@@ -101,16 +98,10 @@ runs:
           echo "::warning::GOOGLE_SERVICES_JSON_BASE64 is not set. The app will crash for users who turn on push notifications."
         fi
 
-    - name: Prepare native project
+    # The app's icons, and the texts it shows from the repository.
+    - name: Prepare the Android project
       shell: bash
-      run: npx turbo run sync --filter=@curolia/mobile
-
-    - name: Send source maps to Bugsink
-      if: env.SOURCE_MAPS == '1'
-      shell: bash
-      env:
-        BUGSINK_AUTH_TOKEN: ${{ inputs.bugsink-auth-token }}
-      run: scripts/upload-source-maps.sh apps/mobile/android/app/src/main/assets/public/assets
+      run: npx turbo run generate:native android:content
 
     - name: Build signed Android App Bundle
       shell: bash

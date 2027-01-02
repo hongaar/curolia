@@ -7,13 +7,9 @@
     "test": "node --test",
     "generate:theme": "node scripts/generate-android-theme.mjs",
     "generate:art": "node scripts/generate-android-art.mjs",
-    "sync": "cap sync",
-    "sync:android": "cap sync android",
-    "sync:ios": "cap sync ios",
+    "sync": "cap sync ios",
     "copy": "cap copy",
     "open:ios": "cap open ios",
-    "open:android": "cap open android",
-    "dev:android": "cap run android --url http://localhost:5173 --forwardPorts 5173:5173",
     "dev:ios": "cap run ios --url http://localhost:5173"
   },
   "dependencies": {
@@ -24,7 +20,6 @@
     "@capacitor/push-notifications": "9.0.3"
   },
   "devDependencies": {
-    "@capacitor/android": "9.2.1",
     "@capacitor/cli": "9.2.1",
     "@capacitor/ios": "9.2.1"
   }

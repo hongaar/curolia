@@ -8,11 +8,9 @@ pluginManagement {
     }
 }
 
-// Geolocation plugin uses jvmToolchain(21); auto-provision JDK 21 when only other versions are installed.
+// The app is built with Java 21; auto-provision JDK 21 when only other versions are installed.
 plugins {
     id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
 }
 
 include ':app'
-
-apply from: 'capacitor.settings.gradle'
