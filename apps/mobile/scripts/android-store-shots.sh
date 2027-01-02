@@ -134,7 +134,8 @@ screen() {
 
 sign_in() {
   local email password
-  email="noor.visser-$(date +%s)-$RANDOM@example.com"
+  # Short, because the picture of the sharing settings shows it.
+  email="noor$(date +%s | tail -c 7)$((RANDOM % 90 + 10))@example.com"
   password="Store-$RANDOM-$RANDOM-$RANDOM"
   STORE_EMAIL=$email STORE_PASSWORD=$password python3 "$here/android-store-seed.py" "$here/../store/photos" || return 1
   wait_for "native:Log in" && tap "native:Log in" && wait_for "native:Forgot password?" || return 1
@@ -148,12 +149,15 @@ sign_in() {
     [ "$(adb logcat -d -s CuroliaMap | grep -c "Photo marker drawn")" -ge 6 ] && break
     sleep 5
   done
+  # Starts again, because Android may still offer to save the password over the map.
+  to_map
 }
 
-# Starts again first: Android may still offer to save the password, which darkens the screen.
+# Not the first screen: after typing with keys, Android draws the map darker, as the view that has
+# the focus, until something is tapped.
 the_map() {
   to_map || return 1
-  wait_for "native:Tag filters" && shot map 15
+  wait_for "native:Tag filters" && shot map 20
 }
 
 # The search leads to a pin without knowing where its marker is on this screen.
@@ -254,7 +258,7 @@ if ! sign_in; then
 fi
 echo "::endgroup::"
 
-for name in the_map pin timeline maps gallery blog sharing plugins dark; do
+for name in pin timeline maps the_map gallery blog sharing plugins dark; do
   screen "$name"
 done
 
