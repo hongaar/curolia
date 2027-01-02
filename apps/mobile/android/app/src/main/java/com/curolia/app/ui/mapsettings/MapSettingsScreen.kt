@@ -1,5 +1,11 @@
 package com.curolia.app.ui.mapsettings
 
+import com.curolia.app.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Image
+import androidx.annotation.DrawableRes
 import com.curolia.app.ui.form.FieldName
 import com.curolia.app.ui.form.Hint
 import com.curolia.app.ui.form.FormButton
@@ -234,7 +240,7 @@ private fun MapSettingsForm(
         FieldName("Map style")
         for (style in MapStyle.entries) {
             val chosen = style == draft.style
-            ChoiceCard(style.label, style.hint, chosen, open, onChoose = { onDraft(draft.copy(style = style)) }) {
+            ChoiceCard(style.label, style.hint, chosen, open, onChoose = { onDraft(draft.copy(style = style)) }, picture = style.picture) {
                 when (style) {
                     MapStyle.Street -> Option("Terrain", draft.terrain, open && chosen) { onDraft(draft.copy(terrain = it)) }
                     MapStyle.Satellite ->
@@ -310,6 +316,14 @@ private fun MapSettingsForm(
     }
 }
 
+/** The web's picture of a map style (`MAP_STYLE_PREVIEW_SRC`), copied by `generate:art`. */
+private val MapStyle.picture: Int
+    @DrawableRes get() = when (this) {
+        MapStyle.Street -> R.drawable.map_style_street
+        MapStyle.Minimal -> R.drawable.map_style_auto
+        MapStyle.Satellite -> R.drawable.map_style_satellite
+    }
+
 /** One choice of several, with an option of its own at the end, as the web's choice cards. */
 @Composable
 internal fun ChoiceCard(
@@ -318,6 +332,8 @@ internal fun ChoiceCard(
     chosen: Boolean,
     enabled: Boolean,
     onChoose: () -> Unit,
+    /** A small picture of what is chosen, as the web's `previewSrc`. */
+    @DrawableRes picture: Int? = null,
     option: @Composable () -> Unit = {},
 ) {
     val shape = RoundedCornerShape(12.dp)
@@ -331,6 +347,14 @@ internal fun ChoiceCard(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = chosen, onClick = null, enabled = enabled, modifier = Modifier.padding(8.dp))
+        if (picture != null) {
+            Image(
+                painterResource(picture),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.padding(end = 12.dp).size(64.dp, 48.dp).clip(RoundedCornerShape(8.dp)),
+            )
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onBackground)
             Hint(hint)
