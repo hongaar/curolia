@@ -64,13 +64,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.curolia.app.BuildConfig
 import com.curolia.app.data.Changes
 import com.curolia.app.nav.LocalScreenInFront
+import com.curolia.app.ui.about.AboutSheet
 import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.map.AccountSheet
 import com.curolia.app.ui.map.CommentIcon
 import com.curolia.app.ui.map.ListSheet
 import com.curolia.app.ui.map.SlidingSheet
-import com.curolia.app.ui.map.MapSettingsButton
 import com.curolia.app.ui.map.MapChoice
 import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.MapsSheet
@@ -90,6 +92,7 @@ import com.curolia.app.ui.pin.PhotoViewer
 import com.curolia.app.ui.pin.PinPhoto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 
 sealed interface ListState {
     data object Loading : ListState
@@ -99,6 +102,9 @@ sealed interface ListState {
 
 /** Room under the list for the switch between the views, which floats over it. */
 private val UNDER_TABS = 84.dp
+
+/** Room above the map's title for the toolbar, which floats over the list. */
+private val UNDER_TOOLBAR = 80.dp
 
 /** Room between the lists and the sides of the screen, as on the web. */
 private val SIDE = 12.dp
@@ -110,7 +116,16 @@ private const val SORTS = "list-sorts"
 
 /** The blog or the gallery of a map with its data. */
 @Composable
-fun ListRoute(view: MapView, map: ListMap, source: ListSource, maps: List<MapChoice> = emptyList(), onNavigate: (path: String) -> Unit) {
+fun ListRoute(
+    view: MapView,
+    map: ListMap,
+    source: ListSource,
+    maps: List<MapChoice> = emptyList(),
+    account: ListAccount = ListAccount(),
+    /** Leaves work to the app's router: opening the person's profile, and signing out. */
+    onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
+    onNavigate: (path: String) -> Unit,
+) {
     // Pins that were read before are shown at once and read again behind that.
     var state by remember(map.id) { mutableStateOf<ListState>(source.remembered(map.id)?.let(ListState::Loaded) ?: ListState.Loading) }
     var attempt by remember(map.id) { mutableIntStateOf(0) }
@@ -140,6 +155,9 @@ fun ListRoute(view: MapView, map: ListMap, source: ListSource, maps: List<MapCho
         view = view,
         map = map,
         maps = maps,
+        account = account,
+        onProfile = { onAsk("openProfile", JSONObject()) {} },
+        onSignOut = { onAsk("signOut", JSONObject()) {} },
         state = state,
         onNavigate = onNavigate,
         onRetry = { attempt++ },
@@ -166,7 +184,7 @@ fun ListRoute(view: MapView, map: ListMap, source: ListSource, maps: List<MapCho
 }
 
 /** The lists that open from the header. */
-enum class ListMenu { Order, Tags, Maps }
+enum class ListMenu { Order, Tags, Maps, Account, About }
 
 /**
  * Android's version of `apps/web/src/pages/blog-page.tsx` and `gallery-page.tsx`: the map's pins
@@ -193,6 +211,10 @@ fun ListScreen(
     opened: ListMenu? = null,
     /** The person's maps to switch to, as on the map. */
     maps: List<MapChoice> = emptyList(),
+    /** Who is signed in, for the account button and its menu. */
+    account: ListAccount = ListAccount(),
+    onProfile: () -> Unit = {},
+    onSignOut: () -> Unit = {},
     /** The pin and the place of the photo that is open from the start, for pictures of this screen. */
     openPhoto: Pair<String, Int>? = null,
 ) {
@@ -221,9 +243,6 @@ fun ListScreen(
                 ListHeader(
                     inset = if (view == MapView.Gallery && pins.isNotEmpty()) 0.dp else SIDE,
                     map = map,
-                    onMaps = { menu = ListMenu.Maps },
-                    // Someone else's map has no settings to open.
-                    onSettings = if (maps.any { it.id == map.id }) ({ onNavigate("${map.path}/settings") }) else null,
                     sort = sort.takeIf { all.size > 1 },
                     onOrder = { menu = ListMenu.Order },
                     onDirection = { onSort(sort.copy(newestFirst = !sort.newestFirst)) },
@@ -252,14 +271,17 @@ fun ListScreen(
                 }
             }
         }
-        ScrolledToolbar(
+        ListToolbar(
             toolbar.state,
-            map.name,
+            map,
+            account,
             onOpen = toolbar::open,
             onHome = { onNavigate("${map.path}/map") },
             onMaps = { menu = ListMenu.Maps },
+            onAccount = { if (account.signedIn) menu = ListMenu.Account else onNavigate("/login") },
+            photo = { url, modifier -> photo(PinPhoto("account", url), modifier, false) },
             // Someone else's map has no settings to open.
-            onSettings = if (maps.any { it.id == map.id }) ({ onNavigate("${map.path}/settings") }) else null,
+            onSettings = if (account.signedIn && maps.any { it.id == map.id }) ({ onNavigate("${map.path}/settings") }) else null,
         )
         SlidingSheet(menu) { open ->
             when (open) {
@@ -277,6 +299,8 @@ fun ListScreen(
             }
             ListMenu.Tags -> TagsSheet(tags, chosen, onFilter) { menu = null }
             ListMenu.Maps -> MapsSheet(map.id, map.name, maps, onNavigate) { menu = null }
+            ListMenu.Account -> AccountSheet(account.person, account.unread, onNavigate, onProfile, onAbout = { menu = ListMenu.About }, onSignOut) { menu = null }
+            ListMenu.About -> AboutSheet(BuildConfig.VERSION_NAME, onNavigate) { menu = null }
             }
         }
         viewing?.let { (pinId, index) ->
@@ -291,10 +315,6 @@ fun ListScreen(
 private fun ListHeader(
     inset: Dp,
     map: ListMap,
-    /** Opens the list of maps to switch to. */
-    onMaps: () -> Unit,
-    /** Opens the map's settings, or null when the person has none to open. */
-    onSettings: (() -> Unit)?,
     /** The order to show and change, or null when there is nothing to order. */
     sort: ListSort?,
     onOrder: () -> Unit,
@@ -303,25 +323,12 @@ private fun ListHeader(
     onOwner: (String) -> Unit,
     photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = 24.dp, bottom = 32.dp)) {
-        // The map's name opens the list of maps, as it does on the map.
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.weight(1f, fill = false).clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Select map", onClick = onMaps),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    map.name,
-                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 36.sp),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            // Right of the map's name, as on the map.
-            if (onSettings != null) MapSettingsButton(onClick = onSettings)
-        }
+    Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = UNDER_TOOLBAR, bottom = 32.dp)) {
+        Text(
+            map.name,
+            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 36.sp),
+            color = MaterialTheme.colorScheme.onBackground,
+        )
         if (map.description != null) {
             Text(
                 map.description,

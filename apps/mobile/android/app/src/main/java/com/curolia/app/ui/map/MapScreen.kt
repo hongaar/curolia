@@ -508,56 +508,15 @@ fun MapScreen(
                 Image(
                     painterResource(if (darkMap(open.style)) R.drawable.logo_dark else R.drawable.logo),
                     contentDescription = "Curolia",
-                    modifier = Modifier.padding(horizontal = 2.dp).size(32.dp),
+                    modifier = Modifier.size(40.dp),
                 )
                 Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                    Row(
-                        Modifier
-                            .weight(1f, fill = false)
-                            .floating(RoundedCornerShape(50))
-                            .clickable(onClickLabel = "Select map") { onMenu(MapMenu.Maps) }
-                            .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (open.emoji != null) Text(open.emoji)
-                        Text(
-                            open.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        Icon(
-                            Icons.Filled.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
+                    MapNameButton(open.name, open.emoji, Modifier.weight(1f, fill = false)) { onMenu(MapMenu.Maps) }
                     // Someone else's map has no settings to open.
                     if (signedIn && maps.any { it.id == open.id }) MapSettingsButton(inkOnMap(open.style)) { onNavigate("${open.path}/settings") }
                 }
                 // Signed out, on someone's public map, there is no account to show.
-                val account = { if (signedIn) onMenu(MapMenu.Account) else onNavigate("/login") }
-                Box {
-                    if (signedIn && avatar != null) {
-                        // The person's own picture, as on the web's account button.
-                        Box(
-                            Modifier.floating(CircleShape).clickable(onClickLabel = "Account", onClick = account).size(ROUND_BUTTON_SIZE).semantics { contentDescription = "Account" },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            // Stays in view when the address has no picture: Gravatar knows only some people.
-                            Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
-                            photo(avatar, Modifier.fillMaxSize().clip(CircleShape))
-                        }
-                    } else {
-                        RoundButton(Icons.Filled.Person, "Account", account)
-                    }
-                    if (signedIn && unread > 0) UnreadBadge(unread, Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp))
-                }
+                AccountButton(avatar.takeIf { signedIn }, if (signedIn) unread else 0, photo) { if (signedIn) onMenu(MapMenu.Account) else onNavigate("/login") }
             }
             // The keyboard would push the bottom controls up into the search results.
             if (search == null && adding == null) {
@@ -967,7 +926,7 @@ private fun BoxScope.CreditsSheet(style: String, onClose: () -> Unit) {
 
 /** The web app's account menu. */
 @Composable
-private fun BoxScope.AccountSheet(person: String?, unread: Int, onNavigate: (String) -> Unit, onProfile: () -> Unit, onAbout: () -> Unit, onSignOut: () -> Unit, onClose: () -> Unit) {
+internal fun BoxScope.AccountSheet(person: String?, unread: Int, onNavigate: (String) -> Unit, onProfile: () -> Unit, onAbout: () -> Unit, onSignOut: () -> Unit, onClose: () -> Unit) {
     val tint = MaterialTheme.colorScheme.onSurfaceVariant
     val go = { path: String ->
         onClose()
@@ -1211,6 +1170,57 @@ internal val ROUND_BUTTON_SIZE = 44.dp
 internal fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     Box(Modifier.floating(CircleShape).clickable(onClick = onClick).size(ROUND_BUTTON_SIZE), contentAlignment = Alignment.Center) {
         Icon(icon, contentDescription = label, tint = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** The map's name at the top of the map, the blog and the gallery, which opens the list of maps. */
+@Composable
+internal fun MapNameButton(name: String, emoji: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .floating(RoundedCornerShape(50))
+            .clickable(onClickLabel = "Select map", onClick = onClick)
+            .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (emoji != null) Text(emoji)
+        Text(
+            name,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        Icon(
+            Icons.Filled.KeyboardArrowDown,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+    }
+}
+
+/** The person's picture, or a drawn person without one, with the number of unread notifications on its corner. */
+@Composable
+internal fun AccountButton(avatar: String?, unread: Int, photo: @Composable (String, Modifier) -> Unit, onClick: () -> Unit) {
+    Box {
+        if (avatar != null) {
+            // The person's own picture, as on the web's account button.
+            Box(
+                Modifier.floating(CircleShape).clickable(onClickLabel = "Account", onClick = onClick).size(ROUND_BUTTON_SIZE).semantics { contentDescription = "Account" },
+                contentAlignment = Alignment.Center,
+            ) {
+                // Stays in view when the address has no picture: Gravatar knows only some people.
+                Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+                photo(avatar, Modifier.fillMaxSize().clip(CircleShape))
+            }
+        } else {
+            RoundButton(Icons.Filled.Person, "Account", onClick)
+        }
+        if (unread > 0) UnreadBadge(unread, Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp))
     }
 }
 

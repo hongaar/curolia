@@ -570,9 +570,13 @@ map_lists() {
   report blog-photo
   adb shell input keyevent BACK
   wait_for "native:Pin details" || return 1
-  # Once scrolled only the logo is in view; a tap on it opens the bar.
+  # Once scrolled only the logo is in view; a tap on it opens the bar with the account button.
   wait_for "native:Show toolbar" && tap "native:Show toolbar" && wait_for "native:Curolia" || return 1
   report blog-toolbar
+  tap "native:Account" && wait_for "native:Sign out" || return 1
+  report blog-account
+  adb shell input keyevent BACK
+  wait_for "native:Pin details" || return 1
   tap "native:Map" && wait_for "native:Tag filters" || return 1
   echo "Looked at the gallery and the blog, changed their tags and order, and went back to the map."
 }

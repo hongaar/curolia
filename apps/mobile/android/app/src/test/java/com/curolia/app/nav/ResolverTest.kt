@@ -118,7 +118,17 @@ class ResolverTest {
         assertEquals("ben", owner.getString("name"))
         assertEquals("/ben", owner.getString("path"))
         assertEquals("https://www.gravatar.com/avatar/abc?s=128&d=404&r=g", owner.getString("avatar"))
+        assertFalse(params.has("signedIn"))
         assertFalse(shown(resolver().resolve("/anna/rome/blog")).second.has("owner"))
+    }
+
+    /** The blog and the gallery have the map's account button and its menu. */
+    @Test
+    fun aBlogKnowsWhoIsSignedIn() {
+        val (_, params) = shown(resolver().resolve("/anna/rome/blog"))
+        assertEquals("1", params.getString("signedIn"))
+        assertEquals("Anna", params.getString("person"))
+        assertEquals("2", params.getString("unread"))
     }
 
     @Test

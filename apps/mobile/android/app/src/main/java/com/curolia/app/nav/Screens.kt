@@ -16,6 +16,7 @@ import com.curolia.app.ui.developers.parseApiGroups
 import com.curolia.app.ui.edit.PinEditRoute
 import com.curolia.app.ui.edit.PinEditSource
 import com.curolia.app.ui.invitation.InvitationRoute
+import com.curolia.app.ui.list.ListAccount
 import com.curolia.app.ui.list.ListMap
 import com.curolia.app.ui.list.ListRoute
 import com.curolia.app.ui.list.ListSource
@@ -107,8 +108,8 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
         MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(host.rest()) }, timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), unread = params.getString("unread")?.toIntOrNull() ?: 0, onAsk = host::ask, onNavigate = host::navigate)
     },
     // Kept, so that coming back from a pin finds the list where it was left.
-    "blog" to Screen(keep = true) { params -> ListRoute(MapView.Blog, listMap(params), remember { ListSource(host.rest()) }, remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }, onNavigate = host::navigate) },
-    "gallery" to Screen(keep = true) { params -> ListRoute(MapView.Gallery, listMap(params), remember { ListSource(host.rest()) }, remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }, onNavigate = host::navigate) },
+    "blog" to Screen(keep = true) { params -> ListRoute(MapView.Blog, listMap(params), remember { ListSource(host.rest()) }, remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }, listAccount(params), onAsk = host::ask, onNavigate = host::navigate) },
+    "gallery" to Screen(keep = true) { params -> ListRoute(MapView.Gallery, listMap(params), remember { ListSource(host.rest()) }, remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }, listAccount(params), onAsk = host::ask, onNavigate = host::navigate) },
     "pin" to Screen { params ->
         PinRoute(
             id = params.getString("id")!!,
@@ -221,5 +222,13 @@ private fun listMap(params: Params) = ListMap(
     path = params.getString("path")!!,
     views = parseViews(params.getString("views")),
     owner = params.getString("owner")?.let(::parseOwner),
+    emoji = params.getString("emoji"),
+)
+
+private fun listAccount(params: Params) = ListAccount(
+    signedIn = params.getString("signedIn") == "1",
+    person = params.getString("person"),
+    avatar = params.getString("avatar"),
+    unread = params.getString("unread")?.toIntOrNull() ?: 0,
 )
 
