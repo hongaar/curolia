@@ -117,12 +117,15 @@ internal object LeftPage {
     var pinId by mutableStateOf<String?>(null)
 }
 
-/** Loads the covers of the pins beside [pin] ahead, in the size they are shown, so that they are there when they are swiped in. */
-internal fun loadNeighborCovers(context: Context, source: PinSource, pin: PinDetail) {
+/**
+ * Loads the cover of [pin] and of the pins beside it ahead, in the size they have on the whole
+ * screen, so that they are there when the sheet is drawn up or a pin is swiped in.
+ */
+internal fun loadCovers(context: Context, source: PinSource, pin: PinDetail) {
     val width = context.resources.displayMetrics.widthPixels
-    for (stop in listOfNotNull(pin.trip?.previous, pin.trip?.next)) {
-        val cover = source.remembered(pin, stop.slug)?.cover ?: continue
-        val request = ImageRequest.Builder(context).data(cover.url).size(width, (width / COVER_SHAPE).roundToInt()).scale(Scale.FILL).build()
+    val beside = listOfNotNull(pin.trip?.previous, pin.trip?.next).mapNotNull { source.remembered(pin, it.slug) }
+    for (cover in (listOf(pin) + beside).mapNotNull { it.cover }) {
+        val request = ImageRequest.Builder(context).data(cover.url).size(width, (width / GROWN_COVER_SHAPE).roundToInt()).scale(Scale.FILL).build()
         SingletonImageLoader.get(context).enqueue(request)
     }
 }
@@ -173,7 +176,7 @@ fun PinRoute(
         (state as? PinState.Loaded)?.pin?.let { shown ->
             launch(Dispatchers.IO) {
                 source.readNeighbors(shown)
-                loadNeighborCovers(context, source, shown)
+                loadCovers(context, source, shown)
             }
         }
         // People who may change the pin get weather the web app has not stored yet, as on the web.
@@ -298,7 +301,7 @@ fun PinScreen(
                     val scroll = rememberSaveable(state.pin.id, saver = ScrollState.Saver) { ScrollState(0) }
                     // The whole page, so that a longer pin can be swiped in beside a short one.
                     Box(Modifier.fillMaxSize().nestedScroll(pull).verticalScroll(scroll), propagateMinConstraints = true) {
-                        PinDetails(state.pin, leave, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it }, onReact = onReact, onComment = onComment, onRemoveComment = onRemoveComment, underStatusBar = true, neighbor = neighbor, scrolled = { scroll.value }, onMoreReactions = { picking = true }, onPerson = onPerson)
+                        PinDetails(state.pin, leave, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it }, onReact = onReact, onComment = onComment, onRemoveComment = onRemoveComment, underStatusBar = true, neighbor = neighbor, scrolled = { scroll.value }, grown = { pull.grown }, onMoreReactions = { picking = true }, onPerson = onPerson)
                     }
                 }
                 else -> {
@@ -358,8 +361,8 @@ private class PullDown(
     enters: Boolean,
     private val back: () -> Unit,
 ) : NestedScrollConnection {
-    /** Whether the screen below is the map with the pin's sheet, as the plugin said when asked to draw it. */
-    private var sheetBelow = false
+    /** Whether the screen below is the map with the pin's sheet, as [peek] said when asked to draw it. */
+    private var sheetBelow by mutableStateOf(false)
 
     /** Whether the page is on its way out, so that a second tap on back does not go back twice. */
     private var leaving = false
@@ -367,6 +370,9 @@ private class PullDown(
     // Plain state, set as the finger moves, so that a late move cannot stop the slide after it.
     var moved by mutableFloatStateOf(if (enters) full else 0f)
         private set
+
+    /** How large the cover is: on the way down to the map's sheet it shrinks to the size it has there. */
+    val grown: Float get() = if (sheetBelow) (1f - moved / (full / 2)).coerceIn(0f, 1f) else 1f
 
     /** Over the blog or gallery the page comes up from the bottom. */
     suspend fun enter() {

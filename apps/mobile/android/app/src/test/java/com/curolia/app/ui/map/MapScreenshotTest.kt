@@ -17,11 +17,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -295,6 +297,17 @@ class MapScreenshotTest {
     @Test
     fun pinDetailsDark() = capture(dark = true, name = "Italy 2026", pin = pin, pinDetail = details, canAdd = true)
 
+    /** Halfway to the whole screen, with the finger still down: the cover has grown with the sheet. */
+    @Test
+    fun pinSheetDrawnUp() {
+        show(dark = false, name = "Italy 2026", pin = pin, pinDetail = details, canAdd = true)
+        compose.onNodeWithContentDescription("Open pin").performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(0f, -18.dp.toPx())) }
+        }
+        compose.onRoot().captureRoboImage()
+    }
+
     private val details get() = com.curolia.app.ui.pin.PinDetail(
         "1", "trattoria", "Trattoria da Enzo", "2026-03-04", null, "We had **the best** carbonara here.",
         place = "Trastevere, Rome, Italy",
@@ -404,6 +417,33 @@ class MapScreenshotTest {
         onSaveTag: (PinTag?, TagDraft, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
         before: () -> Unit = {},
     ) {
+        show(dark, name, group, pin, pinDetail, menu, person, avatar, unread, style, maps, search, canAdd, adding, timeline, place, tags, form, onNewMap, onSaveTag)
+        before()
+        compose.onRoot().captureRoboImage()
+    }
+
+    private fun show(
+        dark: Boolean,
+        name: String,
+        group: List<MapPin>? = null,
+        pin: MapPin? = null,
+        pinDetail: com.curolia.app.ui.pin.PinDetail? = null,
+        menu: MapMenu? = null,
+        person: String? = null,
+        avatar: String? = null,
+        unread: Int = 0,
+        style: String = "auto",
+        maps: List<MapChoice> = this.maps,
+        search: SearchState? = null,
+        canAdd: Boolean = false,
+        adding: AddingPin? = null,
+        timeline: MapTimeline? = null,
+        place: Place? = null,
+        tags: List<PinTag> = this.tags,
+        form: SheetForm? = null,
+        onNewMap: (String, String, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
+        onSaveTag: (PinTag?, TagDraft, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
+    ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
                 Box(Modifier.size(360.dp, 640.dp)) {
@@ -443,7 +483,5 @@ class MapScreenshotTest {
                 }
             }
         }
-        before()
-        compose.onRoot().captureRoboImage()
     }
 }

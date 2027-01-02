@@ -9,6 +9,7 @@ import type {
   LandingPageContent,
   LandingPageFile,
   LandingSection,
+  PhotoCredit,
   SiteContent,
   StoryContent,
 } from "./landing-types";
@@ -43,6 +44,20 @@ export function withMediaUrls<T>(content: T): T {
 }
 
 export const siteContent = withMediaUrls(siteFile as SiteContent);
+
+/** Who made the Unsplash photos that `content`, such as a page, shows. */
+export function photoCreditsFor(
+  content: unknown,
+  credits: PhotoCredit[] = siteContent.photoCredits ?? [],
+): PhotoCredit[] {
+  const shows = (value: unknown, photos: string[]): boolean =>
+    typeof value === "string"
+      ? photos.includes(value)
+      : value !== null &&
+        typeof value === "object" &&
+        Object.values(value).some((item) => shows(item, photos));
+  return credits.filter((credit) => shows(content, credit.photos ?? []));
+}
 
 const storyFiles = import.meta.glob<StoryContent>(
   "../../content/stories/*.json",

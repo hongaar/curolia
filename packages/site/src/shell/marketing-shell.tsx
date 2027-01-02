@@ -6,6 +6,7 @@ import { buttonClassName } from "@curolia/ui/button";
 import type {
   LandingPageContent,
   LandingPrint,
+  PhotoCredit,
 } from "../content/landing-types";
 import { siteContent } from "../content/site-content";
 import { LandingFooter, LandingHeader } from "../pages/landing-sections";
@@ -69,10 +70,10 @@ export function MarketingHeader({
   return <LandingHeader logoSrc={logoSrc} header={siteContent.header} />;
 }
 
-export function MarketingFooter() {
+export function MarketingFooter({ credits }: { credits?: PhotoCredit[] }) {
   return (
     <div className={cn(landingStyles.night, styles.footer)}>
-      <LandingFooter footer={siteContent.footer} />
+      <LandingFooter footer={siteContent.footer} credits={credits} />
     </div>
   );
 }
