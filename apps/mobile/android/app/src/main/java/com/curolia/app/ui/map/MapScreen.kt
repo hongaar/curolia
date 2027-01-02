@@ -48,6 +48,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.verticalScroll
 import com.curolia.app.BuildConfig
 import com.curolia.app.ui.about.AboutSheet
+import com.curolia.app.ui.pin.LeftPage
 import com.curolia.app.ui.search.FoundPerson
 import com.curolia.app.ui.search.FoundPin
 import com.curolia.app.ui.search.FoundPlaceCard
@@ -63,6 +64,7 @@ import com.curolia.app.ui.pin.PinDetail
 import com.curolia.app.ui.pin.PinDetails
 import com.curolia.app.ui.pin.PinPhoto
 import com.curolia.app.ui.pin.PinSource
+import com.curolia.app.ui.pin.loadNeighborCovers
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
@@ -249,11 +251,29 @@ fun MapRoute(
         if (detail?.id != id) detail = id?.let { pinSource?.remembered(it) }
         if (id == null || pinSource == null) return@LaunchedEffect
         detail = withContext(Dispatchers.IO) { runCatching { pinSource.pin(id) }.getOrNull() } ?: detail
-        detail?.takeIf { it.id == id }?.let { shown -> launch(Dispatchers.IO) { pinSource.readNeighbors(shown) } }
+        detail?.takeIf { it.id == id }?.let { shown ->
+            launch(Dispatchers.IO) {
+                pinSource.readNeighbors(shown)
+                loadNeighborCovers(context, pinSource, shown)
+            }
+        }
         // People who may change the map get weather the web app has not stored yet, as on the web.
         val read = detail?.takeIf { it.id == id && it.weather == null && canAdd } ?: return@LaunchedEffect
         val weather = withContext(Dispatchers.IO) { runCatching { pinSource.freshWeather(read) }.getOrNull() }
         if (weather != null && detail?.id == id) detail = detail?.copy(weather = weather)
+    }
+    fun openPin(other: MapPin) {
+        // A tag filter may be hiding it. Asked anew and not taken from `shown`: Compose keeps the
+        // callbacks that call this function, and those would go on with the pins of the first drawing.
+        if (filterByTags(pins, TagFilters.of(open.id)).none { it.id == other.id }) TagFilters.choose(open.id, emptySet())
+        pinId = other.id
+    }
+    // Back from a pin's page, the sheet shows the pin the person swiped to there.
+    val left = LeftPage.pinId
+    LaunchedEffect(left) {
+        if (left == null) return@LaunchedEffect
+        LeftPage.pinId = null
+        if (pinId != null && left != pinId) pins.firstOrNull { it.id == left }?.let(::openPin)
     }
     val reacting = rememberCoroutineScope()
     val dark = AppAppearance.dark()
@@ -310,7 +330,8 @@ fun MapRoute(
         onCloseGroup = { group = null },
         pin = pin,
         // Until the pin is read, its cover is the photo its marker shows, so the sheet does not jump.
-        pinDetail = detail?.takeIf { it.id == pin?.id } ?: pin?.known(covers[pin.id]),
+        pinDetail = detail?.takeIf { it.id == pin?.id } ?: pin?.let { pinSource?.remembered(it.id) ?: it.known(covers[it.id]) },
+        neighborPin = { slug -> pins.firstOrNull { it.slug == slug }?.let { pinSource?.remembered(it.id) ?: it.known(covers[it.id]) } },
         onReact = { emoji ->
             val before = detail
             val reactions = before?.reactions
@@ -324,13 +345,7 @@ fun MapRoute(
             }
         },
         onClosePin = { pinId = null },
-        onNeighborPin = { slug ->
-            pins.firstOrNull { it.slug == slug }?.let { neighbor ->
-                // A tag filter may be hiding the pin before or after this one.
-                if (shown.none { it.id == neighbor.id }) TagFilters.choose(open.id, emptySet())
-                pinId = neighbor.id
-            }
-        },
+        onNeighborPin = { slug -> pins.firstOrNull { it.slug == slug }?.let(::openPin) },
         timeline = if (hasTimeline) {
             MapTimeline(timelineShown, items, if (pins.isEmpty()) "No pins yet. Add one and it shows up here." else "No pins match the current filters.")
         } else {
@@ -363,10 +378,8 @@ fun MapRoute(
         onFoundPin = { found ->
             search = null
             if (found.mapId == open.id) {
-                // A tag filter may be hiding the pin that was searched for.
-                if (shown.none { it.id == found.id }) TagFilters.choose(open.id, emptySet())
                 place = null
-                pinId = found.id
+                pins.firstOrNull { it.id == found.id }?.let(::openPin)
             } else if (found.mapPath != null) {
                 // A pin of another map opens on its own page.
                 onNavigate("${found.mapPath}/pin/${found.slug}")
@@ -426,6 +439,8 @@ fun MapRoute(
             colors = colors,
             onPin = { pinId = it.id },
             onGroup = { group = it },
+            // A tap on the map itself closes the open pin's sheet.
+            onMap = { pinId = null },
             // As "Add pin" does, but with the pressed place already under the marker.
             onLongPress = if (canAdd && adding == null && search == null && menu == null && group == null) {
                 { place, zoom ->
@@ -520,6 +535,8 @@ fun MapScreen(
     onClosePin: () -> Unit = {},
     /** Previous or next on the sheet: opens that pin of the map, by its slug. */
     onNeighborPin: (slug: String) -> Unit = {},
+    /** What is known of the pin before or after the open one, by its slug, to show while it is swiped in. */
+    neighborPin: (slug: String) -> PinDetail? = { null },
     timeline: MapTimeline? = null,
     onTimeline: (expanded: Boolean) -> Unit = {},
     onTimelinePin: (id: String) -> Unit = {},
@@ -688,15 +705,21 @@ fun MapScreen(
             }
         }
         // Over the timeline too, when that is open.
-        if (pin != null) {
+        // It stays for the last pin while it slides away.
+        var sheetPin by remember(open.id) { mutableStateOf<PinDetail?>(null) }
+        if (pin != null) sheetPin = pinDetail?.takeIf { it.id == pin.id } ?: pin.known()
+        sheetPin?.let { shown ->
             PinSheet(
-                pinDetail?.takeIf { it.id == pin.id } ?: pin.known(),
+                shown,
+                closing = pin == null,
+                onClosed = { sheetPin = null },
                 height = sheetHeight,
                 full = maxHeight,
-                onOpen = { onNavigate("${open.path}/pin/${pin.slug}") },
+                onOpen = { onNavigate("${open.path}/pin/${shown.slug}") },
                 onClose = onClosePin,
-                onEdit = if (canAdd) ({ onNavigate("${open.path}/pin/${pin.slug}/edit") }) else null,
+                onEdit = if (canAdd) ({ onNavigate("${open.path}/pin/${shown.slug}/edit") }) else null,
                 onNeighbor = onNeighborPin,
+                neighbor = neighborPin,
                 onReact = onReact,
                 photo = photo,
             )
@@ -1023,11 +1046,14 @@ private const val SHEET_MILLIS = 220
  * The open pin over the lower half of the map, with the details of the pin's page. It slides up
  * when it opens. Dragged up it grows with the finger, and let go far enough it grows to the whole
  * screen and the pin's page takes over; so do its handle and a tap on a photo. Dragged down it
- * goes with the finger and closes. The map above it stays usable.
+ * goes with the finger and closes; closed in any other way ([closing]) it slides down too, and then
+ * calls [onClosed]. The map above it stays usable, and a tap there closes the sheet.
  */
 @Composable
 private fun BoxScope.PinSheet(
     pin: PinDetail,
+    closing: Boolean,
+    onClosed: () -> Unit,
     /** How high the sheet is at rest, and how high the whole screen is. */
     height: Dp,
     full: Dp,
@@ -1035,6 +1061,7 @@ private fun BoxScope.PinSheet(
     onClose: () -> Unit,
     onEdit: (() -> Unit)?,
     onNeighbor: (slug: String) -> Unit,
+    neighbor: (slug: String) -> PinDetail?,
     onReact: (String) -> Unit,
     photo: @Composable (url: String, Modifier) -> Unit,
 ) {
@@ -1050,7 +1077,10 @@ private fun BoxScope.PinSheet(
     // stop the slide that follows it, which left the sheet where the finger let go.
     var moved by remember { mutableFloatStateOf(rest) }
     suspend fun slideTo(to: Float) = animate(moved, to, animationSpec = tween(SHEET_MILLIS)) { value, _ -> moved = value }
-    LaunchedEffect(Unit) { slideTo(0f) }
+    LaunchedEffect(closing) {
+        slideTo(if (closing) rest else 0f)
+        if (closing) onClosed()
+    }
     val openNow by rememberUpdatedState(onOpen)
     val closeNow by rememberUpdatedState(onClose)
     val inFront by rememberUpdatedState(LocalScreenInFront.current)
@@ -1091,13 +1121,14 @@ private fun BoxScope.PinSheet(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
     ) {
         // Laid out at its own height and cut off at the sheet's; the page shows the rest.
-        Column(Modifier.verticalScroll(rememberScrollState(), enabled = false)) {
+        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), enabled = false), propagateMinConstraints = true) {
             PinDetails(
                 pin,
                 onBack = null,
                 onClose = onClose,
                 onEdit = onEdit,
                 onPin = onNeighbor,
+                neighbor = neighbor,
                 onLink = { open() },
                 photo = { item, modifier, _ -> photo(item.url, modifier) },
                 onPhoto = { open() },
