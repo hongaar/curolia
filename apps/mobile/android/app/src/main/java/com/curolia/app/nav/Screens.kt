@@ -47,6 +47,7 @@ import com.curolia.app.ui.profile.ProfileSource
 import com.curolia.app.ui.publicprofile.FollowersSource
 import com.curolia.app.ui.publicprofile.PublicProfileRoute
 import com.curolia.app.ui.publicprofile.parsePublicProfile
+import com.curolia.app.ui.search.SearchSource
 import com.curolia.app.ui.settings.SettingsRoute
 import com.curolia.app.ui.settings.SettingsSource
 import com.curolia.app.ui.signin.ForgotPasswordRoute
@@ -105,7 +106,7 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
         val maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }
         val source = remember { MapSource(host.rest()) }
         val places = remember { PlaceSource() }
-        MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(host.rest()) }, timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), unread = params.getString("unread")?.toIntOrNull() ?: 0, onAsk = host::ask, onNavigate = host::navigate)
+        MapRoute(open, maps, source, places, canAdd = params.getString("canAdd") == "1", pinSource = remember { PinSource(host.rest()) }, searchSource = remember { SearchSource(host.rest()) }, timeline = params.getString("timeline") == "1", signedIn = params.getString("signedIn") == "1", person = params.getString("person"), avatar = params.getString("avatar"), unread = params.getString("unread")?.toIntOrNull() ?: 0, onAsk = host::ask, onNavigate = host::navigate)
     },
     // Kept, so that coming back from a pin finds the list where it was left.
     "blog" to Screen(keep = true) { params -> ListRoute(MapView.Blog, listMap(params), remember { ListSource(host.rest()) }, remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }, onNavigate = host::navigate) },
@@ -205,9 +206,9 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
     "pinEdit" to Screen { params ->
         PinEditRoute(
             id = params.getString("id")!!,
-            fullPath = params.getString("full")!!,
             mapPath = params.getString("map")!!,
             style = params.getString("style") ?: "",
+            ownsMap = params.getString("owner") == "1",
             onAsk = host::ask,
             source = remember { PinEditSource(host.rest()) },
             onBack = host::back,

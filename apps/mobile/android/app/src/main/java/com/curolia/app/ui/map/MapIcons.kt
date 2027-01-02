@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
  * They are drawn in the color the `Icon` that shows them is given.
  */
 
-private fun lucide(name: String, vararg paths: String): ImageVector =
+internal fun lucide(name: String, vararg paths: String): ImageVector =
     ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
         for (path in paths) {
             addPath(
@@ -80,4 +80,22 @@ val UserMinusIcon: ImageVector = lucide(
     "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
     "M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0",
     "M22 11h-6",
+)
+
+/** Lucide's `grip-vertical`, the handle to drag a photo by. */
+val GripIcon: ImageVector = lucide(
+    "Grip",
+    "M9 5h.01", "M9 12h.01", "M9 19h.01",
+    "M15 5h.01", "M15 12h.01", "M15 19h.01",
+)
+
+/** Lucide's `ellipsis`, the menu of a photo. */
+val EllipsisIcon: ImageVector = lucide("Ellipsis", "M5 12h.01", "M12 12h.01", "M19 12h.01")
+
+/** Lucide's `map`, for what is about the map itself. */
+val MapIcon: ImageVector = lucide(
+    "Map",
+    "M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z",
+    "M15 5.764v15",
+    "M9 3.236v15",
 )

@@ -23,8 +23,6 @@ export type PinTimelineItem = {
   periodLabel?: string;
   /** Empty stretch of the line before the item, in rem. */
   gapRem?: number;
-  /** The stretch before the item stands for more time than it shows. */
-  gapShortened?: boolean;
   /** Not on the line, e.g. because it has no date. */
   offLine?: boolean;
 };
@@ -89,9 +87,7 @@ const PinTimelineEntry = memo(function PinTimelineEntry({
         </span>
         <span className={styles.title}>{item.title}</span>
         <span className={styles.axis} aria-hidden>
-          <span
-            className={cn(styles.gap, item.gapShortened && styles.gapShortened)}
-          />
+          <span className={styles.gap} />
           <span className={styles.dot} />
         </span>
         <span className={styles.date}>{item.dateLabel}</span>

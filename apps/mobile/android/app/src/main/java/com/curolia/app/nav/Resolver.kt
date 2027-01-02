@@ -129,6 +129,8 @@ class Resolver(
             val shown = if (look in map.views.enabled) look else map.views.default
             return Resolved.Redirect("${map.path}/${shown.id}${queryOf(address)}")
         }
+        // On the web an open pin is part of the map's address; here it is a page over the map.
+        Address.parse(address).query["pin"]?.let { findPin(map.id, it) }?.let { (_, pin) -> return Resolved.Redirect("${map.path}/pin/$pin") }
         val params = JSONObject()
             .put("id", map.id)
             .put("name", map.name)
@@ -169,7 +171,8 @@ class Resolver(
     private fun findPin(mapId: String, slug: String): Pair<String, String>? {
         readPin(mapId, slug)?.let { return it to slug }
         val needle = URLEncoder.encode(slug.trim().lowercase().ifEmpty { return null }, "UTF-8")
-        JSONArray(rows.get("pins?select=id,slug&map_id=eq.$mapId&slug=eq.$needle")).optJSONObject(0)?.let { return it.getString("id") to it.getString("slug") }
+        val column = if (UUID.matches(needle)) "id" else "slug"
+        JSONArray(rows.get("pins?select=id,slug&map_id=eq.$mapId&$column=eq.$needle")).optJSONObject(0)?.let { return it.getString("id") to it.getString("slug") }
         val old = JSONArray(rows.get("pin_slug_redirects?select=pin_id&map_id=eq.$mapId&slug=eq.$needle")).optJSONObject(0) ?: return null
         return JSONArray(rows.get("pins?select=id,slug&id=eq.${old.getString("pin_id")}")).optJSONObject(0)?.let { it.getString("id") to it.getString("slug") }
     }
@@ -190,12 +193,11 @@ class Resolver(
         val (id, current) = findPin(map.id, slug) ?: return Resolved.Missing("This pin does not exist.")
         if (!canChange(map)) return Resolved.Missing("You cannot change this pin.")
         val here = "${map.path}/pin/$current/edit"
-        // What the form does not have yet (how the place is named, photos from other services) is on the website's form.
-        if (Address.parse(address).query["form"] == "full") return Resolved.Outside(here)
         if (Address.parse(address).path != here) return Resolved.Redirect(here)
         return Resolved.Show(
             "pinEdit",
-            JSONObject().put("id", id).put("full", "$here?form=full").put("map", "${map.path}/map").put("style", map.style).put("mapId", map.id),
+            JSONObject().put("id", id).put("map", "${map.path}/map").put("style", map.style).put("mapId", map.id)
+                .put("owner", if (maps.role(map.id) == "owner") "1" else "0"),
         )
     }
 
@@ -244,6 +246,8 @@ class Resolver(
         return Resolved.Show("mapSettings", params)
     }
 }
+
+private val UUID = Regex("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 private fun queryOf(address: String): String = address.substringBefore('#').substringAfter('?', "").let { if (it.isEmpty()) "" else "?$it" }
 
