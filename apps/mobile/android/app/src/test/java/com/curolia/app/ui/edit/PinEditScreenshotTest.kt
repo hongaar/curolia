@@ -327,7 +327,7 @@ class PinEditScreenshotTest {
         // The first "Add" is the links' own.
         compose.onAllNodesWithText("Add").onLast().assertIsNotEnabled()
         compose.onNodeWithText("Phone").performTextInput("+31 20 123 4567")
-        compose.onAllNodesWithText("Add").onLast().performClick()
+        compose.onAllNodesWithText("Add").onLast().performScrollTo().performClick()
         assertEquals("phone" to """{"tel":"+31201234567","display":"+31 20 123 4567"}""", saved)
         // A fact a plugin found cannot be changed; one typed by hand can.
         compose.onNodeWithContentDescription("Edit Website").assertIsDisplayed()
