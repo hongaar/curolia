@@ -103,8 +103,8 @@ sealed interface ListState {
 /** Room under the list for the switch between the views, which floats over it. */
 private val UNDER_TABS = 84.dp
 
-/** Room above the map's title for the toolbar, which floats over the list. */
-private val UNDER_TOOLBAR = 80.dp
+/** Room above the map's title for the toolbar, which floats over the list (the web's `--toolbar-h` and the blog's padding). */
+private val UNDER_TOOLBAR = 76.dp
 
 /** Room between the lists and the sides of the screen, as on the web. */
 private val SIDE = 12.dp

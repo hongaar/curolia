@@ -541,21 +541,23 @@ settings() {
 # Switches to the gallery and the blog, which Android draws itself, and back to the map.
 map_lists() {
   wait_for "native:Gallery" && tap "native:Gallery" && wait_for "native:oldest first" || return 1
-  wait_for "native:4 Mar 2026" && wait_for "native:1 photo" || return 1
+  wait_for "native:4 Mar 2026" && scroll_to "native:1 photo" 7 5 || return 1
   # The tag chosen on the map still filters here; its button shows how many are chosen.
   wait_for "native:1" && tap "native:Filter by tag" && wait_for "native:Show all pins" || return 1
   # The open sheet hides the list from the screen's text, so the pins are looked for once it is closed.
   tap "native:Show all pins" || return 1
   sleep 2
   adb shell input keyevent BACK
-  wait_for "native:2 Mar 2026" || return 1
+  # The end of a card may be below the screen's edge, under the header.
+  scroll_to "native:2 Mar 2026" 7 5 || return 1
   sleep 5
   report gallery
   # A pin's page slides up over the gallery, and Android's back button slides it down again.
   tap "native:2 Mar 2026" && wait_for "native:Back" || return 1
   report gallery-pin
   adb shell input keyevent BACK
-  wait_for "native:chronological" || return 1
+  # Back at the top, where the header's sentence is.
+  wait_for "native:Filter by tag" && scroll_to "native:chronological" 4 8 || return 1
   tap "native:chronological" && wait_for "native:Order" || return 1
   tap "native:Created" && wait_for "native:newest first" || return 1
   # The blog is a screen of its own, so it shows the order only if the phone kept it.
