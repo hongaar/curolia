@@ -61,7 +61,12 @@ def jpeg_size(data):
     raise ValueError("Not a JPEG with a frame header.")
 
 
-call("PATCH", f"profiles?id=eq.{user}", {"display_name": "Noor Visser", "bio": "Slow roads, cold lakes and a camper."})
+# Without the welcome tour, which would lie over the map.
+call(
+    "PATCH",
+    f"profiles?id=eq.{user}",
+    {"display_name": "Noor Visser", "bio": "Slow roads, cold lakes and a camper.", "onboarding_completed": True},
+)
 
 # A new account starts with one map, which becomes the trip.
 trip = call("GET", f"maps?select=id&created_by_user_id=eq.{user}&limit=1")[0]["id"]
