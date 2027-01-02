@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "plugins:sync": "node scripts/generate-plugin-registry.mjs",
-    "licenses:generate": "node scripts/generate-npm-licenses.mjs",
+    "licenses:generate": "node scripts/generate-licenses.mjs",
     "cms:sync": "node scripts/sync-cms.mjs",
     "codegen": "npm run plugins:sync && npm run licenses:generate && npm run cms:sync",
     "dev": "vite",
@@ -61,7 +61,6 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router-dom": "7.18.8",
-    "shadcn": "4.24.1",
     "sonner": "2.0.8"
   },
   "devDependencies": {
@@ -83,7 +82,6 @@
     "eslint-plugin-react-refresh": "0.5.8",
     "globals": "17.15.1",
     "jsdom": "31.3.0",
-    "license-checker": "25.0.1",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-eslint": "8.77.0",
     "vercel": "69.10.0",

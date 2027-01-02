@@ -32,6 +32,7 @@ export const SSR_DYNAMIC_NAVIGATE_DENYLIST: readonly RegExp[] = Object.freeze([
   // The content editor and its preview page are files of their own.
   /^\/admin(\/|$)/,
   /^\/cms-preview(\/|$)/,
+  /^\/licenses\.txt$/,
   /^\/for\/[^/]+\/?$/,
   /^\/stories\/[^/]+\/?$/,
   /^\/[^/]+\/[^/]+\/blog\/?$/,

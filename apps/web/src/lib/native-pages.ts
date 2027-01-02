@@ -51,9 +51,9 @@ export async function nativePageParams(
       };
     }
     case "licenses": {
-      const { NPM_LICENSE_ENTRIES } =
-        await import("@/generated/npm-licenses.gen");
-      return { packages: JSON.stringify(NPM_LICENSE_ENTRIES) };
+      const { LICENSES } = await import("@/generated/licenses.gen");
+      // The app has its own list of its own libraries.
+      return { packages: JSON.stringify(LICENSES.website) };
     }
   }
 }

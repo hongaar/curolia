@@ -101,6 +101,7 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+apply from: 'licenses.gradle'
 
 try {
     def servicesJSON = file('google-services.json')

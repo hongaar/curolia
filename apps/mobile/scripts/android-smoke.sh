@@ -241,7 +241,7 @@ small_pages() {
   report privacy
   adb shell input keyevent BACK
   wait_for "native:Open source licenses" && tap "native:Open source licenses" && wait_for "native:Map tiles and data" || return 1
-  # The web app's packages, which it passes after the screen has opened.
+  # The lists of the app's own libraries and of the web app's packages, closed.
   scroll_to "native:View all*" 7 4 && report licenses || return 1
   adb shell input keyevent BACK
   wait_for "native:Developers & API" && tap "native:Developers & API" && wait_for "native:Getting started" || return 1
