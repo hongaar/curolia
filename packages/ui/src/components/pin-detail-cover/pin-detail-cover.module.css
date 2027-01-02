@@ -14,9 +14,15 @@
   margin-top: calc(-1 * var(--space-6));
 }
 
-/* Low enough that title, trip and badges fit in the half-height sheet. */
+/* Low enough that title, trip and badges fit in the half-height sheet. Above
+   that half it grows along with the sheet, to about 4:3 at the full screen. */
 .coverBottomSheet {
-  height: 9.5rem;
+  height: clamp(
+    9.5rem,
+    9.5rem + 0.3 * (var(--sheet-height, 50dvh) - 50dvh),
+    max(9.5rem, 75vw)
+  );
+  transition: height var(--sheet-move, 0s);
 }
 
 .coverPage {
