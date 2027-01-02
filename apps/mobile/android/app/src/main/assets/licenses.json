@@ -50,6 +50,11 @@
         "repository": "http://source.android.com"
     },
     {
+        "name": "androidx.biometric:biometric",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
         "name": "androidx.collection:collection",
         "licenses": "Apache-2.0",
         "repository": "https://cs.android.com/androidx/platform/frameworks/support"
@@ -185,6 +190,16 @@
         "repository": "https://cs.android.com/androidx/platform/frameworks/support"
     },
     {
+        "name": "androidx.credentials:credentials",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
+        "name": "androidx.credentials:credentials-play-services-auth",
+        "licenses": "Apache-2.0",
+        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
+    },
+    {
         "name": "androidx.cursoradapter:cursoradapter",
         "licenses": "Apache-2.0",
         "repository": "http://source.android.com"
@@ -295,17 +310,7 @@
         "repository": "https://cs.android.com/androidx/platform/frameworks/support"
     },
     {
-        "name": "androidx.lifecycle:lifecycle-livedata",
-        "licenses": "Apache-2.0",
-        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
-    },
-    {
         "name": "androidx.lifecycle:lifecycle-livedata-core",
-        "licenses": "Apache-2.0",
-        "repository": "https://cs.android.com/androidx/platform/frameworks/support"
-    },
-    {
-        "name": "androidx.lifecycle:lifecycle-livedata-core-ktx",
         "licenses": "Apache-2.0",
         "repository": "https://cs.android.com/androidx/platform/frameworks/support"
     },
@@ -455,6 +460,22 @@
         "repository": "https://github.com/firebase/firebase-android-sdk"
     },
     {
+        "name": "com.google.android.gms:play-services-auth",
+        "licenses": "Android SDK License"
+    },
+    {
+        "name": "com.google.android.gms:play-services-auth-api-phone",
+        "licenses": "Android SDK License"
+    },
+    {
+        "name": "com.google.android.gms:play-services-auth-base",
+        "licenses": "Android SDK License"
+    },
+    {
+        "name": "com.google.android.gms:play-services-auth-blockstore",
+        "licenses": "Android SDK License"
+    },
+    {
         "name": "com.google.android.gms:play-services-base",
         "licenses": "Android SDK License"
     },
@@ -467,11 +488,23 @@
         "licenses": "Android SDK License"
     },
     {
+        "name": "com.google.android.gms:play-services-fido",
+        "licenses": "Android SDK License"
+    },
+    {
+        "name": "com.google.android.gms:play-services-identity-credentials",
+        "licenses": "Android SDK License"
+    },
+    {
         "name": "com.google.android.gms:play-services-stats",
         "licenses": "Android SDK License"
     },
     {
         "name": "com.google.android.gms:play-services-tasks",
+        "licenses": "Android SDK License"
+    },
+    {
+        "name": "com.google.android.libraries.identity.googleid:googleid",
         "licenses": "Android SDK License"
     },
     {

@@ -105,7 +105,7 @@ native_sign_up() {
   adb shell input keyevent BACK
   # The screen is drawn anew from the address, which still says "sign up".
   wait_for "native:Create account" || return 1
-  tap "native:Sign in" && wait_for "native:Forgot password?" || return 1
+  tap "native:Sign in" && wait_for "native:Use a passkey" || return 1
   tap "native:field:1" && sleep 1 && type_whole "$1" || return 1
   # The keyboard covers the password field, so it is reached with Tab instead of a tap.
   adb shell input keyevent TAB && sleep 1 || return 1
@@ -505,6 +505,12 @@ change_password() {
   report settings-password
 }
 
+# A passkey cannot be made here: Android only allows that in the app as Google Play signs it.
+passkeys() {
+  scroll_to "native:No passkeys yet." 7 4 || return 1
+  report settings-passkeys
+}
+
 # Opens the account menu on the native map and the settings Android draws itself, chooses the
 # dark theme, which goes to the web app and comes back, saves a notification choice and changes
 # the password.
@@ -531,6 +537,7 @@ settings() {
   scroll_to "native:Notification preferences saved" 7 5 || return 1
   report settings
   change_password || return 1
+  passkeys || return 1
   # Back to how it was, for whoever looks at later pictures.
   scroll_to "native:System" 3 8 && tap "native:System" && wait_for "native:Active appearance*" || return 1
   adb shell input keyevent BACK

@@ -11,6 +11,8 @@ import androidx.activity.OnBackPressedCallback
 import com.curolia.app.data.SignedOutException
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.Auth
+import com.curolia.app.session.PasskeyResult
+import com.curolia.app.session.Passkeys
 import com.curolia.app.ui.theme.AppAppearance
 import java.io.IOException
 import java.util.concurrent.Executors
@@ -39,6 +41,7 @@ class Navigator(
     private val resolver: Resolver,
     private val work: Work,
     private val auth: Auth,
+    private val passkeys: Passkeys,
     /** The site people's links start with, such as `https://curolia.com`. */
     private val siteOrigin: String,
     private val captcha: Captcha = Captcha.None,
@@ -76,6 +79,8 @@ class Navigator(
     }
 
     override fun rest(): SupabaseRest = rest
+
+    override fun passkeys(): Passkeys = passkeys
 
     /**
      * Makes a pin from text another app shared, when it holds a link that names a place
@@ -135,6 +140,12 @@ class Navigator(
                 inBackground({ if (what == "signIn") auth.signIn(email, password, token) else auth.signUp(email, password, token) }) { problem ->
                     done(problem == null, problem)
                     if (problem == null && auth.signedIn()) signedIn()
+                }
+            }
+            "signInWithPasskey" -> captcha.pass { token ->
+                inBackground({ passkeys.signIn(token) }) { result ->
+                    done(result == PasskeyResult.Done, (result as? PasskeyResult.Refused)?.words)
+                    if (result == PasskeyResult.Done) signedIn()
                 }
             }
             "resetPassword" -> captcha.pass { token ->

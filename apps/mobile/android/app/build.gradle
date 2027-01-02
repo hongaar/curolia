@@ -30,6 +30,8 @@ android {
         buildConfigField 'String', 'IMAGE_RESIZING', "\"${supabaseSetting('VITE_IMAGE_RESIZING')}\""
         // The site people's links start with, and where the links in emails lead.
         buildConfigField 'String', 'SITE_ORIGIN', "\"${supabaseSetting('VITE_SITE_ORIGIN') ?: 'https://curolia.com'}\""
+        // Names the site whose passkeys the app may use; the site names the app in the same file.
+        resValue 'string', 'asset_statements', "\"[{\\\"include\\\": \\\"${supabaseSetting('VITE_SITE_ORIGIN') ?: 'https://curolia.com'}/.well-known/assetlinks.json\\\"}]\""
         // Cloudflare Turnstile's key for the sign in forms; empty where the project asks for no such check.
         buildConfigField 'String', 'TURNSTILE_SITE_KEY', "\"${supabaseSetting('VITE_TURNSTILE_SITE_KEY')}\""
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -56,6 +58,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
     }
     buildTypes {
         release {
@@ -89,6 +92,9 @@ dependencies {
     implementation 'androidx.core.locationbutton:locationbutton-compose:1.0.0-alpha01'
     // Push notifications.
     implementation 'com.google.firebase:firebase-messaging:25.0.1'
+    // Passkeys; the second part is what Android 13 and older need.
+    implementation "androidx.credentials:credentials:$androidxCredentialsVersion"
+    implementation "androidx.credentials:credentials-play-services-auth:$androidxCredentialsVersion"
     // Loads and caches photos for native screens. Coil 3.7 needs a newer Kotlin than $kotlinVersion;
     // raise it together with Kotlin.
     implementation 'io.coil-kt.coil3:coil-compose:3.3.0'

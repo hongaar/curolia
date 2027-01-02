@@ -60,7 +60,7 @@ class SignInScreenshotTest {
     fun welcomeDark() = capture(dark = true) { WelcomeScreen(onSignUp = {}, onLogIn = {}) }
 
     private fun signIn(dark: Boolean, state: SignInState) = capture(dark) {
-        SignInScreen(state, onTab = {}, onEmail = {}, onPassword = {}, onSubmit = {}, onForgot = {}, onBack = {})
+        SignInScreen(state, onTab = {}, onEmail = {}, onPassword = {}, onSubmit = {}, onPasskey = {}, onForgot = {}, onBack = {})
     }
 
     private fun forgot(dark: Boolean, state: ForgotPasswordState) = capture(dark) {

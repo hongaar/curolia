@@ -34,6 +34,9 @@
                 <data android:scheme="com.curolia.app" android:host="plugins" />
             </intent-filter>
         </activity>
+
+        <!-- For passkeys; see session/PhonePasskeys.kt. -->
+        <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
     </application>
 
     <!-- Permissions -->

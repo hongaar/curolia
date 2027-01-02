@@ -7,7 +7,7 @@ import java.net.URLEncoder
 import org.json.JSONObject
 
 /** What Supabase's sign-in service answered: its status and its JSON, or null for no answer at all. */
-class AuthAnswer(val status: Int, val body: JSONObject) {
+class AuthAnswer(val status: Int, val body: JSONObject, /** The answer as it came, for one that is a list. */ val text: String = body.toString()) {
     val ok: Boolean get() = status in 200..299
 
     /** The service's short name for what went wrong, such as `invalid_credentials`. */
@@ -117,7 +117,7 @@ class SupabaseAuthSend(private val supabaseUrl: String, private val publishableK
             }
             val status = connection.responseCode
             val text = (if (status in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
-            AuthAnswer(status, runCatching { JSONObject(text) }.getOrDefault(JSONObject()))
+            AuthAnswer(status, runCatching { JSONObject(text) }.getOrDefault(JSONObject()), text)
         } catch (error: IOException) {
             null
         } finally {

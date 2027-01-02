@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.curolia.app.session.Passkeys
 import com.curolia.app.ui.signin.AskForAnswer
 import com.curolia.app.ui.theme.AppAppearance
 import com.curolia.app.ui.theme.Appearance
@@ -66,6 +67,8 @@ fun SettingsRoute(
     source: SettingsSource,
     onAsk: AskForAnswer,
     onBack: () -> Unit,
+    /** Null on a phone that has no passkeys. */
+    passkeys: Passkeys?,
 ) {
     var state by remember { mutableStateOf<PrefsState>(PrefsState.Loading) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -106,6 +109,7 @@ fun SettingsRoute(
         onRetry = { attempt++ },
         onBack = onBack,
         password = { PasswordRoute(onAsk) },
+        passkeys = { if (passkeys != null) PasskeysRoute(passkeys) },
     )
 }
 
@@ -120,6 +124,7 @@ fun SettingsScreen(
     onRetry: () -> Unit,
     onBack: () -> Unit,
     password: @Composable () -> Unit,
+    passkeys: @Composable () -> Unit,
 ) {
     Column(
         Modifier
@@ -199,6 +204,8 @@ fun SettingsScreen(
             }
 
             password()
+
+            passkeys()
         }
     }
 }

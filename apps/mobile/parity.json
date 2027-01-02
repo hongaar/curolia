@@ -5,9 +5,8 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/developers/ApiKeysScreenshotTest.kt"
     },
     "app-settings-page": {
-      "android": "partial",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/settings/SettingsScreenshotTest.kt",
-      "missing": "The Passkeys section."
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/settings/SettingsScreenshotTest.kt"
     },
     "blog-page": {
       "android": "native",

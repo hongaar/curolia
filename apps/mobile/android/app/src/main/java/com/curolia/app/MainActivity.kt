@@ -27,6 +27,8 @@ import com.curolia.app.nav.Resolver
 import com.curolia.app.nav.Work
 import com.curolia.app.push.Push
 import com.curolia.app.session.Auth
+import com.curolia.app.session.Passkeys
+import com.curolia.app.session.PhonePasskeys
 import com.curolia.app.session.SupabaseAuthSend
 import com.curolia.app.session.TurnstileCaptcha
 import com.curolia.app.session.sessionStore
@@ -71,13 +73,15 @@ class MainActivity : ComponentActivity() {
         val maps = MapDirectory(rest, RememberedMap(this))
         val content = BuiltContent { assets.open("content.json").bufferedReader().use { it.readText() } }
         val push = Push(this, rest)
+        val send = SupabaseAuthSend(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY)
         navigator = Navigator(
             activity = this,
             rest = rest,
             maps = maps,
             resolver = Resolver(rest, maps, BuildConfig.SITE_ORIGIN, content, ::readPinId),
             work = Work(rest, maps),
-            auth = Auth(session, BuildConfig.SITE_ORIGIN, SupabaseAuthSend(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY)),
+            auth = Auth(session, BuildConfig.SITE_ORIGIN, send),
+            passkeys = Passkeys(session, PhonePasskeys(this), send),
             siteOrigin = BuildConfig.SITE_ORIGIN,
             captcha = if (BuildConfig.TURNSTILE_SITE_KEY.isEmpty()) Captcha.None else TurnstileCaptcha(this, BuildConfig.TURNSTILE_SITE_KEY, BuildConfig.SITE_ORIGIN),
             forget = {

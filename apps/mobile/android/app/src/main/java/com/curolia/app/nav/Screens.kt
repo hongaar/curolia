@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import com.curolia.app.data.SupabaseRest
+import com.curolia.app.session.Passkeys
+import com.curolia.app.session.PhonePasskeys
 import com.curolia.app.ui.about.LicensesScreen
 import com.curolia.app.ui.about.TextRoute
 import com.curolia.app.ui.about.androidSoftware
@@ -75,6 +77,8 @@ interface ScreenHost {
     fun askForAnswer(what: String, data: JSONObject, done: (Boolean, String?) -> Unit)
 
     fun rest(): SupabaseRest
+
+    fun passkeys(): Passkeys
 }
 
 /**
@@ -155,7 +159,7 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
     },
     "apiKeys" to Screen { ApiKeysRoute(remember { ApiKeysSource(host.rest()) }, onBack = host::back, onLink = rememberOpenLink(host::navigate)) },
     "whatsNew" to Screen { WhatsNewRoute(remember { WhatsNewSource(host.rest()) }, onBack = host::back, onNavigate = host::navigate) },
-    "settings" to Screen { SettingsRoute(remember { SettingsSource(host.rest()) }, onAsk = host::askForAnswer, onBack = host::back) },
+    "settings" to Screen { SettingsRoute(remember { SettingsSource(host.rest()) }, onAsk = host::askForAnswer, onBack = host::back, passkeys = remember { if (PhonePasskeys.available) host.passkeys() else null }) },
     "invitation" to Screen { params ->
         InvitationRoute(
             hasToken = params.getString("token") == "1",

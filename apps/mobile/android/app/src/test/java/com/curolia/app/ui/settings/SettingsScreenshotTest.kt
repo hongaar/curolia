@@ -10,9 +10,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import com.curolia.app.session.Passkey
 import com.curolia.app.ui.theme.Appearance
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
+import java.time.Instant
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -57,6 +59,34 @@ class SettingsScreenshotTest {
         PasswordState(true, "old-password", "new-password", "new-password", message = "Your current password is not correct."),
     )
 
+    @Test
+    fun passkeysLight() = capturePasskeys(dark = false, PasskeysState(twoPasskeys, loading = false, message = "Passkey added"))
+
+    @Test
+    fun passkeysDark() = capturePasskeys(dark = true, PasskeysState(twoPasskeys, loading = false))
+
+    @Test
+    fun passkeysNone() = capturePasskeys(dark = false, PasskeysState(emptyList(), loading = false))
+
+    @Test
+    fun passkeysFailed() = capturePasskeys(dark = false, PasskeysState(loading = false))
+
+    private val twoPasskeys = listOf(
+        Passkey("1", "Google Password Manager", Instant.parse("2026-12-20T12:00:00Z"), Instant.parse("2027-01-02T12:00:00Z")),
+        Passkey("2", "Passkey", Instant.parse("2027-01-01T12:00:00Z"), null),
+    )
+
+    private fun capturePasskeys(dark: Boolean, state: PasskeysState) {
+        compose.setContent {
+            CuroliaTheme(dark = dark) {
+                Box(Modifier.width(360.dp).background(MaterialTheme.colorScheme.background).padding(16.dp)) {
+                    PasskeysSection(state, onAdd = {}, onAskRemove = {}, onRemove = {})
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage()
+    }
+
     private fun capturePassword(dark: Boolean, state: PasswordState) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
@@ -82,6 +112,7 @@ class SettingsScreenshotTest {
                         onRetry = {},
                         onBack = {},
                         password = { PasswordSection(PasswordState(), onState = {}, onSubmit = {}) },
+                        passkeys = { PasskeysSection(PasskeysState(emptyList(), loading = false), {}, {}, {}) },
                     )
                 }
             }
