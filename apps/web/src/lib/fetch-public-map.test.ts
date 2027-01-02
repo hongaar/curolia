@@ -26,6 +26,7 @@ describe("fetchPublicMapOwnerProfile", () => {
       ]),
     );
     expect(owner).toEqual({
+      id: "u1",
       displayName: "Joram",
       avatarUrl: null,
       gravatarHash: "abc",

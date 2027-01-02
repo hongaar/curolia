@@ -7,11 +7,12 @@
     "app-settings-page": {
       "android": "partial",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/settings/SettingsScreenshotTest.kt",
-      "missing": "The Passkeys section."
+      "missing": "The Passkeys section. The list of blocked people."
     },
     "blog-page": {
-      "android": "native",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt",
+      "missing": "Reporting a map and blocking its owner."
     },
     "confirm-email-page": {
       "android": "browser"
@@ -25,8 +26,9 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/signin/SignInScreenshotTest.kt"
     },
     "gallery-page": {
-      "android": "native",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt",
+      "missing": "Reporting a map and blocking its owner."
     },
     "invitations-page": {
       "android": "native",
@@ -37,8 +39,9 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/signin/SignInScreenshotTest.kt"
     },
     "map-page": {
-      "android": "native",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/map/MapScreenshotTest.kt"
+      "android": "partial",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/map/MapScreenshotTest.kt",
+      "missing": "Reporting a map and blocking its owner."
     },
     "map-settings-page": {
       "android": "native",
@@ -55,7 +58,7 @@
     "pin-detail-page": {
       "android": "partial",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinScreenshotTest.kt",
-      "missing": "The Last.fm section and the Directions button."
+      "missing": "The Last.fm section and the Directions button. Reporting a pin."
     },
     "pin-edit-page": {
       "android": "partial",
@@ -73,7 +76,10 @@
     "public-profile-page": {
       "android": "partial",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/publicprofile/PublicProfileScreenshotTest.kt",
-      "missing": "The owner's visibility menu and \"New map\"."
+      "missing": "The owner's visibility menu and \"New map\". Reporting a profile and blocking someone."
+    },
+    "reports-page": {
+      "android": "browser"
     },
     "reset-password-page": {
       "android": "browser"
@@ -91,7 +97,7 @@
     "comments": {
       "android": "partial",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinCommentsTest.kt",
-      "missing": "The writers' pictures and the links to their profiles."
+      "missing": "The writers' pictures and the links to their profiles. Reporting a comment."
     },
     "commons": {
       "android": "missing"

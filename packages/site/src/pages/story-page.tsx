@@ -2,6 +2,7 @@ import { markdownBlocks } from "../content/markdown-text";
 import type { StoryContent } from "../content/landing-types";
 import {
   mediaUrl,
+  photoCreditsFor,
   siteContent,
   storyAt,
   storyPaths,
@@ -186,7 +187,7 @@ export function StoryArticle({
           ) : null}
         </article>
       </main>
-      <MarketingFooter />
+      <MarketingFooter credits={photoCreditsFor([story, around])} />
     </MarketingLayout>
   );
 }

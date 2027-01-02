@@ -1,6 +1,8 @@
+import { ModerationMenu } from "@/components/moderation/moderation-menu";
 import { UserAvatar } from "@/components/user-avatar";
 import type { PublicMapOwnerProfile } from "@/hooks/use-public-map-owner-profile";
 import { publicProfileHref } from "@/lib/profile-route";
+import { useMap } from "@/providers/map-context";
 import { BlogAuthorCard } from "@curolia/ui/blog";
 
 export function PublicMapOwnerCard({
@@ -16,6 +18,8 @@ export function PublicMapOwnerCard({
   /** Floating only: slide the card out to the left. */
   hidden?: boolean;
 }) {
+  const { activeMapId } = useMap();
+  const person = { id: profile.id, name: profile.displayName };
   return (
     <BlogAuthorCard
       surface={surface}
@@ -33,6 +37,15 @@ export function PublicMapOwnerCard({
       name={profile.displayName}
       nameHref={publicProfileHref(profile.profileSlug)}
       bio={showBio ? (profile.bio ?? undefined) : undefined}
+      actions={
+        activeMapId ? (
+          <ModerationMenu
+            report={{ type: "map", id: activeMapId, person }}
+            reportLabel="Report map"
+            person={person}
+          />
+        ) : undefined
+      }
     />
   );
 }

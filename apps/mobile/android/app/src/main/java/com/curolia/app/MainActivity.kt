@@ -37,6 +37,7 @@ import com.curolia.app.session.TurnstileCaptcha
 import com.curolia.app.session.sessionStore
 import com.curolia.app.ui.list.readPinId
 import com.curolia.app.ui.notifications.NotificationsSource
+import com.curolia.app.ui.showStagingHint
 import com.curolia.app.ui.theme.AppAppearance
 import com.curolia.app.ui.theme.Appearance
 import kotlin.concurrent.thread
@@ -105,6 +106,7 @@ class MainActivity : ComponentActivity() {
         val fresh = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
         navigator.start((if (fresh) tapped(intent) else null) ?: addressOf(intent) ?: "/")
         share(intent)
+        if (BuildConfig.STAGING) showStagingHint(this)
     }
 
     override fun onNewIntent(intent: Intent) {

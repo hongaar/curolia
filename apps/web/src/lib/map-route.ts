@@ -26,6 +26,7 @@ const PUBLIC_MAP_SHORTCUT_SKIP_FIRST_SEGMENTS = new Set([
   "plugins",
   "notifications",
   "invitations",
+  "reports",
   "map",
   "pins",
 ]);
