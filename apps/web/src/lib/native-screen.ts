@@ -38,6 +38,7 @@ export const nativeScreens = [
   "pinEdit",
   "blog",
   "gallery",
+  "welcome",
   "signIn",
   "forgotPassword",
   "settings",

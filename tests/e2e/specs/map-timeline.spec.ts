@@ -8,6 +8,27 @@ function handle(page: Page) {
   return page.getByRole("button", { name: "Timeline" });
 }
 
+/** Counts the slides of the panel that were shown to their end, per page load. */
+async function countSlides(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as Window & { __timelineSlides?: number };
+    w.__timelineSlides = 0;
+    window.addEventListener(
+      "animationend",
+      (event) => {
+        if ((event.target as Element).id === "map-timeline") {
+          w.__timelineSlides! += 1;
+        }
+      },
+      true,
+    );
+  });
+  return () =>
+    page.evaluate(
+      () => (window as Window & { __timelineSlides?: number }).__timelineSlides,
+    );
+}
+
 test.describe("timeline panel below the map", () => {
   test("has no handle when the feature is turned off", async ({ page }) => {
     await page.goto(`${mapUrlWithCamera()}&feature=timelineView:off`);
@@ -25,6 +46,7 @@ test.describe("timeline panel below the map", () => {
     page,
   }) => {
     const map = new MapPage(page);
+    const slides = await countSlides(page);
     await page.goto(mapUrlWithCamera());
     await map.waitForMapReady();
 
@@ -44,12 +66,14 @@ test.describe("timeline panel below the map", () => {
         return Math.round(timelineBox.y - (mapBox.y + mapBox.height));
       })
       .toBe(1);
+    expect(await slides()).toBe(1);
 
-    // The browser remembers that it is open.
+    // The browser remembers that it is open, and it slides in again.
     await page.reload();
     await map.waitForMapReady();
     await expect(handle(page)).toHaveAttribute("aria-expanded", "true");
     await expect(timeline).toBeVisible();
+    await expect.poll(slides).toBe(1);
 
     const entry = page.locator(`[data-timeline-pin-id="${seed.targetPinId}"]`);
     await entry.getByRole("button").click();
@@ -60,6 +84,7 @@ test.describe("timeline panel below the map", () => {
     await expect(page).not.toHaveURL(/pin=/);
     await handle(page).click();
     await expect(timeline).toHaveCount(0);
+    expect(await slides()).toBe(2);
     await expect
       .poll(async () => (await mapHost.boundingBox())!.height)
       .toBe(fullHeight);

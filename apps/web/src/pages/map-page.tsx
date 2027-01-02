@@ -136,7 +136,6 @@ import {
   MapPageRoot,
   MapSidePanel,
   MapVignette,
-  useMapTimelinePhase,
 } from "@curolia/ui/map";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -150,34 +149,10 @@ import {
   useState,
   type SetStateAction,
 } from "react";
-import {
-  readTimelineExpanded,
-  writeTimelineExpanded,
-} from "@/lib/map-timeline-storage";
+import { useMapTimeline } from "@/hooks/use-map-timeline";
 import { usePublishMapQuickSettings } from "@/lib/map-quick-settings-slot";
-import { whenIdle } from "@/lib/preload-app-area";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-
-// Few maps show a timeline, so its handle and styles stay out of the map's first load.
-const loadMapTimeline = () => import("@curolia/ui/map-timeline");
-
-const MapTimelineHandle = lazy(() =>
-  loadMapTimeline().then((m) => ({ default: m.MapTimelineHandle })),
-);
-
-const MapTimelineDock = lazy(() =>
-  loadMapTimeline().then((m) => ({ default: m.MapTimelineDock })),
-);
-
-const loadMapTimelinePanel = () =>
-  import("@/components/map/map-timeline-panel");
-
-const MapTimelinePanel = lazy(() =>
-  loadMapTimelinePanel().then((m) => ({
-    default: m.MapTimelinePanel,
-  })),
-);
 
 const PinFormDialog = lazy(() =>
   import("@/components/pins/pin-form-dialog").then((m) => ({
@@ -203,12 +178,6 @@ export function MapPage() {
   const isBlogView = mapViewSegmentFromPathname(location.pathname) === "blog";
   const isGalleryView =
     mapViewSegmentFromPathname(location.pathname) === "gallery";
-  const [timelineExpanded, setTimelineExpanded] =
-    useState(readTimelineExpanded);
-  const onTimelineExpandedChange = useCallback((expanded: boolean) => {
-    setTimelineExpanded(expanded);
-    writeTimelineExpanded(expanded);
-  }, []);
   const showBlogPanel = isBlogView && isWideEnough;
   const showGalleryPanel = isGalleryView && isWideEnough;
   const showContentSidePanel = showBlogPanel || showGalleryPanel;
@@ -597,32 +566,14 @@ export function MapPage() {
     return out;
   }, [photosByPinId, signedUrlByPhotoId]);
 
-  // Tag filters do not count, so the handle stays put while filtering. While
-  // another map's pins load, an expanded timeline stays.
-  const timelineAvailable =
-    featureFlags.timelineView &&
-    mapViewSegmentFromPathname(location.pathname) === "map" &&
-    (pinsQuery.isPending
-      ? timelineExpanded
-      : pins.some((pin) => Boolean(pin.date)));
-  const timelinePhase = useMapTimelinePhase(
-    timelineAvailable && timelineExpanded,
-  );
-  const showTimeline = timelinePhase !== "collapsed";
-  useEffect(() => {
-    if (!timelineAvailable) return;
-    // Ready before the handle is used, but after the map itself has loaded.
-    let cancelIdle: (() => void) | undefined;
-    const timer = setTimeout(() => {
-      cancelIdle = whenIdle(() => {
-        void loadMapTimelinePanel().catch(() => undefined);
-      });
-    }, 1500);
-    return () => {
-      clearTimeout(timer);
-      cancelIdle?.();
-    };
-  }, [timelineAvailable]);
+  const timeline = useMapTimeline({
+    enabled:
+      featureFlags.timelineView &&
+      mapViewSegmentFromPathname(location.pathname) === "map",
+    pinsPending: pinsQuery.isPending,
+    hasDatedPins: pins.some((pin) => Boolean(pin.date)),
+  });
+  const showTimeline = timeline.open;
 
   const activeRelocatePinId =
     relocatePinId && pins.some((p) => p.id === relocatePinId)
@@ -1557,7 +1508,9 @@ export function MapPage() {
     <MapPageRoot>
       <MapLayer
         panelRightWidth={mapPanelRightWidth}
-        timeline={timelineAvailable || showTimeline ? timelinePhase : undefined}
+        timeline={
+          timeline.available || showTimeline ? timeline.phase : undefined
+        }
       >
         <MapVignette />
         <MapHost>
@@ -1656,13 +1609,11 @@ export function MapPage() {
           onToggleExploreCategory={toggleExploreCategory}
           onSelectExploreCategory={selectExploreCategory}
         />
-        {timelineAvailable ? (
-          <Suspense fallback={null}>
-            <MapTimelineHandle
-              expanded={timelineExpanded}
-              onExpandedChange={onTimelineExpandedChange}
-            />
-          </Suspense>
+        {timeline.Handle ? (
+          <timeline.Handle
+            expanded={timeline.expanded}
+            onExpandedChange={timeline.onExpandedChange}
+          />
         ) : null}
         {showContentSidePanel &&
         connectorPin &&
@@ -1757,24 +1708,22 @@ export function MapPage() {
         ) : null}
       </MapLayer>
 
-      {showTimeline ? (
-        <Suspense fallback={null}>
-          <MapTimelineDock phase={timelinePhase}>
-            <Suspense fallback={null}>
-              <MapTimelinePanel
-                key={activeMapId}
-                pins={visiblePinsForFit}
-                hasPins={pins.length > 0}
-                loading={pinsQuery.isPending}
-                photoUrlByPinId={photoUrlByPinId}
-                activePinId={mapSelectedPinId ?? null}
-                onSelectPin={onSelectPin}
-                onPinHover={onPinHover}
-                onPinHoverEnd={onPinHoverEnd}
-              />
-            </Suspense>
-          </MapTimelineDock>
-        </Suspense>
+      {timeline.Dock ? (
+        <timeline.Dock phase={timeline.phase}>
+          {timeline.Panel ? (
+            <timeline.Panel
+              key={activeMapId}
+              pins={visiblePinsForFit}
+              hasPins={pins.length > 0}
+              loading={pinsQuery.isPending}
+              photoUrlByPinId={photoUrlByPinId}
+              activePinId={mapSelectedPinId ?? null}
+              onSelectPin={onSelectPin}
+              onPinHover={onPinHover}
+              onPinHoverEnd={onPinHoverEnd}
+            />
+          ) : null}
+        </timeline.Dock>
       ) : null}
 
       {!isWideEnough &&

@@ -1,5 +1,8 @@
 package com.curolia.app.ui.mapsettings
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormField
+import com.curolia.app.ui.form.FormOutlinedButton
 import android.util.Log
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -10,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -166,7 +167,7 @@ fun MapPluginsSection(
                 switches?.forEach { SwitchRow(it, state.changing == null) { on -> onTurn(plugin.id, it.switch, on) } }
                 val address = if (plugin.id == "ical") feed(row) else null
                 if (address != null) {
-                    OutlinedTextField(
+                    FormField(
                         value = address,
                         onValueChange = {},
                         label = { Text("Feed URL") },
@@ -174,7 +175,7 @@ fun MapPluginsSection(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    OutlinedButton(onClick = { onCopy(plugin.id, address) }) { Text("Copy feed URL") }
+                    FormOutlinedButton(onClick = { onCopy(plugin.id, address) }) { Text("Copy feed URL") }
                 }
                 if (state.told == plugin.id) {
                     state.problem?.let { Problem(it) }

@@ -506,7 +506,7 @@ Two stopgaps keep the Playwright suite (`tests/e2e`) green; both should be fixed
 
 ### Dead code / unused exports cleanup
 
-A one-off scan with **[Knip](https://knip.dev)** (`npx knip` from the repo root) flagged likely leftovers from refactors. Nothing is wired into CI yet — add a root `**knip.json`\*\* (workspace entry points + ignore patterns) before treating output as authoritative.
+**[Knip](https://knip.dev)** checks the npm packages in CI (`npx turbo run packages:check`, set up in `knip.config.ts`), but not unused files and exports. A one-off scan for those (`npx knip --files --exports`) flagged likely leftovers from refactors:
 
 **Likely safe to remove (verify first):**
 
@@ -525,7 +525,6 @@ A one-off scan with **[Knip](https://knip.dev)** (`npx knip` from the repo root)
 - Codegen / script entrypoints (e.g. `packages/supabase/scripts/extract-plugin-oauth-registry.ts`, plugin `oauth-registry.ts` sources)
 - `apps/web/src/curolia-ui-styles.d.ts` — TypeScript module shim for `import "@curolia/ui/styles"`, not a runtime import
 - Storybook-only files and tests
-- “Unused dependencies” for side-effect imports (e.g. `@fontsource-variable/geist`) until Knip is configured per workspace
 
 **Already cleaned up:** Vite starter files in `apps/web/src/assets/`, thin route wrappers, unused `login-layout` exports. Marketing/legal pages live in `@curolia/site`; About dialog is composed in `apps/web`.
 

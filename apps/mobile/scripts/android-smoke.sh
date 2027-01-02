@@ -97,7 +97,15 @@ password="Check-$RANDOM-$RANDOM"
 # Signs up on the screen Android draws itself. Signing in first, to an account that does not
 # exist yet, shows that the web app's answer reaches the screen.
 native_sign_up() {
-  tap "Sign up" && wait_for "native:Create account" || return 1
+  # The welcome is native too, over the web's.
+  wait_for "native:Log in" && report welcome || return 1
+  tap "native:Sign up" && wait_for "native:Create account" || return 1
+  tap "native:Sign in" && wait_for "native:Forgot password?" || return 1
+  # Android's back button leads from "forgot password" back to sign in.
+  tap "native:Forgot password?" && wait_for "native:Send reset link" || return 1
+  adb shell input keyevent BACK
+  # The screen is drawn anew from the address, which still says "sign up".
+  wait_for "native:Create account" || return 1
   tap "native:Sign in" && wait_for "native:Forgot password?" || return 1
   tap "native:field:1" && sleep 1 && type_whole "$1" || return 1
   # The keyboard covers the password field, so it is reached with Tab instead of a tap.
@@ -229,6 +237,25 @@ map_controls() {
   if [ "${ANDROID_SMOKE_NATIVE_SMALL_PAGES:-}" = "1" ]; then
     small_pages || return 1
   fi
+  if [ "${ANDROID_SMOKE_NATIVE_SETTINGS:-}" = "1" ] && [ "${ANDROID_SMOKE_NATIVE_SIGN_IN:-}" = "1" ]; then
+    sign_out || return 1
+  fi
+}
+
+# Signs out from the account menu, which ends on the native welcome. Android's back button
+# then leaves the app instead of going back into the pages of the account.
+sign_out() {
+  wait_for "native:Account" && tap "native:Account" && wait_for "native:Sign out" || return 1
+  tap "native:Sign out" && wait_for "native:Log in" || return 1
+  report signed-out
+  adb shell input keyevent BACK
+  sleep 5
+  reread_screen || return 1
+  if python3 "$here/android-screen.py" has "$out/screen.xml" "Log in"; then
+    echo "The app is still open after the back button on the welcome."
+    return 1
+  fi
+  echo "Signed out to the native welcome, and the back button left the app."
 }
 
 # Opens "About" from the account menu and from there a text, the licenses, the API docs with one
@@ -549,6 +576,11 @@ map_lists() {
   wait_for "native:2 Mar 2026" || return 1
   sleep 5
   report gallery
+  # A pin's page slides up over the gallery, and Android's back button slides it down again.
+  tap "native:2 Mar 2026" && wait_for "native:Back" || return 1
+  report gallery-pin
+  adb shell input keyevent BACK
+  wait_for "native:chronological" || return 1
   tap "native:chronological" && wait_for "native:Order" || return 1
   tap "native:Created" && wait_for "native:newest first" || return 1
   # The blog is a screen of its own, so it shows the order only if the phone kept it.
@@ -812,7 +844,8 @@ pin_page() {
   adb shell input keyevent BACK
   wait_for "native:The tram" || return 1
   # Rome is the pin before Lisbon in the order of days.
-  tap "native:Previous pin*" && wait_for "native:2 March 2026" || return 1
+  # A swipe to the right over the cover photo, which does not scroll sideways itself.
+  drag 2 2 2 8 && wait_for "native:2 March 2026" || return 1
   report pin-neighbor
   # Back leads through the pins that were opened, then to the map.
   adb shell input keyevent BACK

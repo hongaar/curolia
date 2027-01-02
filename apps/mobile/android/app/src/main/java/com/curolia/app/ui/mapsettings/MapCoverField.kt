@@ -1,5 +1,9 @@
 package com.curolia.app.ui.mapsettings
 
+import com.curolia.app.ui.map.SlidingSheet
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormField
+import com.curolia.app.ui.form.FormOutlinedButton
 import android.content.Context
 import android.util.Log
 import androidx.activity.compose.BackHandler
@@ -25,7 +29,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -176,15 +179,16 @@ fun MapCoverSection(work: MapCoverWork, icon: String, enabled: Boolean) {
 /** The pin photos to choose from, over the settings while the person is choosing. */
 @Composable
 fun BoxScope.MapCoverChooser(work: MapCoverWork) {
-    val photos = work.photos ?: return
-    BackHandler(onBack = work::stopChoosing)
-    CoverPhotosSheet(
-        photos = photos,
-        chosen = work.state.cover?.photoId,
-        onPick = work::use,
-        onClose = work::stopChoosing,
-        photo = { url, modifier -> StoredPicture(url, modifier) },
-    )
+    BackHandler(enabled = work.photos != null, onBack = work::stopChoosing)
+    SlidingSheet(work.photos) { photos ->
+        CoverPhotosSheet(
+            photos = photos,
+            chosen = work.state.cover?.photoId,
+            onPick = work::use,
+            onClose = work::stopChoosing,
+            photo = { url, modifier -> StoredPicture(url, modifier) },
+        )
+    }
 }
 
 @Composable
@@ -226,8 +230,8 @@ fun MapCoverField(
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onUpload, enabled = open) { Text(if (state.working) "Working…" else "Upload cover") }
-            OutlinedButton(onClick = onChoose, enabled = open) { Text("Choose from pin photos") }
+            FormOutlinedButton(onClick = onUpload, enabled = open) { Text(if (state.working) "Working…" else "Upload cover") }
+            FormOutlinedButton(onClick = onChoose, enabled = open) { Text("Choose from pin photos") }
             TextButton(onClick = onRemove, enabled = open && url != null) { Text("Remove cover") }
         }
         state.problem?.let { Problem(it) }

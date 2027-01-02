@@ -1,12 +1,14 @@
 package com.curolia.app.ui.plugins
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormField
+import com.curolia.app.ui.form.FormOutlinedButton
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -147,11 +149,11 @@ fun PluginSetupSection(
             }
             setup is PluginSetup.Account && state.link?.linked == true -> {
                 Hint("Linked as ${state.link.account ?: setup.name}")
-                OutlinedButton(onClick = onUnlink, enabled = !state.busy) { Text("Unlink ${setup.name}") }
+                FormOutlinedButton(onClick = onUnlink, enabled = !state.busy) { Text("Unlink ${setup.name}") }
             }
             setup is PluginSetup.Account && state.link != null -> {
                 Hint(setup.hint)
-                OutlinedButton(onClick = onLink, enabled = !state.busy) { Text("Link ${setup.name}") }
+                FormOutlinedButton(onClick = onLink, enabled = !state.busy) { Text("Link ${setup.name}") }
             }
             else -> Hint("Loading…")
         }

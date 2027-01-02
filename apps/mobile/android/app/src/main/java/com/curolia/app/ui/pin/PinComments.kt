@@ -1,5 +1,7 @@
 package com.curolia.app.ui.pin
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormField
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -10,12 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -138,14 +138,14 @@ internal fun CommentList(
         }
         if (writes) {
             var text by rememberSaveable { mutableStateOf("") }
-            OutlinedTextField(
+            FormField(
                 value = text,
                 onValueChange = { text = it },
                 placeholder = { Text("Write a comment…") },
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Button(
+            FormButton(
                 onClick = {
                     onComment?.invoke(text.trim())
                     text = ""

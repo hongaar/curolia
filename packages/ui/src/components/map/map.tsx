@@ -41,7 +41,8 @@ export function MapLayer({
 export type MapTimelinePhase =
   "collapsed" | "expanding" | "expanded" | "collapsing";
 
-const TIMELINE_ANIMATION_MS = 240;
+/** A little longer than the styles' 240 ms, so the slide always ends first. */
+const TIMELINE_ANIMATION_MS = 270;
 
 /**
  * Steps of opening and closing the timeline below the map. The map only gets
@@ -58,11 +59,23 @@ export function useMapTimelinePhase(expanded: boolean): MapTimelinePhase {
 
   useLayoutEffect(() => {
     if (phase !== moving) return;
-    const timer = window.setTimeout(
-      () => setPhase(settled),
-      prefersReducedPanelMotion() ? 0 : TIMELINE_ANIMATION_MS,
-    );
-    return () => clearTimeout(timer);
+    let frame = 0;
+    let timer = 0;
+    const settleAfter = (ms: number) => {
+      timer = window.setTimeout(() => setPhase(settled), ms);
+    };
+    if (prefersReducedPanelMotion()) settleAfter(0);
+    else {
+      // The slide starts with the second frame: the first one can take long,
+      // because closing makes the map larger in it.
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => settleAfter(TIMELINE_ANIMATION_MS));
+      });
+    }
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
   }, [phase, moving, settled]);
 
   return phase;

@@ -53,6 +53,12 @@ class SignInScreenshotTest {
     @Test
     fun forgotSent() = forgot(dark = false, ForgotPasswordState(email = "anna@example.com", sent = true))
 
+    @Test
+    fun welcomeLight() = capture(dark = false) { WelcomeScreen(onSignUp = {}, onLogIn = {}) }
+
+    @Test
+    fun welcomeDark() = capture(dark = true) { WelcomeScreen(onSignUp = {}, onLogIn = {}) }
+
     private fun signIn(dark: Boolean, state: SignInState) = capture(dark) {
         SignInScreen(state, onTab = {}, onEmail = {}, onPassword = {}, onSubmit = {}, onForgot = {}, onBack = {})
     }

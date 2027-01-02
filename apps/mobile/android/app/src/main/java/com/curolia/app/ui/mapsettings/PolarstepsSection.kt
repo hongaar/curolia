@@ -1,5 +1,8 @@
 package com.curolia.app.ui.mapsettings
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormField
+import com.curolia.app.ui.form.FormOutlinedButton
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,12 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -169,11 +169,11 @@ fun PolarstepsSection(
             Hint(polarstepsStatusLine(status))
         }
         if (!state.open && !status.running) {
-            OutlinedButton(onClick = onOpen) {
+            FormOutlinedButton(onClick = onOpen) {
                 Text(if (status.imported.isEmpty()) "Import from Polarsteps" else "Import more trips")
             }
         } else if (!status.running) {
-            OutlinedTextField(
+            FormField(
                 value = state.link,
                 onValueChange = onLink,
                 label = { Text("Trip share link") },
@@ -184,7 +184,7 @@ fun PolarstepsSection(
                 keyboardActions = KeyboardActions(onDone = { onAdd() }),
                 modifier = Modifier.fillMaxWidth(),
             )
-            OutlinedButton(onClick = onAdd, enabled = state.canAdd) { Text(if (state.adding) "Adding…" else "Add trip") }
+            FormOutlinedButton(onClick = onAdd, enabled = state.canAdd) { Text(if (state.adding) "Adding…" else "Add trip") }
             if (status.trips.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     FieldName("Trips to import")
@@ -204,7 +204,7 @@ fun PolarstepsSection(
         state.problem?.let { Problem(it) }
         state.notice?.let { Notice(it) }
         if (state.open && !status.running && status.trips.isNotEmpty()) {
-            Button(onClick = onImport, enabled = state.canImport) {
+            FormButton(onClick = onImport, enabled = state.canImport) {
                 Text(
                     when {
                         state.starting -> "Starting…"

@@ -1,5 +1,12 @@
 package com.curolia.app.ui.map
 
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.AnimatedVisibility
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormOutlinedButton
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -112,8 +119,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.min
 import coil3.compose.AsyncImage
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import com.curolia.app.nav.LocalScreenInFront
 import org.json.JSONObject
 import androidx.compose.ui.graphics.luminance
@@ -468,11 +473,17 @@ fun MapScreen(
         val expanded = timeline?.expanded == true && adding == null
         val below = VIEW_TABS_ROOM + WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
         // What the open timeline takes from the map, and how far it lifts the controls.
-        val dock = if (expanded) min(TIMELINE_MOST, maxHeight * TIMELINE_PART) + below else 0.dp
-        val lift = if (expanded) dock - below else 0.dp
+        // The panel slides up from the bottom and down again, and the map and its controls move with it.
+        val docked = min(TIMELINE_MOST, maxHeight * TIMELINE_PART) + below
+        val dock by animateDpAsState(
+            if (expanded) docked else 0.dp,
+            animationSpec = tween(SHEET_SLIDE_MILLIS),
+            label = "timeline",
+        )
+        val lift = (dock - below).coerceAtLeast(0.dp)
         val sheetHeight = maxHeight * PIN_SHEET_PART
         Box(Modifier.fillMaxSize().padding(bottom = dock)) { map(if (pin != null) (sheetHeight - dock).coerceAtLeast(0.dp) else 0.dp) }
-        if (expanded && timeline != null) {
+        if (dock > 0.dp && timeline != null) {
             TimelineDock(
                 timeline.items,
                 timeline.empty,
@@ -481,7 +492,7 @@ fun MapScreen(
                 below = below,
                 onSelect = onTimelinePin,
                 photo = photo,
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(dock),
+                modifier = Modifier.align(Alignment.BottomCenter).offset(y = docked - dock).fillMaxWidth().height(docked),
             )
         }
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp)) {
@@ -603,14 +614,15 @@ fun MapScreen(
                 photo = photo,
             )
         }
-        if (group != null && colors != null) GroupSheet(group, colors, onPickPin, onCloseGroup)
-        when (menu) {
+        SlidingSheet(group.takeIf { colors != null }) { group -> if (colors != null) GroupSheet(group, colors, onPickPin, onCloseGroup) }
+        SlidingSheet(menu) { menu ->
+            when (menu) {
             MapMenu.Maps -> MapsSheet(open.id, open.name, maps, onNavigate) { onMenu(null) }
             MapMenu.Tags -> TagsSheet(tags, filter, onFilter) { onMenu(null) }
             MapMenu.Account -> AccountSheet(person, unread, onNavigate, onAbout = { onMenu(MapMenu.About) }, onSignOut) { onMenu(null) }
             MapMenu.About -> AboutSheet(BuildConfig.VERSION_NAME, onNavigate) { onMenu(null) }
             MapMenu.Credits -> CreditsSheet(open.style) { onMenu(null) }
-            null -> Unit
+            }
         }
         if (search != null && colors != null) SearchPanel(search, colors, onSearch, onFoundPin, onFoundPlace)
     }
@@ -644,8 +656,8 @@ private fun BoxScope.AddPinHere(adding: AddingPin, onCancel: () -> Unit, onAddHe
             color = if (adding.problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onCancel, enabled = !adding.sending) { Text("Cancel") }
-            Button(onClick = onAddHere, enabled = !adding.sending, modifier = Modifier.weight(1f)) {
+            FormOutlinedButton(onClick = onCancel, enabled = !adding.sending) { Text("Cancel") }
+            FormButton(onClick = onAddHere, enabled = !adding.sending, modifier = Modifier.weight(1f)) {
                 Text(if (adding.sending) "Adding…" else "Add pin here", maxLines = 1)
             }
         }
@@ -757,6 +769,27 @@ private fun SearchHeading(text: String) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 4.dp),
     )
+}
+
+/** How long a sheet takes to slide up or down. */
+private const val SHEET_SLIDE_MILLIS = 220
+
+/**
+ * Where a [ListSheet] stands: it slides up from the bottom when [open] gets a value and down again
+ * when that becomes null, whichever way it was closed. The sheet is drawn for the last value meanwhile.
+ */
+@Composable
+internal fun <T : Any> BoxScope.SlidingSheet(open: T?, sheet: @Composable BoxScope.(T) -> Unit) {
+    var last by remember { mutableStateOf(open) }
+    if (open != null) last = open
+    AnimatedVisibility(
+        visible = open != null,
+        modifier = Modifier.matchParentSize(),
+        enter = slideInVertically(tween(SHEET_SLIDE_MILLIS)) { it },
+        exit = slideOutVertically(tween(SHEET_SLIDE_MILLIS)) { it },
+    ) {
+        Box(Modifier.fillMaxSize()) { last?.let { sheet(it) } }
+    }
 }
 
 /** A list to pick from, in a sheet over the bottom half at most, or [maxHeight] of the screen. A tap beside it closes it. */

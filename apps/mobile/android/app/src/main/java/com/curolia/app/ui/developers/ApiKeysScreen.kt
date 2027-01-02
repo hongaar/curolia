@@ -1,5 +1,8 @@
 package com.curolia.app.ui.developers
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormField
+import com.curolia.app.ui.form.FormOutlinedButton
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -19,11 +22,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -171,7 +171,7 @@ fun ApiKeysScreen(
         }
         item(key = "create") {
             Section("Create a key") {
-                OutlinedTextField(
+                FormField(
                     value = name,
                     onValueChange = { name = it.take(MAX_NAME) },
                     label = { Text("Name") },
@@ -187,7 +187,7 @@ fun ApiKeysScreen(
                     Switch(checked = write, onCheckedChange = { write = it }, modifier = Modifier.semantics { contentDescription = "Write access" })
                 }
                 state.problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
-                Button(
+                FormButton(
                     enabled = name.isNotBlank() && !state.busy,
                     onClick = {
                         focus.clearFocus()
@@ -247,8 +247,8 @@ private fun NewKey(key: String, copied: Boolean, onCopy: () -> Unit, onDone: () 
         }
         Hint("Copy this key now. You won't be able to see it again.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onCopy) { Text(if (copied) "Copied" else "Copy") }
-            OutlinedButton(onClick = onDone) { Text("Done") }
+            FormButton(onClick = onCopy) { Text(if (copied) "Copied" else "Copy") }
+            FormOutlinedButton(onClick = onDone) { Text("Done") }
         }
     }
 }

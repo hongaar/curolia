@@ -16,7 +16,8 @@
     "test": "turbo run test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "validate": "npm run format:check && npx turbo run lint typecheck test build",
+    "packages:check": "knip",
+    "validate": "npm run format:check && npx turbo run lint typecheck test build packages:check",
     "version:resolve": "tsx scripts/resolve-app-version.ts",
     "version:sync-native": "tsx scripts/sync-native-version.ts",
     "prepare": "husky"
@@ -24,8 +25,10 @@
   "devDependencies": {
     "@typescript/native": "npm:typescript@7.1.2",
     "husky": "9.1.7",
+    "knip": "6.59.0",
     "lint-staged": "17.7.1",
     "prettier": "3.10.3",
+    "tsx": "4.23.16",
     "turbo": "2.11.17",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   },

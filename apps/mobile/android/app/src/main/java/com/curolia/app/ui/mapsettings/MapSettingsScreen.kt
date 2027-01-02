@@ -1,5 +1,8 @@
 package com.curolia.app.ui.mapsettings
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormField
+import com.curolia.app.ui.form.FormOutlinedButton
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,13 +26,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -206,7 +207,7 @@ private fun MapSettingsForm(
     if (!owner) Hint("Only owners can change map settings.")
 
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(
+        FormField(
             value = draft.icon,
             onValueChange = { onDraft(draft.copy(icon = it.take(MAX_ICON_LENGTH))) },
             label = { Text("Icon") },
@@ -215,7 +216,7 @@ private fun MapSettingsForm(
             textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
             modifier = Modifier.width(76.dp),
         )
-        OutlinedTextField(
+        FormField(
             value = draft.name,
             onValueChange = { onDraft(draft.copy(name = it)) },
             label = { Text("Map name") },
@@ -242,7 +243,7 @@ private fun MapSettingsForm(
         }
     }
 
-    OutlinedTextField(
+    FormField(
         value = draft.description,
         onValueChange = { onDraft(draft.copy(description = it.take(MAX_MAP_DESCRIPTION_LENGTH))) },
         label = { Text("Description") },
@@ -296,7 +297,7 @@ private fun MapSettingsForm(
     // Above the button, which is at the screen's end on most phones.
     state.problem?.let { Problem(it) }
     state.notice?.let { Notice(it) }
-    Button(onClick = onSave, enabled = owner && state.canSave) { Text(if (state.saving) "Saving…" else "Save") }
+    FormButton(onClick = onSave, enabled = owner && state.canSave) { Text(if (state.saving) "Saving…" else "Save") }
 
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     sharing()

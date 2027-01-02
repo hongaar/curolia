@@ -1,6 +1,10 @@
 package com.curolia.app.ui.signin
 
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.ControlShape
+import com.curolia.app.ui.form.FormField
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,10 +40,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -95,6 +97,9 @@ fun SignInRoute(
     var busy by rememberSaveable { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
     val state = SignInState(tab, email, password, busy, message)
+    // Nothing else hears Android's back button here: the web app's listener is part of the
+    // signed-in app, and the web view does not go back over steps a native screen asked for.
+    BackHandler(onBack = onBack)
 
     SignInScreen(
         state = state,
@@ -139,7 +144,7 @@ fun SignInScreen(
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(ControlShape)
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .padding(4.dp),
         ) {
@@ -160,36 +165,36 @@ fun SignInScreen(
             }
         }
         EmailField(state.email, onEmail, enabled = !state.busy, last = false, onDone = {})
-        Labeled("Password") {
-            OutlinedTextField(
-                value = state.password,
-                onValueChange = onPassword,
-                singleLine = true,
-                enabled = !state.busy,
-                shape = FieldShape,
-                colors = fieldColors(),
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(
-                    onDone = {
-                        // Out of the way of the answer and the button.
-                        keyboard?.hide()
-                        onSubmit()
-                    },
-                ),
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Password" },
-            )
-        }
+        FormField(
+            value = state.password,
+            onValueChange = onPassword,
+            label = { Text("Password") },
+            singleLine = true,
+            enabled = !state.busy,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    // Out of the way of the answer and the button.
+                    keyboard?.hide()
+                    onSubmit()
+                },
+            ),
+            modifier = Modifier.fillMaxWidth(),
+        )
         state.message?.let { Notice(it) }
-        Button(onClick = onSubmit, enabled = state.ready, shape = FieldShape, modifier = Modifier.fillMaxWidth()) {
+        FormButton(onClick = onSubmit, enabled = state.ready, modifier = Modifier.fillMaxWidth()) {
             Text(if (state.busy) "One moment…" else state.tab.action)
         }
-        if (state.tab == SignInTab.SignIn) {
-            TextButton(onClick = onForgot, enabled = !state.busy) { Text("Forgot password?") }
-        }
-        TextButton(onClick = onBack, enabled = !state.busy) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
-            Text("Back to homepage", Modifier.padding(start = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Close together, so that the form fits a small phone without scrolling.
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            if (state.tab == SignInTab.SignIn) {
+                TextButton(onClick = onForgot, enabled = !state.busy) { Text("Forgot password?") }
+            }
+            TextButton(onClick = onBack, enabled = !state.busy) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
+                Text("Back to homepage", Modifier.padding(start = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
@@ -208,6 +213,7 @@ fun ForgotPasswordRoute(onAsk: AskForAnswer, onBack: () -> Unit) {
     var busy by rememberSaveable { mutableStateOf(false) }
     var sent by rememberSaveable { mutableStateOf(false) }
     var problem by rememberSaveable { mutableStateOf<String?>(null) }
+    BackHandler(onBack = onBack)
 
     ForgotPasswordScreen(
         state = ForgotPasswordState(email, busy, sent, problem),
@@ -245,10 +251,9 @@ fun ForgotPasswordScreen(
         if (!state.sent) {
             EmailField(state.email, onEmail, enabled = !state.busy, last = true, onDone = onSubmit)
             state.problem?.let { Notice(it) }
-            Button(
+            FormButton(
                 onClick = onSubmit,
                 enabled = !state.busy && state.email.isNotBlank(),
-                shape = FieldShape,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(if (state.busy) "One moment…" else "Send reset link")
@@ -282,7 +287,7 @@ private fun SignInFrame(title: String, subtitle: String?, content: @Composable (
                 .padding(horizontal = 20.dp),
         ) {
             Row(
-                Modifier.padding(top = 20.dp, bottom = 40.dp),
+                Modifier.padding(top = 16.dp, bottom = 20.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -303,13 +308,13 @@ private fun SignInFrame(title: String, subtitle: String?, content: @Composable (
                     .clip(shape)
                     .background(MaterialTheme.colorScheme.surface)
                     .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Column(
-                    Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
@@ -329,47 +334,26 @@ private fun SignInFrame(title: String, subtitle: String?, content: @Composable (
                 }
                 content()
             }
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
 
-/** A field with its name above it, as the web's forms have. */
-@Composable
-private fun Labeled(label: String, field: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-        field()
-    }
-}
-
-private val FieldShape = RoundedCornerShape(12.dp)
-
-/** A quiet border until the field is chosen, as on the web. */
-@Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
-    disabledBorderColor = MaterialTheme.colorScheme.outlineVariant,
-)
-
 @Composable
 private fun EmailField(value: String, onValue: (String) -> Unit, enabled: Boolean, last: Boolean, onDone: () -> Unit) {
-    Labeled("Email") {
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValue,
-            singleLine = true,
-            enabled = enabled,
-            shape = FieldShape,
-            colors = fieldColors(),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Email,
-                imeAction = if (last) ImeAction.Done else ImeAction.Next,
-            ),
-            keyboardActions = KeyboardActions(onDone = { onDone() }),
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Email" },
-        )
-    }
+    FormField(
+        value = value,
+        onValueChange = onValue,
+        label = { Text("Email") },
+        singleLine = true,
+        enabled = enabled,
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Email,
+            imeAction = if (last) ImeAction.Done else ImeAction.Next,
+        ),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
