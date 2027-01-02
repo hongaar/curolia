@@ -3,7 +3,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@curolia/ui/button";
 import { Input } from "@curolia/ui/input";
 import { Label } from "@curolia/ui/label";
-import { SignInShell } from "@curolia/site/pages";
+import { SignInShell, useSignInLink } from "@curolia/site/pages";
 import {
   LoginActions,
   LoginError,
@@ -23,6 +23,7 @@ export function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const { captcha, withCaptcha } = useCaptcha();
+  const signInLink = useSignInLink();
 
   if (!loading && user) {
     return <Navigate to="/" replace />;
@@ -79,7 +80,9 @@ export function ForgotPasswordPage() {
             </LoginActions>
           </LoginForm>
         )}
-        <LoginFooterLink to="/login">Back to sign in</LoginFooterLink>
+        <LoginFooterLink to={signInLink("/login")}>
+          Back to sign in
+        </LoginFooterLink>
       </LoginLayout>
     </SignInShell>
   );
