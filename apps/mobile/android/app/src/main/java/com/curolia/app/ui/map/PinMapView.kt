@@ -344,7 +344,8 @@ fun PinMapView(
         if (drawn.framedMap != mapId && pins.isNotEmpty()) {
             drawn.framedMap = mapId
             // Fitting pins needs the view's size, which it does not have before its first layout.
-            mapView.whenSized {
+            // A map that opens for a place, such as one picked in the blog's search, goes there instead.
+            if (framing == null) mapView.whenSized {
                 frame(ready, mapView, pins.map { it.spot }, if (pins.size == 1) SINGLE_PIN_ZOOM else GROUP_MAX_ZOOM)
             }
         }

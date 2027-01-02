@@ -809,8 +809,32 @@ map_lists() {
   report blog-account
   adb shell input keyevent BACK
   wait_for "native:Pin details" || return 1
-  tap "native:Map" && wait_for "native:Tag filters" || return 1
+  list_search || return 1
   echo "Looked at the gallery and the blog, changed their tags and order, and went back to the map."
+}
+
+# Searches from the blog: a pin opens on its page, and a place on the map, which ends up in front.
+list_search() {
+  tap "native:Search" && wait_for "native:Actions" || return 1
+  adb shell input text "Lisb"
+  wait_for "native:Pins" || return 1
+  report blog-search
+  tap "native:Lisbon2" && wait_for "native:Back" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Pin details" && tap "native:Search" && wait_for "native:Close search" || return 1
+  adb shell input text "Monac"
+  # Places come from a service of others, whose bad day must not fail this check.
+  if wait_for "native:Places"; then
+    tap "native:Monaco" && wait_for "native:Close place" || return 1
+    sleep 5
+    report blog-search-place
+    tap "native:Close place" && wait_for "native:Fit pins" && tap "native:Fit pins" || return 1
+  else
+    echo "The place search gave no answer, so no place was opened from the blog."
+    tap "native:Close search" && wait_for "native:Pin details" && tap "native:Map" || return 1
+  fi
+  wait_for "native:Tag filters" || return 1
+  echo "Searched from the blog and opened a pin and a place."
 }
 
 # Drags a finger across the screen, between two heights given in tenths of the screen ("7 3"

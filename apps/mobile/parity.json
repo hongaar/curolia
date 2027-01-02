@@ -9,9 +9,8 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/settings/SettingsScreenshotTest.kt"
     },
     "blog-page": {
-      "android": "partial",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt",
-      "missing": "Search."
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt"
     },
     "confirm-email-page": {
       "android": "browser"
@@ -25,9 +24,8 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/signin/SignInScreenshotTest.kt"
     },
     "gallery-page": {
-      "android": "partial",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt",
-      "missing": "Search."
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt"
     },
     "invitations-page": {
       "android": "native",
@@ -40,7 +38,7 @@
     "map-page": {
       "android": "partial",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/map/MapScreenshotTest.kt",
-      "missing": "The commands for Explore, the open pin and a new map in the search."
+      "missing": "The commands for the open pin in the search."
     },
     "map-settings-page": {
       "android": "native",

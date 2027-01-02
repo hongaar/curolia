@@ -267,6 +267,8 @@ private fun ListRoute(view: MapView, params: Params, host: ScreenHost) = ListRou
     account = listAccount(params),
     canEdit = params.getString("canAdd") == "1",
     tagSource = remember { TagSource(host.rest()) },
+    searchSource = remember { SearchSource(host.rest()) },
+    places = remember { PlaceSource() },
     onAsk = host::ask,
     onNavigate = host::navigate,
 )

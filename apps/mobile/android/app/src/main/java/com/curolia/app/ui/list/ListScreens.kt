@@ -32,6 +32,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -94,6 +95,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import org.json.JSONObject
 import com.curolia.app.ui.map.PanelIcon
 import com.curolia.app.ui.map.PhotosIcon
+import com.curolia.app.ui.map.PickedPlace
+import com.curolia.app.ui.map.Place
+import com.curolia.app.ui.map.PlaceSource
+import com.curolia.app.ui.map.RoundButton
 import com.curolia.app.ui.map.SheetRow
 import com.curolia.app.ui.map.TagChip
 import com.curolia.app.ui.map.TagFilterButton
@@ -101,11 +106,20 @@ import com.curolia.app.ui.map.TagFilters
 import com.curolia.app.ui.map.TagsSheet
 import com.curolia.app.ui.map.ViewTabs
 import com.curolia.app.ui.map.cornerButtonBottom
+import com.curolia.app.ui.map.markerColors
 import com.curolia.app.ui.map.pinDates
 import com.curolia.app.ui.map.plainText
 import com.curolia.app.ui.pin.MarkdownText
 import com.curolia.app.ui.pin.PhotoViewer
 import com.curolia.app.ui.pin.PinPhoto
+import com.curolia.app.ui.search.PinText
+import com.curolia.app.ui.search.SearchCommand
+import com.curolia.app.ui.search.SearchFinding
+import com.curolia.app.ui.search.SearchPanel
+import com.curolia.app.ui.search.SearchPlace
+import com.curolia.app.ui.search.SearchSource
+import com.curolia.app.ui.search.SearchState
+import com.curolia.app.ui.search.address
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -140,6 +154,8 @@ fun ListRoute(
     /** Whether the person may change the map, and so its tags. */
     canEdit: Boolean = false,
     tagSource: TagSource? = null,
+    searchSource: SearchSource? = null,
+    places: PlaceSource? = null,
     /** Leaves work to the app's router: opening the person's profile, signing out and making a new map. */
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
     onNavigate: (path: String) -> Unit,
@@ -176,7 +192,29 @@ fun ListRoute(
         withContext(Dispatchers.IO) { runCatching { source.summaries(map.id) }.getOrNull() }?.let { summaries = it }
     }
 
+    var search by remember(map.id) { mutableStateOf<SearchState?>(null) }
+    val searched = SearchPlace(view, map.views, map.path, member = maps.any { it.id == map.id }, signedIn = account.signedIn)
+    val pins = (state as? ListState.Loaded)?.pins
+    SearchFinding(
+        query = search?.query,
+        openId = map.id,
+        at = searched,
+        maps = maps,
+        pins = remember(pins) { pins.orEmpty().map { PinText(it.id, it.slug, it.name, it.title, it.description, it.tags) } },
+        mapName = map.name,
+        source = searchSource,
+        // A place opens on the map, so it needs that view (`resolvePlaceSearchView` on the web).
+        places = places?.takeIf { MapView.Map in map.views }?.let { it::search },
+    ) { change -> search = search?.let(change) }
+
     ListScreen(
+        search = search,
+        onSearch = { typed -> search = typed?.let { (search ?: SearchState()).copy(query = it) } },
+        onFoundPlace = { place ->
+            PickedPlace.leave(map.id, place)
+            onNavigate("${map.path}/map")
+        },
+        onCommand = { command -> command.address(searched)?.let(onNavigate) },
         view = view,
         map = map,
         maps = maps,
@@ -253,6 +291,12 @@ fun ListScreen(
     openForm: SheetForm? = null,
     onNewMap: (name: String, icon: String, done: (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
     onSaveTag: (tag: PinTag?, draft: TagDraft, done: (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
+    /** The open search, as on the map, and what is typed in it, or null to close it. */
+    search: SearchState? = null,
+    onSearch: (String?) -> Unit = {},
+    onFoundPlace: (Place) -> Unit = {},
+    /** Opens the address of a command; the screen does the others itself. */
+    onCommand: (SearchCommand) -> Unit = {},
 ) {
     // A photo of the blog that is open over the whole screen.
     var viewing by remember(map.id) { mutableStateOf(openPhoto) }
@@ -277,7 +321,13 @@ fun ListScreen(
     LaunchedEffect(toolbar) {
         snapshotFlow { if (view == MapView.Gallery) grid.value > 0 else stories.canScrollBackward }.collect { if (!it) toolbar.scrolledTo(0f) }
     }
-    BackHandler(enabled = LocalScreenInFront.current && (menu != null || form != null)) { if (form != null) form = null else menu = null }
+    BackHandler(enabled = LocalScreenInFront.current && (search != null || menu != null || form != null)) {
+        when {
+            search != null -> onSearch(null)
+            form != null -> form = null
+            else -> menu = null
+        }
+    }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).nestedScroll(toolbar)) {
             val pins = remember(all, sort, chosen) { orderedPins(pinsWithTags(all, chosen), sort) }
@@ -304,17 +354,24 @@ fun ListScreen(
                 view == MapView.Gallery -> Gallery(pins, grid, header, onPin, photo)
                 else -> Blog(pins, summaries, stories, header, onPin, onPhoto = { pin, index -> viewing = pin.id to index }, onLink, photo)
             }
-            ViewTabs(view, map.path, onNavigate, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), map.views)
-            // Beside the view tabs, in the spot of the map's lowest button, so that nothing jumps between the views.
-            if (tags.isNotEmpty() || canEdit) {
-                BoxWithConstraints(Modifier.align(Alignment.BottomEnd).fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
-                    Box(Modifier.padding(end = 12.dp, bottom = cornerButtonBottom(maxWidth))) {
-                        TagFilterButton("Filter by tag", chosen.size) { menu = ListMenu.Tags }
+            // The keyboard would push the bottom controls up into the search results.
+            if (search == null) {
+                ViewTabs(view, map.path, onNavigate, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), map.views)
+                // Beside the view tabs, in the spots of the map's lowest buttons, so that nothing jumps between the views.
+                BoxWithConstraints(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                    val bottom = cornerButtonBottom(maxWidth)
+                    Box(Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = bottom)) {
+                        RoundButton(Icons.Filled.Search, "Search") { onSearch("") }
+                    }
+                    if (tags.isNotEmpty() || canEdit) {
+                        Box(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = bottom)) {
+                            TagFilterButton("Filter by tag", chosen.size) { menu = ListMenu.Tags }
+                        }
                     }
                 }
             }
         }
-        ListToolbar(
+        if (search == null) ListToolbar(
             toolbar.state,
             map,
             account,
@@ -353,6 +410,29 @@ fun ListScreen(
             }
         }
         FormSheets(form, onForm, onNewMap, onSaveTag)
+        if (search != null) {
+            val close = { onSearch(null) }
+            SearchPanel(
+                search,
+                markerColors(),
+                onSearch,
+                onCommand = { command ->
+                    close()
+                    when (command.id) {
+                        "new-map" -> form = SheetForm.NewMap
+                        "about" -> menu = ListMenu.About
+                        "sign-out" -> onSignOut()
+                        else -> onCommand(command)
+                    }
+                },
+                onMap = { found -> close(); if (found.id != map.id) onNavigate(found.path) },
+                onPerson = { found -> close(); onNavigate(found.path) },
+                // Every pin opens on its page, as a tap on its card does.
+                onPin = { found -> close(); found.mapPath?.let { onNavigate("$it/pin/${found.slug}") } },
+                onPlace = { found -> close(); onFoundPlace(found) },
+                photo = { url, modifier -> photo(PinPhoto("person", url), modifier, false) },
+            )
+        }
         viewing?.let { (pinId, index) ->
             val photos = all.firstOrNull { it.id == pinId }?.photos.orEmpty()
             if (index in photos.indices) PhotoViewer(photos, index, photo, onClose = { viewing = null })

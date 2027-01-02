@@ -59,7 +59,7 @@ import kotlin.math.roundToInt
 internal const val EXPLORE_PANEL_PART = 0.46f
 
 @Composable
-private fun ExploreCategory.image(): ImageVector = remember(id) { lucide(label, *icon.toTypedArray()) }
+internal fun ExploreCategory.image(): ImageVector = remember(id) { lucide(label, *icon.toTypedArray()) }
 
 /**
  * The chips under the top bar: the first few as icons, as on the web's phone map, and "more" for

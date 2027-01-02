@@ -1,14 +1,15 @@
 package com.curolia.app.ui.map
 
+import com.curolia.app.ui.search.PinText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class MapSearchTest {
     private val pins = listOf(
-        MapPin("1", "trattoria", "Trattoria da Enzo", 41.9, 12.5, listOf(PinTag("t1", "Food", "🍝", null))),
-        MapPin("2", "view", "Gianicolo", 41.9, 12.5, description = "We walked up after the **trattoria**."),
-        MapPin("3", "untitled", null, 41.9, 12.5),
+        PinText("1", "trattoria", "Trattoria da Enzo", "Trattoria da Enzo", null, listOf(PinTag("t1", "Food", "🍝", null))),
+        PinText("2", "view", "Gianicolo", "Gianicolo", "We walked up after the **trattoria**.", emptyList()),
+        PinText("3", "untitled", "Untitled pin", null, null, emptyList()),
     )
 
     @Test
@@ -16,13 +17,23 @@ class MapSearchTest {
         assertEquals(listOf("1", "2"), searchPins(pins, "TRATT").map { it.id })
         assertEquals(listOf("1"), searchPins(pins, "food").map { it.id })
         assertEquals(listOf("2"), searchPins(pins, "walked gianicolo").map { it.id })
-        assertEquals(emptyList<MapPin>(), searchPins(pins, "pizza"))
+        assertEquals(emptyList<PinText>(), searchPins(pins, "pizza"))
+    }
+
+    @Test
+    fun aPickedPlaceWaitsForItsMapOnly() {
+        val lake = Place("Lago di Como", "Italy", 46.0, 9.2)
+        PickedPlace.leave("m", lake)
+        assertNull(PickedPlace.of("other"))
+        assertEquals(lake, PickedPlace.of("m"))
+        PickedPlace.taken()
+        assertNull(PickedPlace.of("m"))
     }
 
     @Test
     fun waitsForTwoLetters() {
-        assertEquals(emptyList<MapPin>(), searchPins(pins, " t "))
-        assertEquals(emptyList<MapPin>(), searchPins(pins, ""))
+        assertEquals(emptyList<PinText>(), searchPins(pins, " t "))
+        assertEquals(emptyList<PinText>(), searchPins(pins, ""))
     }
 
     @Test
