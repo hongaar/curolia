@@ -86,7 +86,16 @@ class Resolver(
             is Route.Invitation -> needsAccount(address) ?: invitation(route.token)
             is Route.PublicProfile -> Resolved.Show(
                 "publicProfile",
-                JSONObject().put("profile", lookUpProfile(rows, maps, route.profile, "/login?next=" + URLEncoder.encode(address, "UTF-8")).toString()),
+                JSONObject().put(
+                    "profile",
+                    lookUpProfile(
+                        rows,
+                        maps,
+                        route.profile,
+                        "/login?next=" + URLEncoder.encode(address, "UTF-8"),
+                        openRequests = Address.parse(address).query["followers"] == "requests",
+                    ).toString(),
+                ),
             )
             is Route.Outside -> Resolved.Outside(route.path)
         }
@@ -128,20 +137,20 @@ class Resolver(
             .put("path", map.path)
             .put("views", mapViews(map))
             .put("maps", mapChoices(maps.memberMaps()))
+            .putText("emoji", map.emoji)
+            // Who may change the map gets "Add pin" on the map and the tag forms on every look.
+            .putText("canAdd", "1".takeIf { canChange(map) })
+        val account = runCatching { account() }.getOrNull()
+        params.putText("signedIn", "1".takeIf { rows.userId() != null })
+            .putText("person", account?.name)
+            .putText("avatar", account?.avatar)
+            .putText("unread", account?.unread?.takeIf { it > 0 }?.toString())
         if (route.look != MapLook.Map) {
             params.putText("description", map.description)
             if (!map.member || map.ownerId != rows.userId()) params.putText("owner", ownerCard(map.id))
             return Resolved.Show(route.look.segment, params)
         }
-        val account = runCatching { account() }.getOrNull()
-        val role = if (map.member) maps.role(map.id) else null
-        params.putText("emoji", map.emoji)
-            .put("style", map.style)
-            .putText("canAdd", "1".takeIf { role == "owner" || role == "editor" })
-            .putText("signedIn", "1".takeIf { rows.userId() != null })
-            .putText("person", account?.name)
-            .putText("avatar", account?.avatar)
-            .putText("unread", account?.unread?.takeIf { it > 0 }?.toString())
+        params.put("style", map.style)
             .putText("timeline", "1".takeIf { timeline })
         return Resolved.Show("map", params)
     }
@@ -188,7 +197,11 @@ class Resolver(
         return Resolved.Show(
             "pinEdit",
             JSONObject().put("id", id).put("map", "${map.path}/map").put("style", map.style).put("mapId", map.id)
-                .put("owner", if (maps.role(map.id) == "owner") "1" else "0"),
+                .put("owner", if (maps.role(map.id) == "owner") "1" else "0")
+                // The maps the pin can move to (the web form's `otherMaps`), and the plugins with a part on the form.
+                .put("maps", JSONArray(maps.memberMaps().filter { it.id != map.id }.map { JSONObject().put("id", it.id).put("name", it.name).put("icon", it.emoji ?: JSONObject.NULL) }).toString())
+                .put("pluginsOn", JSONArray(pluginsOn()).toString())
+                .put("pluginNames", JSONObject(content.plugins().associate { it.getString("id") to it.getString("name") }).toString()),
         )
     }
 

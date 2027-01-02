@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormField
 import com.curolia.app.ui.form.FormOutlinedButton
+import com.curolia.app.ui.form.Hint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -73,7 +74,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.util.Log
+import java.time.Instant
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -90,7 +100,13 @@ import com.curolia.app.ui.map.SlidingSheet
 import com.curolia.app.ui.map.mapStyle
 import com.curolia.app.ui.mapsettings.MAX_COVER_SIDE
 import org.json.JSONObject
+import com.curolia.app.ui.map.FormSheets
 import com.curolia.app.ui.map.PinTag
+import com.curolia.app.ui.map.SheetForm
+import com.curolia.app.ui.map.TAG_FAILED
+import com.curolia.app.ui.tags.TagDraft
+import com.curolia.app.ui.tags.TagSource
+import com.curolia.app.ui.tags.save
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -128,9 +144,11 @@ sealed interface PinEditState {
         val photos: PinPhotos = PinPhotos(),
         val photoWork: String? = null,
         val photoProblem: String? = null,
+        /** The place's details, the music, the photo imports and the maps the pin can move to. */
+        val extras: PinExtras = PinExtras(),
     ) : PinEditState {
         /** Nothing can be changed while the pin is on its way to the database. */
-        val busy get() = saving || deleting || moving || linking || photoWork != null
+        val busy get() = saving || deleting || moving || linking || photoWork != null || extras.movingToMap || extras.commons?.adding == true
     }
 }
 
@@ -146,9 +164,17 @@ fun PinEditRoute(
     /** Leaves work to the web app, here naming the place a pin moves to. */
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit,
     source: PinEditSource,
+    /** The parts of the form that plugins bring, and the person's other maps. */
+    extraSource: PinExtrasSource,
+    maps: List<MapChoice>,
+    plugins: Set<String>,
+    pluginNames: Map<String, String>,
+    /** Adds a tag to the pin's map, for "New tag…". */
+    tagSource: TagSource? = null,
     onBack: () -> Unit,
     onNavigate: (path: String) -> Unit,
 ) {
+    var tagForm by remember(id) { mutableStateOf<SheetForm.Tag?>(null) }
     var state by remember(id) { mutableStateOf<PinEditState>(PinEditState.Loading) }
     var attempt by remember(id) { mutableIntStateOf(0) }
     var mapId by remember(id) { mutableStateOf<String?>(null) }
@@ -171,12 +197,47 @@ fun PinEditRoute(
             runCatching {
                 source.load(id)?.let {
                     mapId = it.mapId
-                    PinEditState.Editing(it.tags, it.draft, it.at, it.place, ownsMap, links = it.links, photos = it.photos)
+                    // A form without these parts is better than no form.
+                    val facts = runCatching { extraSource.facts(id) }.getOrDefault(emptyList())
+                    val music = if (SPOTIFY in plugins) runCatching { extraSource.music(id) }.getOrNull() else null
+                    val extras = PinExtras(maps.filter { map -> map.id != it.mapId }, plugins, pluginNames, FactsState(facts), MusicState(music))
+                    PinEditState.Editing(it.tags, it.draft, it.at, it.place, ownsMap, links = it.links, photos = it.photos, extras = extras)
                 } ?: PinEditState.Failed
             }.getOrDefault(PinEditState.Failed)
         }
         findPlace()
     }
+
+    fun extras(change: (PinExtras) -> PinExtras) {
+        (state as? PinEditState.Editing)?.let { state = it.copy(extras = change(it.extras)) }
+    }
+
+    /** Saves or removes a fact about the place, then reads the facts again. */
+    fun changeFacts(failed: String, work: () -> Unit) {
+        extras { it.copy(facts = it.facts.copy(working = true, problem = null)) }
+        scope.launch {
+            val facts = withContext(Dispatchers.IO) { runCatching { work(); extraSource.facts(id) } }
+            if (facts.isSuccess) Changes.pinsChanged() else Log.w("CuroliaEdit", failed, facts.exceptionOrNull())
+            extras { it.copy(facts = FactsState(facts.getOrDefault(it.facts.facts), problem = if (facts.isSuccess) null else failed)) }
+        }
+    }
+
+    /** Stores or clears the pin's music, then reads it again. */
+    fun changeMusic(failed: String, work: () -> Unit) {
+        extras { it.copy(music = it.music.copy(working = true, problem = null)) }
+        scope.launch {
+            val music = withContext(Dispatchers.IO) { runCatching { work(); extraSource.music(id) } }
+            if (music.isSuccess) Changes.pinsChanged() else Log.w("CuroliaEdit", failed, music.exceptionOrNull())
+            extras {
+                if (music.isSuccess) it.copy(music = MusicState(music.getOrNull())) else it.copy(music = it.music.copy(working = false, problem = failed))
+            }
+        }
+    }
+
+    // The search that is on its way; a newer one takes its place.
+    var musicSearch by remember(id) { mutableStateOf<Job?>(null) }
+    // The import from Google Photos, which waits while the person chooses in the browser.
+    var googleImport by remember(id) { mutableStateOf<Job?>(null) }
 
     /** Reads the photos again after they changed, and says what did not work. */
     suspend fun photosChanged(problem: String?) {
@@ -263,6 +324,88 @@ fun PinEditRoute(
         },
     )
 
+    val extraActions = ExtraActions(
+        onSaveFact = { key, value -> mapId?.let { map -> changeFacts("Could not save detail.") { extraSource.saveFact(id, map, key, value) } } },
+        onRemoveFact = { key -> changeFacts("Could not remove detail.") { extraSource.removeFact(id, key) } },
+        onSearchMusic = { query ->
+            musicSearch?.cancel()
+            if (query.length < MUSIC_SEARCH_LETTERS) {
+                extras { it.copy(music = it.music.copy(results = null, searching = false)) }
+            } else {
+                extras { it.copy(music = it.music.copy(searching = true, problem = null)) }
+                musicSearch = scope.launch {
+                    val found = withContext(Dispatchers.IO) { runCatching { extraSource.searchMusic(query) }.getOrNull() }
+                    // Spotify's own words are not for the person.
+                    extras { it.copy(music = it.music.copy(results = found, searching = false, problem = if (found == null) "Spotify search failed" else null)) }
+                }
+            }
+        },
+        onChooseMusic = { hit -> mapId?.let { map -> changeMusic("Could not save Spotify selection.") { extraSource.setMusic(id, map, hit) } } },
+        onClearMusic = { changeMusic("Could not clear Spotify.") { extraSource.clearMusic(id) } },
+        onCommons = { open ->
+            if (!open) {
+                extras { it.copy(commons = null) }
+            } else {
+                extras { it.copy(commons = CommonsState(), photoNotice = null) }
+                scope.launch {
+                    val found = withContext(Dispatchers.IO) { runCatching { extraSource.commonsNearby(id) }.getOrNull() }
+                    extras { now ->
+                        if (now.commons == null) now else now.copy(commons = CommonsState(found, if (found == null) "Could not load nearby Commons photos." else null))
+                    }
+                }
+            }
+        },
+        onAddCommons = { chosen ->
+            extras { it.copy(commons = it.commons?.copy(adding = true, problem = null)) }
+            scope.launch {
+                val added = withContext(Dispatchers.IO) { runCatching { extraSource.commonsAttach(id, chosen) } }
+                if (added.isSuccess) {
+                    extras { it.copy(commons = null, photoNotice = added.getOrNull()) }
+                    photosChanged(null)
+                } else {
+                    Log.w("CuroliaEdit", "Commons photos not added", added.exceptionOrNull())
+                    extras { it.copy(commons = it.commons?.copy(adding = false, problem = "Could not add Commons photos.")) }
+                }
+            }
+        },
+        onGooglePhotos = {
+            val editing = state as? PinEditState.Editing
+            if (editing != null && editing.extras.importing == null) {
+                googleImport = scope.launch {
+                    extras { it.copy(importing = "Importing photos…", photoNotice = null) }
+                    (state as? PinEditState.Editing)?.let { state = it.copy(photoProblem = null) }
+                    try {
+                        val notice = importFromGoogle(context, extraSource, id, editing.draft, onNotice = { words -> extras { it.copy(photoNotice = words) } }) { photosChanged(null) }
+                        extras { it.copy(photoNotice = notice) }
+                    } catch (stopped: CancellationException) {
+                        throw stopped
+                    } catch (error: Exception) {
+                        // Google's own words are not for the person.
+                        Log.w("CuroliaEdit", "Google Photos import failed", error)
+                        extras { it.copy(photoNotice = null) }
+                        (state as? PinEditState.Editing)?.let { state = it.copy(photoProblem = "Import failed") }
+                    } finally {
+                        extras { it.copy(importing = null) }
+                    }
+                }
+            }
+        },
+        onStopGooglePhotos = {
+            googleImport?.cancel()
+            extras { it.copy(importing = null, photoNotice = null) }
+        },
+        onMoveToMap = { map ->
+            extras { it.copy(movingToMap = true) }
+            (state as? PinEditState.Editing)?.let { state = it.copy(problem = null) }
+            // The app goes to the pin in its new map when this is done.
+            onAsk("movePinToMap", JSONObject().put("map", map.id)) { moved ->
+                extras { it.copy(movingToMap = false) }
+                if (moved) Log.i("CuroliaEdit", "Pin moved to another map")
+                else (state as? PinEditState.Editing)?.let { state = it.copy(problem = "Could not move pin") }
+            }
+        },
+    )
+
     val dark = AppAppearance.dark()
 
     /** Reads the links again after one was added or removed, or says that it did not work. */
@@ -280,9 +423,28 @@ fun PinEditRoute(
     }
 
     PinEditScreen(
+        tagForm = tagForm,
+        onTagForm = { tagForm = it },
+        // As on the web: the new tag is put on the pin at once.
+        onSaveTag = { draft, done ->
+            val map = mapId
+            if (map == null || tagSource == null) {
+                done(TAG_FAILED)
+            } else {
+                scope.launch {
+                    val added = withContext(Dispatchers.IO) { runCatching { tagSource.save(map, null, draft) to tagSource.tags(map) }.getOrNull() }
+                    if (added != null) {
+                        Log.i("CuroliaTags", "Tag added")
+                        (state as? PinEditState.Editing)?.let { state = it.copy(tags = added.second, draft = it.draft.copy(tagIds = it.draft.tagIds + added.first)) }
+                    }
+                    done(TAG_FAILED.takeIf { added == null })
+                }
+            }
+        },
         state = state,
         photo = { photo, modifier -> AsyncImage(model = photo.url, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier) },
         photoActions = photoActions,
+        extraActions = extraActions,
         onLinkDraft = { text -> (state as? PinEditState.Editing)?.let { state = it.copy(linkDraft = text, linkProblem = null) } },
         onAddLink = {
             val editing = state as? PinEditState.Editing ?: return@PinEditScreen
@@ -387,8 +549,20 @@ fun PinEditScreen(
     onPlaceName: (pattern: String) -> Unit,
     onDelete: () -> Unit,
     onSave: () -> Unit,
+    extraActions: ExtraActions = ExtraActions(),
+    /** What is open when the form is first drawn. */
+    start: FormStart = FormStart(),
+    /** The form for a new tag, which "New tag…" opens; [onSaveTag] adds the tag and tells why it failed, or null. */
+    tagForm: SheetForm.Tag? = null,
+    onTagForm: (SheetForm.Tag?) -> Unit = {},
+    onSaveTag: (draft: TagDraft, done: (String?) -> Unit) -> Unit = { _, done -> done(null) },
 ) {
     var confirming by remember { mutableStateOf(false) }
+    // The fact about the place that is being typed, and the lists that are open.
+    var factDraft by remember { mutableStateOf(start.factDraft) }
+    var addingDetail by remember { mutableStateOf(start.addingDetail) }
+    var choosingMap by remember { mutableStateOf(start.choosingMap) }
+    var moveTo by remember { mutableStateOf(start.moveTo) }
     // The photo whose menu is open, by its id.
     var photoMenu by remember { mutableStateOf<String?>(null) }
     if (state is PinEditState.Editing && state.placing) {
@@ -460,26 +634,28 @@ fun PinEditScreen(
                         DayField("Start date", draft.date, { onDraft(draft.copy(date = it)) }, Modifier.weight(1f))
                         DayField("End date", draft.endDate, { onDraft(draft.copy(endDate = it)) }, Modifier.weight(1f))
                     }
-                    PhotosEditor(state, photo, photoActions, scroll, viewport = { viewport }, onMenu = { photoMenu = it })
+                    // The plugins that bring photos stand right under "Add photos", as on the web.
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        PhotosEditor(state, photo, photoActions, scroll, viewport = { viewport }, onMenu = { photoMenu = it })
+                        PhotoImports(state, photo, extraActions, start.commonsChosen)
+                    }
                     LinksEditor(state, onLinkDraft, onAddLink, onRemoveLink)
-                    if (state.tags.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FieldName("Tags")
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                for (tag in state.tags) {
-                                    val chosen = tag.id in draft.tagIds
-                                    TagChoice(tag, chosen) {
-                                        onDraft(draft.copy(tagIds = if (chosen) draft.tagIds - tag.id else draft.tagIds + tag.id))
-                                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FieldName("Tags")
+                        if (state.tags.isEmpty()) Hint("No tags yet.")
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (tag in state.tags) {
+                                val chosen = tag.id in draft.tagIds
+                                TagChoice(tag, chosen) {
+                                    onDraft(draft.copy(tagIds = if (chosen) draft.tagIds - tag.id else draft.tagIds + tag.id))
                                 }
                             }
                         }
+                        FormOutlinedButton(onClick = { onTagForm(SheetForm.newTag()) }, enabled = !state.busy) { Text("New tag…") }
                     }
-                    TextButton(
-                        onClick = { confirming = true },
-                        enabled = !state.busy,
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                    ) { Text(if (state.deleting) "Deleting…" else "Delete pin") }
+                    PlaceFactsEditor(state, factDraft, { factDraft = it }, onAdd = { addingDetail = true }, extraActions)
+                    if (SPOTIFY in state.extras.plugins) MusicEditor(state, photo, extraActions, start.musicQuery)
+                    DangerZone(state, onMove = { choosingMap = true }, onDelete = { confirming = true })
                 }
             }
         }
@@ -489,6 +665,41 @@ fun PinEditScreen(
         val chosen = editing?.photos?.photos?.firstOrNull { it.photo.id == photoMenu }
         BackHandler(enabled = chosen != null && LocalScreenInFront.current) { photoMenu = null }
         SlidingSheet(chosen) { item -> if (editing != null) PhotoMenuSheet(editing, item, photoActions) { photoMenu = null } }
+        val extras = (state as? PinEditState.Editing)?.extras
+        BackHandler(enabled = (addingDetail || choosingMap) && LocalScreenInFront.current) {
+            addingDetail = false
+            choosingMap = false
+        }
+        SlidingSheet(extras?.facts?.takeIf { addingDetail }) { facts ->
+            AddDetailSheet(
+                facts,
+                onPick = {
+                    addingDetail = false
+                    factDraft = newFactDraft(it)
+                },
+                onClose = { addingDetail = false },
+            )
+        }
+        SlidingSheet(extras?.maps?.takeIf { choosingMap }) { maps ->
+            MapChoiceSheet(
+                maps,
+                onPick = {
+                    choosingMap = false
+                    moveTo = it
+                },
+                onClose = { choosingMap = false },
+            )
+        }
+    }
+    moveTo?.let { map ->
+        MoveQuestion(
+            map,
+            onDismiss = { moveTo = null },
+            onMove = {
+                moveTo = null
+                extraActions.onMoveToMap(map)
+            },
+        )
     }
     if (confirming) {
         DeleteQuestion(
@@ -499,6 +710,54 @@ fun PinEditScreen(
             },
         )
     }
+    // Over the form, as the web's tag dialog is.
+    BackHandler(enabled = tagForm != null && LocalScreenInFront.current) { onTagForm(null) }
+    Box(Modifier.fillMaxSize()) {
+        FormSheets(tagForm, { onTagForm(it as? SheetForm.Tag) }, onNewMap = { _, _, done -> done(null) }, onSaveTag = { _, draft, done -> onSaveTag(draft, done) })
+    }
+}
+
+/**
+ * The Google Photos plugin's import (`pin-photo-import-slot.tsx`): opens Google's picker in the
+ * phone's browser, waits until the person has chosen there, and has the chosen photos copied to
+ * the pin a few at a time. Returns what it came to, in words for the person. The pin's days are
+ * put on the clipboard first, to paste into the picker's search.
+ */
+private suspend fun importFromGoogle(
+    context: Context,
+    source: PinExtrasSource,
+    pinId: String,
+    draft: PinDraft,
+    onNotice: (String) -> Unit,
+    onPhotos: suspend () -> Unit,
+): String {
+    val picker = withContext(Dispatchers.IO) { source.googlePicker(pinId) }
+    val copied = runCatching {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("Dates", googlePhotosSearchLine(draft.date, draft.endDate)))
+    }.isSuccess
+    if (copied) onNotice("Date range copied. Paste it into Google Photos search.")
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(picker.address)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    val until = System.currentTimeMillis() + GOOGLE_PICK_MILLIS
+    var expires = picker.expires
+    while (true) {
+        if (System.currentTimeMillis() > until || expires?.isBefore(Instant.now()) == true) return "Selection closed or timed out without photos."
+        val now = withContext(Dispatchers.IO) { runCatching { source.googlePickerNow(picker.sessionId) }.getOrNull() }
+        if (now?.chosen == true) break
+        expires = now?.expires ?: expires
+        delay(now?.waitMillis ?: googlePollMillis(null))
+    }
+    // Google's list is not always ready the moment it says the photos are chosen.
+    delay(400)
+    val ids = withContext(Dispatchers.IO) { source.googleChosen(picker.sessionId) }
+    if (ids.isEmpty()) return "No photos selected."
+    var total = GoogleImport()
+    val batches = ids.chunked(GOOGLE_IMPORT_BATCH)
+    batches.forEachIndexed { index, batch ->
+        total += withContext(Dispatchers.IO) { source.googleImport(pinId, batch, picker.sessionId, last = index == batches.lastIndex) }
+        onPhotos()
+    }
+    return total.words
 }
 
 /** How many photos can be chosen in one go. */

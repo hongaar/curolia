@@ -7,6 +7,7 @@ import com.curolia.app.data.SupabaseRest
 import com.curolia.app.data.defaultPlacePattern
 import com.curolia.app.data.placeTitle
 import com.curolia.app.data.storedPlace
+import com.curolia.app.ui.mapsettings.DEFAULT_MAP_ICON
 import java.net.URI
 import java.time.Instant
 import org.json.JSONArray
@@ -34,12 +35,14 @@ class Work(private val rest: SupabaseRest, private val maps: MapDirectory, priva
     fun run(what: String, data: JSONObject, params: JSONObject): Done = when (what) {
         "addPin" -> addPin(params.getString("id"), params.getString("path"), data.getDouble("lat"), data.getDouble("lng"), data.optDouble("zoom"))
         "movePin" -> movePin(params.getString("id"), data.getDouble("lat"), data.getDouble("lng"))
+        "movePinToMap" -> movePinToMap(params.getString("id"), data.getString("map"))
         "addLink" -> addLink(params.getString("id"), params.getString("mapId"), data.getString("url"), data.optInt("order"))
         "sharedLink" -> sharedLink(params.getString("id"), params.getString("path"), data.getString("url"))
         "removeMapCover" -> removeMapCover(params.getString("mapId"))
         "saveProfile" -> saveProfile(data)
         "openProfile" -> openProfile()
         "setPluginEnabled" -> setPluginEnabled(data.getString("id"), data.getBoolean("enabled"))
+        "newMap" -> newMap(data.getString("name"), data.optString("icon"))
         "mapDeleted" -> mapDeleted(params.getString("id"))
         "pinsImported" -> Done().also { Changes.pinsChanged() }
         "mapChanged" -> Done().also { maps.forget() }
@@ -80,6 +83,36 @@ class Work(private val rest: SupabaseRest, private val maps: MapDirectory, priva
                 .put("updated_at", now()),
         )
         return Done()
+    }
+
+    /**
+     * `confirmMovePin` on the web's pin form: the pin goes to another of the person's maps with
+     * its photos, whose files are stored under the map, and its links. Its tags stay behind,
+     * because a tag belongs to a map.
+     */
+    private fun movePinToMap(pinId: String, mapId: String): Done {
+        val target = maps.memberMaps().firstOrNull { it.id == mapId } ?: throw NotDone("Could not move pin")
+        try {
+            val photos = JSONArray(rest.get("photos?select=id,storage_path&pin_id=eq.$pinId"))
+            for (photo in (0 until photos.length()).map(photos::getJSONObject)) {
+                val path = photo.word("storage_path") ?: continue
+                val next = pathInMap(path, mapId, pinId) ?: continue
+                rest.upload(next, rest.storedPhoto(path), pictureType(path))
+                rest.patch("photos?id=eq.${photo.getString("id")}", JSONObject().put("map_id", mapId).put("storage_path", next))
+                runCatching { rest.removeStored(path) }
+            }
+            rest.delete("pin_tags?pin_id=eq.$pinId")
+            rest.patch("pin_links?pin_id=eq.$pinId", JSONObject().put("map_id", mapId))
+            rest.patch("pins?id=eq.$pinId", JSONObject().put("map_id", mapId).put("updated_at", now()))
+            // The database gives the pin another address when the new map has one of that name.
+            val slug = JSONArray(rest.get("pins?select=slug&id=eq.$pinId")).optJSONObject(0)?.word("slug") ?: throw NotDone("Could not move pin")
+            Changes.pinsChanged()
+            return Done("${target.path}/pin/$slug", replace = true)
+        } catch (error: NotDone) {
+            throw error
+        } catch (error: Exception) {
+            throw NotDone("Could not move pin")
+        }
     }
 
     /** `addPinLink` on the web: a page that gives nothing about itself still gets its link. */
@@ -221,6 +254,21 @@ class Work(private val rest: SupabaseRest, private val maps: MapDirectory, priva
         return Done()
     }
 
+    /** `createMap` on the web and its "New map" dialog: the person owns the new map, which then opens. */
+    private fun newMap(name: String, icon: String): Done {
+        val userId = rest.userId() ?: throw NotDone("Signed out")
+        val map = try {
+            val made = JSONArray(rest.insertReturning("maps", newMapRow(name, icon, userId))).getJSONObject(0)
+            rest.insert("map_members", JSONArray().put(JSONObject().put("map_id", made.getString("id")).put("user_id", userId).put("role", "owner")))
+            made.getString("id")
+        } catch (error: java.io.IOException) {
+            throw NotDone("Could not create the map. Try again.")
+        }
+        maps.forget()
+        val known = runCatching { maps.memberMaps().firstOrNull { it.id == map } }.getOrNull()
+        return Done(known?.let { "${it.path}/map" } ?: "/", replace = true)
+    }
+
     /** After a map is deleted another one opens, or the start when it was the last. */
     private fun mapDeleted(mapId: String): Done {
         maps.forget()
@@ -247,6 +295,14 @@ private fun JSONObject.word(name: String): String? = if (isNull(name)) null else
 /** A database function's answer that is one text, or null. */
 internal fun scalar(answer: String): String? = (runCatching { JSONTokener(answer).nextValue() }.getOrNull() as? String)?.ifEmpty { null }
 
+/** A new map as the web makes it (`createMap`): a street map without route lines, and no icon when it is the default one. */
+internal fun newMapRow(name: String, icon: String, userId: String): JSONObject = JSONObject()
+    .put("name", name.trim())
+    .put("created_by_user_id", userId)
+    .put("icon_emoji", icon.trim().takeIf { it.isNotEmpty() && it != DEFAULT_MAP_ICON } ?: JSONObject.NULL)
+    .put("style", "street")
+    .put("show_pin_route", false)
+
 /** A typed link as it is kept (`normalizeUrlInput` on the web): http or https, with a host that has a dot. */
 fun normalLink(typed: String): String? {
     val trimmed = typed.trim().ifEmpty { return null }
@@ -267,3 +323,23 @@ fun profileProblem(code: String?, words: String): String = when {
 
 /** The zoom a shared link's place is named for, as on the web. */
 private const val SHARED_LINK_ZOOM = 14.0
+
+/**
+ * Where a pin's photo is stored once the pin is in another map: the files lie under the map and
+ * the pin. Null for a path that is not laid out like that, or that is there already.
+ */
+fun pathInMap(path: String, mapId: String, pinId: String): String? {
+    val parts = path.trim().split("/").filter { it.isNotEmpty() }
+    if (parts.size < 3) return null
+    return "$mapId/$pinId/${parts.drop(2).joinToString("/")}".takeIf { it != path.trim() }
+}
+
+/** What kind of picture a stored file is, by its name. */
+fun pictureType(path: String): String = when (path.substringAfterLast('.', "").lowercase()) {
+    "png" -> "image/png"
+    "webp" -> "image/webp"
+    "gif" -> "image/gif"
+    "heic" -> "image/heic"
+    "avif" -> "image/avif"
+    else -> "image/jpeg"
+}

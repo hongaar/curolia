@@ -21,12 +21,21 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import com.curolia.app.ui.tags.TAG_COLORS
+import com.curolia.app.ui.tags.TagDraft
 import com.curolia.app.ui.search.FoundPerson
 import com.curolia.app.ui.search.FoundPin
 import com.curolia.app.ui.search.SearchPlace
 import com.curolia.app.ui.search.SearchState
 import com.curolia.app.ui.search.searchCommands
 import com.curolia.app.ui.theme.CuroliaTheme
+import org.junit.Assert.assertEquals
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -168,6 +177,51 @@ class MapScreenshotTest {
 
     @Test
     fun tagsDark() = capture(dark = true, name = "Italy 2026", menu = MapMenu.Tags)
+
+    /** Who may change the map gets a pencil on each tag and "New tag…". */
+    @Test
+    fun tagsToChange() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Tags, canAdd = true)
+
+    @Test
+    fun tagsToChangeDark() = capture(dark = true, name = "Italy 2026", menu = MapMenu.Tags, canAdd = true)
+
+    /** A map without tags still has the button for who may make the first. */
+    @Test
+    fun noTagsYet() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Tags, canAdd = true, tags = emptyList())
+
+    @Test
+    fun newTag() = capture(dark = false, name = "Italy 2026", canAdd = true, form = SheetForm.Tag(null, TagDraft(color = "#e7c55f")))
+
+    @Test
+    fun editTagDark() = capture(dark = true, name = "Italy 2026", canAdd = true, form = SheetForm.edit(tags.first()))
+
+    @Test
+    fun newMap() = capture(dark = false, name = "Italy 2026", form = SheetForm.NewMap)
+
+    @Test
+    fun newMapDark() = capture(dark = true, name = "Italy 2026", form = SheetForm.NewMap)
+
+    /** What a form says when its work did not go through. */
+    @Test
+    fun newMapFailed() = capture(dark = false, name = "Italy 2026", form = SheetForm.NewMap, onNewMap = { _, _, done -> done(NEW_MAP_FAILED) }) {
+        compose.onNode(hasText("Map") and hasSetTextAction()).performTextInput("Summer in Sweden")
+        compose.onNodeWithText("Create").performClick()
+    }
+
+    @Test
+    fun aNewTagIsSentAsItWasFilledIn() {
+        var sent: Pair<PinTag?, TagDraft>? = null
+        capture(dark = false, name = "Italy 2026", canAdd = true, form = SheetForm.Tag(null, TagDraft(color = "#e7c55f")), onSaveTag = { tag, draft, done ->
+            sent = tag to draft
+            done(null)
+        }) {
+            compose.onNodeWithText("Create tag").assertIsNotEnabled()
+            compose.onNodeWithText("Tag").performTextInput(" Hikes ")
+            compose.onNodeWithContentDescription("Color 12").performClick()
+            compose.onNodeWithText("Create tag").performClick()
+        }
+        assertEquals(null to TagDraft(" Hikes ", TAG_COLORS[1][3], ""), sent)
+    }
 
     @Test
     fun filtered() = capture(dark = false, name = "Italy 2026")
@@ -357,8 +411,14 @@ class MapScreenshotTest {
         canAdd: Boolean = false,
         adding: AddingPin? = null,
         timeline: MapTimeline? = null,
+        tags: List<PinTag> = this.tags,
+        form: SheetForm? = null,
+        onNewMap: (String, String, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
+        onSaveTag: (PinTag?, TagDraft, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
+        before: () -> Unit = {},
     ) {
-        show(dark, name, group, pin, pinDetail, menu, person, avatar, unread, style, maps, search, canAdd, adding, timeline, place)
+        show(dark, name, group, pin, pinDetail, menu, person, avatar, unread, style, maps, search, canAdd, adding, timeline, place, tags, form, onNewMap, onSaveTag)
+        before()
         compose.onRoot().captureRoboImage()
     }
 
@@ -379,6 +439,10 @@ class MapScreenshotTest {
         adding: AddingPin? = null,
         timeline: MapTimeline? = null,
         place: Place? = null,
+        tags: List<PinTag> = this.tags,
+        form: SheetForm? = null,
+        onNewMap: (String, String, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
+        onSaveTag: (PinTag?, TagDraft, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
     ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
@@ -398,6 +462,9 @@ class MapScreenshotTest {
                         tags = tags,
                         filter = setOf("t1", "t2"),
                         menu = menu,
+                        form = form,
+                        onNewMap = onNewMap,
+                        onSaveTag = onSaveTag,
                         person = person,
                         avatar = avatar,
                         unread = unread,

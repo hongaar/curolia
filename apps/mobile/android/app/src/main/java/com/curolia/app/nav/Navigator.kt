@@ -11,6 +11,8 @@ import androidx.activity.OnBackPressedCallback
 import com.curolia.app.data.SignedOutException
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.Auth
+import com.curolia.app.session.PasskeyResult
+import com.curolia.app.session.Passkeys
 import com.curolia.app.ui.theme.AppAppearance
 import java.io.IOException
 import java.util.concurrent.Executors
@@ -39,12 +41,17 @@ class Navigator(
     private val resolver: Resolver,
     private val work: Work,
     private val auth: Auth,
+    private val passkeys: Passkeys,
     /** The site people's links start with, such as `https://curolia.com`. */
     private val siteOrigin: String,
     private val captcha: Captcha = Captcha.None,
     /** Forgets everything the app read for the person who was signed in. */
     private val forget: () -> Unit = {},
     private val onSignedIn: () -> Unit = {},
+    /** The person signs out; called off the main thread, while the session still works. */
+    private val onSigningOut: () -> Unit = {},
+    /** The person turned push notifications on. */
+    private val onPushWanted: () -> Unit = {},
     /** The person chose another theme. */
     private val onTheme: () -> Unit = {},
     onShown: (name: String) -> Unit = {},
@@ -76,6 +83,8 @@ class Navigator(
     }
 
     override fun rest(): SupabaseRest = rest
+
+    override fun passkeys(): Passkeys = passkeys
 
     /**
      * Makes a pin from text another app shared, when it holds a link that names a place
@@ -139,13 +148,26 @@ class Navigator(
                     if (problem == null && auth.signedIn()) signedIn()
                 }
             }
+            "signInWithPasskey" -> captcha.pass { token ->
+                inBackground({ passkeys.signIn(token) }) { result ->
+                    done(result == PasskeyResult.Done, (result as? PasskeyResult.Refused)?.words)
+                    if (result == PasskeyResult.Done) signedIn()
+                }
+            }
             "resetPassword" -> captcha.pass { token ->
                 inBackground({ auth.resetPassword(data.optString("email"), token) }) { problem -> done(problem == null, problem) }
             }
             "changePassword" -> inBackground({
                 auth.changePassword(data.optString("currentPassword"), data.optString("newPassword"), data.optString("confirmPassword"))
             }) { problem -> done(problem == null, problem) }
-            "signOut" -> inBackground({ auth.signOut() }) {
+            "enablePush" -> {
+                onPushWanted()
+                done(true, null)
+            }
+            "signOut" -> inBackground({
+                onSigningOut()
+                auth.signOut()
+            }) {
                 done(true, null)
                 forgetPerson()
                 start("/")

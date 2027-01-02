@@ -64,16 +64,29 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import com.curolia.app.BuildConfig
 import com.curolia.app.data.Changes
 import com.curolia.app.nav.LocalScreenInFront
+import com.curolia.app.ui.about.AboutSheet
 import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.map.AccountSheet
 import com.curolia.app.ui.map.CommentIcon
 import com.curolia.app.ui.map.ListSheet
 import com.curolia.app.ui.map.SlidingSheet
-import com.curolia.app.ui.map.MapSettingsButton
 import com.curolia.app.ui.map.MapChoice
 import com.curolia.app.ui.map.MapView
+import com.curolia.app.ui.map.FormSheets
 import com.curolia.app.ui.map.MapsSheet
+import com.curolia.app.ui.map.NEW_MAP_FAILED
+import com.curolia.app.ui.map.PinTag
+import com.curolia.app.ui.map.SheetForm
+import com.curolia.app.ui.map.TAG_FAILED
+import com.curolia.app.ui.map.saveTag
+import com.curolia.app.ui.tags.TagDraft
+import com.curolia.app.ui.tags.TagSource
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import org.json.JSONObject
 import com.curolia.app.ui.map.PanelIcon
 import com.curolia.app.ui.map.PhotosIcon
 import com.curolia.app.ui.map.SheetRow
@@ -100,6 +113,9 @@ sealed interface ListState {
 /** Room under the list for the switch between the views, which floats over it. */
 private val UNDER_TABS = 84.dp
 
+/** Room above the map's title for the toolbar, which floats over the list (the web's `--toolbar-h` and the blog's padding). */
+private val UNDER_TOOLBAR = 76.dp
+
 /** Room between the lists and the sides of the screen, as on the web. */
 private val SIDE = 12.dp
 
@@ -110,7 +126,26 @@ private const val SORTS = "list-sorts"
 
 /** The blog or the gallery of a map with its data. */
 @Composable
-fun ListRoute(view: MapView, map: ListMap, source: ListSource, maps: List<MapChoice> = emptyList(), onNavigate: (path: String) -> Unit) {
+fun ListRoute(
+    view: MapView,
+    map: ListMap,
+    source: ListSource,
+    maps: List<MapChoice> = emptyList(),
+    account: ListAccount = ListAccount(),
+    /** Whether the person may change the map, and so its tags. */
+    canEdit: Boolean = false,
+    tagSource: TagSource? = null,
+    /** Leaves work to the app's router: opening the person's profile, signing out and making a new map. */
+    onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
+    onNavigate: (path: String) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    // Every tag of the map, also those no pin carries yet, for people who may change them.
+    var mapTags by remember(map.id) { mutableStateOf<List<PinTag>>(emptyList()) }
+    LaunchedEffect(map.id, canEdit, Changes.pins, Changes.tags) {
+        if (!canEdit || tagSource == null) return@LaunchedEffect
+        withContext(Dispatchers.IO) { runCatching { tagSource.tags(map.id) }.getOrNull() }?.let { mapTags = it }
+    }
     // Pins that were read before are shown at once and read again behind that.
     var state by remember(map.id) { mutableStateOf<ListState>(source.remembered(map.id)?.let(ListState::Loaded) ?: ListState.Loading) }
     var attempt by remember(map.id) { mutableIntStateOf(0) }
@@ -140,6 +175,9 @@ fun ListRoute(view: MapView, map: ListMap, source: ListSource, maps: List<MapCho
         view = view,
         map = map,
         maps = maps,
+        account = account,
+        onProfile = { onAsk("openProfile", JSONObject()) {} },
+        onSignOut = { onAsk("signOut", JSONObject()) {} },
         state = state,
         onNavigate = onNavigate,
         onRetry = { attempt++ },
@@ -162,11 +200,15 @@ fun ListRoute(view: MapView, map: ListMap, source: ListSource, maps: List<MapCho
         summaries = summaries,
         filter = TagFilters.of(map.id),
         onFilter = { TagFilters.choose(map.id, it) },
+        canEdit = canEdit,
+        mapTags = mapTags,
+        onNewMap = { name, icon, done -> onAsk("newMap", JSONObject().put("name", name).put("icon", icon)) { ok -> done(NEW_MAP_FAILED.takeIf { !ok }) } },
+        onSaveTag = { tag, draft, done -> if (tagSource != null) scope.launch { done(saveTag(tagSource, map.id, tag, draft)) } else done(TAG_FAILED) },
     )
 }
 
 /** The lists that open from the header. */
-enum class ListMenu { Order, Tags, Maps }
+enum class ListMenu { Order, Tags, Maps, Account, About }
 
 /**
  * Android's version of `apps/web/src/pages/blog-page.tsx` and `gallery-page.tsx`: the map's pins
@@ -193,16 +235,34 @@ fun ListScreen(
     opened: ListMenu? = null,
     /** The person's maps to switch to, as on the map. */
     maps: List<MapChoice> = emptyList(),
+    /** Who is signed in, for the account button and its menu. */
+    account: ListAccount = ListAccount(),
+    onProfile: () -> Unit = {},
+    onSignOut: () -> Unit = {},
     /** The pin and the place of the photo that is open from the start, for pictures of this screen. */
     openPhoto: Pair<String, Int>? = null,
+    /** Whether the person may change the map's tags; they then choose from [mapTags], every tag of the map. */
+    canEdit: Boolean = false,
+    mapTags: List<PinTag> = emptyList(),
+    /** The form that is open from the start, for pictures of this screen. */
+    openForm: SheetForm? = null,
+    onNewMap: (name: String, icon: String, done: (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
+    onSaveTag: (tag: PinTag?, draft: TagDraft, done: (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
 ) {
     // A photo of the blog that is open over the whole screen.
     var viewing by remember(map.id) { mutableStateOf(openPhoto) }
     var menu by remember { mutableStateOf(opened) }
+    var form by remember { mutableStateOf(openForm) }
+    val onForm: (SheetForm?) -> Unit = {
+        // A form takes the place of the list it was opened from.
+        if (it != null) menu = null
+        form = it
+    }
     val onPin: (ListPin) -> Unit = { onNavigate("${map.path}/pin/${it.slug}") }
     val all = (state as? ListState.Loaded)?.pins.orEmpty()
-    val tags = remember(all) { tagsOf(all) }
-    // Only tags that pins carry count, so a filter never leaves the list empty.
+    // Only tags that pins carry count, so a filter never leaves the list empty. Who may change the
+    // tags sees them all, as on the web, or a tag without pins could not be changed here.
+    val tags = remember(all, mapTags, canEdit) { if (canEdit && mapTags.isNotEmpty()) mapTags else tagsOf(all) }
     val chosen = remember(filter, tags) { filter.intersect(tags.map { it.id }.toSet()) }
     val grid = remember(map.id) { ScrollState(0) }
     val stories = remember(map.id) { LazyListState() }
@@ -212,7 +272,7 @@ fun ListScreen(
     LaunchedEffect(toolbar) {
         snapshotFlow { if (view == MapView.Gallery) grid.value > 0 else stories.canScrollBackward }.collect { if (!it) toolbar.scrolledTo(0f) }
     }
-    BackHandler(enabled = LocalScreenInFront.current && menu != null) { menu = null }
+    BackHandler(enabled = LocalScreenInFront.current && (menu != null || form != null)) { if (form != null) form = null else menu = null }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).nestedScroll(toolbar)) {
             val pins = remember(all, sort, chosen) { orderedPins(pinsWithTags(all, chosen), sort) }
@@ -221,9 +281,6 @@ fun ListScreen(
                 ListHeader(
                     inset = if (view == MapView.Gallery && pins.isNotEmpty()) 0.dp else SIDE,
                     map = map,
-                    onMaps = { menu = ListMenu.Maps },
-                    // Someone else's map has no settings to open.
-                    onSettings = if (maps.any { it.id == map.id }) ({ onNavigate("${map.path}/settings") }) else null,
                     sort = sort.takeIf { all.size > 1 },
                     onOrder = { menu = ListMenu.Order },
                     onDirection = { onSort(sort.copy(newestFirst = !sort.newestFirst)) },
@@ -244,7 +301,7 @@ fun ListScreen(
             }
             ViewTabs(view, map.path, onNavigate, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), map.views)
             // Beside the view tabs, in the spot of the map's lowest button, so that nothing jumps between the views.
-            if (tags.isNotEmpty()) {
+            if (tags.isNotEmpty() || canEdit) {
                 BoxWithConstraints(Modifier.align(Alignment.BottomEnd).fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
                     Box(Modifier.padding(end = 12.dp, bottom = cornerButtonBottom(maxWidth))) {
                         TagFilterButton("Filter by tag", chosen.size) { menu = ListMenu.Tags }
@@ -252,14 +309,17 @@ fun ListScreen(
                 }
             }
         }
-        ScrolledToolbar(
+        ListToolbar(
             toolbar.state,
-            map.name,
+            map,
+            account,
             onOpen = toolbar::open,
             onHome = { onNavigate("${map.path}/map") },
             onMaps = { menu = ListMenu.Maps },
+            onAccount = { if (account.signedIn) menu = ListMenu.Account else onNavigate("/login") },
+            photo = { url, modifier -> photo(PinPhoto("account", url), modifier, false) },
             // Someone else's map has no settings to open.
-            onSettings = if (maps.any { it.id == map.id }) ({ onNavigate("${map.path}/settings") }) else null,
+            onSettings = if (account.signedIn && maps.any { it.id == map.id }) ({ onNavigate("${map.path}/settings") }) else null,
         )
         SlidingSheet(menu) { open ->
             when (open) {
@@ -275,10 +335,19 @@ fun ListScreen(
                     ) {}
                 }
             }
-            ListMenu.Tags -> TagsSheet(tags, chosen, onFilter) { menu = null }
-            ListMenu.Maps -> MapsSheet(map.id, map.name, maps, onNavigate) { menu = null }
+            ListMenu.Tags -> TagsSheet(
+                tags,
+                chosen,
+                onFilter,
+                onNew = if (canEdit) ({ onForm(SheetForm.newTag()) }) else null,
+                onEdit = if (canEdit) ({ onForm(SheetForm.edit(it)) }) else null,
+            ) { menu = null }
+            ListMenu.Maps -> MapsSheet(map.id, map.name, maps, onNavigate, onNew = { onForm(SheetForm.NewMap) }) { menu = null }
+            ListMenu.Account -> AccountSheet(account.person, account.unread, onNavigate, onProfile, onAbout = { menu = ListMenu.About }, onSignOut) { menu = null }
+            ListMenu.About -> AboutSheet(BuildConfig.VERSION_NAME, onNavigate) { menu = null }
             }
         }
+        FormSheets(form, onForm, onNewMap, onSaveTag)
         viewing?.let { (pinId, index) ->
             val photos = all.firstOrNull { it.id == pinId }?.photos.orEmpty()
             if (index in photos.indices) PhotoViewer(photos, index, photo, onClose = { viewing = null })
@@ -291,10 +360,6 @@ fun ListScreen(
 private fun ListHeader(
     inset: Dp,
     map: ListMap,
-    /** Opens the list of maps to switch to. */
-    onMaps: () -> Unit,
-    /** Opens the map's settings, or null when the person has none to open. */
-    onSettings: (() -> Unit)?,
     /** The order to show and change, or null when there is nothing to order. */
     sort: ListSort?,
     onOrder: () -> Unit,
@@ -303,25 +368,12 @@ private fun ListHeader(
     onOwner: (String) -> Unit,
     photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = 24.dp, bottom = 32.dp)) {
-        // The map's name opens the list of maps, as it does on the map.
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                Modifier.weight(1f, fill = false).clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = "Select map", onClick = onMaps),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    map.name,
-                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 36.sp),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            // Right of the map's name, as on the map.
-            if (onSettings != null) MapSettingsButton(onClick = onSettings)
-        }
+    Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = UNDER_TOOLBAR, bottom = 32.dp)) {
+        Text(
+            map.name,
+            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 30.sp, lineHeight = 36.sp),
+            color = MaterialTheme.colorScheme.onBackground,
+        )
         if (map.description != null) {
             Text(
                 map.description,

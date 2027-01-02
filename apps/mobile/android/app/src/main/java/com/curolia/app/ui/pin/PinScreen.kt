@@ -1,5 +1,8 @@
 package com.curolia.app.ui.pin
 
+import com.curolia.app.ui.emoji.EmojiGroup
+import com.curolia.app.ui.emoji.EmojiSheet
+import com.curolia.app.ui.map.SlidingSheet
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -182,6 +185,12 @@ fun PinRoute(
             val weather = withContext(Dispatchers.IO) { runCatching { source.freshWeather(pin) }.getOrNull() }
             if (weather != null) state = PinState.Loaded(pin.copy(weather = weather))
         }
+        // People with the Points of interest plugin get what stands at a pin it has not looked at yet.
+        if (pin != null) {
+            val details = withContext(Dispatchers.IO) { runCatching { source.freshPlaceDetails(pin) }.getOrNull() }
+            val shown = (state as? PinState.Loaded)?.pin
+            if (details != null && shown?.id == pin.id) state = PinState.Loaded(shown.copy(placeDetails = details))
+        }
     }
 
     PinScreen(
@@ -191,6 +200,7 @@ fun PinRoute(
         neighbor = { slug -> (state as? PinState.Loaded)?.let { source.remembered(it.pin, slug) } },
         onEdit = editPath?.let { path -> { onNavigate(path) } },
         onRetry = { attempt++ },
+        onPerson = onNavigate,
         onComment = { body -> commentsAfter("Comment stored") { pin -> source.comment(pin, body) } },
         onRemoveComment = { commentId -> commentsAfter("Comment removed") { pin -> source.removeComment(pin, commentId) } },
         onPin = { slug ->
@@ -222,7 +232,7 @@ fun PinRoute(
                 contentScale = if (whole) ContentScale.Fit else ContentScale.Crop,
                 modifier = modifier,
                 // The Android check reads these lines to see that a photo arrived.
-                onSuccess = { if (!photo.id.startsWith(LINK_PICTURE)) Log.i(LOG_TAG, "Photo shown") },
+                onSuccess = { if (!photo.id.startsWith(LINK_PICTURE) && !photo.id.startsWith(COMMENT_PICTURE)) Log.i(LOG_TAG, "Photo shown") },
                 onError = { Log.w(LOG_TAG, "Photo not shown: ${it.result.throwable.message}") },
             )
         },
@@ -252,8 +262,15 @@ fun PinScreen(
     onLeaving: () -> Unit = {},
     /** What is known of the pin before or after, by its slug. */
     neighbor: (slug: String) -> PinDetail? = { null },
+    /** Opens a person's profile, by its address. */
+    onPerson: (String) -> Unit = {},
+    /** Whether the picker for a reaction with any emoji is open at first. */
+    pickingEmoji: Boolean = false,
+    /** The emoji of that picker; null reads the app's own. */
+    emoji: List<EmojiGroup>? = null,
 ) {
     var viewing by rememberSaveable(state) { mutableStateOf(openPhoto) }
+    var picking by rememberSaveable { mutableStateOf(pickingEmoji) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val pull = rememberPullDown(full = with(LocalDensity.current) { maxHeight.toPx() }, onLeaving = onLeaving, onBack = onBack)
         // Over the blog or gallery the page slides up from the bottom and goes back down again.
@@ -284,7 +301,7 @@ fun PinScreen(
                     val scroll = rememberSaveable(state.pin.id, saver = ScrollState.Saver) { ScrollState(0) }
                     // The whole page, so that a longer pin can be swiped in beside a short one.
                     Box(Modifier.fillMaxSize().nestedScroll(pull).verticalScroll(scroll), propagateMinConstraints = true) {
-                        PinDetails(state.pin, leave, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it }, onReact = onReact, onComment = onComment, onRemoveComment = onRemoveComment, underStatusBar = true, neighbor = neighbor, scrolled = { scroll.value }, grown = { pull.grown })
+                        PinDetails(state.pin, leave, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it }, onReact = onReact, onComment = onComment, onRemoveComment = onRemoveComment, underStatusBar = true, neighbor = neighbor, scrolled = { scroll.value }, grown = { pull.grown }, onMoreReactions = { picking = true }, onPerson = onPerson)
                     }
                 }
                 else -> {
@@ -305,6 +322,19 @@ fun PinScreen(
         val open = viewing
         if (state is PinState.Loaded && open != null && open in state.pin.photos.indices) {
             PhotoViewer(state.pin.photos, open, photo, onClose = { viewing = null })
+        }
+        // Any other emoji to react with, in a sheet like the app's menus.
+        BackHandler(enabled = picking && LocalScreenInFront.current) { picking = false }
+        SlidingSheet(if (picking) true else null) {
+            val pick: (String) -> Unit = {
+                picking = false
+                onReact(reactionEmoji(it))
+            }
+            if (emoji != null) {
+                EmojiSheet(pick, onClose = { picking = false }, title = "React with an emoji", groups = emoji)
+            } else {
+                EmojiSheet(pick, onClose = { picking = false }, title = "React with an emoji")
+            }
         }
     }
 }

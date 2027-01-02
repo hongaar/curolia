@@ -3,6 +3,8 @@ package com.curolia.app.ui.settings
 import com.curolia.app.ui.form.Hint
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormOutlinedButton
+import android.content.Intent
+import android.provider.Settings
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -40,6 +42,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.curolia.app.push.notificationsAllowed
+import com.curolia.app.session.Passkeys
 import com.curolia.app.ui.signin.AskForAnswer
 import com.curolia.app.ui.theme.AppAppearance
 import com.curolia.app.ui.theme.Appearance
@@ -53,8 +58,16 @@ sealed interface PrefsState {
 
     data object Failed : PrefsState
 
-    /** @param notice What the last save came to, shown above the button. */
-    data class Loaded(val prefs: NotificationPrefs, val saving: Boolean = false, val notice: String? = null) : PrefsState
+    /**
+     * @param notice What the last save came to, shown above the button.
+     * @param pushSaved Whether push is on for the account, apart from a choice that is not saved yet.
+     */
+    data class Loaded(
+        val prefs: NotificationPrefs,
+        val saving: Boolean = false,
+        val notice: String? = null,
+        val pushSaved: Boolean = prefs.push,
+    ) : PrefsState
 }
 
 /**
@@ -66,11 +79,20 @@ fun SettingsRoute(
     source: SettingsSource,
     onAsk: AskForAnswer,
     onBack: () -> Unit,
+    /** Null on a phone that has no passkeys. */
+    passkeys: Passkeys?,
 ) {
     var state by remember { mutableStateOf<PrefsState>(PrefsState.Loading) }
     var attempt by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    var allowed by remember { mutableStateOf(notificationsAllowed(context)) }
+
+    // Android's question and the phone's settings both cover the app, and both can change this.
+    LifecycleResumeEffect(Unit) {
+        allowed = notificationsAllowed(context)
+        onPauseOrDispose {}
+    }
 
     LaunchedEffect(attempt) {
         state = PrefsState.Loading
@@ -97,15 +119,23 @@ fun SettingsRoute(
             scope.launch {
                 val saved = withContext(Dispatchers.IO) { runCatching { source.save(loaded.prefs) }.isSuccess }
                 if (saved) Log.i("CuroliaSettings", "Notification preferences saved")
+                if (saved && loaded.prefs.push) onAsk("enablePush", JSONObject()) { _, _ -> }
                 state = loaded.copy(
                     saving = false,
+                    pushSaved = if (saved) loaded.prefs.push else loaded.pushSaved,
                     notice = if (saved) "Notification preferences saved" else "Could not save. Please try again.",
                 )
             }
         },
         onRetry = { attempt++ },
+        notificationsAllowed = allowed,
+        onPhoneSettings = {
+            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            runCatching { context.startActivity(intent) }
+        },
         onBack = onBack,
         password = { PasswordRoute(onAsk) },
+        passkeys = { if (passkeys != null) PasskeysRoute(passkeys) },
     )
 }
 
@@ -118,8 +148,11 @@ fun SettingsScreen(
     onPrefs: (NotificationPrefs) -> Unit,
     onSave: () -> Unit,
     onRetry: () -> Unit,
+    notificationsAllowed: Boolean,
+    onPhoneSettings: () -> Unit,
     onBack: () -> Unit,
     password: @Composable () -> Unit,
+    passkeys: @Composable () -> Unit,
 ) {
     Column(
         Modifier
@@ -183,10 +216,14 @@ fun SettingsScreen(
                         ) { onPrefs(prefs.prefs.copy(email = it)) }
                         SwitchRow(
                             "Push",
-                            "When enabled, this app can receive invitation push notifications.",
+                            "Invitations, followers, comments and reactions, also while the app is closed.",
                             prefs.prefs.push,
                             enabled = !prefs.saving,
                         ) { onPrefs(prefs.prefs.copy(push = it)) }
+                        if (prefs.pushSaved && prefs.prefs.push && !notificationsAllowed) {
+                            Hint("Your phone does not let Curolia show notifications.")
+                            FormOutlinedButton(onClick = onPhoneSettings) { Text("Open phone settings") }
+                        }
                         // Above the button, which is at the screen's end on most phones.
                         prefs.notice?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onBackground)
@@ -199,6 +236,8 @@ fun SettingsScreen(
             }
 
             password()
+
+            passkeys()
         }
     }
 }

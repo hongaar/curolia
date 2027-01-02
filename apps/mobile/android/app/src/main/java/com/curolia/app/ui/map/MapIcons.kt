@@ -74,6 +74,21 @@ val CommentIcon: ImageVector = lucide(
     "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719",
 )
 
+/** Lucide's `key-round`, for signing in with a passkey. */
+val KeyIcon: ImageVector = lucide(
+    "Key",
+    "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z",
+    "M16.5 7.5h.01",
+)
+
+/** Lucide's `user-minus`, the web's button that takes a follower away. */
+val UserMinusIcon: ImageVector = lucide(
+    "UserMinus",
+    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+    "M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0",
+    "M22 11h-6",
+)
+
 /** Lucide's `grip-vertical`, the handle to drag a photo by. */
 val GripIcon: ImageVector = lucide(
     "Grip",
@@ -91,3 +106,43 @@ val MapIcon: ImageVector = lucide(
     "M15 5.764v15",
     "M9 3.236v15",
 )
+
+/** Lucide's `navigation-2`, on the web's Directions button. */
+val DirectionsIcon: ImageVector = lucide(
+    "Directions",
+    "M5.43 20.9a1 1 0 0 1-1.36-1.28l7-17a1 1 0 0 1 1.85 0l7 17a1 1 0 0 1-1.35 1.28l-5.28-2.5a3 3 0 0 0-2.58 0z",
+)
+
+/** Lucide's `leaf`, for what a place serves. */
+val LeafIcon: ImageVector = lucide(
+    "Leaf",
+    "M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20",
+    "M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13",
+)
+
+/** Lucide's `clock`, for a place's opening hours. */
+val ClockIcon: ImageVector = lucide("Clock", "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0", "M12 6v6l4 2")
+
+/** Lucide's `phone`. */
+val PhoneIcon: ImageVector = lucide(
+    "Phone",
+    "M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384",
+)
+
+/** Lucide's `globe`, for a place's website. */
+val GlobeIcon: ImageVector = lucide(
+    "Globe",
+    "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0",
+    "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20",
+    "M2 12h20",
+)
+
+/** Lucide's `mail`. */
+val MailIcon: ImageVector = lucide(
+    "Mail",
+    "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7",
+    "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
+)
+
+/** Lucide's `plus`. */
+val PlusIcon: ImageVector = lucide("Plus", "M5 12h14", "M12 5v14")

@@ -3,7 +3,18 @@ package com.curolia.app.ui.publicprofile
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormOutlinedButton
 import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import com.curolia.app.ui.map.SlidingSheet
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +60,8 @@ enum class ProfileKind { Ok, Restricted, RestrictedSignedOut, Private, Missing, 
 /** A person's public page as the web app passes it (`public-profile-page.tsx`). */
 data class PublicProfile(
     val kind: ProfileKind,
+    /** The profile's id; null where the address shows no person. */
+    val id: String? = null,
     val name: String = "",
     val bio: String? = null,
     val avatarUrl: String? = null,
@@ -62,6 +75,10 @@ data class PublicProfile(
     val canFollow: Boolean = false,
     /** Following sends a request the owner approves. */
     val requiresApproval: Boolean = false,
+    /** The owner of a restricted profile, who may take followers away. */
+    val removeFollowers: Boolean = false,
+    /** The address asks for the follow requests, as a notification about one does. */
+    val openRequests: Boolean = false,
     val maps: List<FeedMap> = emptyList(),
     val loginPath: String = "/login",
 )
@@ -80,6 +97,7 @@ fun parsePublicProfile(json: String): PublicProfile {
             "missing" -> ProfileKind.Missing
             else -> ProfileKind.Failed
         },
+        id = text("id"),
         name = name,
         bio = text("bio"),
         avatarUrl = text("avatar"),
@@ -89,6 +107,8 @@ fun parsePublicProfile(json: String): PublicProfile {
         follow = text("follow"),
         canFollow = row.optBoolean("canFollow"),
         requiresApproval = row.optBoolean("requiresApproval"),
+        removeFollowers = row.optBoolean("removeFollowers"),
+        openRequests = row.optBoolean("openRequests"),
         maps = (0 until (maps?.length() ?: 0)).map { maps!!.getJSONObject(it) }.map {
             FeedMap(
                 id = it.getString("id"),
@@ -114,17 +134,58 @@ fun followLabel(profile: PublicProfile): String = when {
     else -> "Follow"
 }
 
-/** The public profile with its work: following and unfollowing are left to the web app. */
+/**
+ * The public profile with its work. Following and unfollowing are left to whoever shows the
+ * screen; the lists of followers and the follow requests are read and answered here.
+ */
 @Composable
-fun PublicProfileRoute(profile: PublicProfile, onAsk: AskForAnswer, onBack: () -> Unit, onNavigate: (path: String) -> Unit) {
+fun PublicProfileRoute(profile: PublicProfile, followers: FollowersSource, onAsk: AskForAnswer, onBack: () -> Unit, onNavigate: (path: String) -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
+    // The screen stays up when the address leads to another person, so what belongs to one person starts again with the next.
+    var list by remember(profile.id) { mutableStateOf(if (profile.owner && profile.openRequests) FollowList(FollowKind.Followers) else null) }
+    var requests by remember(profile.id) { mutableStateOf(emptyList<FollowPerson>()) }
+    var reads by remember(profile.id) { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val id = profile.id
+
+    // The owner's requests are read with the page, for the dot on "Followers".
+    LaunchedEffect(id, profile.owner, reads) {
+        if (id != null && profile.owner) {
+            withContext(Dispatchers.IO) { runCatching { followers.requests() } }.onSuccess { requests = it }
+        }
+    }
+    val kind = list?.kind
+    LaunchedEffect(id, kind, reads) {
+        if (id == null || kind == null) return@LaunchedEffect
+        val read = withContext(Dispatchers.IO) { runCatching { followers.list(id, kind) } }
+        list = list?.takeIf { it.kind == kind }?.copy(people = read.getOrNull() ?: list?.people, failed = read.isFailure)
+    }
+
+    /** Answers a request or takes a follower away, then reads the lists and the page's numbers again. */
+    fun change(person: FollowPerson, what: String, work: () -> Unit) {
+        list = list?.copy(busy = person.id, problem = null)
+        scope.launch {
+            val done = withContext(Dispatchers.IO) { runCatching(work) }
+            list = list?.copy(busy = null, problem = if (done.isFailure) "That did not work. Try again." else null)
+            if (done.isSuccess) {
+                Log.i("CuroliaPublicProfile", what)
+                reads++
+                onAsk("profileChanged", JSONObject()) { _, _ -> }
+            }
+        }
+    }
 
     PublicProfileScreen(
         profile = profile,
         now = Instant.now(),
         busy = busy,
         problem = problem,
+        list = list,
+        requests = requests,
+        onList = { list = it?.let(::FollowList) },
+        onAnswer = { person, approve -> change(person, if (approve) "Request approved" else "Request declined") { followers.answer(person.id, approve) } },
+        onRemove = { person -> change(person, "Follower removed") { followers.remove(person.id) } },
         onFollow = {
             if (!profile.canFollow) {
                 onNavigate(profile.loginPath)
@@ -148,6 +209,9 @@ fun PublicProfileRoute(profile: PublicProfile, onAsk: AskForAnswer, onBack: () -
 /**
  * Android's version of `apps/web/src/pages/public-profile-page.tsx`.
  *
+ * @param list The list of followers or of people followed that is open, if any.
+ * @param requests The follow requests that wait for the owner's answer.
+ * @param onList Opens one of the two lists, or closes the open one with null.
  * @param picture Draws a picture from its address; a slot, so the screen's pictures need no network.
  */
 @Composable
@@ -156,6 +220,47 @@ fun PublicProfileScreen(
     now: Instant,
     busy: Boolean,
     problem: String?,
+    list: FollowList?,
+    requests: List<FollowPerson>,
+    onList: (FollowKind?) -> Unit,
+    onAnswer: (person: FollowPerson, approve: Boolean) -> Unit,
+    onRemove: (FollowPerson) -> Unit,
+    onFollow: () -> Unit,
+    onBack: () -> Unit,
+    onNavigate: (path: String) -> Unit,
+    picture: @Composable (url: String, modifier: Modifier) -> Unit,
+) {
+    // Android's back button closes the open list before it leaves the page.
+    BackHandler(enabled = list != null) { onList(null) }
+    Box(Modifier.fillMaxSize()) {
+        Page(profile, now, busy, problem, waiting = requests.isNotEmpty(), onList, onFollow, onBack, onNavigate, picture)
+        SlidingSheet(list) { open ->
+            FollowSheet(
+                list = open,
+                requests = requests,
+                count = profile.followers ?: 0,
+                onAnswer = onAnswer,
+                onRemove = onRemove.takeIf { profile.removeFollowers && open.kind == FollowKind.Followers },
+                onOpen = { path ->
+                    onList(null)
+                    onNavigate(path)
+                },
+                onClose = { onList(null) },
+                picture = picture,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Page(
+    profile: PublicProfile,
+    now: Instant,
+    busy: Boolean,
+    problem: String?,
+    /** Follow requests wait for an answer, which puts a dot on "Followers". */
+    waiting: Boolean,
+    onList: (FollowKind?) -> Unit,
     onFollow: () -> Unit,
     onBack: () -> Unit,
     onNavigate: (path: String) -> Unit,
@@ -205,9 +310,9 @@ fun PublicProfileScreen(
                     item { Identity(profile, picture) }
                     if (profile.followers != null && profile.following != null) {
                         item {
-                            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                                Stat(profile.followers, "Followers")
-                                Stat(profile.following, "Following")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Stat(profile.followers, "Followers", dot = waiting) { onList(FollowKind.Followers) }
+                                Stat(profile.following, "Following") { onList(FollowKind.Following) }
                             }
                         }
                     }
@@ -233,16 +338,14 @@ fun PublicProfileScreen(
 @Composable
 private fun Identity(profile: PublicProfile, picture: @Composable (String, Modifier) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (profile.avatarUrl != null) {
-            picture(profile.avatarUrl, Modifier.size(72.dp).clip(CircleShape))
-        } else {
-            Box(Modifier.size(72.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
-                Text(
-                    profile.name.take(1).uppercase(),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                )
-            }
+        Box(Modifier.size(72.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+            Text(
+                profile.name.take(1).uppercase(),
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onPrimary,
+            )
+            // Gravatar answers with nothing for a person without a picture, which leaves the letter.
+            if (profile.avatarUrl != null) picture(profile.avatarUrl, Modifier.size(72.dp).clip(CircleShape))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -257,10 +360,21 @@ private fun Identity(profile: PublicProfile, picture: @Composable (String, Modif
     }
 }
 
+/** A number that opens its list, with a dot while follow requests wait (`ProfileOverviewStatButton` on the web). */
 @Composable
-private fun Stat(value: Int, label: String) {
-    Column {
-        Text("%,d".format(value), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
+private fun Stat(value: Int, label: String, dot: Boolean = false, onClick: () -> Unit) {
+    val number = "%,d".format(value)
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClickLabel = "Show ${label.lowercase()}", onClick = onClick)
+            .clearAndSetSemantics { contentDescription = if (dot) "$label: $number, pending follow requests" else "$label: $number" }
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(number, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
+            if (dot) Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+        }
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

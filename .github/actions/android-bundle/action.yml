@@ -23,7 +23,7 @@ inputs:
     description: Key password
     required: true
   google-services-json-base64:
-    description: Firebase google-services.json; without it the app crashes when push is turned on
+    description: Firebase google-services.json; without it the app gets no push notifications
     required: false
   publish:
     description: "true publishes the bundle to Google Play"
@@ -95,7 +95,7 @@ runs:
         if [ -n "${GOOGLE_SERVICES_JSON_BASE64:-}" ]; then
           echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 -d > apps/mobile/android/app/google-services.json
         else
-          echo "::warning::GOOGLE_SERVICES_JSON_BASE64 is not set. The app will crash for users who turn on push notifications."
+          echo "::warning::GOOGLE_SERVICES_JSON_BASE64 is not set. The app gets no push notifications. See Push notifications in README.md."
         fi
 
     # The app's icons, and the texts it shows from the repository.

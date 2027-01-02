@@ -1336,6 +1336,7 @@ export type Database = {
           created_at: string;
           id: string;
           last_error: string | null;
+          next_attempt_at: string;
           notification_id: string;
           payload: NonNullable<Json>;
           platform: string;
@@ -1354,6 +1355,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           last_error?: string | null;
+          next_attempt_at?: string;
           notification_id: string;
           payload?: NonNullable<Json>;
           platform: string;
@@ -1371,6 +1373,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           last_error?: string | null;
+          next_attempt_at?: string;
           notification_id?: string;
           payload?: NonNullable<Json>;
           platform?: string;
@@ -1564,6 +1567,16 @@ export type Database = {
       cancel_map_invitation: {
         Args: { p_invitation_id: string };
         Returns: undefined;
+      };
+      claim_push_notifications: {
+        Args: { p_limit?: number };
+        Returns: {
+          body: string;
+          id: string;
+          payload: Json;
+          title: string;
+          token: string;
+        }[];
       };
       count_open_content_reports: {
         Args: Record<PropertyKey, never>;

@@ -84,5 +84,8 @@ describe("AppSettingsPage", () => {
       screen.getByRole("button", { name: "Save notification preferences" });
     expect(save()).toBeDisabled();
     await waitFor(() => expect(save()).toBeEnabled());
+    // Only the Android app gets push notifications, and has that setting itself.
+    expect(screen.getByRole("switch", { name: "Email" })).toBeInTheDocument();
+    expect(screen.queryByText(/push/i)).not.toBeInTheDocument();
   });
 });
