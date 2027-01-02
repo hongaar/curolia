@@ -11,11 +11,16 @@ const { maybeSingle } = vi.hoisted(() => ({ maybeSingle: vi.fn() }));
 vi.mock("@/lib/supabase", () => ({
   supabase: {
     from: () => ({ select: () => ({ eq: () => ({ maybeSingle }) }) }),
+    rpc: async () => ({ data: null, error: null }),
   },
 }));
 
 vi.mock("@/providers/auth-provider", () => ({
   useAuth: () => ({ user: { id: "user-1" } }),
+}));
+
+vi.mock("@/providers/map-context", () => ({
+  useMap: () => ({ activeMap: null }),
 }));
 
 vi.mock("@/components/layout/page-back-button", () => ({
@@ -79,5 +84,8 @@ describe("AppSettingsPage", () => {
       screen.getByRole("button", { name: "Save notification preferences" });
     expect(save()).toBeDisabled();
     await waitFor(() => expect(save()).toBeEnabled());
+    // Only the Android app gets push notifications, and has that setting itself.
+    expect(screen.getByRole("switch", { name: "Email" })).toBeInTheDocument();
+    expect(screen.queryByText(/push/i)).not.toBeInTheDocument();
   });
 });

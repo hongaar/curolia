@@ -79,7 +79,7 @@ jobs:
             -X PATCH "https://api.supabase.com/v1/projects/$STAGING_SUPABASE_REF/config/auth" \
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
             -H "Content-Type: application/json" \
-            -d '{"site_url": "https://next.curolia.com", "uri_allow_list": "https://next.curolia.com/**", "mailer_autoconfirm": true, "security_update_password_require_current_password": true, "passkey_enabled": true, "webauthn_rp_display_name": "Curolia (next)", "webauthn_rp_id": "next.curolia.com", "webauthn_rp_origins": "https://next.curolia.com"}' ||
+            -d '{"site_url": "https://next.curolia.com", "uri_allow_list": "https://next.curolia.com/**", "mailer_autoconfirm": true, "security_update_password_require_current_password": true, "passkey_enabled": true, "webauthn_rp_display_name": "Curolia (next)", "webauthn_rp_id": "next.curolia.com", "webauthn_rp_origins": "https://next.curolia.com,android:apk-key-hash:CLVGTeEjqQxrpq8AmKRbeELEq1lkuCmSu0kc2c3XAik"}' ||
             { jq -r '.message // empty' response.json; exit 1; }
 
       - name: Update the staging database and Edge Functions
@@ -92,6 +92,12 @@ jobs:
           npx supabase db push "$target" --yes
           npx supabase secrets set PUBLIC_APP_ORIGIN=https://next.curolia.com "$target" --yes
           npx supabase functions deploy --use-api "$target" --yes
+
+      - name: Set up push notifications
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: scripts/set-up-push.sh "$STAGING_SUPABASE_REF"
 
       # The hook's function comes from a migration, so this runs after them.
       - name: Refuse sign-ups from Google Play's test robot

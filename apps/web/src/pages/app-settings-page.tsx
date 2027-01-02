@@ -2,6 +2,8 @@ import { useOwnProfile } from "@/hooks/use-own-profile";
 import { PageBackButton } from "@/components/layout/page-back-button";
 import { PasskeysSection } from "@/components/auth/passkeys-section";
 import { PasswordSection } from "@/components/auth/password-section";
+import { BlockedProfilesSection } from "@/components/moderation/blocked-profiles-section";
+import { ReportsLinkSection } from "@/components/moderation/reports-link-section";
 import { passkeysAvailable } from "@/lib/passkeys";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
@@ -47,9 +49,6 @@ function NotificationPreferences({
   const [emailNotif, setEmailNotif] = useState(
     () => profile?.notification_email_enabled ?? true,
   );
-  const [pushNotif, setPushNotif] = useState(
-    () => profile?.notification_push_enabled ?? false,
-  );
   const [savingNotif, setSavingNotif] = useState(false);
 
   async function saveNotificationPrefs() {
@@ -58,7 +57,6 @@ function NotificationPreferences({
       .from("profiles")
       .update({
         notification_email_enabled: emailNotif,
-        notification_push_enabled: pushNotif,
         updated_at: new Date().toISOString(),
       })
       .eq("id", user.id);
@@ -76,8 +74,8 @@ function NotificationPreferences({
       <Field>
         <FieldLabel>Notifications</FieldLabel>
         <FieldDescription>
-          In-app notifications are always on. Email and push control how we may
-          reach you when delivery is available.
+          In-app notifications are always on. Email controls how we may reach
+          you when delivery is available.
         </FieldDescription>
       </Field>
       <PageSwitchRow
@@ -91,17 +89,7 @@ function NotificationPreferences({
           />
         }
       />
-      <PageSwitchRow
-        label={<Label htmlFor="notif-push">Push (native app)</Label>}
-        hint="When enabled, mobile app installs can receive invitation push notifications."
-        control={
-          <Switch
-            id="notif-push"
-            checked={pushNotif}
-            onCheckedChange={(c) => setPushNotif(c === true)}
-          />
-        }
-      />
+      {/* Push notifications are turned on in the Android app, the only place that gets them. */}
       <FormActions>
         <Button
           type="button"
@@ -186,6 +174,10 @@ export function AppSettingsPage() {
           {user && passkeysAvailable() ? (
             <PasskeysSection userId={user.id} />
           ) : null}
+
+          {user ? <BlockedProfilesSection userId={user.id} /> : null}
+
+          {user ? <ReportsLinkSection /> : null}
         </PageFormBlockSpaced>
       </PagePanel>
     </AppPageLayout>

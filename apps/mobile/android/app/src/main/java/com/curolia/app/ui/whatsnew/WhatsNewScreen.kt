@@ -1,5 +1,13 @@
 package com.curolia.app.ui.whatsnew
 
+import java.time.LocalDate
+import com.curolia.app.ui.edit.readPicked
+import com.curolia.app.ui.edit.fitPicture
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Add
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.compose.rememberLauncherForActivityResult
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,7 +65,8 @@ import kotlinx.coroutines.withContext
 sealed interface WhatsNewState {
     data object Loading : WhatsNewState
     data object Failed : WhatsNewState
-    data class Loaded(val feed: Feed) : WhatsNewState
+    /** @property editing the line of news an admin is writing or changing, which takes the screen. */
+    data class Loaded(val feed: Feed, val editing: NewsDraft? = null) : WhatsNewState
 }
 
 /** The What's new screen with its data. */
@@ -67,6 +76,43 @@ fun WhatsNewRoute(source: WhatsNewSource, onBack: () -> Unit, onNavigate: (path:
     var attempt by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+
+    fun editing() = (state as? WhatsNewState.Loaded)?.editing
+    fun edit(draft: NewsDraft?) {
+        (state as? WhatsNewState.Loaded)?.let { state = it.copy(editing = draft) }
+    }
+
+    /** Saves or deletes the line that is open, then reads the feed again. */
+    fun finish(work: suspend () -> Unit, done: String, failed: String) {
+        val draft = editing() ?: return
+        edit(draft.copy(work = true, problem = null))
+        scope.launch {
+            val worked = withContext(Dispatchers.IO) { runCatching { work() }.isSuccess }
+            if (worked) {
+                Toast.makeText(context, done, Toast.LENGTH_SHORT).show()
+                attempt++
+            } else {
+                editing()?.let { edit(it.copy(work = false, problem = failed)) }
+            }
+        }
+    }
+
+    // Android's own photo picker, which needs no permission to read the photo that is chosen.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val draft = editing()
+        if (uri == null || draft == null) return@rememberLauncherForActivityResult
+        edit(draft.copy(work = true, problem = null))
+        scope.launch {
+            val address = withContext(Dispatchers.IO) {
+                val picked = readPicked(context, uri) ?: return@withContext null
+                val photo = fitPicture(context, picked, MAX_NEWS_IMAGE_SIDE) ?: return@withContext null
+                runCatching { source.uploadNewsImage(photo) }.getOrNull()
+            }
+            editing()?.let {
+                edit(if (address != null) it.copy(imageUrl = address, work = false) else it.copy(work = false, problem = "Could not upload the image."))
+            }
+        }
+    }
 
     LaunchedEffect(attempt) {
         state = WhatsNewState.Loading
@@ -92,6 +138,14 @@ fun WhatsNewRoute(source: WhatsNewSource, onBack: () -> Unit, onNavigate: (path:
             }
         },
         onNavigate = onNavigate,
+        onEditNews = { entry -> edit(newsDraft(entry, LocalDate.now())) },
+        editing = NewsEditing(
+            onDraft = ::edit,
+            onPickImage = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            onSave = { editing()?.let { draft -> finish({ source.saveNews(draft) }, if (draft.id != null) "Entry updated" else "Entry added", "Could not save the entry.") } },
+            onDelete = { editing()?.id?.let { id -> finish({ source.deleteNews(id) }, "Entry deleted", "Could not delete the entry.") } },
+            onClose = { edit(null) },
+        ),
         picture = { url, modifier ->
             AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
         },
@@ -113,23 +167,28 @@ fun WhatsNewScreen(
     onViewAllNews: () -> Unit,
     onNavigate: (path: String) -> Unit,
     picture: @Composable (url: String, modifier: Modifier) -> Unit,
+    /** An admin adds a line of news (null) or changes one. */
+    onEditNews: (NewsEntry?) -> Unit = {},
+    editing: NewsEditing = NewsEditing({}, {}, {}, {}, {}),
 ) {
+    val draft = (state as? WhatsNewState.Loaded)?.editing
     Column(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
+        IconButton(onClick = if (draft != null) editing.onClose else onBack, modifier = Modifier.padding(4.dp)) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
         }
-        when (state) {
-            WhatsNewState.Loading -> Note("Loading what's new")
-            WhatsNewState.Failed -> Column {
+        when {
+            draft != null -> NewsEditor(draft, editing, picture)
+            state is WhatsNewState.Loading -> Note("Loading what's new")
+            state is WhatsNewState.Failed -> Column {
                 Note("Could not load your feed.")
                 TextButton(onClick = onRetry, modifier = Modifier.padding(horizontal = 4.dp)) { Text("Try again") }
             }
-            is WhatsNewState.Loaded -> LazyColumn(
+            state is WhatsNewState.Loaded -> LazyColumn(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -137,11 +196,20 @@ fun WhatsNewScreen(
                 if (feed.person != null) {
                     item(key = "person") { PersonRow(feed.person, onClick = { onNavigate(feed.person.path) }) }
                 }
-                item(key = "news") { Heading("What's new") }
+                item(key = "news") {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Box(Modifier.weight(1f)) { Heading("What's new") }
+                        if (feed.admin) {
+                            IconButton(onClick = { onEditNews(null) }, modifier = Modifier.size(36.dp)) {
+                                Icon(Icons.Filled.Add, contentDescription = "Add changelog entry", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
                 if (feed.news.isEmpty()) {
                     item(key = "no-news") { Note("No updates yet.", padded = false) }
                 } else {
-                    item(key = "news-list") { News(feed.news, picture) }
+                    item(key = "news-list") { News(feed.news, picture, onEditNews.takeIf { feed.admin }) }
                 }
                 if (feed.canViewAllNews) {
                     item(key = "all-news") { TextButton(onClick = onViewAllNews) { Text("View all") } }
@@ -220,12 +288,29 @@ private fun PersonRow(person: FeedPerson, onClick: () -> Unit) {
 }
 
 @Composable
-private fun News(entries: List<NewsEntry>, picture: @Composable (String, Modifier) -> Unit) {
+private fun News(entries: List<NewsEntry>, picture: @Composable (String, Modifier) -> Unit, onEdit: ((NewsEntry) -> Unit)?) {
     val dates = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     Column(Modifier.card().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         entries.forEach { entry ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(entry.date.format(dates), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        entry.date.format(dates),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (onEdit != null) {
+                        IconButton(onClick = { onEdit(entry) }, modifier = Modifier.size(32.dp)) {
+                            Icon(
+                                Icons.Filled.Edit,
+                                contentDescription = "Edit changelog entry",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
                 Text(entry.text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 if (entry.imageUrl != null) {
                     picture(

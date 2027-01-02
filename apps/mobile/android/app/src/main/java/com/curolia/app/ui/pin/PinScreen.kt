@@ -1,5 +1,8 @@
 package com.curolia.app.ui.pin
 
+import com.curolia.app.ui.emoji.EmojiGroup
+import com.curolia.app.ui.emoji.EmojiSheet
+import com.curolia.app.ui.map.SlidingSheet
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -78,6 +81,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.animation.core.animate
+import com.curolia.app.data.Changes
 import com.curolia.app.nav.LocalPeekBelow
 import com.curolia.app.nav.LocalScreenBelow
 import com.curolia.app.nav.LocalScreenInFront
@@ -114,12 +118,15 @@ internal object LeftPage {
     var pinId by mutableStateOf<String?>(null)
 }
 
-/** Loads the covers of the pins beside [pin] ahead, in the size they are shown, so that they are there when they are swiped in. */
-internal fun loadNeighborCovers(context: Context, source: PinSource, pin: PinDetail) {
+/**
+ * Loads the cover of [pin] and of the pins beside it ahead, in the size they have on the whole
+ * screen, so that they are there when the sheet is drawn up or a pin is swiped in.
+ */
+internal fun loadCovers(context: Context, source: PinSource, pin: PinDetail) {
     val width = context.resources.displayMetrics.widthPixels
-    for (stop in listOfNotNull(pin.trip?.previous, pin.trip?.next)) {
-        val cover = source.remembered(pin, stop.slug)?.cover ?: continue
-        val request = ImageRequest.Builder(context).data(cover.url).size(width, (width / COVER_SHAPE).roundToInt()).scale(Scale.FILL).build()
+    val beside = listOfNotNull(pin.trip?.previous, pin.trip?.next).mapNotNull { source.remembered(pin, it.slug) }
+    for (cover in (listOf(pin) + beside).mapNotNull { it.cover }) {
+        val request = ImageRequest.Builder(context).data(cover.url).size(width, (width / GROWN_COVER_SHAPE).roundToInt()).scale(Scale.FILL).build()
         SingletonImageLoader.get(context).enqueue(request)
     }
 }
@@ -157,7 +164,8 @@ fun PinRoute(
         }
     }
 
-    LaunchedEffect(id, attempt) {
+    // Blocking someone takes their comments and reactions away.
+    LaunchedEffect(id, attempt, Changes.pins) {
         if (state !is PinState.Loaded) state = PinState.Loading
         val onlyAhead = first != null && source.remembered(id) == null
         val read = withContext(Dispatchers.IO) {
@@ -170,7 +178,7 @@ fun PinRoute(
         (state as? PinState.Loaded)?.pin?.let { shown ->
             launch(Dispatchers.IO) {
                 source.readNeighbors(shown)
-                loadNeighborCovers(context, source, shown)
+                loadCovers(context, source, shown)
             }
         }
         // People who may change the pin get weather the web app has not stored yet, as on the web.
@@ -178,6 +186,12 @@ fun PinRoute(
         if (pin != null && pin.weather == null && editPath != null) {
             val weather = withContext(Dispatchers.IO) { runCatching { source.freshWeather(pin) }.getOrNull() }
             if (weather != null) state = PinState.Loaded(pin.copy(weather = weather))
+        }
+        // People with the Points of interest plugin get what stands at a pin it has not looked at yet.
+        if (pin != null) {
+            val details = withContext(Dispatchers.IO) { runCatching { source.freshPlaceDetails(pin) }.getOrNull() }
+            val shown = (state as? PinState.Loaded)?.pin
+            if (details != null && shown?.id == pin.id) state = PinState.Loaded(shown.copy(placeDetails = details))
         }
     }
 
@@ -188,6 +202,7 @@ fun PinRoute(
         neighbor = { slug -> (state as? PinState.Loaded)?.let { source.remembered(it.pin, slug) } },
         onEdit = editPath?.let { path -> { onNavigate(path) } },
         onRetry = { attempt++ },
+        onPerson = onNavigate,
         onComment = { body -> commentsAfter("Comment stored") { pin -> source.comment(pin, body) } },
         onRemoveComment = { commentId -> commentsAfter("Comment removed") { pin -> source.removeComment(pin, commentId) } },
         onPin = { slug ->
@@ -219,7 +234,7 @@ fun PinRoute(
                 contentScale = if (whole) ContentScale.Fit else ContentScale.Crop,
                 modifier = modifier,
                 // The Android check reads these lines to see that a photo arrived.
-                onSuccess = { if (!photo.id.startsWith(LINK_PICTURE)) Log.i(LOG_TAG, "Photo shown") },
+                onSuccess = { if (!photo.id.startsWith(LINK_PICTURE) && !photo.id.startsWith(COMMENT_PICTURE)) Log.i(LOG_TAG, "Photo shown") },
                 onError = { Log.w(LOG_TAG, "Photo not shown: ${it.result.throwable.message}") },
             )
         },
@@ -249,8 +264,15 @@ fun PinScreen(
     onLeaving: () -> Unit = {},
     /** What is known of the pin before or after, by its slug. */
     neighbor: (slug: String) -> PinDetail? = { null },
+    /** Opens a person's profile, by its address. */
+    onPerson: (String) -> Unit = {},
+    /** Whether the picker for a reaction with any emoji is open at first. */
+    pickingEmoji: Boolean = false,
+    /** The emoji of that picker; null reads the app's own. */
+    emoji: List<EmojiGroup>? = null,
 ) {
     var viewing by rememberSaveable(state) { mutableStateOf(openPhoto) }
+    var picking by rememberSaveable { mutableStateOf(pickingEmoji) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val pull = rememberPullDown(full = with(LocalDensity.current) { maxHeight.toPx() }, onLeaving = onLeaving, onBack = onBack)
         // Over the blog or gallery the page slides up from the bottom and goes back down again.
@@ -281,7 +303,7 @@ fun PinScreen(
                     val scroll = rememberSaveable(state.pin.id, saver = ScrollState.Saver) { ScrollState(0) }
                     // The whole page, so that a longer pin can be swiped in beside a short one.
                     Box(Modifier.fillMaxSize().nestedScroll(pull).verticalScroll(scroll), propagateMinConstraints = true) {
-                        PinDetails(state.pin, leave, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it }, onReact = onReact, onComment = onComment, onRemoveComment = onRemoveComment, underStatusBar = true, neighbor = neighbor, scrolled = { scroll.value })
+                        PinDetails(state.pin, leave, onClose = null, onEdit, onPin, onLink, photo, onPhoto = { viewing = it }, onReact = onReact, onComment = onComment, onRemoveComment = onRemoveComment, underStatusBar = true, neighbor = neighbor, scrolled = { scroll.value }, grown = { pull.grown }, onMoreReactions = { picking = true }, onPerson = onPerson)
                     }
                 }
                 else -> {
@@ -302,6 +324,19 @@ fun PinScreen(
         val open = viewing
         if (state is PinState.Loaded && open != null && open in state.pin.photos.indices) {
             PhotoViewer(state.pin.photos, open, photo, onClose = { viewing = null })
+        }
+        // Any other emoji to react with, in a sheet like the app's menus.
+        BackHandler(enabled = picking && LocalScreenInFront.current) { picking = false }
+        SlidingSheet(if (picking) true else null) {
+            val pick: (String) -> Unit = {
+                picking = false
+                onReact(reactionEmoji(it))
+            }
+            if (emoji != null) {
+                EmojiSheet(pick, onClose = { picking = false }, title = "React with an emoji", groups = emoji)
+            } else {
+                EmojiSheet(pick, onClose = { picking = false }, title = "React with an emoji")
+            }
         }
     }
 }
@@ -328,8 +363,8 @@ private class PullDown(
     enters: Boolean,
     private val back: () -> Unit,
 ) : NestedScrollConnection {
-    /** Whether the screen below is the map with the pin's sheet, as the plugin said when asked to draw it. */
-    private var sheetBelow = false
+    /** Whether the screen below is the map with the pin's sheet, as [peek] said when asked to draw it. */
+    private var sheetBelow by mutableStateOf(false)
 
     /** Whether the page is on its way out, so that a second tap on back does not go back twice. */
     private var leaving = false
@@ -337,6 +372,9 @@ private class PullDown(
     // Plain state, set as the finger moves, so that a late move cannot stop the slide after it.
     var moved by mutableFloatStateOf(if (enters) full else 0f)
         private set
+
+    /** How large the cover is: on the way down to the map's sheet it shrinks to the size it has there. */
+    val grown: Float get() = if (sheetBelow) (1f - moved / (full / 2)).coerceIn(0f, 1f) else 1f
 
     /** Over the blog or gallery the page comes up from the bottom. */
     suspend fun enter() {

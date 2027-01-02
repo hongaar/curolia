@@ -36,13 +36,19 @@ class SignInScreenshotTest {
     fun signInRefused() = signIn(dark = false, filled.copy(message = "Invalid login credentials"))
 
     @Test
+    fun signUpLight() = signIn(dark = false, filled.copy(tab = SignInTab.SignUp))
+
+    @Test
+    fun signUpDark() = signIn(dark = true, filled.copy(tab = SignInTab.SignUp, agreed = true))
+
+    @Test
     fun signUpConfirm() = signIn(
         dark = false,
-        filled.copy(tab = SignInTab.SignUp, message = "Check your email to confirm your account."),
+        filled.copy(tab = SignInTab.SignUp, agreed = true, message = "Check your email to confirm your account."),
     )
 
     @Test
-    fun signUpBusy() = signIn(dark = false, filled.copy(tab = SignInTab.SignUp, busy = true))
+    fun signUpBusy() = signIn(dark = false, filled.copy(tab = SignInTab.SignUp, agreed = true, busy = true))
 
     @Test
     fun forgotLight() = forgot(dark = false, ForgotPasswordState(email = "anna@example.com"))
@@ -60,7 +66,7 @@ class SignInScreenshotTest {
     fun welcomeDark() = capture(dark = true) { WelcomeScreen(onSignUp = {}, onLogIn = {}) }
 
     private fun signIn(dark: Boolean, state: SignInState) = capture(dark) {
-        SignInScreen(state, onTab = {}, onEmail = {}, onPassword = {}, onSubmit = {}, onForgot = {}, onBack = {})
+        SignInScreen(state, onTab = {}, onEmail = {}, onPassword = {}, onAgreed = {}, onOpen = {}, onSubmit = {}, onPasskey = {}, onForgot = {}, onBack = {})
     }
 
     private fun forgot(dark: Boolean, state: ForgotPasswordState) = capture(dark) {

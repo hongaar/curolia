@@ -17,10 +17,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.util.lerp
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -36,7 +38,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -56,6 +57,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,11 +73,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.curolia.app.ui.list.PhotoRows
+import com.curolia.app.ui.map.DirectionsIcon
 import com.curolia.app.ui.map.TagChip
 import com.curolia.app.ui.map.pinDates
+import com.curolia.app.ui.moderation.LocalModeration
+import com.curolia.app.ui.moderation.ReportKind
+import com.curolia.app.ui.moderation.ReportTarget
 
-/** The cover is this much wider than high, on the page and on the sheet. */
-internal const val COVER_SHAPE = 1.9f
+/** The cover is this much wider than high on the sheet at its half, and on the page, where it has more room. */
+private const val COVER_SHAPE = 1.9f
+internal const val GROWN_COVER_SHAPE = 1.4f
+
+/** The cover's height for its width: [grown] goes from 0 on the half sheet to 1 on the whole screen. */
+private fun Modifier.coverHeight(grown: () -> Float): Modifier = layout { part, room ->
+    val width = room.maxWidth
+    val height = lerp(width / COVER_SHAPE, width / GROWN_COVER_SHAPE, grown().coerceIn(0f, 1f)).roundToInt()
+    val placed = part.measure(Constraints.fixed(width, height))
+    layout(width, height) { placed.place(0, 0) }
+}
 
 /** The room left and right of everything but the cover. */
 private val SIDE = 20.dp
@@ -120,9 +135,17 @@ internal fun PinDetails(
     neighbor: (slug: String) -> PinDetail? = { null },
     /** How far the details are scrolled, as the pin that is swiped in starts at its top. */
     scrolled: () -> Int = { 0 },
+    /** Opens the picker for a reaction with any emoji; null where there is none. */
+    onMoreReactions: (() -> Unit)? = null,
+    /** Opens a person's profile, by its address; null where comments' writers are not links. */
+    onPerson: ((String) -> Unit)? = null,
+    /** Opens the way to the pin in a navigation app. */
+    onDirections: (String) -> Unit = onLink,
+    /** How far the sheet is drawn up, from 0 at its half to 1 on the whole screen; the cover grows with it. */
+    grown: () -> Float = { 0f },
 ) {
     SwipeBetween(pin, neighbor, scrolled, onPin) { shown ->
-        Details(shown, onBack, onClose, onEdit, onPin, onLink, photo, onPhoto, ground, onReact, onComment, onRemoveComment, underStatusBar, neighborButtons)
+        Details(shown, onBack, onClose, onEdit, onPin, onLink, photo, onPhoto, ground, onReact, onComment, onRemoveComment, underStatusBar, neighborButtons, grown, onMoreReactions, onPerson, onDirections)
     }
 }
 
@@ -143,12 +166,19 @@ private fun Details(
     onRemoveComment: ((String) -> Unit)?,
     underStatusBar: Boolean,
     neighborButtons: Boolean,
+    grown: () -> Float,
+    onMoreReactions: (() -> Unit)?,
+    onPerson: ((String) -> Unit)?,
+    onDirections: (String) -> Unit,
 ) {
+    // The way there in the navigation app the person chose, for people with the Directions plugin.
+    val directions = pin.directions
+    val directionsLabel = directions?.let { "Get directions to ${pin.title ?: "this pin"} in ${it.app}" }
     val top = if (underStatusBar) Modifier.windowInsetsPadding(WindowInsets.statusBars) else Modifier
     val cover = pin.cover
     Column {
         if (cover != null) {
-            Box(Modifier.fillMaxWidth().aspectRatio(COVER_SHAPE).background(MaterialTheme.colorScheme.surfaceVariant)) {
+            Box(Modifier.fillMaxWidth().coverHeight(grown).background(MaterialTheme.colorScheme.surfaceVariant)) {
                 photo(
                     cover,
                     Modifier.matchParentSize().clickable(onClickLabel = "Open photo") { onPhoto(pin.photos.indexOf(cover)) },
@@ -161,7 +191,8 @@ private fun Details(
                 ) {
                     if (onBack != null) FloatingButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
                     Spacer(Modifier.weight(1f))
-                    if (onEdit != null) FloatingEdit(onEdit)
+                    if (directions != null) FloatingPill(DirectionsIcon, "Directions", directionsLabel) { onDirections(directions.url) }
+                    if (onEdit != null) FloatingPill(Icons.Filled.Edit, "Edit", null, onEdit)
                     if (onClose != null) FloatingButton(Icons.Filled.Close, "Close", onClose)
                 }
                 if (pin.photos.size > 1) {
@@ -185,20 +216,9 @@ private fun Details(
             ) {
                 if (onBack != null) PlainButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
                 Spacer(Modifier.weight(1f))
-                if (onEdit != null) {
-                    // Plain, so that it does not crowd previous and next just below it.
-                    Row(
-                        Modifier
-                            .clip(RoundedCornerShape(50))
-                            .clickable(role = Role.Button, onClick = onEdit)
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Icon(Icons.Filled.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(18.dp))
-                        Text("Edit", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)
-                    }
-                }
+                // Plain, so that they do not crowd previous and next just below them.
+                if (directions != null) PlainPill(DirectionsIcon, "Directions", directionsLabel) { onDirections(directions.url) }
+                if (onEdit != null) PlainPill(Icons.Filled.Edit, "Edit", null, onEdit)
                 if (onClose != null) PlainButton(Icons.Filled.Close, "Close", onClose)
             }
         }
@@ -238,11 +258,14 @@ private fun Details(
                 }
             }
             val dates = pinDates(pin.date, pin.endDate)
-            if (dates != null || pin.description != null) {
+            val placeLine = pin.placeDetails?.line.orEmpty()
+            if (dates != null || pin.description != null || placeLine.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (dates != null) {
                         Text(dates, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    // What kind of place it is, as a second muted line.
+                    if (placeLine.isNotEmpty()) PlaceLine(placeLine)
                     if (pin.description != null) MarkdownText(pin.description, onLink)
                 }
             }
@@ -253,19 +276,25 @@ private fun Details(
             }
             val others = pin.photos.filter { it.id != cover?.id }
             if (others.isNotEmpty()) PhotoRows(others, photo) { onPhoto(pin.photos.indexOf(others[it])) }
+            if (pin.placeDetails != null && pin.placeDetails.rows.isNotEmpty()) PlaceBox(pin.placeDetails, onLink)
             if (pin.links.isNotEmpty()) LinkList(pin.links, onLink, photo)
             if (pin.linkedPlace != null) LinkedPlaceCards(pin.linkedPlace)
             if (pin.music != null) MusicCard(pin.music, onLink, photo)
             if (pin.article != null) ArticleCard(pin.article, onLink, photo)
             if (pin.route != null) RouteCard(pin.route)
             if (pin.reactions != null && (pin.reactions.canReact || pin.reactions.shown.isNotEmpty())) {
-                ReactionBar(pin.reactions, onReact)
+                ReactionBar(pin.reactions, onReact, onMoreReactions)
             }
             if (pin.comments != null && (pin.comments.shown.isNotEmpty() || (onComment != null && pin.comments.canComment))) {
-                CommentList(pin.comments, onComment, onRemoveComment)
+                CommentList(pin.comments, onComment, onRemoveComment, onPerson = onPerson, photo = photo)
             }
-            if (pin.footer != null) {
-                Text(pin.footer, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // People who may change the pin can fix it themselves, as on the web.
+            val moderation = LocalModeration.current.takeIf { onEdit == null }
+            if (pin.footer != null || moderation != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(pin.footer.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    if (moderation != null) TextButton(onClick = { moderation.report(ReportTarget(ReportKind.Pin, pin.id, pin.maker)) }) { Text("Report pin") }
+                }
             }
         }
     }
@@ -433,19 +462,38 @@ private fun FloatingButton(icon: ImageVector, label: String, onClick: () -> Unit
     }
 }
 
+/** A button with a name that floats on the cover photo; [says] is read out in place of the name. */
 @Composable
-private fun FloatingEdit(onClick: () -> Unit) {
+private fun FloatingPill(icon: ImageVector, name: String, says: String?, onClick: () -> Unit) {
     Row(
         Modifier
             .clip(RoundedCornerShape(50))
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
             .clickable(role = Role.Button, onClick = onClick)
+            .then(if (says != null) Modifier.clearAndSetSemantics { contentDescription = says } else Modifier)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(Icons.Filled.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
-        Text("Edit", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+        Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** A button with a name and no shape of its own, for the row above the title of a pin without a photo. */
+@Composable
+private fun PlainPill(icon: ImageVector, name: String, says: String?, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (says != null) Modifier.clearAndSetSemantics { contentDescription = says } else Modifier)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(18.dp))
+        Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onBackground)
     }
 }
 

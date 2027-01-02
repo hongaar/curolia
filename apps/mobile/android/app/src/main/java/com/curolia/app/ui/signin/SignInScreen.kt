@@ -1,45 +1,33 @@
 package com.curolia.app.ui.signin
 
-import com.curolia.app.ui.form.FormButton
-import com.curolia.app.ui.form.ControlShape
-import com.curolia.app.ui.form.FormField
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import com.curolia.app.R
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -51,13 +39,36 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.curolia.app.R
+import com.curolia.app.session.PhonePasskeys
+import com.curolia.app.ui.form.ControlShape
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.form.FormField
+import com.curolia.app.ui.form.FormOutlinedButton
+import com.curolia.app.ui.map.KeyIcon
 import org.json.JSONObject
 
 /** Leaves work to the web app and hears whether it worked, with the web app's message when not. */
@@ -75,8 +86,10 @@ data class SignInState(
     val busy: Boolean = false,
     /** What went wrong, or what the person has to do next. */
     val message: String? = null,
+    /** Whether the box that agrees to the terms is ticked; signing up needs it. */
+    val agreed: Boolean = false,
 ) {
-    val ready get() = !busy && email.isNotBlank() && password.isNotEmpty()
+    val ready get() = !busy && email.isNotBlank() && password.isNotEmpty() && (tab == SignInTab.SignIn || agreed)
 }
 
 /**
@@ -96,7 +109,8 @@ fun SignInRoute(
     var password by remember { mutableStateOf("") }
     var busy by rememberSaveable { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
-    val state = SignInState(tab, email, password, busy, message)
+    var agreed by rememberSaveable { mutableStateOf(false) }
+    val state = SignInState(tab, email, password, busy, message, agreed)
     BackHandler(onBack = onBack)
 
     SignInScreen(
@@ -107,6 +121,8 @@ fun SignInRoute(
         },
         onEmail = { email = it },
         onPassword = { password = it },
+        onAgreed = { agreed = it },
+        onOpen = onNavigate,
         onSubmit = {
             if (!state.ready) return@SignInScreen
             busy = true
@@ -122,6 +138,17 @@ fun SignInRoute(
                 }
             }
         },
+        onPasskey = if (!PhonePasskeys.available) null else fun() {
+            if (busy) return
+            busy = true
+            message = null
+            onAsk("signInWithPasskey", JSONObject()) { ok, problem ->
+                busy = false
+                Log.i("CuroliaSignIn", if (ok) "Passkey accepted" else "Passkey not used")
+                // No words when the person closed the phone's window.
+                message = problem
+            }
+        },
         onForgot = { onNavigate("/forgot-password") },
         onBack = onBack,
     )
@@ -133,7 +160,12 @@ fun SignInScreen(
     onTab: (SignInTab) -> Unit,
     onEmail: (String) -> Unit,
     onPassword: (String) -> Unit,
+    onAgreed: (Boolean) -> Unit,
+    /** Opens the terms or the privacy policy. */
+    onOpen: (path: String) -> Unit,
     onSubmit: () -> Unit,
+    /** Null on a phone that has no passkeys. */
+    onPasskey: (() -> Unit)?,
     onForgot: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -180,9 +212,16 @@ fun SignInScreen(
             ),
             modifier = Modifier.fillMaxWidth(),
         )
+        if (state.tab == SignInTab.SignUp) AgreeToTerms(state.agreed, enabled = !state.busy, onAgreed, onOpen)
         state.message?.let { Notice(it) }
         FormButton(onClick = onSubmit, enabled = state.ready, modifier = Modifier.fillMaxWidth()) {
             Text(if (state.busy) "One moment…" else state.tab.action)
+        }
+        if (state.tab == SignInTab.SignIn && onPasskey != null) {
+            FormOutlinedButton(onClick = onPasskey, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
+                Icon(KeyIcon, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
+                Text("Use a passkey")
+            }
         }
         // Close together, so that the form fits a small phone without scrolling.
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -352,6 +391,37 @@ private fun EmailField(value: String, onValue: (String) -> Unit, enabled: Boolea
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+/**
+ * The box to tick before an account is made, as on the web's sign up form. The box and the two
+ * links are apart, so that a tap on the sentence never ticks the box by accident.
+ */
+@Composable
+private fun AgreeToTerms(agreed: Boolean, enabled: Boolean, onAgreed: (Boolean) -> Unit, onOpen: (path: String) -> Unit) {
+    val link = TextLinkStyles(
+        SpanStyle(color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline),
+    )
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(
+            checked = agreed,
+            onCheckedChange = onAgreed,
+            enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = "Agree to the terms" },
+        )
+        Text(
+            buildAnnotatedString {
+                append("I agree to the ")
+                withLink(LinkAnnotation.Clickable("terms", link) { onOpen("/terms") }) { append("Terms") }
+                append(" and the ")
+                withLink(LinkAnnotation.Clickable("privacy", link) { onOpen("/privacy") }) { append("Privacy Policy") }
+                append(".")
+            },
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable

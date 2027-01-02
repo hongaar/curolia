@@ -78,7 +78,7 @@ private val textPages = mapOf("contact" to "contact", "privacy" to "privacy", "t
 private val notProfiles = setOf(
     "for", "stories", "profile", "settings", "plugins", "notifications", "invitations", "whats-new", "map", "pins",
     "login", "signup", "forgot-password", "reset-password", "confirm-email", "contact", "privacy", "terms",
-    "open-source", "plugins-overview", "licenses", "developers",
+    "open-source", "plugins-overview", "licenses", "developers", "reports",
 )
 
 /** First parts of an address that the site answers with something other than the web app. */

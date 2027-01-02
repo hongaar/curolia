@@ -17,13 +17,29 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import com.curolia.app.ui.tags.TAG_COLORS
+import com.curolia.app.ui.tags.TagDraft
 import com.curolia.app.ui.search.FoundPerson
 import com.curolia.app.ui.search.FoundPin
 import com.curolia.app.ui.search.SearchPlace
 import com.curolia.app.ui.search.SearchState
 import com.curolia.app.ui.search.searchCommands
+import androidx.compose.runtime.CompositionLocalProvider
+import com.curolia.app.ui.list.ListOwner
+import com.curolia.app.ui.moderation.LocalModeration
+import com.curolia.app.ui.moderation.Moderation
 import com.curolia.app.ui.theme.CuroliaTheme
+import org.junit.Assert.assertEquals
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -84,6 +100,68 @@ class MapScreenshotTest {
     fun addingFailed() = capture(dark = false, name = "Italy 2026", canAdd = true, adding = AddingPin(problem = "Could not add a pin here."))
 
     @Test
+    fun movingMarker() = capture(dark = false, name = "Italy 2026", canAdd = true, adding = AddingPin(moving = pin))
+
+    @Test
+    fun markerMenuLight() = capture(dark = false, name = "Italy 2026", canAdd = true, markerMenu = MarkerMenu.Actions(pin))
+
+    @Test
+    fun markerMenuDark() = capture(dark = true, name = "Italy 2026", canAdd = true, markerMenu = MarkerMenu.Actions(pin))
+
+    @Test
+    fun markerMenuViewer() = capture(dark = false, name = "Italy 2026", markerMenu = MarkerMenu.Actions(pin))
+
+    @Test
+    fun markerTagsLight() = capture(dark = false, name = "Italy 2026", canAdd = true, markerMenu = MarkerMenu.Tags(pin))
+
+    @Test
+    fun markerTagsDark() = capture(dark = true, name = "Italy 2026", canAdd = true, markerMenu = MarkerMenu.Tags(pin, problem = "Could not update tags."))
+
+    private fun exploring(category: String? = null, expanded: Boolean = false, fetching: Boolean = false, found: Boolean = true, selected: Int? = null) =
+        ExploreModel(parseExplore(EXPLORE_SETUP)).apply {
+            this.expanded = expanded
+            if (category != null) toggle(category)
+            this.fetching = fetching
+            view = ExploreView(LngLat(12.5, 41.9), 13.0, 12.4, 41.8, 12.6, 42.0)
+            if (found) entries = parseExploreEntries(org.json.JSONArray(EXPLORE_ENTRIES))
+            this.selected = selected?.let { entries[it] }
+        }
+
+    @Test
+    fun exploreChipsLight() = capture(dark = false, name = "Italy 2026", explore = exploring())
+
+    @Test
+    fun exploreChipsDark() = capture(dark = true, name = "Italy 2026", explore = exploring())
+
+    @Test
+    fun exploreAllChips() = capture(dark = false, name = "Italy 2026", explore = exploring("poi:parks", expanded = true, found = false))
+
+    @Test
+    fun explorePlacesLight() = capture(dark = false, name = "Italy 2026", explore = exploring("poi:coffee"))
+
+    @Test
+    fun explorePlacesDark() = capture(dark = true, name = "Italy 2026", explore = exploring("poi:coffee"))
+
+    @Test
+    fun exploreLoading() = capture(dark = false, name = "Italy 2026", explore = exploring("poi:coffee", fetching = true, found = false))
+
+    @Test
+    fun exploreRoutes() = capture(dark = false, name = "Italy 2026", explore = exploring("route:hiking"))
+
+    @Test
+    fun exploreNothing() = capture(dark = true, name = "Italy 2026", explore = exploring("route:hiking", found = false))
+
+    @Test
+    fun explorePlaceLight() = capture(dark = false, name = "Italy 2026", canAdd = true, explore = exploring("poi:coffee", selected = 0))
+
+    @Test
+    fun explorePlaceDark() = capture(dark = true, name = "Italy 2026", canAdd = true, explore = exploring("poi:coffee", selected = 0).apply { problem = "Could not save pin" })
+
+    /** Someone who may not change the map cannot save. */
+    @Test
+    fun exploreRouteViewer() = capture(dark = false, name = "Italy 2026", explore = exploring("route:hiking", selected = 3))
+
+    @Test
     fun light() = capture(dark = false, name = "Italy 2026")
 
     @Test
@@ -110,6 +188,14 @@ class MapScreenshotTest {
 
     @Test
     fun mapsOfSomeoneElse() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Maps, maps = maps.drop(1))
+
+    /** A menu takes the place of the gear, to report the map or block who made it. */
+    @Test
+    fun ofSomeoneElse() = capture(dark = false, name = "Italy 2026", maps = maps.drop(1), owner = ListOwner("Ben", null, null, "/ben", "ben-id"))
+
+    @Test
+    fun ofSomeoneElseOnSatellite() =
+        capture(dark = false, name = "A road trip through all of Scandinavia", style = "satellite", maps = maps.drop(1), owner = ListOwner("Ben", null, null, "/ben", "ben-id"))
 
     @Test
     fun accountLight() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Account)
@@ -165,6 +251,51 @@ class MapScreenshotTest {
 
     @Test
     fun tagsDark() = capture(dark = true, name = "Italy 2026", menu = MapMenu.Tags)
+
+    /** Who may change the map gets a pencil on each tag and "New tag…". */
+    @Test
+    fun tagsToChange() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Tags, canAdd = true)
+
+    @Test
+    fun tagsToChangeDark() = capture(dark = true, name = "Italy 2026", menu = MapMenu.Tags, canAdd = true)
+
+    /** A map without tags still has the button for who may make the first. */
+    @Test
+    fun noTagsYet() = capture(dark = false, name = "Italy 2026", menu = MapMenu.Tags, canAdd = true, tags = emptyList())
+
+    @Test
+    fun newTag() = capture(dark = false, name = "Italy 2026", canAdd = true, form = SheetForm.Tag(null, TagDraft(color = "#e7c55f")))
+
+    @Test
+    fun editTagDark() = capture(dark = true, name = "Italy 2026", canAdd = true, form = SheetForm.edit(tags.first()))
+
+    @Test
+    fun newMap() = capture(dark = false, name = "Italy 2026", form = SheetForm.NewMap)
+
+    @Test
+    fun newMapDark() = capture(dark = true, name = "Italy 2026", form = SheetForm.NewMap)
+
+    /** What a form says when its work did not go through. */
+    @Test
+    fun newMapFailed() = capture(dark = false, name = "Italy 2026", form = SheetForm.NewMap, onNewMap = { _, _, done -> done(NEW_MAP_FAILED) }) {
+        compose.onNode(hasText("Map") and hasSetTextAction()).performTextInput("Summer in Sweden")
+        compose.onNodeWithText("Create").performClick()
+    }
+
+    @Test
+    fun aNewTagIsSentAsItWasFilledIn() {
+        var sent: Pair<PinTag?, TagDraft>? = null
+        capture(dark = false, name = "Italy 2026", canAdd = true, form = SheetForm.Tag(null, TagDraft(color = "#e7c55f")), onSaveTag = { tag, draft, done ->
+            sent = tag to draft
+            done(null)
+        }) {
+            compose.onNodeWithText("Create tag").assertIsNotEnabled()
+            compose.onNodeWithText("Tag").performTextInput(" Hikes ")
+            compose.onNodeWithContentDescription("Color 12").performClick()
+            compose.onNodeWithText("Create tag").performClick()
+        }
+        assertEquals(null to TagDraft(" Hikes ", TAG_COLORS[1][3], ""), sent)
+    }
 
     @Test
     fun filtered() = capture(dark = false, name = "Italy 2026")
@@ -239,6 +370,17 @@ class MapScreenshotTest {
 
     @Test
     fun pinDetailsDark() = capture(dark = true, name = "Italy 2026", pin = pin, pinDetail = details, canAdd = true)
+
+    /** Halfway to the whole screen, with the finger still down: the cover has grown with the sheet. */
+    @Test
+    fun pinSheetDrawnUp() {
+        show(dark = false, name = "Italy 2026", pin = pin, pinDetail = details, canAdd = true)
+        compose.onNodeWithContentDescription("Open pin").performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(0f, -18.dp.toPx())) }
+        }
+        compose.onRoot().captureRoboImage()
+    }
 
     private val details get() = com.curolia.app.ui.pin.PinDetail(
         "1", "trattoria", "Trattoria da Enzo", "2026-03-04", null, "We had **the best** carbonara here.",
@@ -343,15 +485,56 @@ class MapScreenshotTest {
         canAdd: Boolean = false,
         adding: AddingPin? = null,
         timeline: MapTimeline? = null,
+        tags: List<PinTag> = this.tags,
+        form: SheetForm? = null,
+        onNewMap: (String, String, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
+        onSaveTag: (PinTag?, TagDraft, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
+        markerMenu: MarkerMenu? = null,
+        explore: ExploreModel? = null,
+        owner: ListOwner? = null,
+        before: () -> Unit = {},
+    ) {
+        show(dark, name, group, pin, pinDetail, menu, person, avatar, unread, style, maps, search, canAdd, adding, timeline, place, tags, form, onNewMap, onSaveTag, markerMenu, explore, owner)
+        before()
+        compose.onRoot().captureRoboImage()
+    }
+
+    private fun show(
+        dark: Boolean,
+        name: String,
+        group: List<MapPin>? = null,
+        pin: MapPin? = null,
+        pinDetail: com.curolia.app.ui.pin.PinDetail? = null,
+        menu: MapMenu? = null,
+        person: String? = null,
+        avatar: String? = null,
+        unread: Int = 0,
+        style: String = "auto",
+        maps: List<MapChoice> = this.maps,
+        search: SearchState? = null,
+        canAdd: Boolean = false,
+        adding: AddingPin? = null,
+        timeline: MapTimeline? = null,
+        place: Place? = null,
+        tags: List<PinTag> = this.tags,
+        form: SheetForm? = null,
+        onNewMap: (String, String, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
+        onSaveTag: (PinTag?, TagDraft, (String?) -> Unit) -> Unit = { _, _, done -> done(null) },
+        markerMenu: MarkerMenu? = null,
+        explore: ExploreModel? = null,
+        owner: ListOwner? = null,
     ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
-                Box(Modifier.size(360.dp, 640.dp)) {
+                CompositionLocalProvider(LocalModeration provides Moderation({}, {}).takeIf { owner != null }) { Box(Modifier.size(360.dp, 640.dp)) {
                     MapScreen(
                         OpenMap("1", name, "🍝", style, "/anna/italy"),
                         onNavigate = {},
+                        owner = owner,
                         canAdd = canAdd,
                         adding = adding,
+                        markerMenu = markerMenu,
+                        explore = explore,
                         timeline = timeline,
                         photo = { _, modifier -> Box(modifier.background(MaterialTheme.colorScheme.outlineVariant)) },
                         group = group,
@@ -362,6 +545,9 @@ class MapScreenshotTest {
                         tags = tags,
                         filter = setOf("t1", "t2"),
                         menu = menu,
+                        form = form,
+                        onNewMap = onNewMap,
+                        onSaveTag = onSaveTag,
                         person = person,
                         avatar = avatar,
                         unread = unread,
@@ -377,9 +563,8 @@ class MapScreenshotTest {
                         }
                         Box(Modifier.fillMaxSize().background(ground))
                     }
-                }
+                } }
             }
         }
-        compose.onRoot().captureRoboImage()
     }
 }

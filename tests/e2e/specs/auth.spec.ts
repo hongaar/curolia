@@ -38,9 +38,25 @@ test.describe("auth @smoke", () => {
     recordFlowMetric,
   }) => {
     await page.goto("/login?tab=signup");
+    const create = page.getByRole("button", { name: "Create account" });
+    await expect(create).toBeVisible();
+
+    // No account without agreeing to the terms.
+    const agree = page.getByRole("checkbox", { name: /I agree to the Terms/ });
+    await expect(agree).not.toBeChecked();
+    await create.click();
     await expect(
-      page.getByRole("button", { name: "Create account" }),
+      page.getByText("Agree to the terms to create an account."),
     ).toBeVisible();
+    await agree.click();
+    await expect(agree).toBeChecked();
+    await expect(
+      page.getByText("Agree to the terms to create an account."),
+    ).toBeHidden();
+    await expect(page.getByRole("link", { name: "Terms" })).toHaveAttribute(
+      "href",
+      "/terms",
+    );
 
     const snapshot = await perfSnapshot();
     await finishFlow("map-load", {
