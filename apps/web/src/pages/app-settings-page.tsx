@@ -2,6 +2,8 @@ import { useOwnProfile } from "@/hooks/use-own-profile";
 import { PageBackButton } from "@/components/layout/page-back-button";
 import { PasskeysSection } from "@/components/auth/passkeys-section";
 import { PasswordSection } from "@/components/auth/password-section";
+import { BlockedProfilesSection } from "@/components/moderation/blocked-profiles-section";
+import { ReportsLinkSection } from "@/components/moderation/reports-link-section";
 import { passkeysAvailable } from "@/lib/passkeys";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
@@ -187,6 +189,10 @@ export function AppSettingsPage() {
           {user && passkeysAvailable() ? (
             <PasskeysSection userId={user.id} />
           ) : null}
+
+          {user ? <BlockedProfilesSection userId={user.id} /> : null}
+
+          {user ? <ReportsLinkSection /> : null}
 
           {user ? (
             <FormSection>

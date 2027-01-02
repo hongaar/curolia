@@ -33,7 +33,7 @@ class RoutesTest {
         assertEquals(Route.MapView("anna", "rome", MapLook.Map), routeOf("/anna/rome/map#pin"))
         assertEquals(Route.MapSettings("anna", "rome"), routeOf("/anna/rome/settings"))
         assertEquals(Route.Pin("anna", "rome", "the tram"), routeOf("/anna/rome/pin/the%20tram"))
-        assertEquals(Route.PinEdit("anna", "rome", "tram"), routeOf("/anna/rome/pin/tram/edit?form=full"))
+        assertEquals(Route.PinEdit("anna", "rome", "tram"), routeOf("/anna/rome/pin/tram/edit"))
     }
 
     @Test

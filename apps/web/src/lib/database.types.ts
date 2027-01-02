@@ -115,6 +115,58 @@ export type Database = {
         };
         Relationships: [];
       };
+      content_reports: {
+        Row: {
+          action: Database["public"]["Enums"]["report_action"] | null;
+          created_at: string;
+          details: string | null;
+          id: string;
+          map_id: string | null;
+          reason: Database["public"]["Enums"]["report_reason"];
+          reporter_user_id: string | null;
+          resolved_at: string | null;
+          resolved_by_user_id: string | null;
+          snapshot: NonNullable<Json>;
+          status: Database["public"]["Enums"]["report_status"];
+          target_id: string;
+          target_type: Database["public"]["Enums"]["report_target"];
+          target_user_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          action?: Database["public"]["Enums"]["report_action"] | null;
+          created_at?: string;
+          details?: string | null;
+          id?: string;
+          map_id?: string | null;
+          reason: Database["public"]["Enums"]["report_reason"];
+          reporter_user_id?: string | null;
+          resolved_at?: string | null;
+          resolved_by_user_id?: string | null;
+          snapshot?: NonNullable<Json>;
+          status?: Database["public"]["Enums"]["report_status"];
+          target_id: string;
+          target_type: Database["public"]["Enums"]["report_target"];
+          target_user_id?: string | null;
+        };
+        Update: {
+          action?: Database["public"]["Enums"]["report_action"] | null;
+          created_at?: string;
+          details?: string | null;
+          id?: string;
+          map_id?: string | null;
+          reason?: Database["public"]["Enums"]["report_reason"];
+          reporter_user_id?: string | null;
+          resolved_at?: string | null;
+          resolved_by_user_id?: string | null;
+          snapshot?: NonNullable<Json>;
+          status?: Database["public"]["Enums"]["report_status"];
+          target_id?: string;
+          target_type?: Database["public"]["Enums"]["report_target"];
+          target_user_id?: string | null;
+        };
+        Relationships: [];
+      };
       map_invitations: {
         Row: {
           created_at: string;
@@ -298,6 +350,7 @@ export type Database = {
           default_map_view: Database["public"]["Enums"]["map_view_segment"];
           description: string | null;
           enabled_map_views: NonNullable<Json>;
+          hidden_at: string | null;
           icon_emoji: string | null;
           id: string;
           name: string;
@@ -320,6 +373,7 @@ export type Database = {
           default_map_view?: Database["public"]["Enums"]["map_view_segment"];
           description?: string | null;
           enabled_map_views?: NonNullable<Json>;
+          hidden_at?: string | null;
           icon_emoji?: string | null;
           id?: string;
           name: string;
@@ -341,6 +395,7 @@ export type Database = {
           default_map_view?: Database["public"]["Enums"]["map_view_segment"];
           description?: string | null;
           enabled_map_views?: NonNullable<Json>;
+          hidden_at?: string | null;
           icon_emoji?: string | null;
           id?: string;
           name?: string;
@@ -1123,6 +1178,40 @@ export type Database = {
           },
         ];
       };
+      profile_blocks: {
+        Row: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          blocked_id: string;
+          blocker_id: string;
+          created_at?: string;
+        };
+        Update: {
+          blocked_id?: string;
+          blocker_id?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profile_blocks_blocked_id_fkey";
+            columns: ["blocked_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "profile_blocks_blocker_id_fkey";
+            columns: ["blocker_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profile_follows: {
         Row: {
           created_at: string;
@@ -1193,6 +1282,7 @@ export type Database = {
           notification_push_enabled: boolean;
           onboarding_completed: boolean;
           slug: string;
+          suspended_at: string | null;
           updated_at: string;
           visibility: Database["public"]["Enums"]["profile_visibility"];
         };
@@ -1209,6 +1299,7 @@ export type Database = {
           notification_push_enabled?: boolean;
           onboarding_completed?: boolean;
           slug?: string;
+          suspended_at?: string | null;
           updated_at?: string;
           visibility?: Database["public"]["Enums"]["profile_visibility"];
         };
@@ -1224,6 +1315,7 @@ export type Database = {
           notification_push_enabled?: boolean;
           onboarding_completed?: boolean;
           slug?: string;
+          suspended_at?: string | null;
           updated_at?: string;
           visibility?: Database["public"]["Enums"]["profile_visibility"];
         };
@@ -1467,6 +1559,7 @@ export type Database = {
         Args: { p_follower_id: string };
         Returns: undefined;
       };
+      block_profile: { Args: { p_profile_id: string }; Returns: undefined };
       can_view_map: { Args: { p_map_id: string }; Returns: boolean };
       can_view_profile_follow_lists: {
         Args: { p_profile_id: string };
@@ -1475,6 +1568,10 @@ export type Database = {
       cancel_map_invitation: {
         Args: { p_invitation_id: string };
         Returns: undefined;
+      };
+      count_open_content_reports: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
       };
       create_api_key: {
         Args: { p_name: string; p_scopes: string[] };
@@ -1538,6 +1635,7 @@ export type Database = {
         }[];
       };
       gravatar_hash_for_email: { Args: { p_email: string }; Returns: string };
+      hide_map: { Args: { p_map_id: string }; Returns: undefined };
       home_map_pin_count: { Args: { p_map_id: string }; Returns: number };
       invite_map_member: {
         Args: {
@@ -1552,6 +1650,7 @@ export type Database = {
         Args: { p_profile_id: string };
         Returns: boolean;
       };
+      is_blocked_with: { Args: { p_user_id: string }; Returns: boolean };
       is_following_profile: {
         Args: { p_following_id: string };
         Returns: boolean;
@@ -1574,6 +1673,43 @@ export type Database = {
       is_profile_publicly_readable: {
         Args: { p_profile_id: string };
         Returns: boolean;
+      };
+      is_suspended: { Args: Record<PropertyKey, never>; Returns: boolean };
+      list_blocked_profiles: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          avatar_url: string;
+          blocked_at: string;
+          display_name: string;
+          gravatar_hash: string;
+          id: string;
+          slug: string;
+        }[];
+      };
+      list_content_reports: {
+        Args: { p_status?: Database["public"]["Enums"]["report_status"] };
+        Returns: {
+          action: Database["public"]["Enums"]["report_action"];
+          comment_exists: boolean;
+          created_at: string;
+          details: string;
+          id: string;
+          map_hidden: boolean;
+          map_id: string;
+          map_name: string;
+          reason: Database["public"]["Enums"]["report_reason"];
+          reporter_name: string;
+          reporter_slug: string;
+          resolved_at: string;
+          snapshot: Json;
+          status: Database["public"]["Enums"]["report_status"];
+          target_id: string;
+          target_type: Database["public"]["Enums"]["report_target"];
+          target_user_id: string;
+          target_user_name: string;
+          target_user_slug: string;
+          target_user_suspended: boolean;
+        }[];
       };
       list_discover_recent_public_maps: {
         Args: { p_limit?: number };
@@ -1708,6 +1844,10 @@ export type Database = {
         Args: { p_invitation_token: string };
         Returns: undefined;
       };
+      moderation_notify: {
+        Args: { p_body: string; p_title: string; p_user_id: string };
+        Returns: undefined;
+      };
       next_unused_files: {
         Args: { p_limit?: number; p_min_age?: string };
         Returns: {
@@ -1821,12 +1961,28 @@ export type Database = {
         Args: { p_map_id: string; p_user_id: string };
         Returns: undefined;
       };
+      report_content: {
+        Args: {
+          p_details?: string;
+          p_reason: Database["public"]["Enums"]["report_reason"];
+          p_target_id: string;
+          p_target_type: Database["public"]["Enums"]["report_target"];
+        };
+        Returns: string;
+      };
       resolve_api_key: {
         Args: { p_key: string };
         Returns: {
           scopes: string[];
           user_id: string;
         }[];
+      };
+      resolve_content_report: {
+        Args: {
+          p_action: Database["public"]["Enums"]["report_action"];
+          p_report_id: string;
+        };
+        Returns: undefined;
       };
       resolve_profile_slug: {
         Args: { p_slug: string };
@@ -1837,6 +1993,7 @@ export type Database = {
           visibility: Database["public"]["Enums"]["profile_visibility"];
         }[];
       };
+      restore_map: { Args: { p_map_id: string }; Returns: undefined };
       set_map_show_on_profile: {
         Args: { p_map_id: string; p_show: boolean };
         Returns: undefined;
@@ -1855,6 +2012,7 @@ export type Database = {
         Returns: undefined;
       };
       slugify_text: { Args: { p_raw: string }; Returns: string };
+      suspend_account: { Args: { p_user_id: string }; Returns: undefined };
       tag_claim_slug: {
         Args: { p_desired: string; p_map_id: string; p_tag_id: string };
         Returns: string;
@@ -1877,10 +2035,12 @@ export type Database = {
         Args: { p_map_id: string; p_new_owner_email: string };
         Returns: undefined;
       };
+      unblock_profile: { Args: { p_profile_id: string }; Returns: undefined };
       unfollow_profile: {
         Args: { p_following_id: string };
         Returns: undefined;
       };
+      unsuspend_account: { Args: { p_user_id: string }; Returns: undefined };
       update_map_member_role: {
         Args: {
           p_map_id: string;
@@ -1916,13 +2076,29 @@ export type Database = {
         | "pin_reaction"
         | "profile_follow"
         | "profile_follow_request"
-        | "profile_follow_approved";
+        | "profile_follow_approved"
+        | "content_report"
+        | "moderation_notice";
       place_enrichment_job_status:
         "pending" | "processing" | "completed" | "failed";
       plugin_link_status: "disabled" | "pending" | "error" | "connected";
       plugin_sync_job_status: "pending" | "processing" | "completed" | "failed";
       profile_visibility: "public" | "unlisted" | "restricted" | "private";
       push_delivery_status: "pending" | "sent" | "failed";
+      report_action:
+        "dismiss" | "delete_comment" | "hide_map" | "suspend_account";
+      report_reason:
+        | "spam"
+        | "harassment"
+        | "hate"
+        | "sexual"
+        | "child_safety"
+        | "violence"
+        | "illegal"
+        | "privacy"
+        | "other";
+      report_status: "open" | "resolved" | "dismissed";
+      report_target: "profile" | "map" | "pin" | "comment";
       visibility: "public" | "unlisted" | "private";
     };
     CompositeTypes: {
@@ -2068,6 +2244,8 @@ export const Constants = {
         "profile_follow",
         "profile_follow_request",
         "profile_follow_approved",
+        "content_report",
+        "moderation_notice",
       ],
       place_enrichment_job_status: [
         "pending",
@@ -2079,6 +2257,25 @@ export const Constants = {
       plugin_sync_job_status: ["pending", "processing", "completed", "failed"],
       profile_visibility: ["public", "unlisted", "restricted", "private"],
       push_delivery_status: ["pending", "sent", "failed"],
+      report_action: [
+        "dismiss",
+        "delete_comment",
+        "hide_map",
+        "suspend_account",
+      ],
+      report_reason: [
+        "spam",
+        "harassment",
+        "hate",
+        "sexual",
+        "child_safety",
+        "violence",
+        "illegal",
+        "privacy",
+        "other",
+      ],
+      report_status: ["open", "resolved", "dismissed"],
+      report_target: ["profile", "map", "pin", "comment"],
       visibility: ["public", "unlisted", "private"],
     },
   },

@@ -33,6 +33,7 @@ import com.curolia.app.session.SupabaseAuthSend
 import com.curolia.app.session.TurnstileCaptcha
 import com.curolia.app.session.sessionStore
 import com.curolia.app.ui.list.readPinId
+import com.curolia.app.ui.showStagingHint
 import com.curolia.app.ui.theme.AppAppearance
 import com.curolia.app.ui.theme.Appearance
 
@@ -94,6 +95,7 @@ class MainActivity : ComponentActivity() {
         push.enableIfWanted()
         navigator.start(addressOf(intent) ?: "/")
         share(intent)
+        if (BuildConfig.STAGING) showStagingHint(this)
     }
 
     override fun onNewIntent(intent: Intent) {

@@ -207,9 +207,9 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
     "pinEdit" to Screen { params ->
         PinEditRoute(
             id = params.getString("id")!!,
-            fullPath = params.getString("full")!!,
             mapPath = params.getString("map")!!,
             style = params.getString("style") ?: "",
+            ownsMap = params.getString("owner") == "1",
             onAsk = host::ask,
             source = remember { PinEditSource(host.rest()) },
             onBack = host::back,

@@ -7,6 +7,7 @@ const PUBLIC_PROFILE_SKIP_SLUGS = new Set([
   "plugins",
   "notifications",
   "invitations",
+  "reports",
   "whats-new",
   "map",
   "pins",

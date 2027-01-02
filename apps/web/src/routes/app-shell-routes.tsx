@@ -9,6 +9,7 @@ import { PinEditPage } from "@/pages/pin-edit-page";
 import { PluginsPage } from "@/pages/plugins-page";
 import { ProfilePage } from "@/pages/profile-page";
 import { PublicProfilePage } from "@/pages/public-profile-page";
+import { ReportsPage } from "@/pages/reports-page";
 import { WhatsNewPage } from "@/pages/whats-new-page";
 import { MapViewRoute } from "@/routes/map-view-route";
 import { PublicMapShortcutRedirect } from "@/routes/public-map-shortcut-redirect";
@@ -52,6 +53,7 @@ export const appShellRouteElements = (
     />
     <Route path="notifications" element={<NotificationsPage />} />
     <Route path="invitations" element={<InvitationsPage />} />
+    <Route path="reports" element={<ReportsPage />} />
     <Route path="whats-new" element={<WhatsNewPage />} />
     <Route path="developers/keys" element={<ApiKeysPage />} />
     <Route path=":profileSlug" element={<PublicProfilePage />} />

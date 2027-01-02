@@ -8,6 +8,7 @@ describe("renderBlogPageHtml", () => {
       mapName: "Europe trip",
       mapRoute: { profileSlug: "joram", mapSlug: "europe" },
       owner: {
+        id: "owner-1",
         displayName: "Joram",
         avatarUrl: null,
         gravatarHash: null,
