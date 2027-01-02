@@ -30,6 +30,9 @@ interface Content {
 
     /** Every plugin that works: `id`, `name`, `description`, `experimental`, and `mapSettings` for one with a part in a map's settings. */
     fun plugins(): List<JSONObject>
+
+    /** What the map draws over its tiles, as the web draws it: the `satelliteLabels` style, the `terrain` and the `route`. */
+    fun map(): JSONObject
 }
 
 /** [Content] from the file the app is built with. */
@@ -41,6 +44,8 @@ class BuiltContent(private val read: () -> String) : Content {
     override fun developers(): JSONObject = all.getJSONObject("developers")
 
     override fun plugins(): List<JSONObject> = all.getJSONArray("plugins").let { list -> (0 until list.length()).map(list::getJSONObject) }
+
+    override fun map(): JSONObject = all.optJSONObject("map") ?: JSONObject()
 }
 
 /** The signed-in person as the account button shows them. */
@@ -141,6 +146,10 @@ class Resolver(
             .putText("avatar", account?.avatar)
             .putText("unread", account?.unread?.takeIf { it > 0 }?.toString())
             .putText("timeline", "1".takeIf { timeline })
+            // As on the web: terrain is for the street map, place names for the satellite one.
+            .putText("route", content.map().optJSONObject("route")?.takeIf { map.route }?.toString())
+            .putText("terrain", content.map().optJSONObject("terrain")?.takeIf { map.terrain && map.style == "street" }?.toString())
+            .putText("labels", content.map().optJSONObject("satelliteLabels")?.takeIf { map.satelliteLabels && map.style == "satellite" }?.toString())
         return Resolved.Show("map", params)
     }
 

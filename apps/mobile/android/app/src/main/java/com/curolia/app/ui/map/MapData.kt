@@ -21,7 +21,56 @@ data class OpenMap(
     val path: String,
     /** The views the map has turned on. */
     val views: Set<MapView> = MapView.entries.toSet(),
+    /** How the line between the dated pins looks, on a map that shows it. */
+    val route: RouteLook? = null,
+    /** The hills drawn over a street map that has terrain turned on. */
+    val terrain: Terrain? = null,
+    /** The satellite style with place names and borders, on a satellite map that has them turned on. */
+    val labelsStyle: String? = null,
 )
+
+/**
+ * The look of the route's line: dots, which are the round ends of dashes without length
+ * (`pinRoutePaint` on the web, which the app's `content.json` copies).
+ */
+data class RouteLook(val color: String, val colorOnDark: String, val dash: List<Float>, val width: Float)
+
+fun parseRouteLook(json: String): RouteLook? = runCatching {
+    val light = JSONObject(json).getJSONObject("light")
+    val dash = light.getJSONArray("line-dasharray")
+    RouteLook(
+        color = light.getString("line-color"),
+        colorOnDark = JSONObject(json).getJSONObject("dark").getString("line-color"),
+        dash = (0 until dash.length()).map { dash.getDouble(it).toFloat() },
+        width = light.getDouble("line-width").toFloat(),
+    )
+}.getOrNull()
+
+/** Where the terrain's heights come from and how its shade looks (`HILLSHADE_SOURCE` and `HILLSHADE_PAINT` on the web). */
+data class Terrain(
+    val tiles: List<String>,
+    val encoding: String,
+    val tileSize: Int,
+    val maxZoom: Float,
+    val exaggeration: Float,
+    val shadow: String,
+    val highlight: String,
+)
+
+fun parseTerrain(json: String): Terrain? = runCatching {
+    val source = JSONObject(json).getJSONObject("source")
+    val paint = JSONObject(json).getJSONObject("paint")
+    val tiles = source.getJSONArray("tiles")
+    Terrain(
+        tiles = (0 until tiles.length()).map(tiles::getString),
+        encoding = source.getString("encoding"),
+        tileSize = source.getInt("tileSize"),
+        maxZoom = source.getDouble("maxzoom").toFloat(),
+        exaggeration = paint.getDouble("hillshade-exaggeration").toFloat(),
+        shadow = paint.getString("hillshade-shadow-color"),
+        highlight = paint.getString("hillshade-highlight-color"),
+    )
+}.getOrNull()
 
 data class PinTag(val id: String, val name: String, val emoji: String?, val color: Int?)
 
@@ -189,10 +238,13 @@ sealed interface MapStyle {
     data class Json(val json: String) : MapStyle
 }
 
-/** The same choices as `apps/web/src/lib/map-style.ts`. Hillshades and satellite labels are not drawn yet. */
-fun mapStyle(style: String, dark: Boolean): MapStyle = when (style) {
+/**
+ * The same choices as `apps/web/src/lib/map-style.ts`. [labelsStyle] is the satellite style with
+ * place names, for a map that has them on; terrain is added to the street map once it is loaded.
+ */
+fun mapStyle(style: String, dark: Boolean, labelsStyle: String? = null): MapStyle = when (style) {
     "street" -> MapStyle.Address("https://tiles.openfreemap.org/styles/liberty")
-    "satellite" -> MapStyle.Json(SATELLITE_STYLE)
+    "satellite" -> MapStyle.Json(labelsStyle ?: SATELLITE_STYLE)
     else -> MapStyle.Address(
         if (dark) "https://tiles.openfreemap.org/styles/dark" else "https://tiles.openfreemap.org/styles/positron",
     )

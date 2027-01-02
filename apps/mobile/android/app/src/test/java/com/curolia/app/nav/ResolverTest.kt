@@ -11,8 +11,11 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class ResolverTest {
+    /** What the map's settings have turned on, and its style. */
+    private var overlays = """"style":"satellite""""
+
     private fun map(id: String, slug: String, owner: String) =
-        """{"id":"$id","name":"Map $id","slug":"$slug","created_by_user_id":"$owner","icon_emoji":"🍝","style":"satellite","description":"About $slug","default_map_view":"map","enabled_map_views":{"gallery":false},"visibility":"public"}"""
+        """{"id":"$id","name":"Map $id","slug":"$slug","created_by_user_id":"$owner","icon_emoji":"🍝",$overlays,"description":"About $slug","default_map_view":"map","enabled_map_views":{"gallery":false},"visibility":"public"}"""
 
     /** Anna owns Rome, with the pin "tram" that was once "bus"; Ben's Lima is public. */
     private inner class Rows(private val user: String? = "anna-id") : MapRows {
@@ -69,7 +72,8 @@ class ResolverTest {
     private val content = BuiltContent {
         """{"texts":{"privacy":{"title":"Privacy","body":"Words"}},"developers":{"base":"https://api","groups":"[]"},"plugins":[
             {"id":"comments","name":"Comments","description":"Talk","experimental":false,"mapSettings":{"title":"Comments","description":"Talk"}},
-            {"id":"spotify","name":"Spotify","description":"Music","experimental":true,"mapSettings":null}]}"""
+            {"id":"spotify","name":"Spotify","description":"Music","experimental":true,"mapSettings":null}],
+            "map":{"satelliteLabels":{"version":8},"terrain":{"source":{"tiles":["https://hills/{z}/{x}/{y}.webp"]}},"route":{"light":{"line-color":"#e0662a"}}}}"""
     }
 
     private fun resolver(user: String? = "anna-id", rows: Rows = Rows(user)) = Resolver(rows, MapDirectory(rows, Last()), "https://curolia.com", content)
@@ -98,6 +102,25 @@ class ResolverTest {
         assertEquals("2", params.getString("unread"))
         assertTrue(params.getString("avatar").startsWith("https://www.gravatar.com/avatar/"))
         assertTrue(params.getString("maps").contains("Map 1"))
+    }
+
+    @Test
+    fun aMapDrawsWhatItsSettingsTurnedOn() {
+        val plain = shown(resolver().resolve("/anna/rome/map")).second
+        assertEquals(listOf(null, null, null), listOf("route", "terrain", "labels").map { plain.optString(it, null) })
+
+        overlays = """"style":"satellite","show_pin_route":true,"style_hillshades":true,"style_satellite_labels":true"""
+        val satellite = shown(resolver().resolve("/anna/rome/map")).second
+        assertTrue(satellite.getString("route").contains("#e0662a"))
+        assertEquals("""{"version":8}""", satellite.getString("labels"))
+        // Terrain is for the street map, and place names are for the satellite one.
+        assertFalse(satellite.has("terrain"))
+
+        overlays = """"style":"street","style_hillshades":true,"style_satellite_labels":true"""
+        val street = shown(resolver().resolve("/anna/rome/map")).second
+        assertTrue(street.getString("terrain").contains("hills"))
+        assertFalse(street.has("labels"))
+        assertFalse(street.has("route"))
     }
 
     @Test

@@ -382,11 +382,13 @@ whats_new() {
   echo "Opened the native What's new from the account menu."
 }
 
-# Opens the map's settings Android draws itself from the map, turns on the route lines
-# and saves.
+# Opens the map's settings Android draws itself from the map, turns on the terrain and the
+# route lines and saves.
 map_settings() {
   wait_for "native:Map settings" && tap "native:Map settings" && wait_for "native:Manage your map settings." || return 1
   report map-settings
+  # A new map is a street map, which is the one that can show terrain.
+  scroll_to "native:Terrain" 8 4 && tap "native:Terrain" || return 1
   scroll_to "native:Connect dated pins*" 8 4 && tap "native:Connect dated pins*" || return 1
   scroll_to "native:Save" 7 4 && tap "native:Save" || return 1
   for _ in 1 2 3 4 5; do
@@ -403,7 +405,28 @@ map_settings() {
   map_cover || return 1
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
-  echo "Opened the native map settings from the list of maps, turned on the route lines and saved."
+  echo "Opened the native map settings from the list of maps, turned on the terrain and the route lines and saved."
+  map_overlays || return 1
+}
+
+# Back on the map, which now draws what the settings turned on: the line between the dated pins
+# and the hills. The picture shows them; the log says that the map was handed them.
+map_overlays() {
+  for said in "Route drawn through" "Terrain drawn"; do
+    for _ in 1 2 3 4 5; do
+      adb logcat -d -s CuroliaMap | grep -q "$said" && break
+      sleep 2
+    done
+    if ! adb logcat -d -s CuroliaMap | grep -q "$said"; then
+      echo "The map did not say \"$said\" after its settings turned that on:"
+      adb logcat -d -s CuroliaMap | tail -5 | sed 's/^/  /'
+      return 1
+    fi
+  done
+  # The hills' tiles take a moment to arrive.
+  sleep 5
+  report map-route
+  echo "The map draws its route and terrain after the settings turned them on."
 }
 
 # Waits, for at most 20 seconds, until the native map settings say this in the device's log.

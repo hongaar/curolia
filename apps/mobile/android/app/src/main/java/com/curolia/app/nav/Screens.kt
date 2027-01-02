@@ -26,6 +26,8 @@ import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.OpenMap
 import com.curolia.app.ui.map.PlaceSource
 import com.curolia.app.ui.map.parseMapChoices
+import com.curolia.app.ui.map.parseRouteLook
+import com.curolia.app.ui.map.parseTerrain
 import com.curolia.app.ui.map.parseViews
 import com.curolia.app.ui.mapsettings.GoogleMapsSource
 import com.curolia.app.ui.mapsettings.MapCoverSource
@@ -100,6 +102,9 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
             style = params.getString("style")!!,
             path = params.getString("path")!!,
             views = parseViews(params.getString("views")),
+            route = remember(params.getString("route")) { params.getString("route")?.let(::parseRouteLook) },
+            terrain = remember(params.getString("terrain")) { params.getString("terrain")?.let(::parseTerrain) },
+            labelsStyle = params.getString("labels"),
         )
         val maps = remember(params.getString("maps")) { parseMapChoices(params.getString("maps") ?: "[]") }
         val source = remember { MapSource(host.rest()) }

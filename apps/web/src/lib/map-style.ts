@@ -1,4 +1,9 @@
-import type { Map as MaplibreMap, StyleSpecification } from "maplibre-gl";
+import type {
+  HillshadeLayerSpecification,
+  Map as MaplibreMap,
+  RasterDEMSourceSpecification,
+  StyleSpecification,
+} from "maplibre-gl";
 
 import {
   buildSatelliteLabelLayers,
@@ -41,6 +46,21 @@ export const HILLSHADE_SOURCE_ID = "curolia-hillshade-dem";
 export const HILLSHADE_LAYER_ID = "curolia-hillshade";
 /** Global Terrarium DEM (Mapterhorn); see https://mapterhorn.com/ */
 const HILLSHADE_DEM_TILES = ["https://tiles.mapterhorn.com/{z}/{x}/{y}.webp"];
+
+/** The terrain's source and look. The Android app draws it from these too (`android-content.ts`). */
+export const HILLSHADE_SOURCE = {
+  type: "raster-dem",
+  tiles: HILLSHADE_DEM_TILES,
+  encoding: "terrarium",
+  tileSize: 512,
+  maxzoom: 12,
+} satisfies RasterDEMSourceSpecification;
+
+export const HILLSHADE_PAINT = {
+  "hillshade-exaggeration": 0.35,
+  "hillshade-shadow-color": "#473B24",
+  "hillshade-highlight-color": "#FFFFFF",
+} satisfies NonNullable<HillshadeLayerSpecification["paint"]>;
 
 export function buildSatelliteStyle(labels: boolean): StyleSpecification {
   const sources: StyleSpecification["sources"] = {
@@ -192,13 +212,7 @@ export function applyStreetHillshades(
     return;
   }
   if (!map.getSource(HILLSHADE_SOURCE_ID)) {
-    map.addSource(HILLSHADE_SOURCE_ID, {
-      type: "raster-dem",
-      tiles: HILLSHADE_DEM_TILES,
-      encoding: "terrarium",
-      tileSize: 512,
-      maxzoom: 12,
-    });
+    map.addSource(HILLSHADE_SOURCE_ID, HILLSHADE_SOURCE);
   }
   if (!hasLayer) {
     map.addLayer(
@@ -206,11 +220,7 @@ export function applyStreetHillshades(
         id: HILLSHADE_LAYER_ID,
         type: "hillshade",
         source: HILLSHADE_SOURCE_ID,
-        paint: {
-          "hillshade-exaggeration": 0.35,
-          "hillshade-shadow-color": "#473B24",
-          "hillshade-highlight-color": "#FFFFFF",
-        },
+        paint: HILLSHADE_PAINT,
       },
       hillshadeInsertBeforeLayerId(map),
     );

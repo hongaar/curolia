@@ -34,13 +34,20 @@ import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.HillshadeLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.geojson.Point
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.android.style.sources.RasterDemSource
+import org.maplibre.android.style.sources.TileSet
 
 private const val PINS = "curolia-pins"
 private const val OWN = "curolia-own-position"
+private const val ROUTE = "curolia-pin-route"
+private const val TERRAIN = "curolia-hillshade"
 private const val TAG = "CuroliaMap"
 
 /** How far the zoom must change before the markers are grouped again. */
@@ -131,6 +138,13 @@ fun PinMapView(
     covered: Dp = 0.dp,
     /** Loads the pins' cover photos for their markers; without it every marker is plain. */
     photos: MarkerPhotos? = null,
+    /** The line through the dated pins, on a map that shows its route; empty draws none. */
+    route: List<LngLat> = emptyList(),
+    routeLook: RouteLook? = null,
+    /** Whether the map's tiles are dark, which asks for the route's brighter color. */
+    darkMap: Boolean = false,
+    /** The hills to shade, on a street map with terrain turned on. */
+    terrain: Terrain? = null,
 ) {
     val context = LocalContext.current
     val density = context.resources.displayMetrics.density
@@ -300,6 +314,68 @@ fun PinMapView(
         }
         regroup(ready, target, force = true)
         Log.i(TAG, "Drawing ${pins.size} pins as ${drawn.markers.size} markers at zoom ${ready.cameraPosition.zoom}")
+    }
+
+    // After the pins, whose layer the line lies under. One dashed line, as on the web: drawing
+    // each dot as a picture made a map with 750 pins slow there.
+    LaunchedEffect(loadedStyle, route, routeLook, darkMap) {
+        val target = loadedStyle ?: return@LaunchedEffect
+        val source = target.getSourceAs<GeoJsonSource>(ROUTE)
+        if (route.isEmpty() || routeLook == null) {
+            if (source != null) {
+                target.removeLayer(ROUTE)
+                target.removeSource(ROUTE)
+                Log.i(TAG, "Route removed")
+            }
+            return@LaunchedEffect
+        }
+        val color = if (darkMap) routeLook.colorOnDark else routeLook.color
+        if (source == null) {
+            target.addSource(GeoJsonSource(ROUTE, routeGeoJson(route)))
+            // Above the whole of the map's own drawing, and under the markers and the phone's own position.
+            target.addLayerBelow(
+                LineLayer(ROUTE, ROUTE).withProperties(
+                    PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                    PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+                    PropertyFactory.lineColor(color),
+                    PropertyFactory.lineDasharray(routeLook.dash.toTypedArray()),
+                    PropertyFactory.lineWidth(routeLook.width),
+                ),
+                if (target.getLayer(OWN) != null) OWN else PINS,
+            )
+        } else {
+            source.setGeoJson(routeGeoJson(route))
+            target.getLayerAs<LineLayer>(ROUTE)?.setProperties(PropertyFactory.lineColor(color))
+        }
+        Log.i(TAG, "Route drawn through ${route.size} points")
+    }
+
+    LaunchedEffect(loadedStyle, terrain) {
+        val target = loadedStyle ?: return@LaunchedEffect
+        val has = target.getLayer(TERRAIN) != null
+        if (terrain == null) {
+            if (has) {
+                target.removeLayer(TERRAIN)
+                target.removeSource(TERRAIN)
+                Log.i(TAG, "Terrain removed")
+            }
+            return@LaunchedEffect
+        }
+        if (has) return@LaunchedEffect
+        val tiles = TileSet("2.1.0", *terrain.tiles.toTypedArray()).apply {
+            encoding = terrain.encoding
+            maxZoom = terrain.maxZoom
+        }
+        target.addSource(RasterDemSource(TERRAIN, tiles, terrain.tileSize))
+        val shade = HillshadeLayer(TERRAIN, TERRAIN).withProperties(
+            PropertyFactory.hillshadeExaggeration(terrain.exaggeration),
+            PropertyFactory.hillshadeShadowColor(arrayOf(terrain.shadow)),
+            PropertyFactory.hillshadeHighlightColor(arrayOf(terrain.highlight)),
+        )
+        // Under the map's names, as on the web (`hillshadeInsertBeforeLayerId`).
+        val names = target.layers.firstOrNull { it is SymbolLayer }?.id
+        if (names != null) target.addLayerBelow(shade, names) else target.addLayer(shade)
+        Log.i(TAG, "Terrain drawn")
     }
 
     LaunchedEffect(loadedStyle, selected?.id) {

@@ -205,6 +205,8 @@ fun MapRoute(
     }
     val shown = remember(pins, filter) { filterByTags(pins, filter) }
     val pin = shown.firstOrNull { it.id == pinId }
+    // Through the pins that show, as on the web; worked out only for a map that draws its route.
+    val route = remember(shown, open.route != null) { if (open.route != null) pinRoute(shown) else emptyList() }
     // Tag filters do not count, so the handle stays put while filtering.
     val hasTimeline = timeline && remember(pins) { hasTimeline(pins) }
     val timelineShown = hasTimeline && timelineOpen
@@ -345,7 +347,7 @@ fun MapRoute(
         },
     ) { covered ->
         PinMapView(
-            style = mapStyle(open.style, dark),
+            style = mapStyle(open.style, dark, open.labelsStyle),
             pins = shown,
             colors = colors,
             onPin = { pinId = it.id },
@@ -370,6 +372,10 @@ fun MapRoute(
             onRest = { center, zoom -> rest[0] = center to zoom },
             covered = covered,
             photos = photos,
+            route = route,
+            routeLook = open.route,
+            darkMap = darkMap(open.style),
+            terrain = open.terrain,
         )
     }
 }
@@ -624,7 +630,7 @@ fun MapScreen(
             MapMenu.Tags -> TagsSheet(tags, filter, onFilter) { onMenu(null) }
             MapMenu.Account -> AccountSheet(person, unread, onNavigate, onProfile, onAbout = { onMenu(MapMenu.About) }, onSignOut) { onMenu(null) }
             MapMenu.About -> AboutSheet(BuildConfig.VERSION_NAME, onNavigate) { onMenu(null) }
-            MapMenu.Credits -> CreditsSheet(open.style) { onMenu(null) }
+            MapMenu.Credits -> CreditsSheet(open) { onMenu(null) }
             }
         }
         if (search != null && colors != null) SearchPanel(search, colors, onSearch, onFoundPin, onFoundPlace)
@@ -945,19 +951,24 @@ private fun CreditsButton(style: String, modifier: Modifier = Modifier, onClick:
 /** Who the map is from and the address that says more, as in the web's About dialog. */
 internal data class MapCredit(val name: String, val detail: String, val address: String)
 
-internal fun mapCredits(style: String): List<MapCredit> = listOfNotNull(
-    MapCredit("Esri", "Satellite imagery © Esri", "https://www.esri.com/en-us/legal/terms/full-master-agreement").takeIf { style == "satellite" },
-    MapCredit("OpenStreetMap", "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright").takeIf { style != "satellite" },
-    MapCredit("OpenFreeMap", "Map tiles and styles", "https://openfreemap.org").takeIf { style != "satellite" },
-    MapCredit("OpenMapTiles", "Map design © OpenMapTiles", "https://www.openmaptiles.org/").takeIf { style != "satellite" },
-    MapCredit("MapLibre", "Draws the map", "https://maplibre.org"),
-)
+/** [terrain] and [labels] are the street map's hills and the satellite map's place names, which have sources of their own. */
+internal fun mapCredits(style: String, terrain: Boolean = false, labels: Boolean = false): List<MapCredit> {
+    val vector = style != "satellite" || labels
+    return listOfNotNull(
+        MapCredit("Esri", "Satellite imagery © Esri", "https://www.esri.com/en-us/legal/terms/full-master-agreement").takeIf { style == "satellite" },
+        MapCredit("OpenStreetMap", "© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright").takeIf { vector },
+        MapCredit("OpenFreeMap", "Map tiles and styles", "https://openfreemap.org").takeIf { vector },
+        MapCredit("OpenMapTiles", "Map design © OpenMapTiles", "https://www.openmaptiles.org/").takeIf { vector },
+        MapCredit("Mapterhorn", "Terrain heights", "https://mapterhorn.com/attribution").takeIf { terrain },
+        MapCredit("MapLibre", "Draws the map", "https://maplibre.org"),
+    )
+}
 
 @Composable
-private fun BoxScope.CreditsSheet(style: String, onClose: () -> Unit) {
+private fun BoxScope.CreditsSheet(open: OpenMap, onClose: () -> Unit) {
     val browser = LocalUriHandler.current
     ListSheet("About this map", onClose) {
-        items(mapCredits(style), key = { it.name }) { credit ->
+        items(mapCredits(open.style, terrain = open.terrain != null, labels = open.labelsStyle != null), key = { it.name }) { credit ->
             SheetRow(credit.name, detail = credit.detail, onClick = { browser.openUri(credit.address) }) {
                 Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
