@@ -141,8 +141,16 @@
     "@curolia/mobile#test": {
       "cache": false
     },
+    "@curolia/web#android:content": {
+      "dependsOn": ["@curolia/web#codegen"],
+      "cache": false
+    },
     "@curolia/mobile#sync": {
-      "dependsOn": ["@curolia/brand#generate:native", "@curolia/web#build"],
+      "dependsOn": [
+        "@curolia/brand#generate:native",
+        "@curolia/web#build",
+        "@curolia/web#android:content"
+      ],
       "cache": false
     }
   }

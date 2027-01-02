@@ -507,6 +507,10 @@ internal object ReadPins {
         version == now && pins.values.any { it.mapId == mapId && it.slug == slug }
 
     @Synchronized
+    fun idOf(mapId: String, slug: String, now: Int = Changes.pins): String? =
+        if (version == now) pins.values.firstOrNull { it.mapId == mapId && it.slug == slug }?.id else null
+
+    @Synchronized
     fun keep(pin: PinDetail, readAt: Int) {
         if (version != readAt) {
             pins.clear()
@@ -519,3 +523,6 @@ internal object ReadPins {
 /** Whether the map has a plugin for reacting to pins on (`isMapScopedPluginEnabledOnMap`). */
 internal fun SupabaseRest.pinPluginIsOn(mapId: String, plugin: String): Boolean =
     rpc("is_pin_interaction_plugin_enabled", JSONObject().put("p_map_id", mapId).put("p_plugin_type_id", plugin)).trim() == "true"
+
+/** The id of a pin the sheet or the page has read, by its map and the last part of its address, or null. */
+internal fun readPinId(mapId: String, slug: String): String? = ReadPins.idOf(mapId, slug)

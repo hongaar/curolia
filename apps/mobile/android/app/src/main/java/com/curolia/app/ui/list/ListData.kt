@@ -232,6 +232,9 @@ internal object ReadLists {
     fun of(mapId: String, now: Int = Changes.pins): List<ListPin>? = if (version == now) lists[mapId] else null
 
     @Synchronized
+    fun idOf(mapId: String, slug: String, now: Int = Changes.pins): String? = of(mapId, now)?.firstOrNull { it.slug == slug }?.id
+
+    @Synchronized
     fun keep(mapId: String, pins: List<ListPin>, readAt: Int) {
         if (version != readAt) {
             lists.clear()
@@ -240,3 +243,6 @@ internal object ReadLists {
         lists[mapId] = pins
     }
 }
+
+/** The id of a pin the app has read, by its map and the last part of its address, or null. */
+fun readPinId(mapId: String, slug: String): String? = com.curolia.app.ui.pin.readPinId(mapId, slug) ?: ReadLists.idOf(mapId, slug)

@@ -1,0 +1,139 @@
+package com.curolia.app
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowCompat
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import com.curolia.app.data.Changes
+import com.curolia.app.data.ResizedImages
+import com.curolia.app.data.SignedPhotos
+import com.curolia.app.data.SupabaseRest
+import com.curolia.app.nav.BuiltContent
+import com.curolia.app.nav.Captcha
+import com.curolia.app.nav.LastMap
+import com.curolia.app.nav.MapDirectory
+import com.curolia.app.nav.Navigator
+import com.curolia.app.nav.Resolver
+import com.curolia.app.nav.Work
+import com.curolia.app.push.Push
+import com.curolia.app.session.Auth
+import com.curolia.app.session.SupabaseAuthSend
+import com.curolia.app.session.TurnstileCaptcha
+import com.curolia.app.session.sessionStore
+import com.curolia.app.ui.list.readPinId
+import com.curolia.app.ui.theme.AppAppearance
+
+/**
+ * The app: every screen is native, and [Navigator] is its router. It starts at the address of
+ * the link that opened it, or at the start, which leads to the person's map or the welcome.
+ */
+class MainActivity : ComponentActivity() {
+    private val startedAt = SystemClock.elapsedRealtime()
+    private var opening = true
+    private lateinit var navigator: Navigator
+
+    /** Takes Android's opening screen with the logo away, once the first screen is up. */
+    private fun opened(what: String) {
+        if (!opening) return
+        opening = false
+        Log.i("CuroliaLaunch", "Opened with $what after ${SystemClock.elapsedRealtime() - startedAt} ms")
+        // Android asks again when it draws a frame, which nothing may cause by itself.
+        window.decorView.invalidate()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen().setKeepOnScreenCondition { opening }
+        Handler(Looper.getMainLooper()).postDelayed({ opened("nothing ready yet") }, OPENING_MILLIS)
+        // Screens draw behind the system's bars and keep clear of them themselves.
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        @Suppress("DEPRECATION")
+        window.statusBarColor = Color.TRANSPARENT
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = Color.TRANSPARENT
+        super.onCreate(savedInstanceState)
+
+        AppAppearance.load(this)
+        val session = sessionStore(this)
+        val rest = SupabaseRest(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, session)
+        resizeImages(rest)
+        val maps = MapDirectory(rest, RememberedMap(this))
+        val content = BuiltContent { assets.open("content.json").bufferedReader().use { it.readText() } }
+        val push = Push(this, rest)
+        navigator = Navigator(
+            activity = this,
+            rest = rest,
+            maps = maps,
+            resolver = Resolver(rest, maps, BuildConfig.SITE_ORIGIN, content, ::readPinId),
+            work = Work(rest, maps),
+            auth = Auth(session, BuildConfig.SITE_ORIGIN, SupabaseAuthSend(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY)),
+            siteOrigin = BuildConfig.SITE_ORIGIN,
+            captcha = if (BuildConfig.TURNSTILE_SITE_KEY.isEmpty()) Captcha.None else TurnstileCaptcha(this, BuildConfig.TURNSTILE_SITE_KEY, BuildConfig.SITE_ORIGIN),
+            forget = {
+                Changes.pinsChanged()
+                SignedPhotos.forget()
+            },
+            onSignedIn = push::enableIfWanted,
+            onShown = { opened("the native screen $it") },
+        )
+        push.enableIfWanted()
+        navigator.start(addressOf(intent) ?: "/")
+        share(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        addressOf(intent)?.let(navigator::start)
+        share(intent)
+    }
+
+    /** The address a link into the app means, such as the way back from linking a plugin's account. */
+    private fun addressOf(intent: Intent?): String? {
+        val link = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data ?: return null
+        // In `com.curolia.app://plugins?x=1` the first part of the address is the link's host.
+        val path = if (link.scheme == "https" || link.scheme == "http") link.path.orEmpty() else "/" + link.host.orEmpty() + link.path.orEmpty()
+        return path.ifEmpty { "/" } + (link.encodedQuery?.let { "?$it" } ?: "")
+    }
+
+    /** Text another app shared with this one, such as a link from a maps app. */
+    private fun share(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND || intent.type?.startsWith("text/") != true) return
+        val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim().orEmpty()
+        // Turning the phone starts the activity again with the same intent.
+        intent.action = null
+        if (text.isNotEmpty()) navigator.shared(text)
+    }
+
+    /** Has screens load stored images in the size they show them, when that is turned on. */
+    private fun resizeImages(rest: SupabaseRest) {
+        if (BuildConfig.IMAGE_RESIZING != "supabase") return
+        SingletonImageLoader.setSafe { context ->
+            ImageLoader.Builder(context)
+                .components { add(ResizedImages(BuildConfig.SUPABASE_URL) { path, size -> rest.signedPhotoUrl(path, size) }) }
+                .build()
+        }
+    }
+
+    private companion object {
+        /** The logo shows at most this long, so that a first screen that fails to load is not hidden by it. */
+        const val OPENING_MILLIS = 8000L
+    }
+}
+
+/** The map the person had open last, kept on the phone. */
+private class RememberedMap(context: Context) : LastMap {
+    private val preferences = context.applicationContext.getSharedPreferences("maps", Context.MODE_PRIVATE)
+
+    override fun read(): String? = preferences.getString("last", null)
+
+    override fun write(id: String) = preferences.edit().putString("last", id).apply()
+}

@@ -14,31 +14,46 @@ class SignedOutException : IOException("Signed out")
 /** The database refused on purpose; the message is written for the person, as the web shows it. */
 class RefusedException(message: String) : IOException(message)
 
+/** Supabase said no, with its own [answer], which names the rule that was broken. */
+class AnsweredException(val status: Int, val answer: String?, message: String) : IOException(message) {
+    private val json get() = runCatching { JSONObject(answer ?: "") }.getOrNull()
+
+    /** Postgres' code for what went wrong, such as 23505 for a value that is taken. */
+    val code: String? get() = json?.optString("code")?.ifEmpty { null }
+
+    /** The database's own words. */
+    val words: String get() = json?.optString("message").orEmpty()
+}
+
 /**
- * Supabase's REST API as the signed-in person, so the database's own access rules apply as they
- * do on the web. Calls block: run them off the main thread.
+ * Supabase's REST API as the signed-in person, or as a visitor when nobody is signed in, so the
+ * database's own access rules apply as they do on the web. Calls block: run them off the main thread.
  */
 class SupabaseRest(
     private val supabaseUrl: String,
     private val publishableKey: String,
     private val session: SessionStore,
-) {
+) : com.curolia.app.nav.MapRows {
     /** The signed-in person's id, or null when signed out. */
-    fun userId(): String? =
+    override fun userId(): String? =
         session.fresh()?.let { JSONObject(it).optJSONObject("user")?.optString("id") }?.ifEmpty { null }
 
     /** The signed-in person's email address, or null when signed out. */
-    fun userEmail(): String? =
+    override fun userEmail(): String? =
         session.fresh()?.let { JSONObject(it).optJSONObject("user")?.optString("email") }?.ifEmpty { null }
 
     /** Reads rows, for example `get("notifications?select=*&limit=100")`; the answer is a JSON array. */
-    fun get(pathAndQuery: String): String = request("GET", "/rest/v1/$pathAndQuery", null)
+    override fun get(pathAndQuery: String): String = request("GET", "/rest/v1/$pathAndQuery", null)
 
     /** Changes the rows a query names, for example `patch("pins?id=eq.1", fields)`. */
     fun patch(pathAndQuery: String, fields: JSONObject): String = request("PATCH", "/rest/v1/$pathAndQuery", fields.toString())
 
     /** Adds rows to a table. Every row needs the same fields. */
     fun insert(table: String, rows: JSONArray): String = request("POST", "/rest/v1/$table", rows.toString())
+
+    /** Adds one row and gives it back as the database keeps it, in a JSON array. */
+    fun insertReturning(table: String, row: JSONObject): String =
+        send("POST", "/rest/v1/$table", row.toString().toByteArray(), "application/json", TIMEOUT_MILLIS, prefer = "return=representation")
 
     /** Adds a row, or changes the row that has the same values in the [same] columns. */
     fun upsert(table: String, same: String, row: JSONObject): String =
@@ -48,7 +63,7 @@ class SupabaseRest(
     fun delete(pathAndQuery: String): String = request("DELETE", "/rest/v1/$pathAndQuery", null)
 
     /** Calls a database function with named arguments. */
-    fun rpc(name: String, arguments: JSONObject): String =
+    override fun rpc(name: String, arguments: JSONObject): String =
         request("POST", "/rest/v1/rpc/$name", arguments.toString())
 
     /**
@@ -130,8 +145,8 @@ class SupabaseRest(
         replace: Boolean = false,
         prefer: String? = null,
     ): String {
-        val stored = session.fresh() ?: throw SignedOutException()
-        val token = JSONObject(stored).getString("access_token")
+        // Signed out, a request goes as a visitor, who may read what is public.
+        val token = session.fresh()?.let { JSONObject(it).getString("access_token") } ?: publishableKey
         val connection = URL(supabaseUrl + path).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = method
@@ -151,7 +166,7 @@ class SupabaseRest(
             if (status !in 200..299) {
                 val answer = runCatching { connection.errorStream?.bufferedReader()?.use { it.readText() } }.getOrNull()
                 parseRefusal(answer)?.let { throw RefusedException(it) }
-                throw IOException("Supabase answered $status to $method $path")
+                throw AnsweredException(status, answer, "Supabase answered $status to $method $path")
             }
             return connection.inputStream.bufferedReader().use { it.readText() }
         } finally {

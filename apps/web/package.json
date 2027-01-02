@@ -7,6 +7,7 @@
     "plugins:sync": "node scripts/generate-plugin-registry.mjs",
     "licenses:generate": "node scripts/generate-licenses.mjs",
     "cms:sync": "node scripts/sync-cms.mjs",
+    "android:content": "node scripts/generate-android-content.mjs",
     "codegen": "npm run plugins:sync && npm run licenses:generate && npm run cms:sync",
     "dev": "vite",
     "build": "tsc -b && vite build --ssrManifest && vite build --ssr src/entry-server.tsx --outDir dist-ssr && vite build --config vite.cms-preview.config.ts && node scripts/generate-sitemap.mjs && node scripts/stage-vercel-ssr.mjs",

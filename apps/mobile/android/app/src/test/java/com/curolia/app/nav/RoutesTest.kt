@@ -1,0 +1,75 @@
+package com.curolia.app.nav
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RoutesTest {
+    @Test
+    fun pagesOfTheApp() {
+        assertEquals(Route.Root, routeOf("/"))
+        assertEquals(Route.SignIn(signUp = false), routeOf("/login"))
+        assertEquals(Route.SignIn(signUp = true), routeOf("/login?tab=signup"))
+        assertEquals(Route.SignIn(signUp = true), routeOf("/signup"))
+        assertEquals(Route.ForgotPassword, routeOf("/forgot-password"))
+        assertEquals(Route.Settings, routeOf("/settings/"))
+        assertEquals(Route.Plugins, routeOf("/settings/plugins"))
+        assertEquals(Route.ApiKeys, routeOf("/developers/keys"))
+        assertEquals(Route.Developers, routeOf("/developers"))
+        assertEquals(Route.Text("open-source"), routeOf("/open-source"))
+        assertEquals(Route.Invitation("abc"), routeOf("/invitations?token=abc"))
+        assertEquals(Route.Invitation(null), routeOf("/invitations"))
+        assertEquals(Route.WhatsNew, routeOf("/whats-new"))
+    }
+
+    @Test
+    fun mapsPinsAndPeople() {
+        assertEquals(Route.PublicProfile("anna"), routeOf("/anna"))
+        assertEquals(Route.MapHome("anna", "rome"), routeOf("/anna/rome"))
+        assertEquals(Route.MapView("anna", "rome", MapLook.Blog), routeOf("/anna/rome/blog?tags=food"))
+        assertEquals(Route.MapView("anna", "rome", MapLook.Map), routeOf("/anna/rome/map#pin"))
+        assertEquals(Route.MapSettings("anna", "rome"), routeOf("/anna/rome/settings"))
+        assertEquals(Route.Pin("anna", "rome", "the tram"), routeOf("/anna/rome/pin/the%20tram"))
+        assertEquals(Route.PinEdit("anna", "rome", "tram"), routeOf("/anna/rome/pin/tram/edit?form=full"))
+    }
+
+    @Test
+    fun addressesWithoutAScreenOpenOutside() {
+        assertEquals(Route.Outside("/reset-password?code=1"), routeOf("/reset-password?code=1"))
+        assertEquals(Route.Outside("/confirm-email"), routeOf("/confirm-email"))
+        assertEquals(Route.Outside("/plugins-overview"), routeOf("/plugins-overview"))
+        assertEquals(Route.Outside("/stories/rome"), routeOf("/stories/rome"))
+        assertEquals(Route.Outside("/anna/rome/other"), routeOf("/anna/rome/other"))
+    }
+
+    @Test
+    fun backStackIsAHistory() {
+        val stack = BackStack("/")
+        stack.go("/anna/rome/map")
+        stack.go("/anna/rome/pin/tram")
+        stack.go("/anna/rome/pin/tram")
+        assertEquals(listOf("/", "/anna/rome/map", "/anna/rome/pin/tram"), stack.all)
+        stack.go("/anna/rome/pin/bus", replace = true)
+        assertEquals("/anna/rome/pin/bus", stack.current)
+        assertTrue(stack.back())
+        assertTrue(stack.back())
+        assertFalse(stack.back())
+        stack.restart("/login")
+        assertEquals(listOf("/login"), stack.all)
+    }
+
+    @Test
+    fun backFromALinkedAddressLeadsSomewhere() {
+        assertEquals("/anna/rome/map", parentOf("/anna/rome/pin/tram"))
+        assertEquals("/anna/rome/pin/tram", parentOf("/anna/rome/pin/tram/edit"))
+        assertEquals("/anna/rome", parentOf("/anna/rome/settings"))
+        assertEquals("/login", parentOf("/forgot-password"))
+        assertEquals("/", parentOf("/settings"))
+        assertEquals("/", parentOf("/anna"))
+        assertEquals(null, parentOf("/anna/rome/blog"))
+        assertEquals(null, parentOf("/"))
+        assertTrue(routeOf("/anna/rome").isBase())
+        assertFalse(routeOf("/anna/rome/pin/tram").isBase())
+    }
+}
