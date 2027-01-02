@@ -151,8 +151,9 @@ sign_up() {
   local signed_in="native:My map"
   local email="android-check-$(date +%s)-$RANDOM@example.com"
   native_sign_up "$email" || return 1
-  wait_for "$signed_in" || return 1
+  # The tour lies over the map in a window of its own, so the map's name is read after it.
   tour || return 1
+  wait_for "$signed_in" || return 1
   report signed-in
 
   if ! adb shell run-as "$package" cat shared_prefs/session.xml | grep -q refresh_token; then
