@@ -120,6 +120,15 @@ jobs:
           npx supabase login --token "$SUPABASE_ACCESS_TOKEN"
           npx supabase functions deploy --use-api --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --yes
 
+      # Commits from before the script have no push notifications, and can still be deployed.
+      - name: Set up push notifications
+        if: hashFiles('scripts/set-up-push.sh') != ''
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: scripts/set-up-push.sh "$PROJECT_REF"
+
   vercel:
     name: Vercel
     needs: [supabase, resolve-version]

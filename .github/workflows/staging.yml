@@ -93,6 +93,12 @@ jobs:
           npx supabase secrets set PUBLIC_APP_ORIGIN=https://next.curolia.com "$target" --yes
           npx supabase functions deploy --use-api "$target" --yes
 
+      - name: Set up push notifications
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: scripts/set-up-push.sh "$STAGING_SUPABASE_REF"
+
       # The hook's function comes from a migration, so this runs after them.
       - name: Refuse sign-ups from Google Play's test robot
         env:

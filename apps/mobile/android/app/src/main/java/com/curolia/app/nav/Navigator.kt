@@ -45,6 +45,10 @@ class Navigator(
     /** Forgets everything the app read for the person who was signed in. */
     private val forget: () -> Unit = {},
     private val onSignedIn: () -> Unit = {},
+    /** The person signs out; called off the main thread, while the session still works. */
+    private val onSigningOut: () -> Unit = {},
+    /** The person turned push notifications on. */
+    private val onPushWanted: () -> Unit = {},
     /** The person chose another theme. */
     private val onTheme: () -> Unit = {},
     onShown: (name: String) -> Unit = {},
@@ -143,7 +147,14 @@ class Navigator(
             "changePassword" -> inBackground({
                 auth.changePassword(data.optString("currentPassword"), data.optString("newPassword"), data.optString("confirmPassword"))
             }) { problem -> done(problem == null, problem) }
-            "signOut" -> inBackground({ auth.signOut() }) {
+            "enablePush" -> {
+                onPushWanted()
+                done(true, null)
+            }
+            "signOut" -> inBackground({
+                onSigningOut()
+                auth.signOut()
+            }) {
                 done(true, null)
                 forgetPerson()
                 start("/")

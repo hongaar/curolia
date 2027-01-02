@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.curolia.app.ui.theme.Appearance
 import com.curolia.app.ui.theme.CuroliaTheme
@@ -17,6 +18,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -38,6 +40,17 @@ class SettingsScreenshotTest {
 
     @Test
     fun saving() = capture(dark = false, Appearance.Light, loaded.copy(saving = true))
+
+    // Taller, as the line is below the edge of the others.
+    @Test
+    @Config(qualifiers = "h900dp")
+    fun pushBlockedByThePhone() = capture(
+        dark = false,
+        Appearance.Light,
+        PrefsState.Loaded(NotificationPrefs(email = true, push = true)),
+        notificationsAllowed = false,
+        height = 860.dp,
+    )
 
     @Test
     fun loading() = capture(dark = false, Appearance.Light, PrefsState.Loading)
@@ -68,10 +81,10 @@ class SettingsScreenshotTest {
         compose.onRoot().captureRoboImage()
     }
 
-    private fun capture(dark: Boolean, appearance: Appearance, prefs: PrefsState) {
+    private fun capture(dark: Boolean, appearance: Appearance, prefs: PrefsState, notificationsAllowed: Boolean = true, height: Dp = 640.dp) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
-                Box(Modifier.size(360.dp, 640.dp)) {
+                Box(Modifier.size(360.dp, height)) {
                     SettingsScreen(
                         appearance = appearance,
                         systemDark = dark,
@@ -80,6 +93,8 @@ class SettingsScreenshotTest {
                         onPrefs = {},
                         onSave = {},
                         onRetry = {},
+                        notificationsAllowed = notificationsAllowed,
+                        onPhoneSettings = {},
                         onBack = {},
                         password = { PasswordSection(PasswordState(), onState = {}, onSubmit = {}) },
                     )

@@ -88,7 +88,7 @@ dependencies {
     // Android 17's own location button.
     implementation 'androidx.core.locationbutton:locationbutton-compose:1.0.0-alpha01'
     // Push notifications.
-    implementation 'com.google.firebase:firebase-messaging:25.0.1'
+    implementation 'com.google.firebase:firebase-messaging:26.0.3'
     // Loads and caches photos for native screens. Coil 3.7 needs a newer Kotlin than $kotlinVersion;
     // raise it together with Kotlin.
     implementation 'io.coil-kt.coil3:coil-compose:3.3.0'

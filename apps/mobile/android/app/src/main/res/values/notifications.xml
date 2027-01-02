@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The theme's primary color (see ui/theme/Tokens.kt), which a test compares. -->
+    <color name="notification">#005622</color>
+    <string name="notification_channel" translatable="false">activity</string>
+</resources>

@@ -26,13 +26,18 @@ import com.curolia.app.nav.Navigator
 import com.curolia.app.nav.Resolver
 import com.curolia.app.nav.Work
 import com.curolia.app.push.Push
+import com.curolia.app.push.createChannel
+import com.curolia.app.push.forgetTap
+import com.curolia.app.push.tappedNotification
 import com.curolia.app.session.Auth
 import com.curolia.app.session.SupabaseAuthSend
 import com.curolia.app.session.TurnstileCaptcha
 import com.curolia.app.session.sessionStore
 import com.curolia.app.ui.list.readPinId
+import com.curolia.app.ui.notifications.NotificationsSource
 import com.curolia.app.ui.theme.AppAppearance
 import com.curolia.app.ui.theme.Appearance
+import kotlin.concurrent.thread
 
 /**
  * The app: every screen is native, and [Navigator] is its router. It starts at the address of
@@ -42,6 +47,7 @@ class MainActivity : ComponentActivity() {
     private val startedAt = SystemClock.elapsedRealtime()
     private var opening = true
     private lateinit var navigator: Navigator
+    private lateinit var rest: SupabaseRest
 
     /** Takes Android's opening screen with the logo away, once the first screen is up. */
     private fun opened(what: String) {
@@ -66,10 +72,11 @@ class MainActivity : ComponentActivity() {
         AppAppearance.load(this)
         styleBars()
         val session = sessionStore(this)
-        val rest = SupabaseRest(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, session)
+        rest = SupabaseRest(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_PUBLISHABLE_KEY, session)
         resizeImages(rest)
         val maps = MapDirectory(rest, RememberedMap(this))
         val content = BuiltContent { assets.open("content.json").bufferedReader().use { it.readText() } }
+        createChannel(this)
         val push = Push(this, rest)
         navigator = Navigator(
             activity = this,
@@ -85,18 +92,22 @@ class MainActivity : ComponentActivity() {
                 SignedPhotos.forget()
             },
             onSignedIn = push::enableIfWanted,
+            onSigningOut = push::disable,
+            onPushWanted = push::enableIfWanted,
             onTheme = ::styleBars,
             onShown = { opened("the native screen $it") },
         )
         push.enableIfWanted()
-        navigator.start(addressOf(intent) ?: "/")
+        // Android gives an activity it starts again, or opens from the recent apps, its old intent.
+        val fresh = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+        navigator.start((if (fresh) tapped(intent) else null) ?: addressOf(intent) ?: "/")
         share(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        addressOf(intent)?.let(navigator::start)
+        (tapped(intent) ?: addressOf(intent))?.let(navigator::start)
         share(intent)
     }
 
@@ -118,6 +129,19 @@ class MainActivity : ComponentActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         styleBars()
+    }
+
+    /** The address of the notification that was tapped, which then counts as read. */
+    private fun tapped(intent: Intent): String? {
+        val notification = tappedNotification(intent) ?: return null
+        forgetTap(intent)
+        notification.id?.let { id ->
+            thread {
+                runCatching { NotificationsSource(rest).markRead(id) }
+                    .onFailure { Log.w("CuroliaPush", "Could not mark the notification as read", it) }
+            }
+        }
+        return notification.address
     }
 
     /** The address a link into the app means, such as the way back from linking a plugin's account. */

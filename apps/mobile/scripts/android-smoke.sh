@@ -191,6 +191,7 @@ map_controls() {
   pin_add || return 1
   map_timeline || return 1
   settings || return 1
+  push_tap || return 1
   profile || return 1
   map_settings || return 1
   whats_new || return 1
@@ -536,6 +537,17 @@ settings() {
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
   echo "Opened the native settings from the account menu, chose a theme, saved a notification choice and changed the password."
+}
+
+# Starts the app as Android does when a push notification is tapped: with the values of the message.
+# The emulator's app has no Firebase, so no real message can arrive.
+push_tap() {
+  adb shell am start -n "$package/.MainActivity" --es action_path /plugins > /dev/null || return 1
+  wait_for "native:Plugins" || return 1
+  report push-tap
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Opened the address of a tapped push notification, and went back to the map."
 }
 
 # Switches to the gallery and the blog, which Android draws itself, and back to the map.
