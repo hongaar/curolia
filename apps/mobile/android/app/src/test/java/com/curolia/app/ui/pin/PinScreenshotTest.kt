@@ -138,6 +138,24 @@ class PinScreenshotTest {
     @Test
     fun musicDark() = capture(dark = true, PinState.Loaded(musical))
 
+    private val linked = pin.copy(
+        description = null,
+        photos = emptyList(),
+        links = emptyList(),
+        trip = null,
+        linkedPlace = LinkedPlace(
+            "monument",
+            3,
+            "The Colosseum is an elliptical amphitheatre in the centre of the city of Rome, Italy, just east of the Roman Forum.",
+        ),
+    )
+
+    @Test
+    fun linkedPlace() = capture(dark = false, PinState.Loaded(linked))
+
+    @Test
+    fun linkedPlaceDark() = capture(dark = true, PinState.Loaded(linked))
+
     @Test
     fun sections() = capture(dark = false, PinState.Loaded(enriched))
 
