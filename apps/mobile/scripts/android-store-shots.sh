@@ -14,7 +14,7 @@ apk=${1:?Usage: android-store-shots.sh <apk> [output directory]}
 out=${2:-store-screenshots}
 package=com.curolia.app
 here=$(cd "$(dirname "$0")" && pwd)
-map="native:South Island by camper"
+map="native:South Island"
 missed=""
 
 mkdir -p "$out"
@@ -79,6 +79,23 @@ scroll_to() {
   return 1
 }
 
+# Types into the field that has the focus, and again when a busy emulator lost some of the keys.
+type_whole() {
+  for _ in 1 2 3; do
+    adb shell input text "$1" || return 1
+    for _ in 1 2 3 4 5; do
+      sleep 2
+      reread_screen || return 1
+      if python3 "$here/android-screen.py" has "$out/screen.xml" "$1"; then return 0; fi
+    done
+    adb shell input keyevent KEYCODE_MOVE_END
+    # shellcheck disable=SC2046
+    adb shell input keyevent $(printf 'KEYCODE_DEL %.0s' $(seq 60))
+  done
+  echo "\"$1\" could not be typed."
+  return 1
+}
+
 # Saves the screen as it is, after a moment for photos and map tiles to arrive.
 shot() {
   sleep "${2:-8}"
@@ -92,7 +109,7 @@ tidy_status_bar() {
   adb shell am broadcast -a com.android.systemui.demo -e command enter > /dev/null
   adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 > /dev/null
   adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false > /dev/null
-  adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e mobile show -e datatype none -e level 4 > /dev/null
+  adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e mobile hide > /dev/null
   adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false > /dev/null
 }
 
@@ -117,11 +134,11 @@ screen() {
 
 sign_in() {
   local email password
-  email="store-pictures-$(date +%s)-$RANDOM@example.com"
+  email="noor.visser-$(date +%s)-$RANDOM@example.com"
   password="Store-$RANDOM-$RANDOM-$RANDOM"
   STORE_EMAIL=$email STORE_PASSWORD=$password python3 "$here/android-store-seed.py" "$here/../store/photos" || return 1
   wait_for "native:Log in" && tap "native:Log in" && wait_for "native:Forgot password?" || return 1
-  tap "native:field:1" && sleep 1 && adb shell input text "$email" || return 1
+  tap "native:field:1" && sleep 1 && type_whole "$email" || return 1
   # The keyboard covers the password field, so it is reached with Tab instead of a tap.
   adb shell input keyevent TAB && sleep 1 && adb shell input text "$password" || return 1
   adb shell input keyevent ENTER
@@ -133,7 +150,9 @@ sign_in() {
   done
 }
 
+# Starts again first: Android may still offer to save the password, which darkens the screen.
 the_map() {
+  to_map || return 1
   wait_for "native:Tag filters" && shot map 15
 }
 

@@ -71,7 +71,7 @@ call(
     "PATCH",
     f"maps?id=eq.{trip}",
     {
-        "name": "South Island by camper",
+        "name": "South Island",
         "icon_emoji": "🚐",
         "description": "Nine days down the west coast of New Zealand, from lupins to glaciers.",
         "show_pin_route": True,
@@ -79,10 +79,26 @@ call(
 )
 # The other maps only have to be in the list of maps.
 for name, icon in [("Places to eat", "🍝"), ("Weekend hikes", "🥾"), ("Bali and Komodo", "🌴")]:
-    call(
+    other = call(
         "POST",
         "maps",
         {"name": name, "created_by_user_id": user, "icon_emoji": icon, "style": "street", "show_pin_route": False},
+    )[0]
+    # A new member may not read their own row back in the same request.
+    send(
+        "POST",
+        "rest/v1/map_members",
+        {"map_id": other["id"], "user_id": user, "role": "owner"},
+        token,
+        prefer="return=minimal",
+    )
+
+# A few plugins that need no account elsewhere, so that the list of plugins shows some in use.
+for plugin in ("comments", "directions", "open-meteo", "reactions"):
+    call(
+        "POST",
+        "user_plugins",
+        {"user_id": user, "plugin_type_id": plugin, "enabled": True, "config": {}, "status": "pending"},
     )
 
 tags = {
@@ -108,7 +124,7 @@ stops = [
         "2025-11-08",
         "Viewpoints",
         "First stop with the camper and the whole shore is purple. We stayed until the light was gone.",
-        ["lupins"],
+        ["lupins", "beach-flowers"],
     ),
     (
         "Pebble beach, Lake Pukaki",
@@ -117,7 +133,7 @@ stops = [
         "2025-11-09",
         "Walks",
         "The water is milky blue from the glaciers. Cold feet, warm coffee.",
-        ["pebbles"],
+        ["pebbles", "lake-sunset"],
     ),
     (
         "Still morning at Lake Hāwea",
@@ -126,7 +142,7 @@ stops = [
         "2025-11-10",
         "Campsites",
         "Not a breath of wind. Breakfast outside with the hills upside down in the lake.",
-        ["mirror-lake"],
+        ["mirror-lake", "cloud-valley"],
     ),
     (
         "Fox Glacier valley",
@@ -135,7 +151,7 @@ stops = [
         "2025-11-11",
         "Viewpoints",
         "Snow on the tops and a river that changes its bed every year.\n\n- Park at the end of the valley road\n- The lookout is twenty minutes on foot",
-        ["glacier-valley", "cloud-valley"],
+        ["glacier-valley", "river-valley"],
     ),
     (
         "Lake Matheson",
@@ -153,7 +169,7 @@ stops = [
         "2025-11-14",
         "Viewpoints",
         "The water really is this blue. Go early, the swing bridge is **yours until nine**.\n\nWe walked the whole loop and had lunch on the rocks below the second bridge.",
-        ["hokitika-gorge", "fern", "river-valley"],
+        ["hokitika-gorge", "fern", "lake-matheson"],
     ),
     (
         "A kea at Arthur's Pass",
