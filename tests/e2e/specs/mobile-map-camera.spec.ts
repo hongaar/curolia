@@ -29,6 +29,32 @@ async function dragSheet(page: Page, sheet: Locator, deltaY: number) {
   await page.mouse.up();
 }
 
+/**
+ * A swipe with a finger, sent through the browser's own touch handling, so
+ * that the browser gets its chance to scroll or pull to refresh instead.
+ */
+async function swipe(page: Page, fromY: number, toY: number) {
+  const session = await page.context().newCDPSession(page);
+  const x = page.viewportSize()!.width / 2;
+  const steps = 8;
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y: fromY }],
+  });
+  for (let step = 1; step <= steps; step += 1) {
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x, y: fromY + ((toY - fromY) * step) / steps }],
+    });
+    await page.waitForTimeout(16);
+  }
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await session.detach();
+}
+
 test.describe("mobile map camera", () => {
   test.beforeEach(({ page: _page }, testInfo) => {
     test.skip(
@@ -105,6 +131,28 @@ test.describe("mobile map camera", () => {
     // Mobile browsers draw below the status bar, so nothing moves there.
     await setStatusBar(0);
     await expect.poll(closeOffset).toBeCloseTo(offsetWithoutStatusBar, 0);
+  });
+
+  test("a swipe down on the pin's content shrinks and closes the sheet", async ({
+    page,
+  }) => {
+    const map = new MapPage(page);
+    await map.gotoTargetPinView();
+    await map.clickPinByTitle("E2E Target Pin");
+    const sheet = map.bottomSheet();
+    const sheetTop = async () => (await rect(sheet)).y;
+    const viewportHeight = page.viewportSize()!.height;
+    await expect.poll(sheetTop).toBeCloseTo(viewportHeight / 2, 0);
+
+    await dragSheet(page, sheet, -80);
+    await expect.poll(sheetTop).toBeCloseTo(0, 0);
+
+    // Well below the handle, on the pin's content.
+    await swipe(page, viewportHeight * 0.4, viewportHeight * 0.4 + 120);
+    await expect.poll(sheetTop).toBeCloseTo(viewportHeight / 2, 0);
+
+    await swipe(page, viewportHeight * 0.7, viewportHeight * 0.7 + 240);
+    await expect(sheet).toBeHidden();
   });
 
   test("tapping a group keeps its pins clear of the edges", async ({

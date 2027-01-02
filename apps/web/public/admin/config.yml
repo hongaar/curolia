@@ -57,6 +57,7 @@ collections:
         }
       - name: theme
         label: Colors
+        hint: Also used on the sign in and sign up pages for visitors who come from this page.
         widget: select
         required: false
         default: map
