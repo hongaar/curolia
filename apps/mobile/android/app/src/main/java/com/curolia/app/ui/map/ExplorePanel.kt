@@ -89,7 +89,7 @@ internal fun ExploreChips(model: ExploreModel, modifier: Modifier = Modifier) {
             for (category in shown) {
                 Chip(category.image(), category.label, on = category.id == model.active) { model.toggle(category.id) }
             }
-            if (categories.size > shown.size) Chip(MoreIcon, "More categories", on = false) { model.expanded = true }
+            if (categories.size > shown.size) Chip(EllipsisIcon, "More categories", on = false) { model.expanded = true }
         }
     }
 }

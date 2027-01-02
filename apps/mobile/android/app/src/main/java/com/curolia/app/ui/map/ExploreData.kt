@@ -1,5 +1,6 @@
 package com.curolia.app.ui.map
 
+import android.util.Log
 import com.curolia.app.data.SupabaseRest
 import java.time.Instant
 import java.util.Locale
@@ -328,8 +329,12 @@ class ExploreSource(private val rest: SupabaseRest) {
             .put("mapCenter", center)
             .put("hiddenGems", values["hiddenGems"] == "gems")
         while (ask != null) {
-            val page = runCatching { JSONObject(rest.callFunction("places", ask!!.put("action", "explore_static"))) }.getOrNull() ?: break
-            if (page.has("error")) break
+            val page = runCatching { JSONObject(rest.callFunction("places", ask!!.put("action", "explore_static"))) }
+                .getOrElse { JSONObject().put("error", "$it") }
+            if (page.has("error")) {
+                Log.w("CuroliaMap", "Explore's places not loaded: ${page.optString("error")}")
+                break
+            }
             found = mergeExploreEntries(found, parseExploreEntries(page.optJSONArray("entries") ?: JSONArray()))
             // Nobody waits for the rest once the map has moved on.
             if (!onPage(found)) break

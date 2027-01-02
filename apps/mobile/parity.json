@@ -61,7 +61,7 @@
     "pin-edit-page": {
       "android": "partial",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/edit/PinEditScreenshotTest.kt",
-      "missing": "How the place is named, photos from Google Photos, Flickr and Wikimedia Commons, and the music, place and Wikipedia sections of plugins. \"More options\" opens the website for these."
+      "missing": "Photos from Google Photos, Flickr and Wikimedia Commons, the music, place and Wikipedia sections of plugins, and moving a pin to another map."
     },
     "plugins-page": {
       "android": "native",

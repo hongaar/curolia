@@ -74,10 +74,25 @@ val CommentIcon: ImageVector = lucide(
     "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719",
 )
 
-/** Lucide's `ellipsis`, the web's "more" chip of the Explore categories. */
-val MoreIcon: ImageVector = lucide(
-    "More",
+/** Lucide's `grip-vertical`, the handle to drag a photo by. */
+val GripIcon: ImageVector = lucide(
+    "Grip",
+    "M9 5h.01", "M9 12h.01", "M9 19h.01",
+    "M15 5h.01", "M15 12h.01", "M15 19h.01",
+)
+
+/** Lucide's `ellipsis`, the menu of a photo and the "more" chip of the Explore categories. */
+val EllipsisIcon: ImageVector = lucide(
+    "Ellipsis",
     "M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
     "M18 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
     "M4 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0",
+)
+
+/** Lucide's `map`, for what is about the map itself. */
+val MapIcon: ImageVector = lucide(
+    "Map",
+    "M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z",
+    "M15 5.764v15",
+    "M9 3.236v15",
 )

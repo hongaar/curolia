@@ -1,6 +1,9 @@
 package com.curolia.app.ui.pin
 
 import com.curolia.app.data.Changes
+import com.curolia.app.data.PLACE_PATTERNS
+import com.curolia.app.data.defaultPlacePattern
+import com.curolia.app.data.placeNames
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.map.parseTag
@@ -81,44 +84,10 @@ const val PIN_DETAIL_COLUMNS =
 private fun JSONObject.text(name: String): String? =
     if (isNull(name)) null else optString(name).trim().ifEmpty { null }
 
-/** The levels a place label is built from, as `LOCATION_LABEL_PATTERNS` on the web names them. */
-private val PLACE_PATTERNS = listOf(
-    "street_city_region_country",
-    "street_city_country",
-    "city_region_country",
-    "city_country",
-    "region_country",
-    "country",
-)
-
-/** The pattern the web app uses when the pin names none it can build (`DEFAULT_LOCATION_LABEL_DETAIL`). */
-private const val DEFAULT_PLACE_PATTERN = "street_city_country"
-
-/**
- * A pin's place in words, by the web's rules (`pinLocationLabel`): the levels of the pin's
- * pattern, joined. A pattern cannot be used when a level is missing or repeats the one before.
- */
+/** A pin's place in words, by the web's rules (`pinLocationLabel`): written out the way the pin says. */
 fun placeLabel(geocode: JSONObject?, pattern: String?): String? {
     val about = geocode?.optJSONObject("properties") ?: return null
-    fun first(vararg names: String) = names.firstNotNullOfOrNull { about.text(it) }
-    val levels = mapOf(
-        "street" to first("street", "name"),
-        "city" to first("city", "town", "village"),
-        "region" to first("state"),
-        "country" to first("country"),
-    )
-    fun build(name: String): String? {
-        val parts = name.split("_").map { levels[it] ?: return null }
-        if (parts.zipWithNext().any { (a, b) -> a == b }) return null
-        return parts.joinToString(", ")
-    }
-    val available = PLACE_PATTERNS.filter { build(it) != null }
-    val chosen = when {
-        pattern in PLACE_PATTERNS -> pattern!!
-        DEFAULT_PLACE_PATTERN in available -> DEFAULT_PLACE_PATTERN
-        else -> available.firstOrNull() ?: return null
-    }
-    return build(chosen)
+    return placeNames(about)[if (pattern in PLACE_PATTERNS) pattern else defaultPlacePattern(about)]
 }
 
 /** A link kept with a pin. */
