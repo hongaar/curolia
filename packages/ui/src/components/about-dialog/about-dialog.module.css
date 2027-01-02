@@ -113,7 +113,7 @@
   margin-bottom: 0.25rem;
 }
 
-.npmList {
+.licenseList {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -121,25 +121,25 @@
   gap: 0.625rem;
 }
 
-.npmItem {
+.licenseItem {
   display: grid;
   gap: 0.125rem;
   font-size: var(--text-body);
   line-height: 1.45;
 }
 
-.npmName {
+.licenseName {
   font-family: ui-monospace, monospace;
   font-size: var(--font-size-xs);
   color: var(--foreground);
   word-break: break-word;
 }
 
-.npmLicense {
+.licenseLabel {
   color: var(--muted-foreground);
 }
 
-.npmRepo {
+.licenseSource {
   font-size: var(--text-body);
   font-weight: var(--font-weight-medium);
   color: var(--primary);
@@ -147,18 +147,6 @@
   width: fit-content;
 }
 
-.npmRepo:hover {
+.licenseSource:hover {
   text-decoration: underline;
-}
-
-.npmEmpty {
-  margin: 0;
-  font-size: var(--text-caption);
-  line-height: var(--line-height-normal);
-  color: var(--muted-foreground);
-}
-
-.npmCode {
-  font-family: ui-monospace, monospace;
-  font-size: var(--text-body);
 }

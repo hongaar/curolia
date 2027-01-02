@@ -277,6 +277,11 @@
   color: var(--muted-foreground);
 }
 
+.legalDetails + .legalDetails,
+.legalDetails + .legalParagraph {
+  margin-top: 0.75rem;
+}
+
 .legalSummary {
   cursor: pointer;
   font-weight: var(--font-weight-medium);
