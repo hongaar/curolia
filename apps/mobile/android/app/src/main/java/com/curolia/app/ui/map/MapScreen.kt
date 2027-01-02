@@ -263,8 +263,9 @@ fun MapRoute(
         if (weather != null && detail?.id == id) detail = detail?.copy(weather = weather)
     }
     fun openPin(other: MapPin) {
-        // A tag filter may be hiding it.
-        if (shown.none { it.id == other.id }) TagFilters.choose(open.id, emptySet())
+        // A tag filter may be hiding it. Asked anew and not taken from `shown`: Compose keeps the
+        // callbacks that call this function, and those would go on with the pins of the first drawing.
+        if (filterByTags(pins, TagFilters.of(open.id)).none { it.id == other.id }) TagFilters.choose(open.id, emptySet())
         pinId = other.id
     }
     // Back from a pin's page, the sheet shows the pin the person swiped to there.
