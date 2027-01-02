@@ -7,7 +7,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@curolia/ui/button";
 import { Input } from "@curolia/ui/input";
 import { Label } from "@curolia/ui/label";
-import { SignInShell } from "@curolia/site/pages";
+import { SignInShell, useSignInLink } from "@curolia/site/pages";
 import {
   LoginActions,
   LoginActionsSecondaryLink,
@@ -45,6 +45,7 @@ export function LoginPage() {
   // The iPhone app's web view cannot open a second tab.
   const newTab = !Capacitor.isNativePlatform();
   const { captcha, withCaptcha } = useCaptcha();
+  const signInLink = useSignInLink();
 
   useEffect(() => preloadAppAreaWhenIdle(), []);
 
@@ -136,7 +137,7 @@ export function LoginPage() {
                   <KeyRound aria-hidden /> Use a passkey
                 </Button>
               ) : null}
-              <LoginActionsSecondaryLink to="/forgot-password">
+              <LoginActionsSecondaryLink to={signInLink("/forgot-password")}>
                 Forgot password?
               </LoginActionsSecondaryLink>
             </LoginActions>

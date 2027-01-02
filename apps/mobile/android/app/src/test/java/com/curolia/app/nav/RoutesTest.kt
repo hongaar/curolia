@@ -46,7 +46,7 @@ class RoutesTest {
     @Test
     fun linksToTheSiteThatBelongInTheBrowser() {
         listOf(
-            "/reset-password#token=1", "/confirm-email#token=1", "/plugins-overview", "/for/families", "/stories/rome",
+            "/reset-password#token=1", "/confirm-email#token=1", "/plugins-overview", "/for/travel", "/stories/rome",
             "/admin", "/admin/index.html", "/api/pin-story?url=x", "/cms-preview/index.html", "/licenses.txt",
             "/.well-known/assetlinks.json", "/plugins?plugin_oauth=success",
         ).forEach { assertTrue(it, opensOnWebsite(it)) }
@@ -77,6 +77,15 @@ class RoutesTest {
         assertFalse(stack.back())
         stack.restart("/login")
         assertEquals(listOf("/login"), stack.all)
+    }
+
+    /** So that back from a pin that was swiped to leads to the blog or gallery, not through every pin. */
+    @Test
+    fun pinsOfAMapAreOnePlace() {
+        assertTrue(besideEachOther(routeOf("/anna/rome/pin/tram"), routeOf("/Anna/rome/pin/bus")))
+        assertFalse(besideEachOther(routeOf("/anna/rome/pin/tram"), routeOf("/anna/paris/pin/bus")))
+        assertFalse(besideEachOther(routeOf("/anna/rome/pin/tram"), routeOf("/anna/rome/pin/tram/edit")))
+        assertFalse(besideEachOther(routeOf("/anna/rome/gallery"), routeOf("/anna/rome/pin/tram")))
     }
 
     @Test

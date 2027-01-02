@@ -53,12 +53,6 @@ describe("pinTimelineItems", () => {
       "July",
       "July 2025",
     ]);
-    expect(result.map((item) => item.gapShortened)).toEqual([
-      false,
-      false,
-      false,
-      true,
-    ]);
   });
 
   it("measures the gap from the end of the longest stay so far", () => {

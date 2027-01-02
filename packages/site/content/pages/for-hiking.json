@@ -1,5 +1,5 @@
 {
-  "title": "Hikers",
+  "title": "Hiking",
   "path": "/for/hiking",
   "hero": {
     "title": "Every walk, back on the map.",
@@ -14,10 +14,9 @@
     },
     "note": "Free to start. Open source. Private until you publish.",
     "photo": {
-      "src": "/media/audiences/alpine-stream.jpg",
-      "alt": "A stream running through a valley of pines below rocky peaks"
+      "src": "/media/audiences/summit-view.jpg",
+      "alt": "A hiker with a helmet and a backpack looking down at a lake in the valley"
     },
-    "photoLabel": "Pyrenees",
     "print": {
       "src": "/media/audiences/cairn.jpg",
       "alt": "A cairn of stacked stones above a valley",
@@ -46,10 +45,10 @@
           "title": "Pin as you walk",
           "text": "Tap the map where you stand. Add a photo and a line while the view is still in front of you.",
           "print": {
-            "src": "/media/audiences/forest-path.jpg",
-            "alt": "Two walkers on a forest path",
+            "src": "/media/audiences/valley-trail.jpg",
+            "alt": "A hiker on a narrow path above a mountain river",
             "caption": "Second hour, still fresh",
-            "shape": "portrait"
+            "shape": "landscape"
           }
         },
         {

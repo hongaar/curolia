@@ -127,9 +127,18 @@
 .axis::before,
 .gap {
   position: absolute;
-  top: calc(50% - 1px);
-  border-top: 2px solid
-    color-mix(in oklch, var(--foreground) 22%, var(--border));
+  top: calc(50% - 1.5px);
+  height: 3px;
+  /*
+   * The dotted orange route of the map. "round" fits whole dots into each
+   * stretch, so that the spacing stays even where two stretches meet.
+   */
+  background: radial-gradient(
+      circle closest-side,
+      var(--orange) 90%,
+      transparent
+    )
+    0 0 / 6px 3px round no-repeat;
   content: "";
 }
 
@@ -140,10 +149,6 @@
 .gap {
   right: 100%;
   width: var(--pin-timeline-gap);
-}
-
-.gapShortened {
-  border-top-style: dashed;
 }
 
 /* The line starts at the first pin's dot. */

@@ -50,35 +50,40 @@ export const NativeApp: Story = {
 };
 
 export const CampaignTravel: Story = {
-  parameters: storyDocs(
-    "SEO/campaign landing for travel bloggers at `/for/travel`.",
-  ),
+  parameters: storyDocs("Landing page for travel blogs at `/for/travel`."),
   render: () => <AudiencePage id="travel" />,
 };
 
-export const CampaignFood: Story = {
-  parameters: storyDocs("Campaign landing for food bloggers at `/for/food`."),
-  render: () => <AudiencePage id="food" />,
+export const CampaignCityTrips: Story = {
+  parameters: storyDocs("Landing page for city trips at `/for/city-trips`."),
+  render: () => <AudiencePage id="city-trips" />,
 };
 
-export const CampaignGeocaching: Story = {
-  parameters: storyDocs("Campaign landing for geocaching groups."),
-  render: () => <AudiencePage id="geocaching" />,
-};
-
-export const CampaignFamilies: Story = {
-  parameters: storyDocs("Campaign landing for parents and caregivers."),
-  render: () => <AudiencePage id="families" />,
-};
-
-export const CampaignHeritage: Story = {
-  parameters: storyDocs("Campaign landing for local history walks."),
-  render: () => <AudiencePage id="heritage" />,
+export const CampaignHiking: Story = {
+  parameters: storyDocs("Landing page for hiking at `/for/hiking`."),
+  render: () => <AudiencePage id="hiking" />,
 };
 
 export const CampaignEvents: Story = {
-  parameters: storyDocs("Campaign landing for festivals and meetups."),
+  parameters: storyDocs(
+    "Landing page for festivals and meetups at `/for/events`.",
+  ),
   render: () => <AudiencePage id="events" />,
+};
+
+export const CampaignCamping: Story = {
+  parameters: storyDocs("Landing page for camping at `/for/camping`."),
+  render: () => <AudiencePage id="camping" />,
+};
+
+export const CampaignHeritage: Story = {
+  parameters: storyDocs("Landing page for heritage walks at `/for/heritage`."),
+  render: () => <AudiencePage id="heritage" />,
+};
+
+export const CampaignFood: Story = {
+  parameters: storyDocs("Landing page for food at `/for/food`."),
+  render: () => <AudiencePage id="food" />,
 };
 
 export const Contact: Story = {

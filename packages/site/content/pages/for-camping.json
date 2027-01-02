@@ -1,0 +1,114 @@
+{
+  "title": "Camping",
+  "path": "/for/camping",
+  "theme": "coast",
+  "hero": {
+    "title": "Remember where you slept so well.",
+    "lead": "The pitch by the river, the campsite with the good bread, the quiet spot you found in the dark. Pin each one while you are there, and find it again next summer.",
+    "action": {
+      "label": "Start your camping map",
+      "to": "/signup"
+    },
+    "secondaryAction": {
+      "label": "See how it works",
+      "to": "#how"
+    },
+    "note": "Free to start. Open source. Private until you publish.",
+    "photo": {
+      "src": "/media/audiences/camping-night.jpg",
+      "alt": "A tent lit from inside under a sky full of stars"
+    },
+    "print": {
+      "src": "/media/audiences/camping-alps.jpg",
+      "alt": "Tents in a meadow below a glacier",
+      "caption": "Room with a view",
+      "shape": "landscape"
+    }
+  },
+  "sections": [
+    {
+      "kind": "feature",
+      "id": "the-pitch",
+      "label": "Every campsite",
+      "title": "Everything about a spot, in one pin.",
+      "text": "Add a photo and a line when you arrive. Tag it, and all your good overnight spots are one tap away.",
+      "screenshot": {
+        "src": "/media/landing/screen-camping.jpg",
+        "alt": "The page of a pin called Below the glacier, with a Campsite tag, a date, the weather, a note and photos",
+        "fade": false
+      },
+      "points": [
+        {
+          "symbol": "photo",
+          "title": "Photos",
+          "text": "So you know which pitch to ask for."
+        },
+        {
+          "symbol": "notes",
+          "title": "Notes and tags",
+          "text": "Shade, showers, noise, and when the bakery van comes."
+        },
+        {
+          "symbol": "route",
+          "title": "The day itself",
+          "text": "The date you were there and the weather you had."
+        }
+      ],
+      "plugins": {
+        "label": "Fills in from",
+        "ids": [
+          "google-photos",
+          "weather"
+        ]
+      }
+    },
+    {
+      "kind": "steps",
+      "id": "how",
+      "label": "How it works",
+      "title": "One summer, pitch by pitch.",
+      "steps": [
+        {
+          "title": "Save the ones you hear about",
+          "text": "The best campsites come from the people next to you. Pin them before you forget the name.",
+          "print": {
+            "src": "/media/audiences/ferry.jpg",
+            "alt": "The open bow of a car ferry",
+            "caption": "First on, first off",
+            "shape": "portrait"
+          }
+        },
+        {
+          "title": "Pin where you stay",
+          "text": "One tap on the map when the tent is up. Your stops line up into the route of the trip.",
+          "print": {
+            "src": "/media/audiences/camping-lake.jpg",
+            "alt": "A lake at sunset with mountains behind it",
+            "caption": "Night three, no wind",
+            "shape": "landscape"
+          }
+        },
+        {
+          "title": "Share it, or keep it quiet",
+          "text": "Send the map to friends who go next year. Or keep the secret spots to yourself.",
+          "print": {
+            "src": "/media/audiences/alpine-stream.jpg",
+            "alt": "A mountain stream between pines below rocky peaks",
+            "caption": "Not telling anyone",
+            "shape": "landscape"
+          }
+        }
+      ]
+    }
+  ],
+  "closing": {
+    "cta": {
+      "title": "Where did you sleep best?",
+      "text": "Create a free account and pin it. Your first map is private.",
+      "action": {
+        "label": "Start your own map",
+        "to": "/signup"
+      }
+    }
+  }
+}

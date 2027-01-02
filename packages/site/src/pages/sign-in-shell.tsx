@@ -6,10 +6,12 @@ import { MarketingLayout } from "../shell/marketing-shell";
 import signInHref from "../styles/landing-sign-in.css?url";
 import landingStyles from "../styles/landing.module.css";
 import { BrandMark, ContourPhoto, Print } from "./landing-sections";
+import { useOriginTheme } from "./landing-theme";
 
 /**
  * The page around a sign in form: the map, the logo, and a photo beside the
- * form where there is room. The form itself is the app's.
+ * form where there is room. The form itself is the app's. Someone who comes
+ * from a landing page with a look of its own sees that look here too.
  */
 export function SignInShell({
   children,
@@ -20,7 +22,7 @@ export function SignInShell({
 }) {
   const { title, photo, print } = siteContent.signIn;
   return (
-    <MarketingLayout>
+    <MarketingLayout theme={useOriginTheme()}>
       <link rel="stylesheet" href={signInHref} precedence="default" />
       <header className={landingStyles.header}>
         <Link to="/" className={landingStyles.brand}>

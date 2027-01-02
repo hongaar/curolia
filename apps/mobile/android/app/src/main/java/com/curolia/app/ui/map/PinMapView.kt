@@ -113,6 +113,8 @@ fun PinMapView(
     onPin: (MapPin) -> Unit,
     onGroup: (List<MapPin>) -> Unit,
     modifier: Modifier = Modifier,
+    /** Hears a tap on the map beside the markers. */
+    onMap: () -> Unit = {},
     /** Hears a long press beside the markers, and the place moves to the middle; null when it does nothing. */
     onLongPress: ((place: LngLat, zoom: Double) -> Unit)? = null,
     /** The pin whose sheet is open: its marker gets a ring and moves into view above the sheet. */
@@ -136,6 +138,7 @@ fun PinMapView(
     val density = context.resources.displayMetrics.density
     val onPinNow by rememberUpdatedState(onPin)
     val onGroupNow by rememberUpdatedState(onGroup)
+    val onMapNow by rememberUpdatedState(onMap)
     val onRestNow by rememberUpdatedState(onRest)
     val onLongPressNow by rememberUpdatedState(onLongPress)
     val coveredNow by rememberUpdatedState(covered)
@@ -234,7 +237,10 @@ fun PinMapView(
                 true
             }
             ready.addOnMapClickListener { point ->
-                val marker = markerAt(ready, point) ?: return@addOnMapClickListener false
+                val marker = markerAt(ready, point) ?: run {
+                    onMapNow()
+                    return@addOnMapClickListener false
+                }
                 if (marker.pins.size == 1) {
                     onPinNow(marker.pins[0])
                 } else {
