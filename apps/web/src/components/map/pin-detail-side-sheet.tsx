@@ -1,4 +1,5 @@
 import { PinDetailBody, type PinRow } from "@/components/pins/pin-detail-body";
+import { usePinDetailParts } from "@/components/pins/use-pin-detail-parts";
 import type { MapRoute } from "@/lib/map-route";
 import type { PinWithTags } from "@/lib/pin-with-tags";
 import { supabase } from "@/lib/supabase";
@@ -30,6 +31,8 @@ export function PinDetailSideSheet({
   bottomSheet = false,
 }: PinDetailSideSheetProps) {
   const dismissBottomSheet = useBottomSheetDismiss();
+  // Here too, so that they load at the same time as the pin.
+  usePinDetailParts();
   const pinQuery = useQuery({
     queryKey: ["pin-side-sheet", pinId],
     queryFn: async () => {
