@@ -47,7 +47,7 @@ class ProfileScreenshotTest {
         dark = false,
         editing.copy(
             draft = profile.draft.copy(slug = "ben"),
-            slugProblem = "“ben” is already taken. Try a different profile URL.",
+            slugProblem = "“ben” is not available. Try a different profile URL.",
             photoProblem = "Image must be 2 MB or smaller.",
         ),
     )
