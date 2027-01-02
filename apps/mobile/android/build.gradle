@@ -1,7 +1,7 @@
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 
 buildscript {
-    ext.kotlinVersion = '2.2.10'
+    ext.kotlinVersion = '2.5.0'
     repositories {
         google()
         // Google's copy of Maven Central first: Maven Central itself often refuses shared machines (429).
