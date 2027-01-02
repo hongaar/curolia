@@ -62,13 +62,15 @@ import com.curolia.app.ui.search.FoundPerson
 import com.curolia.app.ui.search.FoundPin
 import com.curolia.app.ui.search.FoundPlaceCard
 import com.curolia.app.ui.search.SearchCommand
+import com.curolia.app.ui.search.PinText
+import com.curolia.app.ui.search.SEARCH_COMMANDS
+import com.curolia.app.ui.search.SearchFinding
 import com.curolia.app.ui.search.SearchPanel
+import com.curolia.app.ui.search.exploreCommands
 import com.curolia.app.ui.search.SearchPlace
 import com.curolia.app.ui.search.SearchSource
 import com.curolia.app.ui.search.SearchState
 import com.curolia.app.ui.search.address
-import com.curolia.app.ui.search.searchCommands
-import com.curolia.app.ui.search.searchMaps
 import com.curolia.app.ui.pin.PinDetail
 import com.curolia.app.ui.pin.PinDetails
 import com.curolia.app.ui.pin.PinPhoto
@@ -234,27 +236,31 @@ fun MapRoute(
     var place by remember(open.id) { mutableStateOf<Place?>(null) }
     var placing by remember(open.id) { mutableStateOf<AddingPin?>(null) }
     val member = maps.any { it.id == open.id }
-    val query = search?.query
-    LaunchedEffect(query, pins, maps) {
-        if (query == null) return@LaunchedEffect
-        // The open map's pins are found on the phone, at once; the rest is asked for once the typing stops, as on the web.
-        val here = searchPins(pins, query).map { FoundPin(it.id, it.slug, open.id, it.name, open.name, open.path, it.look.copy(photo = null)) }
-        val wait = query.trim().isNotEmpty()
-        search = search?.copy(
-            commands = searchCommands(SearchPlace(MapView.Map, open.views, open.path, member, signedIn), query),
-            maps = searchMaps(maps, query, open.id),
-            pins = here,
-            looking = wait,
-        )
-        if (!wait) return@LaunchedEffect
-        delay(SEARCH_PAUSE_MILLIS)
-        coroutineScope {
-            val others = maps.filter { it.id != open.id }
-            val people = async(Dispatchers.IO) { runCatching { searchSource?.people(query) }.getOrNull().orEmpty() }
-            val elsewhere = async(Dispatchers.IO) { runCatching { searchSource?.pins(others, query, open.id) }.getOrNull().orEmpty() }
-            val found = async(Dispatchers.IO) { runCatching { places.search(query) }.getOrDefault(emptyList()) }
-            search = search?.copy(people = people.await(), pins = here + elsewhere.await(), places = found.await(), looking = false)
-        }
+    val searched = SearchPlace(MapView.Map, open.views, open.path, member, signedIn)
+    SearchFinding(
+        query = search?.query,
+        openId = open.id,
+        at = searched,
+        maps = maps,
+        pins = remember(pins) { pins.map { PinText(it.id, it.slug, it.name, it.title, it.description, it.tags) } },
+        mapName = open.name,
+        commands = remember(exploreSetup) { SEARCH_COMMANDS + exploreCommands(exploreSetup?.categories.orEmpty()) },
+        source = searchSource,
+        places = places::search,
+    ) { change -> search = search?.let(change) }
+    fun showPlace(picked: Place) {
+        search = null
+        pinId = null
+        place = picked
+        placing = null
+        framing = picked.framing((framing?.serial ?: 0) + 1)
+    }
+    // A place picked from the blog's or gallery's search.
+    val waiting = PickedPlace.of(open.id)
+    LaunchedEffect(waiting) {
+        if (waiting == null) return@LaunchedEffect
+        PickedPlace.taken()
+        showPlace(waiting)
     }
     // A pin changed on another screen is read again; the map keeps its place.
     LaunchedEffect(open.id, Changes.pins) {
@@ -313,11 +319,7 @@ fun MapRoute(
     }
     val reacting = rememberCoroutineScope()
     val dark = AppAppearance.dark()
-    val colors = MarkerColors(
-        fill = MaterialTheme.colorScheme.primary.toArgb(),
-        badge = MaterialTheme.colorScheme.onBackground.toArgb(),
-        onBadge = MaterialTheme.colorScheme.background.toArgb(),
-    )
+    val colors = markerColors()
     // While the pin's page covers the map, the back button is that page's. An open timeline is part
     // of the map and stays open until next time, so the back button leaves it alone.
     BackHandler(
@@ -529,13 +531,7 @@ fun MapRoute(
                 onNavigate("${found.mapPath}/pin/${found.slug}")
             }
         },
-        onFoundPlace = { picked ->
-            search = null
-            pinId = null
-            place = picked
-            placing = null
-            framing = picked.framing((framing?.serial ?: 0) + 1)
-        },
+        onFoundPlace = ::showPlace,
         onFoundMap = { map ->
             search = null
             if (map.id != open.id) onNavigate(map.path)
@@ -547,9 +543,10 @@ fun MapRoute(
         onCommand = { command ->
             search = null
             when (command.id) {
+                "new-map" -> form = SheetForm.NewMap
                 "about" -> menu = MapMenu.About
                 "sign-out" -> onAsk("signOut", JSONObject()) {}
-                else -> command.address(SearchPlace(MapView.Map, open.views, open.path, member, signedIn))?.let(onNavigate)
+                else -> command.explore?.let { if (explore?.active != it.id) explore?.toggle(it.id) } ?: command.address(searched)?.let(onNavigate)
             }
         },
         place = place,
@@ -650,8 +647,13 @@ fun MapRoute(
     }
 }
 
-/** How long the typing must stop before places are looked up (`DEBOUNCE_MS` on the web). */
-private const val SEARCH_PAUSE_MILLIS = 320L
+/** The colors of the markers in the app's theme. */
+@Composable
+internal fun markerColors() = MarkerColors(
+    fill = MaterialTheme.colorScheme.primary.toArgb(),
+    badge = MaterialTheme.colorScheme.onBackground.toArgb(),
+    onBadge = MaterialTheme.colorScheme.background.toArgb(),
+)
 
 /** How far in the map goes for the phone's own position. */
 private const val OWN_POSITION_ZOOM = 14.0

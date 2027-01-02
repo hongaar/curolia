@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Email
@@ -63,6 +64,7 @@ import com.curolia.app.ui.map.MarkerColors
 import com.curolia.app.ui.map.Place
 import com.curolia.app.ui.map.SheetRow
 import com.curolia.app.ui.map.floating
+import com.curolia.app.ui.map.image
 import com.curolia.app.ui.map.lucide
 import com.curolia.app.ui.map.markerBitmap
 
@@ -95,10 +97,12 @@ private val PageIcon = lucide(
 )
 
 /** A command's icon: the account menu's for what that menu has too. */
-private fun SearchCommand.icon(): ImageVector = when (id) {
+@Composable
+private fun SearchCommand.icon(): ImageVector = explore?.image() ?: when (id) {
     "view-map" -> MapLookIcon
     "view-blog" -> BlogIcon
     "view-gallery" -> GalleryIcon
+    "new-map" -> Icons.Filled.Add
     "map-settings", "settings" -> Icons.Filled.Settings
     "profile" -> Icons.Filled.Person
     "plugins" -> Icons.Filled.Build

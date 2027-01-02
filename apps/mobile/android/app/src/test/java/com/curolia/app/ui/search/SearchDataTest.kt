@@ -1,5 +1,6 @@
 package com.curolia.app.ui.search
 
+import com.curolia.app.ui.map.ExploreCategory
 import com.curolia.app.ui.map.MapChoice
 import com.curolia.app.ui.map.MapView
 import java.net.URLDecoder
@@ -21,7 +22,7 @@ class SearchDataTest {
     @Test
     fun startsWithTheActionsButNotSignOutOrPages() {
         val ids = searchCommands(onMap, "").map { it.id }
-        assertEquals(listOf("view-blog", "view-gallery", "map-settings", "profile", "settings", "plugins", "notifications", "about"), ids)
+        assertEquals(listOf("view-blog", "view-gallery", "new-map", "map-settings", "profile", "settings", "plugins", "notifications", "about"), ids)
     }
 
     @Test
@@ -46,6 +47,16 @@ class SearchDataTest {
         assertEquals(emptyList<String>(), searchCommands(onMap.copy(member = false), "map settings").map { it.id })
     }
 
+    /** `apps/web/src/lib/explore-search-commands.test.ts`: one command a category, also before anything is typed. */
+    @Test
+    fun exploresACategory() {
+        val cafes = ExploreCategory("cafe", "Cafes", "#fff", "osm", routes = false, icon = emptyList(), filters = emptyList())
+        val commands = SEARCH_COMMANDS + exploreCommands(listOf(cafes, cafes.copy(id = "hiking", label = "Hiking", routes = true)))
+        assertEquals(listOf("Explore cafes", "Explore hiking"), searchCommands(onMap, "explore", commands).map { it.title })
+        assertEquals(listOf("explore:hiking"), searchCommands(onMap, "route", commands).map { it.id })
+        assertEquals("explore:hiking", searchCommands(onMap, "", commands).last().id)
+    }
+
     @Test
     fun commandsLeadToTheirAddress() {
         fun address(id: String) = SEARCH_COMMANDS.first { it.id == id }.address(onMap)
@@ -53,6 +64,7 @@ class SearchDataTest {
         assertEquals("/anna/italy/settings", address("map-settings"))
         assertEquals("/licenses", address("licenses"))
         assertNull(address("about"))
+        assertNull(address("new-map"))
         assertNull(address("sign-out"))
     }
 

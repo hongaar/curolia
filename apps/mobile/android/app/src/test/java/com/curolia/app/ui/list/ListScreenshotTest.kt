@@ -7,6 +7,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import com.curolia.app.ui.map.MapChoice
 import com.curolia.app.ui.map.MapView
+import com.curolia.app.ui.map.Place
 import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.map.parseHexColor
 import com.curolia.app.ui.pin.PinPhoto
@@ -26,6 +29,11 @@ import com.curolia.app.ui.map.SheetForm
 import androidx.compose.runtime.CompositionLocalProvider
 import com.curolia.app.ui.moderation.LocalModeration
 import com.curolia.app.ui.moderation.Moderation
+import com.curolia.app.ui.search.PinText
+import com.curolia.app.ui.search.SearchPlace
+import com.curolia.app.ui.search.SearchState
+import com.curolia.app.ui.search.pinsHere
+import com.curolia.app.ui.search.searchCommands
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -93,6 +101,31 @@ class ListScreenshotTest {
 
     @Test
     fun ofSomeoneElseDark() = capture(MapView.Blog, dark = true, ListState.Loaded(pins), maps = emptyList(), map = map.copy(owner = owner.copy(bio = null, avatar = null)), moderation = true)
+
+    private val found = SearchState(
+        "lake",
+        maps = listOf(MapChoice("l", "Lakes of Europe", "🚐", "/anna/lakes/blog")),
+        pins = pinsHere(pins.map { PinText(it.id, it.slug, it.name, it.title, it.description, it.tags) }, "lake", "m", "Italy 2026", "/anna/italy"),
+        places = listOf(Place("Lake Como", "Lombardy, Italy", 46.0, 9.2)),
+    )
+
+    @Test
+    fun blogSearch() = capture(MapView.Blog, dark = false, ListState.Loaded(pins), search = found)
+
+    @Test
+    fun gallerySearchDark() = capture(MapView.Gallery, dark = true, ListState.Loaded(pins), search = found)
+
+    /** A pin opens on its page and another map on its own address; "New map" opens the form. */
+    @Test
+    fun searchOpensWhatItFound() {
+        val went = mutableListOf<String>()
+        capture(MapView.Gallery, dark = false, ListState.Loaded(pins), onNavigate = { went += it }, search = found.copy(commands = searchCommands(SearchPlace(MapView.Gallery, map.views, map.path, member = true, signedIn = true), "new map")), picture = false)
+        compose.onAllNodesWithText("A long walk along the lake to the next village").onLast().performClick()
+        compose.onNodeWithText("Lakes of Europe").performClick()
+        assertEquals(listOf("/anna/italy/pin/lake", "/anna/lakes/blog"), went)
+        compose.onNodeWithText("New map").performClick()
+        compose.onNodeWithText("Create").assertExists()
+    }
 
     @Test
     fun blogSummaries() = capture(MapView.Blog, dark = false, ListState.Loaded(pins), summaries = summaries)
@@ -242,6 +275,8 @@ class ListScreenshotTest {
         mapTags: List<PinTag> = emptyList(),
         openForm: SheetForm? = null,
         moderation: Boolean = false,
+        search: SearchState? = null,
+        picture: Boolean = true,
         before: () -> Unit = {},
     ) {
         compose.setContent {
@@ -266,11 +301,12 @@ class ListScreenshotTest {
                         canEdit = canEdit,
                         mapTags = mapTags,
                         openForm = openForm,
+                        search = search,
                     )
                 } }
             }
         }
         before()
-        compose.onRoot().captureRoboImage()
+        if (picture) compose.onRoot().captureRoboImage()
     }
 }

@@ -1,5 +1,9 @@
 package com.curolia.app.ui.map
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.curolia.app.ui.search.PinText
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -17,6 +21,25 @@ data class Place(
     val corners: List<LngLat> = emptyList(),
 )
 
+/**
+ * A place picked from the search of the blog or gallery, which have no map to show it on: the map
+ * that opens next takes it from here.
+ */
+object PickedPlace {
+    private var next by mutableStateOf<Pair<String, Place>?>(null)
+
+    fun leave(mapId: String, place: Place) {
+        next = mapId to place
+    }
+
+    /** The place that waits for this map; read in a composable, it follows a new one. */
+    fun of(mapId: String): Place? = next?.takeIf { it.first == mapId }?.second
+
+    fun taken() {
+        next = null
+    }
+}
+
 /** Searching starts at this many letters, as on the web. */
 const val SEARCH_MIN_LETTERS = 2
 
@@ -28,11 +51,11 @@ private const val SEARCH_PIN_LIMIT = 20
  * come first. These are found on the phone, at once and also on someone else's map; the pins of
  * the person's other maps come from the database (`SearchSource`).
  */
-fun searchPins(pins: List<MapPin>, query: String): List<MapPin> {
+fun searchPins(pins: List<PinText>, query: String): List<PinText> {
     val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
     if (words.sumOf { it.length } < SEARCH_MIN_LETTERS) return emptyList()
-    fun MapPin.inTitle() = words.all { title.orEmpty().lowercase().contains(it) }
-    fun MapPin.anywhere(): Boolean {
+    fun PinText.inTitle() = words.all { title.orEmpty().lowercase().contains(it) }
+    fun PinText.anywhere(): Boolean {
         val text = listOfNotNull(title, description).plus(tags.map { it.name }).joinToString(" ").lowercase()
         return words.all { text.contains(it) }
     }
