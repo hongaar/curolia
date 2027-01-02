@@ -57,6 +57,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,6 +75,9 @@ import androidx.compose.ui.unit.dp
 import com.curolia.app.ui.list.PhotoRows
 import com.curolia.app.ui.map.TagChip
 import com.curolia.app.ui.map.pinDates
+import com.curolia.app.ui.moderation.LocalModeration
+import com.curolia.app.ui.moderation.ReportKind
+import com.curolia.app.ui.moderation.ReportTarget
 
 /** The cover is this much wider than high on the sheet at its half, and on the page, where it has more room. */
 private const val COVER_SHAPE = 1.9f
@@ -277,8 +281,13 @@ private fun Details(
             if (pin.comments != null && (pin.comments.shown.isNotEmpty() || (onComment != null && pin.comments.canComment))) {
                 CommentList(pin.comments, onComment, onRemoveComment)
             }
-            if (pin.footer != null) {
-                Text(pin.footer, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // People who may change the pin can fix it themselves, as on the web.
+            val moderation = LocalModeration.current.takeIf { onEdit == null }
+            if (pin.footer != null || moderation != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(pin.footer.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    if (moderation != null) TextButton(onClick = { moderation.report(ReportTarget(ReportKind.Pin, pin.id, pin.maker)) }) { Text("Report pin") }
+                }
             }
         }
     }

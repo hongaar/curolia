@@ -8,6 +8,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
+import com.curolia.app.ui.moderation.LocalModeration
+import com.curolia.app.ui.moderation.Moderation
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.curolia.app.ui.whatsnew.FeedMap
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -67,6 +70,12 @@ class PublicProfileScreenshotTest {
     fun dark() = capture(dark = true, anna.copy(follow = "approved"))
 
     @Test
+    fun canBeReported() = capture(dark = false, anna.copy(id = "anna-id", maps = emptyList()), moderation = true)
+
+    @Test
+    fun blocked() = capture(dark = true, PublicProfile(ProfileKind.Blocked, id = "ben-id", name = "Ben"))
+
+    @Test
     fun owner() = capture(dark = false, anna.copy(owner = true, canFollow = false, maps = emptyList()))
 
     @Test
@@ -78,10 +87,10 @@ class PublicProfileScreenshotTest {
     @Test
     fun missing() = capture(dark = false, PublicProfile(ProfileKind.Missing))
 
-    private fun capture(dark: Boolean, profile: PublicProfile) {
+    private fun capture(dark: Boolean, profile: PublicProfile, moderation: Boolean = false) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
-                Box(Modifier.size(360.dp, 760.dp)) {
+                CompositionLocalProvider(LocalModeration provides if (moderation) Moderation({}, {}) else null) { Box(Modifier.size(360.dp, 760.dp)) {
                     PublicProfileScreen(
                         profile,
                         now,
@@ -92,7 +101,7 @@ class PublicProfileScreenshotTest {
                         onNavigate = {},
                         picture = { _, modifier -> Box(modifier.background(MaterialTheme.colorScheme.outlineVariant)) },
                     )
-                }
+                } }
             }
         }
         compose.onRoot().captureRoboImage()

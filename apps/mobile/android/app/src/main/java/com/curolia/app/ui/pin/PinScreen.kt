@@ -78,6 +78,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.animation.core.animate
+import com.curolia.app.data.Changes
 import com.curolia.app.nav.LocalPeekBelow
 import com.curolia.app.nav.LocalScreenBelow
 import com.curolia.app.nav.LocalScreenInFront
@@ -160,7 +161,8 @@ fun PinRoute(
         }
     }
 
-    LaunchedEffect(id, attempt) {
+    // Blocking someone takes their comments and reactions away.
+    LaunchedEffect(id, attempt, Changes.pins) {
         if (state !is PinState.Loaded) state = PinState.Loading
         val onlyAhead = first != null && source.remembered(id) == null
         val read = withContext(Dispatchers.IO) {

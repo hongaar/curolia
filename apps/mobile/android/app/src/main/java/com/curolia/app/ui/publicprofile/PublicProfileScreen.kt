@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -36,6 +37,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.curolia.app.ui.moderation.ModerationMenu
+import com.curolia.app.ui.moderation.Person
+import com.curolia.app.ui.moderation.ReportKind
+import com.curolia.app.ui.moderation.ReportTarget
 import com.curolia.app.ui.signin.AskForAnswer
 import com.curolia.app.ui.whatsnew.FeedMap
 import com.curolia.app.ui.whatsnew.FeedMapCard
@@ -44,11 +49,12 @@ import java.time.OffsetDateTime
 import org.json.JSONObject
 
 /** What the web app found at a profile's address. */
-enum class ProfileKind { Ok, Restricted, RestrictedSignedOut, Private, Missing, Failed }
+enum class ProfileKind { Ok, Blocked, Restricted, RestrictedSignedOut, Private, Missing, Failed }
 
 /** A person's public page as the web app passes it (`public-profile-page.tsx`). */
 data class PublicProfile(
     val kind: ProfileKind,
+    val id: String? = null,
     val name: String = "",
     val bio: String? = null,
     val avatarUrl: String? = null,
@@ -74,12 +80,14 @@ fun parsePublicProfile(json: String): PublicProfile {
     return PublicProfile(
         kind = when (row.getString("kind")) {
             "ok" -> ProfileKind.Ok
+            "blocked" -> ProfileKind.Blocked
             "restricted" -> ProfileKind.Restricted
             "restricted_signed_out" -> ProfileKind.RestrictedSignedOut
             "private" -> ProfileKind.Private
             "missing" -> ProfileKind.Missing
             else -> ProfileKind.Failed
         },
+        id = text("id"),
         name = name,
         bio = text("bio"),
         avatarUrl = text("avatar"),
@@ -137,6 +145,14 @@ fun PublicProfileRoute(profile: PublicProfile, onAsk: AskForAnswer, onBack: () -
                 }
             }
         },
+        onUnblock = {
+            busy = true
+            problem = null
+            onAsk("unblockProfile", JSONObject().put("id", profile.id)) { ok, message ->
+                busy = false
+                if (!ok) problem = message ?: "We couldn't unblock ${profile.name}."
+            }
+        },
         onBack = onBack,
         onNavigate = onNavigate,
         picture = { url, modifier ->
@@ -160,6 +176,7 @@ fun PublicProfileScreen(
     onBack: () -> Unit,
     onNavigate: (path: String) -> Unit,
     picture: @Composable (url: String, modifier: Modifier) -> Unit,
+    onUnblock: () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -167,8 +184,14 @@ fun PublicProfileScreen(
             .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.safeDrawing),
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(4.dp)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
+        Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
+            }
+            if (profile.id != null && !profile.owner && (profile.kind == ProfileKind.Ok || profile.kind == ProfileKind.Restricted)) {
+                val person = Person(profile.id, profile.name)
+                ModerationMenu(ReportTarget(ReportKind.Profile, profile.id, person), person)
+            }
         }
         LazyColumn(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
@@ -181,6 +204,13 @@ fun PublicProfileScreen(
                 }
                 ProfileKind.Private -> item {
                     Notice("Private profile", "This profile is not public. Sign in as the owner to view it.")
+                }
+                ProfileKind.Blocked -> item {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Notice("You blocked ${profile.name}", "You don't see each other's profile, maps and comments.")
+                        FormOutlinedButton(onClick = onUnblock, enabled = !busy) { Text("Unblock") }
+                        if (problem != null) Text(problem, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                    }
                 }
                 ProfileKind.RestrictedSignedOut -> item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

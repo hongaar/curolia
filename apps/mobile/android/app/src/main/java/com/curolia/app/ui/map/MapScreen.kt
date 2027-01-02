@@ -5,6 +5,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.AnimatedVisibility
+import com.curolia.app.ui.list.ListOwner
+import com.curolia.app.ui.list.OwnerMenu
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormOutlinedButton
 import androidx.activity.compose.BackHandler
@@ -172,6 +174,8 @@ fun MapRoute(
     unread: Int = 0,
     /** Leaves work to the web app: making a pin and naming its place, and signing out. */
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
+    /** Who made the map, when it is someone else's. */
+    owner: ListOwner? = null,
     onNavigate: (path: String) -> Unit,
 ) {
     var pins by remember(open.id) { mutableStateOf<List<MapPin>>(emptyList()) }
@@ -368,6 +372,7 @@ fun MapRoute(
         person = person,
         avatar = avatar,
         unread = unread,
+        owner = owner,
         // The web app knows the address of the person's own page.
         onProfile = { onAsk("openProfile", JSONObject()) {} },
         // The web app signs out, as it knows what else to forget; its router then leaves the map.
@@ -519,6 +524,8 @@ enum class MapMenu { Maps, Tags, Account, About, Credits }
 fun MapScreen(
     open: OpenMap,
     onNavigate: (path: String) -> Unit,
+    /** Who made the map, when it is someone else's: a menu beside its name reports it or blocks them. */
+    owner: ListOwner? = null,
     canAdd: Boolean = false,
     adding: AddingPin? = null,
     onAdding: (start: Boolean) -> Unit = {},
@@ -640,6 +647,7 @@ fun MapScreen(
                     }
                     // Someone else's map has no settings to open.
                     if (signedIn && maps.any { it.id == open.id }) MapSettingsButton(inkOnMap(open.style)) { onNavigate("${open.path}/settings") }
+                    if (owner?.id != null) OwnerMenu(open.id, owner.id, owner.name, inkOnMap(open.style))
                 }
                 // Signed out, on someone's public map, there is no account to show.
                 val account = { if (signedIn) onMenu(MapMenu.Account) else onNavigate("/login") }

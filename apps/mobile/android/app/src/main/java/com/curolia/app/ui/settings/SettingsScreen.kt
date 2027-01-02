@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.curolia.app.ui.moderation.ModerationSource
 import com.curolia.app.ui.signin.AskForAnswer
 import com.curolia.app.ui.theme.AppAppearance
 import com.curolia.app.ui.theme.Appearance
@@ -64,8 +65,10 @@ sealed interface PrefsState {
 @Composable
 fun SettingsRoute(
     source: SettingsSource,
+    moderation: ModerationSource,
     onAsk: AskForAnswer,
     onBack: () -> Unit,
+    onNavigate: (path: String) -> Unit,
 ) {
     var state by remember { mutableStateOf<PrefsState>(PrefsState.Loading) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -106,6 +109,7 @@ fun SettingsRoute(
         onRetry = { attempt++ },
         onBack = onBack,
         password = { PasswordRoute(onAsk) },
+        blocked = { BlockedPeopleRoute(moderation, onAsk, onReports = { onNavigate("/reports") }) },
     )
 }
 
@@ -120,6 +124,8 @@ fun SettingsScreen(
     onRetry: () -> Unit,
     onBack: () -> Unit,
     password: @Composable () -> Unit,
+    /** The people this person has blocked. */
+    blocked: @Composable () -> Unit = {},
 ) {
     Column(
         Modifier
@@ -199,6 +205,7 @@ fun SettingsScreen(
             }
 
             password()
+            blocked()
         }
     }
 }

@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import com.curolia.app.ui.moderation.BlockedPerson
+import com.curolia.app.ui.moderation.Person
 import com.curolia.app.ui.theme.Appearance
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -56,6 +58,33 @@ class SettingsScreenshotTest {
         dark = true,
         PasswordState(true, "old-password", "new-password", "new-password", message = "Your current password is not correct."),
     )
+
+    private val blocked = BlockedPeopleState(
+        listOf(BlockedPerson(Person("b", "Ben"), null), BlockedPerson(Person("c", "Charlotte with a very long name indeed"), "photo")),
+        admin = true,
+    )
+
+    @Test
+    fun blockedLight() = captureBlocked(dark = false, blocked)
+
+    @Test
+    fun blockedDark() = captureBlocked(dark = true, blocked.copy(admin = false, problem = "We couldn't unblock Ben."))
+
+    @Test
+    fun blockedNobody() = captureBlocked(dark = false, BlockedPeopleState(emptyList()))
+
+    private fun captureBlocked(dark: Boolean, state: BlockedPeopleState) {
+        compose.setContent {
+            CuroliaTheme(dark = dark) {
+                Box(Modifier.width(360.dp).background(MaterialTheme.colorScheme.background).padding(16.dp)) {
+                    BlockedPeopleSection(state, onUnblock = {}, onRetry = {}, onReports = {}) { _, modifier ->
+                        Box(modifier.background(MaterialTheme.colorScheme.outlineVariant))
+                    }
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage()
+    }
 
     private fun capturePassword(dark: Boolean, state: PasswordState) {
         compose.setContent {

@@ -27,6 +27,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.size
+import com.curolia.app.ui.map.FlagIcon
+import com.curolia.app.ui.moderation.LocalModeration
+import com.curolia.app.ui.moderation.ReportKind
+import com.curolia.app.ui.moderation.ReportTarget
+import com.curolia.app.ui.moderation.reportablePerson
 import org.json.JSONArray
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -40,6 +46,8 @@ data class PinComment(
     val written: String,
     /** Whether the signed-in person wrote it. */
     val mine: Boolean = false,
+    /** Who wrote it; null for a visitor without an account. */
+    val authorId: String? = null,
 )
 
 /** A pin's comments, for maps that have the Comments plugin on. */
@@ -62,6 +70,7 @@ fun parseComments(json: String, userId: String?): List<PinComment> {
             body = row.optString("body"),
             written = row.optString("created_at"),
             mine = userId != null && !row.isNull("author_user_id") && row.optString("author_user_id") == userId,
+            authorId = if (row.isNull("author_user_id")) null else row.optString("author_user_id").ifEmpty { null },
         )
     }
 }
@@ -96,6 +105,7 @@ internal fun CommentList(
     now: Instant = Instant.now(),
 ) {
     val shape = RoundedCornerShape(12.dp)
+    val moderation = LocalModeration.current
     val writes = onComment != null && comments.canComment
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Comments", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground)
@@ -122,6 +132,13 @@ internal fun CommentList(
                                 Text(commentAge(comment.written, now), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(comment.body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                        if (moderation != null && !comment.mine) {
+                            IconButton(onClick = {
+                                moderation.report(ReportTarget(ReportKind.Comment, comment.id, reportablePerson(comment.authorId, comment.author, viewerId = null)))
+                            }) {
+                                Icon(FlagIcon, contentDescription = "Report comment", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                            }
                         }
                         if (onRemove != null && (comment.mine || comments.canModerate)) {
                             IconButton(onClick = { onRemove(comment.id) }) {

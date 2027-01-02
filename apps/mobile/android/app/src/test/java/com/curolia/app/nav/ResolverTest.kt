@@ -15,7 +15,7 @@ class ResolverTest {
         """{"id":"$id","name":"Map $id","slug":"$slug","created_by_user_id":"$owner","icon_emoji":"🍝","style":"satellite","description":"About $slug","default_map_view":"map","enabled_map_views":{"gallery":false},"visibility":"public"}"""
 
     /** Anna owns Rome, with the pin "tram" that was once "bus"; Ben's Lima is public. */
-    private inner class Rows(private val user: String? = "anna-id") : MapRows {
+    private inner class Rows(private val user: String? = "anna-id", private val blocked: String = "[]") : MapRows {
         override fun userId() = user
 
         override fun userEmail() = user?.let { " Anna@Example.com" }
@@ -48,6 +48,7 @@ class ResolverTest {
                 "dan" -> """[{"profile_id":"dan-id","canonical_slug":"dan","visibility":"private"}]"""
                 else -> "[]"
             }
+            "list_blocked_profiles" -> blocked
             "profile_follow_status" -> "\"approved\""
             "profile_follower_count" -> "3"
             "profile_following_count" -> "1"
@@ -126,7 +127,11 @@ class ResolverTest {
         assertEquals("ben", owner.getString("name"))
         assertEquals("/ben", owner.getString("path"))
         assertEquals("https://www.gravatar.com/avatar/abc?s=128&d=404&r=g", owner.getString("avatar"))
+        // To report the map or block who made it, from there and from the map itself.
+        assertEquals("ben-id", owner.getString("id"))
+        assertEquals("ben-id", JSONObject(shown(resolver().resolve("/ben/lima/map")).second.getString("owner")).getString("id"))
         assertFalse(shown(resolver().resolve("/anna/rome/blog")).second.has("owner"))
+        assertFalse(shown(resolver().resolve("/anna/rome/map")).second.has("owner"))
     }
 
     @Test
@@ -200,5 +205,15 @@ class ResolverTest {
         assertEquals("restricted_signed_out", profile("/cleo", user = null).getString("kind"))
         assertEquals("private", profile("/dan").getString("kind"))
         assertEquals("missing", profile("/nobody").getString("kind"))
+    }
+
+    @Test
+    fun aBlockedPersonsPageOnlySaysSo() {
+        val rows = Rows(blocked = """[{"id":"ben-id","slug":"ben","display_name":"Ben","avatar_url":null,"gravatar_hash":null}]""")
+        val ben = JSONObject(shown(resolver(rows = rows).resolve("/ben")).second.getString("profile"))
+        assertEquals("blocked", ben.getString("kind"))
+        assertEquals("Ben", ben.getString("name"))
+        assertEquals("ben-id", ben.getString("id"))
+        assertFalse(ben.has("maps"))
     }
 }

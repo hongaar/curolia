@@ -7,12 +7,11 @@
     "app-settings-page": {
       "android": "partial",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/settings/SettingsScreenshotTest.kt",
-      "missing": "The Passkeys section. The list of blocked people."
+      "missing": "The Passkeys section."
     },
     "blog-page": {
-      "android": "partial",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt",
-      "missing": "Reporting a map and blocking its owner."
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt"
     },
     "confirm-email-page": {
       "android": "browser"
@@ -26,9 +25,8 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/signin/SignInScreenshotTest.kt"
     },
     "gallery-page": {
-      "android": "partial",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt",
-      "missing": "Reporting a map and blocking its owner."
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/list/ListScreenshotTest.kt"
     },
     "invitations-page": {
       "android": "native",
@@ -39,9 +37,8 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/signin/SignInScreenshotTest.kt"
     },
     "map-page": {
-      "android": "partial",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/map/MapScreenshotTest.kt",
-      "missing": "Reporting a map and blocking its owner."
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/map/MapScreenshotTest.kt"
     },
     "map-settings-page": {
       "android": "native",
@@ -58,7 +55,7 @@
     "pin-detail-page": {
       "android": "partial",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinScreenshotTest.kt",
-      "missing": "The Last.fm section and the Directions button. Reporting a pin."
+      "missing": "The Last.fm section and the Directions button."
     },
     "pin-edit-page": {
       "android": "partial",
@@ -74,9 +71,8 @@
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/profile/ProfileScreenshotTest.kt"
     },
     "public-profile-page": {
-      "android": "partial",
-      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/publicprofile/PublicProfileScreenshotTest.kt",
-      "missing": "Reporting a profile and blocking someone."
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/publicprofile/PublicProfileScreenshotTest.kt"
     },
     "reports-page": {
       "android": "browser"
@@ -97,7 +93,7 @@
     "comments": {
       "android": "partial",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/pin/PinCommentsTest.kt",
-      "missing": "The writers' pictures and the links to their profiles. Reporting a comment."
+      "missing": "The writers' pictures and the links to their profiles."
     },
     "commons": {
       "android": "missing"
