@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,11 +25,13 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,12 +44,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +66,8 @@ import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.curolia.app.data.Changes
 import com.curolia.app.nav.LocalScreenInFront
+import com.curolia.app.ui.form.FormButton
+import com.curolia.app.ui.map.CommentIcon
 import com.curolia.app.ui.map.ListSheet
 import com.curolia.app.ui.map.SlidingSheet
 import com.curolia.app.ui.map.MapSettingsButton
@@ -73,8 +81,8 @@ import com.curolia.app.ui.map.TagChip
 import com.curolia.app.ui.map.TagFilterButton
 import com.curolia.app.ui.map.TagFilters
 import com.curolia.app.ui.map.TagsSheet
-import com.curolia.app.ui.map.VIEW_TABS_ROOM
 import com.curolia.app.ui.map.ViewTabs
+import com.curolia.app.ui.map.cornerButtonBottom
 import com.curolia.app.ui.map.pinDates
 import com.curolia.app.ui.map.plainText
 import com.curolia.app.ui.pin.MarkdownText
@@ -120,6 +128,14 @@ fun ListRoute(view: MapView, map: ListMap, source: ListSource, maps: List<MapCho
         if (read is ListState.Loaded || state !is ListState.Loaded) state = read
     }
 
+    // Read again when the person comes back from a pin, where they may have reacted or commented.
+    var summaries by remember(map.id) { mutableStateOf(emptyMap<String, PinSummary>()) }
+    val inFront = LocalScreenInFront.current
+    LaunchedEffect(map.id, view, inFront) {
+        if (view != MapView.Blog || !inFront) return@LaunchedEffect
+        withContext(Dispatchers.IO) { runCatching { source.summaries(map.id) }.getOrNull() }?.let { summaries = it }
+    }
+
     ListScreen(
         view = view,
         map = map,
@@ -143,6 +159,7 @@ fun ListRoute(view: MapView, map: ListMap, source: ListSource, maps: List<MapCho
             sort = it
             kept.edit().putString(map.id, it.stored).apply()
         },
+        summaries = summaries,
         filter = TagFilters.of(map.id),
         onFilter = { TagFilters.choose(map.id, it) },
     )
@@ -168,6 +185,8 @@ fun ListScreen(
     photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
     sort: ListSort = ListSort(),
     onSort: (ListSort) -> Unit = {},
+    /** What plugins add to the blog's stories, by pin. */
+    summaries: Map<String, PinSummary> = emptyMap(),
     filter: Set<String> = emptySet(),
     onFilter: (Set<String>) -> Unit = {},
     /** The list that is open from the start, for pictures of this screen. */
@@ -185,9 +204,17 @@ fun ListScreen(
     val tags = remember(all) { tagsOf(all) }
     // Only tags that pins carry count, so a filter never leaves the list empty.
     val chosen = remember(filter, tags) { filter.intersect(tags.map { it.id }.toSet()) }
+    val grid = remember(map.id) { ScrollState(0) }
+    val stories = remember(map.id) { LazyListState() }
+    val density = LocalDensity.current.density
+    val toolbar = remember(map.id) { ToolbarScroll(density) }
+    // A list that got shorter can be at its top again without being scrolled there.
+    LaunchedEffect(toolbar) {
+        snapshotFlow { if (view == MapView.Gallery) grid.value > 0 else stories.canScrollBackward }.collect { if (!it) toolbar.scrolledTo(0f) }
+    }
     BackHandler(enabled = LocalScreenInFront.current && menu != null) { menu = null }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).nestedScroll(toolbar)) {
             val pins = remember(all, sort, chosen) { orderedPins(pinsWithTags(all, chosen), sort) }
             // The gallery's grid already keeps its distance from the sides.
             val header: @Composable () -> Unit = {
@@ -200,6 +227,8 @@ fun ListScreen(
                     sort = sort.takeIf { all.size > 1 },
                     onOrder = { menu = ListMenu.Order },
                     onDirection = { onSort(sort.copy(newestFirst = !sort.newestFirst)) },
+                    onOwner = onNavigate,
+                    photo = photo,
                 )
             }
             when {
@@ -210,17 +239,28 @@ fun ListScreen(
                     TextButton(onClick = onRetry, modifier = Modifier.padding(horizontal = 4.dp)) { Text("Try again") }
                 }
                 all.isEmpty() -> Column { header(); Message("No pins on this map yet.") }
-                view == MapView.Gallery -> Gallery(pins, header, onPin, photo)
-                else -> Blog(pins, header, onPin, onPhoto = { pin, index -> viewing = pin.id to index }, onLink, photo)
+                view == MapView.Gallery -> Gallery(pins, grid, header, onPin, photo)
+                else -> Blog(pins, summaries, stories, header, onPin, onPhoto = { pin, index -> viewing = pin.id to index }, onLink, photo)
             }
-            ViewTabs(view, map.path, onNavigate, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp), map.views)
-            // Where the map has it, above the view tabs.
+            ViewTabs(view, map.path, onNavigate, Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp), map.views)
+            // Beside the view tabs, in the spot of the map's lowest button, so that nothing jumps between the views.
             if (tags.isNotEmpty()) {
-                Box(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = VIEW_TABS_ROOM)) {
-                    TagFilterButton("Filter by tag", chosen.size) { menu = ListMenu.Tags }
+                BoxWithConstraints(Modifier.align(Alignment.BottomEnd).fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
+                    Box(Modifier.padding(end = 12.dp, bottom = cornerButtonBottom(maxWidth))) {
+                        TagFilterButton("Filter by tag", chosen.size) { menu = ListMenu.Tags }
+                    }
                 }
             }
         }
+        ScrolledToolbar(
+            toolbar.state,
+            map.name,
+            onOpen = toolbar::open,
+            onHome = { onNavigate("${map.path}/map") },
+            onMaps = { menu = ListMenu.Maps },
+            // Someone else's map has no settings to open.
+            onSettings = if (maps.any { it.id == map.id }) ({ onNavigate("${map.path}/settings") }) else null,
+        )
         SlidingSheet(menu) { open ->
             when (open) {
             ListMenu.Order -> ListSheet("Order", onClose = { menu = null }) {
@@ -259,6 +299,9 @@ private fun ListHeader(
     sort: ListSort?,
     onOrder: () -> Unit,
     onDirection: () -> Unit,
+    /** Opens the profile of the map's owner, by its address. */
+    onOwner: (String) -> Unit,
+    photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(start = inset, end = inset, top = 24.dp, bottom = 32.dp)) {
         // The map's name opens the list of maps, as it does on the map.
@@ -287,6 +330,7 @@ private fun ListHeader(
                 modifier = Modifier.padding(top = 12.dp),
             )
         }
+        if (map.owner != null) OwnerCard(map.owner, onOwner, photo)
         if (sort != null) {
             // The web's sentence, in pieces that wrap between words.
             FlowRow(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
@@ -295,6 +339,36 @@ private fun ListHeader(
                 SortWords("order,")
                 SortChoice(if (sort.order == ListOrder.Alphabetical) sort.directionLabel else sort.directionLabel.lowercase(), "Change the direction", onDirection)
             }
+        }
+    }
+}
+
+/** Who made the map, on someone else's map (`BlogAuthorCard` on the web). */
+@Composable
+private fun OwnerCard(owner: ListOwner, onOpen: (String) -> Unit, photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        Modifier
+            .padding(top = 20.dp)
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .clickable(onClickLabel = "Open profile") { onOpen(owner.path) }
+            .padding(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(32.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+            // Stays in view when the address has no picture: Gravatar knows only some people.
+            Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            if (owner.avatar != null) photo(PinPhoto("owner", owner.avatar), Modifier.fillMaxSize(), false)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            val heading = MaterialTheme.typography.titleLarge
+            Text("AUTHOR", style = heading.copy(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.05.em), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(owner.name, style = heading.copy(fontSize = 16.sp, lineHeight = 24.sp), color = MaterialTheme.colorScheme.onSurface)
+            if (owner.bio != null) Text(owner.bio, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -326,6 +400,7 @@ private fun SortChoice(label: String, action: String, onClick: () -> Unit) {
 @Composable
 private fun Gallery(
     pins: List<ListPin>,
+    scroll: ScrollState,
     header: @Composable () -> Unit,
     onPin: (ListPin) -> Unit,
     photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
@@ -338,6 +413,7 @@ private fun Gallery(
         below = 16.dp,
         side = SIDE,
         bottom = UNDER_TABS,
+        scroll = scroll,
         header = header,
     ) { pin -> GalleryCard(pin, onClick = { onPin(pin) }, photo) }
 }
@@ -422,6 +498,8 @@ private fun Tags(pin: ListPin) {
 @Composable
 private fun Blog(
     pins: List<ListPin>,
+    summaries: Map<String, PinSummary>,
+    scroll: LazyListState,
     header: @Composable () -> Unit,
     onPin: (ListPin) -> Unit,
     /** A tapped photo, by its place among the pin's photos. */
@@ -429,7 +507,7 @@ private fun Blog(
     onLink: (String) -> Unit,
     photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
 ) {
-    LazyColumn(contentPadding = PaddingValues(bottom = UNDER_TABS)) {
+    LazyColumn(state = scroll, contentPadding = PaddingValues(bottom = UNDER_TABS)) {
         item { header() }
         items(pins, key = { it.id }) { pin ->
             Column(Modifier.padding(start = SIDE, end = SIDE, bottom = 48.dp)) {
@@ -454,9 +532,9 @@ private fun Blog(
                 if (pin.photos.isNotEmpty()) {
                     Box(Modifier.padding(top = 20.dp)) { PhotoRows(pin.photos, photo, onPhoto = { onPhoto(pin, it) }) }
                 }
-                Button(
+                summaries[pin.id]?.let { Summary(it) }
+                FormButton(
                     onClick = { onPin(pin) },
-                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.onSecondary),
                     contentPadding = PaddingValues(horizontal = 14.dp),
                     modifier = Modifier.padding(top = 20.dp),
@@ -465,6 +543,35 @@ private fun Blog(
                     Icon(PanelIcon, contentDescription = null, modifier = Modifier.padding(start = 8.dp).size(16.dp))
                 }
             }
+        }
+    }
+}
+
+/** The number of each reaction and of the comments in one line, with thin lines between (`CardMeta` on the web). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Summary(summary: PinSummary) {
+    val items: List<@Composable () -> Unit> =
+        summary.reactions.map { reaction ->
+            @Composable {
+                Text(reaction.emoji, style = MaterialTheme.typography.bodyMedium)
+                Text(reaction.count.toString(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } + listOfNotNull(summary.commentCount).map { count ->
+            @Composable {
+                Icon(CommentIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                Text(count, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    FlowRow(
+        Modifier.padding(top = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        for ((index, item) in items.withIndex()) {
+            if (index > 0) Box(Modifier.size(1.dp, 12.dp).background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)))
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { item() }
         }
     }
 }

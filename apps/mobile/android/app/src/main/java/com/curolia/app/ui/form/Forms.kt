@@ -5,6 +5,7 @@ import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -85,9 +86,10 @@ fun FormButton(
     enabled: Boolean = true,
     /** Other colors for a button that destroys something. */
     colors: ButtonColors = ButtonDefaults.buttonColors(),
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
 ) {
-    Button(onClick = onClick, modifier = modifier, enabled = enabled, shape = ControlShape, colors = colors, content = content)
+    Button(onClick = onClick, modifier = modifier, enabled = enabled, shape = ControlShape, colors = colors, contentPadding = contentPadding, content = content)
 }
 
 /** The button for anything else a form offers. */

@@ -33,6 +33,7 @@ import com.curolia.app.ui.invitation.InvitationRoute
 import com.curolia.app.ui.list.ListMap
 import com.curolia.app.ui.list.ListRoute
 import com.curolia.app.ui.list.ListSource
+import com.curolia.app.ui.list.parseOwner
 import com.curolia.app.ui.map.MapSource
 import com.curolia.app.ui.map.MapView
 import com.curolia.app.ui.map.parseMapChoices
@@ -396,6 +397,7 @@ class NativeScreenPlugin : Plugin() {
         description = params.getString("description")?.trim()?.ifEmpty { null },
         path = params.getString("path")!!,
         views = parseViews(params.getString("views")),
+        owner = params.getString("owner")?.let(::parseOwner),
     )
 
     private fun rest() = SupabaseRest(
