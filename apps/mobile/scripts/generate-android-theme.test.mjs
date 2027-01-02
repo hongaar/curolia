@@ -12,6 +12,18 @@ test("the Android colors match the web tokens", () => {
   );
 });
 
+test("notifications have the theme's primary color", () => {
+  const color = render().match(/^ {4}primary = Color\(0xFF(\w+)\)/m)[1];
+  const xml = fs.readFileSync(
+    new URL(
+      "../android/app/src/main/res/values/notifications.xml",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  assert.match(xml, new RegExp(`#${color}<`));
+});
+
 test("the opening screen has the theme's background", () => {
   const [light, dark] = [
     ...render().matchAll(/^ {4}background = Color\(0xFF(\w+)\)/gm),

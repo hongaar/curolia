@@ -117,7 +117,7 @@ native_sign_up() {
   adb shell input keyevent BACK
   # The screen is drawn anew from the address, which still says "sign up".
   wait_for "native:Create account" || return 1
-  tap "native:Sign in" && wait_for "native:Forgot password?" || return 1
+  tap "native:Sign in" && wait_for "native:Use a passkey" || return 1
   tap "native:field:1" && sleep 1 && type_whole "$1" || return 1
   # The keyboard covers the password field, so it is reached with Tab instead of a tap.
   adb shell input keyevent TAB && sleep 1 || return 1
@@ -202,6 +202,7 @@ map_controls() {
   pin_add || return 1
   map_timeline || return 1
   settings || return 1
+  push_tap || return 1
   profile || return 1
   map_settings || return 1
   whats_new || return 1
@@ -211,7 +212,98 @@ map_controls() {
   map_plugins || return 1
   public_profile || return 1
   small_pages || return 1
+  site_links || return 1
+  tags || return 1
+  new_map || return 1
   sign_out || return 1
+}
+
+# Taps the button that sends a form in a sheet. The keyboard may cover it, and the back button
+# then takes the keyboard away first.
+send_form() {
+  sleep 1
+  reread_screen || return 1
+  if ! python3 "$here/android-screen.py" has "$out/screen.xml" "native:$1"; then
+    adb shell input keyevent BACK
+  fi
+  wait_for "native:$1" && tap "native:$1"
+}
+
+# Waits, for at most 20 seconds, until the tag forms say this in the device's log.
+tags_did() {
+  for _ in $(seq 1 10); do
+    adb logcat -d -s CuroliaTags | grep -q "$1" && return 0
+    sleep 2
+  done
+  echo "The tag form did not get to \"$1\"."
+  return 1
+}
+
+# Makes a tag from the native map's list of tags and gives it another color.
+tags() {
+  wait_for "native:Tag filters" && tap "native:Tag filters" && wait_for "native:New tag…" || return 1
+  tap "native:New tag…" && wait_for "native:Create tag" || return 1
+  tap "native:field:2" && sleep 1 && type_whole "Hikes" || return 1
+  report tag-new
+  send_form "Create tag" && tags_did "Tag added" || return 1
+  wait_for "native:Tag filters" && tap "native:Tag filters" && wait_for "native:Edit tag Hikes" || return 1
+  tap "native:Edit tag Hikes" && wait_for "native:Save tag" || return 1
+  tap "native:Color 20" && sleep 1 && send_form "Save tag" && tags_did "Tag changed" || return 1
+  wait_for "native:Tag filters" && tap "native:Tag filters" && wait_for "native:Hikes" || return 1
+  report tag-changed
+  adb shell input keyevent BACK
+  wait_for "native:Fit pins" || return 1
+  echo "Made a tag on the native map and gave it another color."
+}
+
+# Makes a second map from the list of maps; the app then opens it, and the list has both.
+new_map() {
+  wait_for "native:My map" && tap "native:My map" && wait_for "native:New map…" || return 1
+  tap "native:New map…" && wait_for "native:Create" || return 1
+  tap "native:field:2" && sleep 1 && type_whole "Second" || return 1
+  report map-new
+  send_form "Create" || return 1
+  # The form closes once the map is made; until then its field also says "Second".
+  for _ in $(seq 1 15); do
+    sleep 2
+    reread_screen || continue
+    python3 "$here/android-screen.py" has "$out/screen.xml" "native:Create" || break
+  done
+  wait_for "native:Second" && tap "native:Second" && wait_for "native:New map…" && wait_for "native:My map" || return 1
+  report map-made
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Made a second map, which opened, and found both in the list of maps."
+}
+
+# Waits until an app other than ours is in front, which for a web page is the browser.
+wait_for_browser() {
+  for _ in $(seq 1 15); do
+    sleep 2
+    if adb shell dumpsys activity activities | grep -m 1 "ResumedActivity" | grep -v "$package" | grep -qi "chrome\|browser"; then return 0; fi
+  done
+  echo "$1 did not open in the browser. In front is:"
+  adb shell dumpsys activity activities | grep "ResumedActivity" || true
+  return 1
+}
+
+# Opens links to the site as another app would. This build is not signed with the key the site
+# names, so the script allows the links by hand, as a person can in Android's settings.
+site_links() {
+  local view="am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE"
+  adb shell pm set-app-links-user-selection --user 0 --package "$package" true curolia.com || return 1
+  adb shell "$view -d https://curolia.com/privacy" > /dev/null
+  wait_for "native:Privacy Policy" || return 1
+  report site-link
+  # A page for the browser: Android itself leaves it there.
+  adb shell "$view -d 'https://curolia.com/reset-password#token=check'" > /dev/null
+  wait_for_browser "The link in an email" || return 1
+  # Android before 15 sends such a page to the app, which hands it to the browser.
+  adb shell "$view -d https://curolia.com/for/families -n $package/.MainActivity" > /dev/null
+  wait_for_browser "A page without a screen in the app" || return 1
+  adb shell "$view -d https://curolia.com/" > /dev/null
+  wait_for "native:Account" || return 1
+  echo "Links to the site opened the app, and the site's other pages the browser."
 }
 
 # Signs out from the account menu, which ends on the native welcome. Android's back button
@@ -270,18 +362,24 @@ small_pages() {
   echo "Opened About, a text, the licenses, the API docs and the API keys, and made and revoked a key."
 }
 
-# Opens the person's own public profile, which Android draws itself, from What's new.
+# Opens the person's own public profile, which Android draws itself, from What's new, and its list of followers.
 public_profile() {
   wait_for "native:Account" && tap "native:Account" && wait_for "native:What's new" || return 1
   tap "native:What's new" && wait_for "native:View my profile" || return 1
   tap "native:View my profile" && wait_for "native:Edit profile" || return 1
   report public-profile
-  wait_for "native:Followers" || return 1
+  # The number opens the list of followers, which a new account has none of.
+  wait_for "native:Followers:*" && tap "native:Followers:*" || return 1
+  wait_for "native:No followers yet." || return 1
+  report followers
+  # Android's back button closes the list first, then leaves the page.
+  adb shell input keyevent BACK
+  sleep 2
   adb shell input keyevent BACK
   wait_for "native:View my profile" || return 1
   adb shell input keyevent BACK
   wait_for "native:Account" || return 1
-  echo "Opened the native public profile from What's new."
+  echo "Opened the native public profile from What's new, and its empty list of followers."
 }
 
 # Opens the list of plugins Android draws itself from the account menu and turns one on, which
@@ -516,6 +614,12 @@ change_password() {
   report settings-password
 }
 
+# A passkey cannot be made here: Android only allows that in the app as Google Play signs it.
+passkeys() {
+  scroll_to "native:No passkeys yet." 7 4 || return 1
+  report settings-passkeys
+}
+
 # Opens the account menu on the native map and the settings Android draws itself, chooses the
 # dark theme, which goes to the web app and comes back, saves a notification choice and changes
 # the password.
@@ -542,6 +646,7 @@ settings() {
   scroll_to "native:Notification preferences saved" 7 5 || return 1
   report settings
   change_password || return 1
+  passkeys || return 1
   # Back to how it was, for whoever looks at later pictures.
   scroll_to "native:System" 3 8 && tap "native:System" && wait_for "native:Active appearance*" || return 1
   adb shell input keyevent BACK
@@ -549,17 +654,29 @@ settings() {
   echo "Opened the native settings from the account menu, chose a theme, saved a notification choice and changed the password."
 }
 
+# Starts the app as Android does when a push notification is tapped: with the values of the message.
+# The emulator's app has no Firebase, so no real message can arrive.
+push_tap() {
+  adb shell am start -n "$package/.MainActivity" --es action_path /plugins > /dev/null || return 1
+  wait_for "native:Plugins" || return 1
+  report push-tap
+  adb shell input keyevent BACK
+  wait_for "native:Account" || return 1
+  echo "Opened the address of a tapped push notification, and went back to the map."
+}
+
 # Switches to the gallery and the blog, which Android draws itself, and back to the map.
 map_lists() {
   wait_for "native:Gallery" && tap "native:Gallery" && wait_for "native:oldest first" || return 1
-  wait_for "native:4 Mar 2026" && wait_for "native:1 photo" || return 1
+  wait_for "native:4 Mar 2026" && scroll_to "native:1 photo" 7 5 || return 1
   # The tag chosen on the map still filters here; its button shows how many are chosen.
   wait_for "native:1" && tap "native:Filter by tag" && wait_for "native:Show all pins" || return 1
   # The open sheet hides the list from the screen's text, so the pins are looked for once it is closed.
   tap "native:Show all pins" || return 1
   sleep 2
   adb shell input keyevent BACK
-  wait_for "native:2 Mar 2026" || return 1
+  # The end of a card may be below the screen's edge, under the header.
+  scroll_to "native:2 Mar 2026" 7 5 || return 1
   sleep 5
   report gallery
   # A pin's page slides up over the gallery, and Android's back button slides it down again.
@@ -568,10 +685,11 @@ map_lists() {
   # After a swipe to the next pin, back still leads to the gallery, and another pin opens from there.
   drag 5 5 8 2 && wait_for "native:The tram" || return 1
   adb shell input keyevent BACK
-  wait_for "native:chronological" && wait_for "native:2 Mar 2026" || return 1
-  tap "native:2 Mar 2026" && wait_for "native:Back" || return 1
+  wait_for "native:chronological" && wait_for "native:2 Mar 2026" || return 1
+  tap "native:2 Mar 2026" && wait_for "native:Back" || return 1
   adb shell input keyevent BACK
-  wait_for "native:chronological" || return 1
+  # Back at the top, where the header's sentence is.
+  wait_for "native:Filter by tag" && scroll_to "native:chronological" 4 8 || return 1
   tap "native:chronological" && wait_for "native:Order" || return 1
   tap "native:Created" && wait_for "native:newest first" || return 1
   # The blog is a screen of its own, so it shows the order only if the phone kept it.
@@ -586,9 +704,13 @@ map_lists() {
   report blog-photo
   adb shell input keyevent BACK
   wait_for "native:Pin details" || return 1
-  # Once scrolled only the logo is in view; a tap on it opens the bar.
+  # Once scrolled only the logo is in view; a tap on it opens the bar with the account button.
   wait_for "native:Show toolbar" && tap "native:Show toolbar" && wait_for "native:Curolia" || return 1
   report blog-toolbar
+  tap "native:Account" && wait_for "native:Sign out" || return 1
+  report blog-account
+  adb shell input keyevent BACK
+  wait_for "native:Pin details" || return 1
   tap "native:Map" && wait_for "native:Tag filters" || return 1
   echo "Looked at the gallery and the blog, changed their tags and order, and went back to the map."
 }
@@ -918,7 +1040,16 @@ map_search() {
   report pin-sheet
   adb shell input keyevent BACK
   sleep 3
-  echo "Found a pin with the search and opened it."
+  # The search also finds what the app can do: "Noti" finds the notifications.
+  wait_for "native:Search" && tap "native:Search" && wait_for "native:Actions" || return 1
+  report search-start
+  adb shell input text "Noti"
+  wait_for "native:Notifications" || return 1
+  report search-action
+  tap "native:Notifications" && wait_for "native:Nothing here yet." || return 1
+  adb shell input keyevent BACK
+  wait_for "native:Search" || return 1
+  echo "Found a pin with the search and opened it, and opened the notifications from the search."
 }
 
 # Holds the work the native map did on this journey against apps/mobile/map-budgets.json.

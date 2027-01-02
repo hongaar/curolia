@@ -33,29 +33,61 @@ if git fetch --quiet origin next-release 2>/dev/null; then
   fi
 fi
 
-# The What's new text can be edited in the PR, so keep it and only add lines for new commits.
-whats_new=
-since=$released
-if [ -n "$pr" ] && [ -n "$proposed" ]; then
+# Propose one line for What's new: the most important change, and "& more…" when there are others.
+# `Highlight: …` in a PR's description marks it, and the newest one wins. Without one it is the
+# `What's new: …` line of the largest feature, then of the largest other change, then the title
+# of the largest feature.
+commits=$(git log --first-parent --reverse --format='%H %s' "$released..$commit" |
+  while read -r hash subject; do
+    [[ $subject =~ \(#([0-9]+)\)$ ]] || continue
+    number=${BASH_REMATCH[1]}
+    size=$(git diff --numstat "$hash^" "$hash" -- . ':!*package-lock.json' |
+      awk '{n += $1 + $2} END {print n + 0}')
+    jq -n --argjson number "$number" --argjson size "$size" --arg subject "$subject" \
+      '{$number, $size, $subject}'
+  done | jq -s .)
+# Read the descriptions in pages, because one request for each PR can hit the hourly limit.
+prs='[]'
+page=1
+oldest=$(jq 'map(.number) | min // empty' <<< "$commits")
+while [ -n "$oldest" ]; do
+  batch=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=closed&base=main&sort=created&direction=desc&per_page=100&page=$page" \
+    --jq 'map({number, body: (.body // "")})')
+  prs=$(jq -s 'add' <<< "$prs$batch")
+  if jq -e --argjson oldest "$oldest" 'length < 100 or .[-1].number <= $oldest' <<< "$batch" > /dev/null; then
+    break
+  fi
+  page=$((page + 1))
+done
+whats_new=$(jq -rn --slurpfile commits <(echo "$commits") --slurpfile prs <(echo "$prs") '
+  def line($name): [match("(?m)^" + $name + ": *(\\S[^\\r\\n]*)").captures[0].string][0];
+  ($prs[0] | map({key: "\(.number)", value: .body}) | from_entries) as $bodies
+  | [$commits[0] | to_entries[] | .key as $order | .value
+      | ($bodies["\(.number)"] // "") as $body
+      | (.subject | test("^feat(\\([^)]*\\))?!?: ")) as $feature
+      | ($body | line("Highlight")) as $highlight
+      | ($body | line("What\u0027s new")) as $line
+      | if $highlight then {rank: [3, $order], text: $highlight}
+        elif $line then {rank: [(if $feature then 2 else 1 end), .size], text: $line}
+        elif $feature then
+          {rank: [0, .size],
+           text: (.subject | sub("^[^:]*: "; "") | sub(" \\(#\\d+\\)$"; "") | (.[:1] | ascii_upcase) + .[1:] + ".")}
+        else empty end]
+  | sort_by(.rank)
+  | if length == 0 then "" else .[-1].text + (if length > 1 then "\n& more…" else "" end) end')
+
+# The text can be edited in the PR. The checksum in the description is of the text this script
+# proposed, so text that no longer matches it was edited (or cleared) and stays as it is.
+checksum=$(sha256sum <<< "$whats_new" | cut -d' ' -f1)
+if [ -n "$pr" ]; then
   body=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr" --jq '.body // ""' | tr -d '\r')
-  if grep -q "^### What's new" <<< "$body"; then
-    whats_new=$(sed -n "/^### What's new/,/^### /{/^### /!p}" <<< "$body" | sed '/./,$!d')
-    since=$proposed
+  current=$(sed -n "/^### What's new/,/^### /{/^### /!p}" <<< "$body" | sed '/./,$!d')
+  previous=$(sed -n 's/^<!-- proposed-whats-new: \([0-9a-f]*\) -->$/\1/p' <<< "$body")
+  if [ "$(sha256sum <<< "$current" | cut -d' ' -f1)" != "$previous" ]; then
+    whats_new=$current
+    checksum=$previous
   fi
 fi
-while read -r subject; do
-  line=
-  if [[ $subject =~ \(#([0-9]+)\)$ ]]; then
-    line=$(gh api "repos/$GITHUB_REPOSITORY/pulls/${BASH_REMATCH[1]}" --jq '.body // ""' |
-      tr -d '\r' | sed -n "s/^What's new: *//p")
-  fi
-  # Without a What's new line in the PR, only features are worth announcing.
-  if [ -z "$line" ] && [[ $subject =~ ^feat(\([^\)]*\))?!?:\ (.*)$ ]]; then
-    line=${BASH_REMATCH[2]% (#*)}
-    line="${line^}."
-  fi
-  if [ -n "$line" ]; then whats_new+="${whats_new:+$'\n'}$line"; fi
-done < <(git log --first-parent --reverse --format=%s "$since..$commit")
 
 changes=$(git log --first-parent --format='- %s' "$released..$commit")
 count=$(git rev-list --first-parent --count "$released..$commit")
@@ -90,9 +122,16 @@ $whats_new
 
 ### All changes
 
+<details>
+<summary>${title#Release: }</summary>
+
 ${changes//@/@$'\xe2\x80\x8b'}
 
-[All code changes]($repo_url/compare/$released...$commit)"
+</details>
+
+[All code changes]($repo_url/compare/$released...$commit)
+
+<!-- proposed-whats-new: $checksum -->"
 
 if [ -n "$pr" ]; then
   gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$pr" -f title="$title" -f body="$body" --jq .html_url

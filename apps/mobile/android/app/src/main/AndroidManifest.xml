@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -33,7 +33,83 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.curolia.app" android:host="plugins" />
             </intent-filter>
+
+            <!--
+                Links to the site open the app. Android checks at installation that the site agrees
+                (/.well-known/assetlinks.json). The host is that of SITE_ORIGIN in build.gradle.
+                The groups, which Android 15 and newer read, leave pages without a screen in the
+                browser; on older versions MainActivity hands those over (opensOnWebsite in
+                Routes.kt, so change both together).
+            -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${siteHost}" />
+                <uri-relative-filter-group android:allow="false" tools:targetApi="35">
+                    <data android:path="/reset-password" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false" tools:targetApi="35">
+                    <data android:path="/confirm-email" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false" tools:targetApi="35">
+                    <data android:path="/plugins-overview" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false" tools:targetApi="35">
+                    <data android:pathPrefix="/for/" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false" tools:targetApi="35">
+                    <data android:pathPrefix="/stories/" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false" tools:targetApi="35">
+                    <data android:path="/admin" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false" tools:targetApi="35">
+                    <data android:pathPrefix="/admin/" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false" tools:targetApi="35">
+                    <data android:pathPrefix="/api/" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false" tools:targetApi="35">
+                    <data android:pathPrefix="/cms-preview/" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false" tools:targetApi="35">
+                    <data android:pathPattern=".*\\..*" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="false" tools:targetApi="35">
+                    <data android:queryPattern=".*plugin_oauth=.*" />
+                </uri-relative-filter-group>
+                <uri-relative-filter-group android:allow="true" tools:targetApi="35">
+                    <data android:pathPrefix="/" />
+                </uri-relative-filter-group>
+            </intent-filter>
         </activity>
+
+        <!-- For passkeys; see session/PhonePasskeys.kt. -->
+        <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
+
+        <!-- Push notifications (push/Push.kt). -->
+        <service android:name=".push.PushService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- Only for people who turn them on. -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
+        <!-- Reach a phone by its Firebase installation id, which replaces registration tokens. -->
+        <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="true" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/logo"
+        />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification"
+        />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="@string/notification_channel"
+        />
     </application>
 
     <!-- Permissions -->

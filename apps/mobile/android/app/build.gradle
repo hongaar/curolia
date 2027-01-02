@@ -16,6 +16,9 @@ def webEnvFile = file('../../../web/.env')
 if (webEnvFile.exists()) webEnvFile.withInputStream { webEnv.load(it) }
 def supabaseSetting = { String name -> System.getenv(name) ?: webEnv.getProperty(name, '') }
 
+// The site people's links start with, and where the links in emails lead.
+def siteOrigin = supabaseSetting('VITE_SITE_ORIGIN') ?: 'https://curolia.com'
+
 android {
     namespace = "com.curolia.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -28,8 +31,11 @@ android {
         buildConfigField 'String', 'SUPABASE_PUBLISHABLE_KEY', "\"${supabaseSetting('VITE_SUPABASE_PUBLISHABLE_KEY')}\""
         // Resized images; off unless the web app's setting says "supabase".
         buildConfigField 'String', 'IMAGE_RESIZING', "\"${supabaseSetting('VITE_IMAGE_RESIZING')}\""
-        // The site people's links start with, and where the links in emails lead.
-        buildConfigField 'String', 'SITE_ORIGIN', "\"${supabaseSetting('VITE_SITE_ORIGIN') ?: 'https://curolia.com'}\""
+        buildConfigField 'String', 'SITE_ORIGIN', "\"${siteOrigin}\""
+        // The site whose links open the app, in the manifest.
+        manifestPlaceholders.siteHost = new URI(siteOrigin).host
+        // Names the site whose passkeys the app may use; the site names the app in the same file.
+        resValue 'string', 'asset_statements', "\"[{\\\"include\\\": \\\"${siteOrigin}/.well-known/assetlinks.json\\\"}]\""
         // Cloudflare Turnstile's key for the sign in forms; empty where the project asks for no such check.
         buildConfigField 'String', 'TURNSTILE_SITE_KEY', "\"${supabaseSetting('VITE_TURNSTILE_SITE_KEY')}\""
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -56,6 +62,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        resValues = true
     }
     buildTypes {
         debug {
@@ -96,7 +103,10 @@ dependencies {
     // Android 17's own location button.
     implementation 'androidx.core.locationbutton:locationbutton-compose:1.0.0-alpha01'
     // Push notifications.
-    implementation 'com.google.firebase:firebase-messaging:25.0.1'
+    implementation 'com.google.firebase:firebase-messaging:26.0.3'
+    // Passkeys; the second part is what Android 13 and older need.
+    implementation "androidx.credentials:credentials:$androidxCredentialsVersion"
+    implementation "androidx.credentials:credentials-play-services-auth:$androidxCredentialsVersion"
     // Loads and caches photos for native screens. Coil 3.7 needs a newer Kotlin than $kotlinVersion;
     // raise it together with Kotlin.
     implementation 'io.coil-kt.coil3:coil-compose:3.3.0'

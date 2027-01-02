@@ -22,6 +22,7 @@ import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.map.parseHexColor
 import com.curolia.app.ui.pin.PinPhoto
 import com.curolia.app.ui.pin.Reaction
+import com.curolia.app.ui.map.SheetForm
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Assert.assertEquals
@@ -41,7 +42,7 @@ class ListScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val map = ListMap("m", "Italy 2026", "Two weeks from Rome to the lakes.", "/anna/italy")
+    private val map = ListMap("m", "Italy 2026", "Two weeks from Rome to the lakes.", "/anna/italy", emoji = "🍝")
     private val owner = ListOwner("Anna", "Always looking for the next lake.", "https://example.com/anna.jpg", "/anna")
     private val summaries = mapOf("2" to PinSummary(listOf(Reaction("👍", 3), Reaction("❤️", 1)), comments = 2))
     private val wide = PinPhoto("w", "", 4000, 3000)
@@ -116,6 +117,29 @@ class ListScreenshotTest {
         assertEquals(listOf("/anna/italy/map", "/anna/italy/settings"), went)
         scrollOn()
         compose.onNodeWithContentDescription("Show toolbar").assertExists()
+        compose.onNodeWithContentDescription("Account").assertDoesNotExist()
+    }
+
+    /** The account menu is there without the map, which may be turned off. */
+    @Test
+    fun accountMenu() {
+        val went = mutableListOf<String>()
+        capture(MapView.Blog, dark = false, ListState.Loaded(pins), onNavigate = { went += it }, map = map.copy(views = setOf(MapView.Blog))) {
+            scrollOn()
+            compose.onNodeWithContentDescription("Show toolbar").performClick()
+            compose.onNodeWithContentDescription("Account").performClick()
+        }
+        compose.onNodeWithText("Settings").performClick()
+        assertEquals(listOf("/settings"), went)
+    }
+
+    /** A visitor who is not signed in gets the sign in instead of a menu. */
+    @Test
+    fun accountOfAVisitor() {
+        val went = mutableListOf<String>()
+        capture(MapView.Gallery, dark = true, ListState.Loaded(pins), onNavigate = { went += it }, maps = emptyList(), account = ListAccount(signedIn = false), map = map.copy(name = "Three months along the coast of the Mediterranean"))
+        compose.onNodeWithContentDescription("Account").performClick()
+        assertEquals(listOf("/login"), went)
     }
 
     @Test
@@ -183,6 +207,21 @@ class ListScreenshotTest {
     @Test
     fun tags() = capture(MapView.Gallery, dark = true, ListState.Loaded(pins), filter = setOf("t1"), opened = ListMenu.Tags)
 
+    /** Who may change the map sees all of its tags, with a pencil on each and "New tag…". */
+    @Test
+    fun tagsToChange() = capture(MapView.Blog, dark = false, ListState.Loaded(pins), opened = ListMenu.Tags, canEdit = true, mapTags = mapTags)
+
+    @Test
+    fun mapsWithNewMap() = capture(MapView.Gallery, dark = false, ListState.Loaded(pins), opened = ListMenu.Maps)
+
+    @Test
+    fun editTag() = capture(MapView.Gallery, dark = false, ListState.Loaded(pins), canEdit = true, mapTags = mapTags, openForm = SheetForm.edit(mapTags.last()))
+
+    private val mapTags = listOf(
+        PinTag("t1", "Food", "🍝", 0xFF6366F1.toInt()),
+        PinTag("t9", "Someday", null, 0xFF2D6A5D.toInt()),
+    )
+
     private fun capture(
         view: MapView,
         dark: Boolean,
@@ -194,7 +233,11 @@ class ListScreenshotTest {
         openPhoto: Pair<String, Int>? = null,
         map: ListMap = this.map,
         summaries: Map<String, PinSummary> = emptyMap(),
+        account: ListAccount = ListAccount(person = "Anna", avatar = "https://example.com/anna.jpg", unread = 2),
         onNavigate: (String) -> Unit = {},
+        canEdit: Boolean = false,
+        mapTags: List<PinTag> = emptyList(),
+        openForm: SheetForm? = null,
         before: () -> Unit = {},
     ) {
         compose.setContent {
@@ -213,8 +256,12 @@ class ListScreenshotTest {
                         filter = filter,
                         opened = opened,
                         maps = maps,
+                        account = account,
                         openPhoto = openPhoto,
                         summaries = summaries,
+                        canEdit = canEdit,
+                        mapTags = mapTags,
+                        openForm = openForm,
                     )
                 }
             }

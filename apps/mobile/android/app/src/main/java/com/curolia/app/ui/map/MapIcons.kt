@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
  * They are drawn in the color the `Icon` that shows them is given.
  */
 
-private fun lucide(name: String, vararg paths: String): ImageVector =
+internal fun lucide(name: String, vararg paths: String): ImageVector =
     ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
         for (path in paths) {
             addPath(
@@ -72,6 +72,21 @@ val PanelIcon: ImageVector = lucide(
 val CommentIcon: ImageVector = lucide(
     "Comment",
     "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719",
+)
+
+/** Lucide's `key-round`, for signing in with a passkey. */
+val KeyIcon: ImageVector = lucide(
+    "Key",
+    "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z",
+    "M16.5 7.5h.01",
+)
+
+/** Lucide's `user-minus`, the web's button that takes a follower away. */
+val UserMinusIcon: ImageVector = lucide(
+    "UserMinus",
+    "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+    "M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0",
+    "M22 11h-6",
 )
 
 /** Lucide's `grip-vertical`, the handle to drag a photo by. */

@@ -1,8 +1,9 @@
 import { Capacitor } from "@capacitor/core";
 
 /**
- * A passkey belongs to the website's domain. The mobile apps run the web app on `localhost`,
- * where the site's passkeys do not work, so they do not offer them.
+ * A passkey belongs to the website's domain. The iOS app runs the web app on `localhost`, where
+ * the site's passkeys do not work, so it does not offer them. The Android app has its own code
+ * with the same words (`session/Passkeys.kt`).
  */
 export function passkeysAvailable(): boolean {
   return (

@@ -417,3 +417,4 @@ internal fun Problem(text: String) {
 }
 
 /** Room for one emoji, which can be several characters long. */
+internal const val MAX_ICON_LENGTH = 16

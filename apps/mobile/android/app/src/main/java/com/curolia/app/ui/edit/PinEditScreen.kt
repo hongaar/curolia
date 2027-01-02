@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.curolia.app.ui.form.FormButton
 import com.curolia.app.ui.form.FormField
 import com.curolia.app.ui.form.FormOutlinedButton
+import com.curolia.app.ui.form.Hint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -99,7 +100,13 @@ import com.curolia.app.ui.map.SlidingSheet
 import com.curolia.app.ui.map.mapStyle
 import com.curolia.app.ui.mapsettings.MAX_COVER_SIDE
 import org.json.JSONObject
+import com.curolia.app.ui.map.FormSheets
 import com.curolia.app.ui.map.PinTag
+import com.curolia.app.ui.map.SheetForm
+import com.curolia.app.ui.map.TAG_FAILED
+import com.curolia.app.ui.tags.TagDraft
+import com.curolia.app.ui.tags.TagSource
+import com.curolia.app.ui.tags.save
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -162,9 +169,12 @@ fun PinEditRoute(
     maps: List<MapChoice>,
     plugins: Set<String>,
     pluginNames: Map<String, String>,
+    /** Adds a tag to the pin's map, for "New tag…". */
+    tagSource: TagSource? = null,
     onBack: () -> Unit,
     onNavigate: (path: String) -> Unit,
 ) {
+    var tagForm by remember(id) { mutableStateOf<SheetForm.Tag?>(null) }
     var state by remember(id) { mutableStateOf<PinEditState>(PinEditState.Loading) }
     var attempt by remember(id) { mutableIntStateOf(0) }
     var mapId by remember(id) { mutableStateOf<String?>(null) }
@@ -413,6 +423,24 @@ fun PinEditRoute(
     }
 
     PinEditScreen(
+        tagForm = tagForm,
+        onTagForm = { tagForm = it },
+        // As on the web: the new tag is put on the pin at once.
+        onSaveTag = { draft, done ->
+            val map = mapId
+            if (map == null || tagSource == null) {
+                done(TAG_FAILED)
+            } else {
+                scope.launch {
+                    val added = withContext(Dispatchers.IO) { runCatching { tagSource.save(map, null, draft) to tagSource.tags(map) }.getOrNull() }
+                    if (added != null) {
+                        Log.i("CuroliaTags", "Tag added")
+                        (state as? PinEditState.Editing)?.let { state = it.copy(tags = added.second, draft = it.draft.copy(tagIds = it.draft.tagIds + added.first)) }
+                    }
+                    done(TAG_FAILED.takeIf { added == null })
+                }
+            }
+        },
         state = state,
         photo = { photo, modifier -> AsyncImage(model = photo.url, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier) },
         photoActions = photoActions,
@@ -524,6 +552,10 @@ fun PinEditScreen(
     extraActions: ExtraActions = ExtraActions(),
     /** What is open when the form is first drawn. */
     start: FormStart = FormStart(),
+    /** The form for a new tag, which "New tag…" opens; [onSaveTag] adds the tag and tells why it failed, or null. */
+    tagForm: SheetForm.Tag? = null,
+    onTagForm: (SheetForm.Tag?) -> Unit = {},
+    onSaveTag: (draft: TagDraft, done: (String?) -> Unit) -> Unit = { _, done -> done(null) },
 ) {
     var confirming by remember { mutableStateOf(false) }
     // The fact about the place that is being typed, and the lists that are open.
@@ -608,18 +640,18 @@ fun PinEditScreen(
                         PhotoImports(state, photo, extraActions, start.commonsChosen)
                     }
                     LinksEditor(state, onLinkDraft, onAddLink, onRemoveLink)
-                    if (state.tags.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FieldName("Tags")
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                for (tag in state.tags) {
-                                    val chosen = tag.id in draft.tagIds
-                                    TagChoice(tag, chosen) {
-                                        onDraft(draft.copy(tagIds = if (chosen) draft.tagIds - tag.id else draft.tagIds + tag.id))
-                                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FieldName("Tags")
+                        if (state.tags.isEmpty()) Hint("No tags yet.")
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (tag in state.tags) {
+                                val chosen = tag.id in draft.tagIds
+                                TagChoice(tag, chosen) {
+                                    onDraft(draft.copy(tagIds = if (chosen) draft.tagIds - tag.id else draft.tagIds + tag.id))
                                 }
                             }
                         }
+                        FormOutlinedButton(onClick = { onTagForm(SheetForm.newTag()) }, enabled = !state.busy) { Text("New tag…") }
                     }
                     PlaceFactsEditor(state, factDraft, { factDraft = it }, onAdd = { addingDetail = true }, extraActions)
                     if (SPOTIFY in state.extras.plugins) MusicEditor(state, photo, extraActions, start.musicQuery)
@@ -677,6 +709,11 @@ fun PinEditScreen(
                 onDelete()
             },
         )
+    }
+    // Over the form, as the web's tag dialog is.
+    BackHandler(enabled = tagForm != null && LocalScreenInFront.current) { onTagForm(null) }
+    Box(Modifier.fillMaxSize()) {
+        FormSheets(tagForm, { onTagForm(it as? SheetForm.Tag) }, onNewMap = { _, _, done -> done(null) }, onSaveTag = { _, draft, done -> onSaveTag(draft, done) })
     }
 }
 

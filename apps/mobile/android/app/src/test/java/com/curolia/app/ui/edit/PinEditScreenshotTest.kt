@@ -29,6 +29,8 @@ import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.pin.PinLink
 import com.curolia.app.ui.pin.PinPhoto
 import com.curolia.app.ui.map.parseHexColor
+import com.curolia.app.ui.map.SheetForm
+import com.curolia.app.ui.tags.TagDraft
 import com.curolia.app.ui.theme.CuroliaTheme
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -343,8 +345,12 @@ class PinEditScreenshotTest {
         compose.onRoot().captureRoboImage()
     }
 
-    private fun capture(dark: Boolean, state: PinEditState, height: Int = 720) {
-        show(dark, state, height)
+    /** "New tag…" opens the tag's form over the pin's. */
+    @Test
+    fun newTag() = capture(dark = false, PinEditState.Editing(tags, draft), tagForm = SheetForm.Tag(null, TagDraft(color = "#5f81e7")))
+
+    private fun capture(dark: Boolean, state: PinEditState, height: Int = 720, tagForm: SheetForm.Tag? = null) {
+        show(dark, state, height, tagForm = tagForm)
         compose.onRoot().captureRoboImage()
     }
 
@@ -356,6 +362,7 @@ class PinEditScreenshotTest {
         onPlaceName: (String) -> Unit = {},
         extraActions: ExtraActions = ExtraActions(),
         start: FormStart = FormStart(),
+        tagForm: SheetForm.Tag? = null,
     ) {
         compose.setContent {
             CuroliaTheme(dark = dark) {
@@ -368,6 +375,7 @@ class PinEditScreenshotTest {
                         placeMap = { _, _ -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceVariant)) },
                         onPlacing = {}, onMove = {}, onLinkDraft = {}, onAddLink = {}, onRemoveLink = {}, onDraft = {}, onBack = {}, onRetry = {}, onPlaceName = onPlaceName, onDelete = {}, onSave = {},
                         extraActions = extraActions, start = start,
+                        tagForm = tagForm,
                     )
                 }
             }

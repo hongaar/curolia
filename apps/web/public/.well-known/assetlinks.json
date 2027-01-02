@@ -1,0 +1,15 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.get_login_creds",
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.curolia.app",
+      "sha256_cert_fingerprints": [
+        "08:B5:46:4D:E1:23:A9:0C:6B:A6:AF:00:98:A4:5B:78:42:C4:AB:59:64:B8:29:92:BB:49:1C:D9:CD:D7:02:29"
+      ]
+    }
+  }
+]

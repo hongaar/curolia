@@ -54,7 +54,7 @@ export async function validateProfileSlugInput(
     return claimError.message;
   }
   if (claimed !== slugified) {
-    return `“${slugified}” is already taken. Try a different profile URL.`;
+    return `“${slugified}” is not available. Try a different profile URL.`;
   }
 
   return null;
