@@ -184,8 +184,7 @@ map_controls() {
   map_location || return 1
   map_speed || return 1
   pin_page || return 1
-  adb shell input keyevent BACK
-  sleep 3
+  close_sheet || return 1
   map_lists || return 1
   pin_delete || return 1
   pin_add || return 1
@@ -554,6 +553,11 @@ map_lists() {
   # A pin's page slides up over the gallery, and Android's back button slides it down again.
   tap "native:2 Mar 2026" && wait_for "native:Back" || return 1
   report gallery-pin
+  # After a swipe to the next pin, back still leads to the gallery, and another pin opens from there.
+  drag 5 5 8 2 && wait_for "native:The tram" || return 1
+  adb shell input keyevent BACK
+  wait_for "native:chronological" && wait_for "native:2 Mar 2026" || return 1
+  tap "native:2 Mar 2026" && wait_for "native:Back" || return 1
   adb shell input keyevent BACK
   wait_for "native:chronological" || return 1
   tap "native:chronological" && wait_for "native:Order" || return 1
@@ -823,14 +827,25 @@ pin_page() {
   # A swipe to the right over the cover photo, which does not scroll sideways itself.
   drag 2 2 2 8 && wait_for "native:2 March 2026" || return 1
   report pin-neighbor
-  # Back leads through the pins that were opened, then to the map.
-  adb shell input keyevent BACK
-  wait_for "native:The tram" || return 1
+  # And a swipe to the left leads to Lisbon again.
+  drag 5 5 8 2 && wait_for "native:The tram" || return 1
   # Pulling the page down from its top goes back to the sheet on the map, as the back button does.
   drag 3 8
   wait_for "native:Open pin" || return 1
   report pin-pulled-down
   echo "Opened a pin's page with its text, photo and link, looked at the photo, went to the pin before it, and pulled the page down to go back to the map."
+}
+
+# Closes the open pin's sheet with a tap on the map beside the markers: the sea west of Lisbon.
+close_sheet() {
+  local size
+  size=$(adb shell wm size | tr -d '\r' | sed -n 's/.*: \([0-9]*\)x\([0-9]*\)$/\1 \2/p' | tail -1)
+  adb shell input tap $((${size% *} * 10 / 100)) $((${size#* } * 40 / 100))
+  wait_for "native:Tag filters" || {
+    echo "A tap on the map did not close the pin's sheet."
+    return 1
+  }
+  echo "Closed the pin's sheet with a tap on the map."
 }
 
 # Searches the native map for a seeded pin and opens it from the results.
