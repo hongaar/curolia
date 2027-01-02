@@ -441,8 +441,7 @@ collections:
           label: Large photo on the story's own page,
           widget: object,
           required: false,
-          hint: Without it,
-          the first photo of the story is used.,
+          hint: "Without it, the first photo of the story is used.",
           fields: *image,
         }
 

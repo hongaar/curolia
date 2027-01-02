@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -89,6 +89,55 @@ describe("CmsPreview", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "A draft section" }),
     ).toBeInTheDocument();
+    port.close();
+  });
+
+  it("draws a story on a landing page and on its own page", async () => {
+    const ready = fakeEditor();
+    // Browsers now answer with a promise.
+    vi.stubGlobal("scrollTo", () => Promise.resolve());
+    vi.resetModules();
+    const { CmsPreview: FreshPreview } = await import("./cms-preview");
+    render(
+      <MemoryRouter>
+        <FreshPreview />
+      </MemoryRouter>,
+    );
+    const { port } = ready[0];
+    const send = (body: string) =>
+      act(async () => {
+        port.postMessage({
+          type: "sveltia-cms:entry",
+          version: 1,
+          collection: "stories",
+          slug: "safari-on-the-savannah",
+          data: {
+            title: "A draft story",
+            when: "Today",
+            paragraphs: ["The short text."],
+            prints: [],
+            body,
+          },
+        });
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+    await send("The long text.");
+
+    expect(screen.getByText("The short text.")).toBeInTheDocument();
+    expect(screen.queryByText("The long text.")).toBeNull();
+
+    fireEvent.click(screen.getByRole("link", { name: "Full page" }));
+    expect(screen.getByText("The long text.")).toBeInTheDocument();
+    expect(screen.queryByText("The short text.")).toBeNull();
+
+    // Typing on does not go back to the short form, nor does a link leave it.
+    await send("The long text, changed.");
+    fireEvent.click(screen.getByRole("link", { name: /^Next:/ }));
+    expect(screen.getByText("The long text, changed.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("link", { name: "Landing page" }));
+    fireEvent.click(screen.getByRole("link", { name: "Read the whole story" }));
+    expect(screen.getByText("The long text, changed.")).toBeInTheDocument();
     port.close();
   });
 });

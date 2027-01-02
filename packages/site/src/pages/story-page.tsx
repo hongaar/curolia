@@ -1,4 +1,5 @@
 import { markdownBlocks } from "../content/markdown-text";
+import type { StoryContent } from "../content/landing-types";
 import {
   mediaUrl,
   siteContent,
@@ -53,23 +54,39 @@ export function StoryPage({
   logoSrc?: string;
 }) {
   const story = storyAt(name);
-  if (!story) return null;
+  return story ? (
+    <StoryArticle name={name} story={story} logoSrc={logoSrc} />
+  ) : null;
+}
 
+/** The page of a story, which the content editor may still be writing. */
+export function StoryArticle({
+  name,
+  story,
+  logoSrc = "/icon.png",
+}: {
+  /** Name of the story's file; a story without one is not among the others. */
+  name?: string;
+  story: StoryContent;
+  logoSrc?: string;
+}) {
   const prints = Array.isArray(story.prints) ? story.prints : [];
   // Without a photo of its own, the first print is the large photo.
   const photo = story.photo?.src ? story.photo : prints[0];
   const sidePrints = story.photo?.src ? prints : prints.slice(1);
-  const text = story.body?.trim() || (story.paragraphs ?? []).join("\n\n");
+  const paragraphs = Array.isArray(story.paragraphs) ? story.paragraphs : [];
+  const text = story.body?.trim() || paragraphs.join("\n\n");
   const cta = siteContent.closing.cta;
   // The stories before and after this one, in the order of their addresses.
-  const at = storyPaths.indexOf(`/stories/${name}`);
+  const paths = name
+    ? [...new Set([...storyPaths, `/stories/${name}`])].sort()
+    : [];
+  const at = paths.indexOf(`/stories/${name}`);
   const around =
-    storyPaths.length > 1 && at >= 0
+    paths.length > 1
       ? {
-          previous: stop(
-            storyPaths[(at + storyPaths.length - 1) % storyPaths.length]!,
-          ),
-          next: stop(storyPaths[(at + 1) % storyPaths.length]!),
+          previous: stop(paths[(at + paths.length - 1) % paths.length]!),
+          next: stop(paths[(at + 1) % paths.length]!),
         }
       : null;
 
