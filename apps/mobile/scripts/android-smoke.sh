@@ -557,10 +557,10 @@ settings() {
   tap "native:Dark" || return 1
   for _ in 1 2 3 4 5; do
     sleep 2
-    adb logcat -d -s CuroliaSettings | grep -q "The web app's theme is dark" && break
+    adb logcat -d -s CuroliaSettings | grep -q "theme is dark" && break
   done
-  if ! adb logcat -d -s CuroliaSettings | grep -q "The web app's theme is dark"; then
-    echo "The web app did not take the theme chosen on the native screen."
+  if ! adb logcat -d -s CuroliaSettings | grep -q "theme is dark"; then
+    echo "The app did not take the theme chosen on the settings screen."
     return 1
   fi
   # With push notifications on, the app asks Android's permission once the account changes, and that

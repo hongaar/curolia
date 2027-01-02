@@ -20,7 +20,8 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
 import org.json.JSONObject;
 
-public class MainActivity extends BridgeActivity {
+/** The app as a web view with native screens over it: what ships until the app's own router ({@link MainActivity}) has taken over. */
+public class WebActivity extends BridgeActivity {
 
     private String pendingShareText = null;
     private Insets safeAreaInsets = null;

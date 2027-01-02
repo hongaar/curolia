@@ -28,6 +28,12 @@ android {
         buildConfigField 'String', 'SUPABASE_PUBLISHABLE_KEY', "\"${supabaseSetting('VITE_SUPABASE_PUBLISHABLE_KEY')}\""
         // Resized images; off unless the web app's setting says "supabase".
         buildConfigField 'String', 'IMAGE_RESIZING', "\"${supabaseSetting('VITE_IMAGE_RESIZING')}\""
+        // The site people's links start with, and where the links in emails lead.
+        buildConfigField 'String', 'SITE_ORIGIN', "\"${supabaseSetting('VITE_SITE_ORIGIN') ?: 'https://curolia.com'}\""
+        // Cloudflare Turnstile's key for the sign in forms; empty where the project asks for no such check.
+        buildConfigField 'String', 'TURNSTILE_SITE_KEY', "\"${supabaseSetting('VITE_TURNSTILE_SITE_KEY')}\""
+        // Which of the two activities opens the app: the native one (NATIVE_APP=1) or the web view with native screens over it.
+        manifestPlaceholders = [nativeApp: System.getenv('NATIVE_APP') == '1', webApp: System.getenv('NATIVE_APP') != '1']
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -84,6 +90,8 @@ dependencies {
     implementation 'androidx.core.locationbutton:locationbutton-compose:1.0.0-alpha01'
     // Loads and caches photos for native screens. Coil 3.7 needs a newer Kotlin than $kotlinVersion;
     // raise it together with Kotlin.
+    // Push notifications; the same version Capacitor's plugin brought.
+    implementation 'com.google.firebase:firebase-messaging:25.0.1'
     implementation 'io.coil-kt.coil3:coil-compose:3.3.0'
     implementation 'io.coil-kt.coil3:coil-network-okhttp:3.3.0'
     implementation 'androidx.compose.ui:ui-tooling-preview'

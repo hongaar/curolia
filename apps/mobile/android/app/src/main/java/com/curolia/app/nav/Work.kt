@@ -1,0 +1,269 @@
+package com.curolia.app.nav
+
+import com.curolia.app.data.AnsweredException
+import com.curolia.app.data.Changes
+import com.curolia.app.data.PlaceNames
+import com.curolia.app.data.SupabaseRest
+import com.curolia.app.data.defaultPlacePattern
+import com.curolia.app.data.placeTitle
+import com.curolia.app.data.storedPlace
+import java.net.URI
+import java.time.Instant
+import org.json.JSONArray
+import org.json.JSONObject
+import org.json.JSONTokener
+
+/** Work that did not go through, in words for the person. */
+class NotDone(message: String) : Exception(message)
+
+/** Where the app goes once the work is done, if anywhere. */
+data class Done(val goTo: String? = null, val replace: Boolean = false)
+
+/**
+ * The work a screen leaves to whoever shows it (`ScreenHost.ask`): naming a place, reading a
+ * link's page, the rules for a profile URL. The web app did this while it drew the pages
+ * underneath; each piece names the web code whose rules it follows, so change them together.
+ *
+ * It asks the database and waits, so call it off the main thread.
+ */
+class Work(private val rest: SupabaseRest, private val maps: MapDirectory, private val places: PlaceNames = PlaceNames()) {
+    /**
+     * Does [what] with the [data] the screen sent, for the screen that was opened with [params].
+     * Throws [NotDone] with words for the person when it cannot.
+     */
+    fun run(what: String, data: JSONObject, params: JSONObject): Done = when (what) {
+        "addPin" -> addPin(params.getString("id"), params.getString("path"), data.getDouble("lat"), data.getDouble("lng"), data.optDouble("zoom"))
+        "movePin" -> movePin(params.getString("id"), data.getDouble("lat"), data.getDouble("lng"))
+        "addLink" -> addLink(params.getString("id"), params.getString("mapId"), data.getString("url"), data.optInt("order"))
+        "sharedLink" -> sharedLink(params.getString("id"), params.getString("path"), data.getString("url"))
+        "removeMapCover" -> removeMapCover(params.getString("mapId"))
+        "saveProfile" -> saveProfile(data)
+        "openProfile" -> openProfile()
+        "setPluginEnabled" -> setPluginEnabled(data.getString("id"), data.getBoolean("enabled"))
+        "mapDeleted" -> mapDeleted(params.getString("id"))
+        "pinsImported" -> Done().also { Changes.pinsChanged() }
+        "mapChanged" -> Done().also { maps.forget() }
+        "profileChanged", "pluginChanged" -> Done()
+        "toggleFollow" -> toggleFollow(JSONObject(params.getString("profile")))
+        "accept" -> acceptInvitation(params.getString("invitation"))
+        "decline" -> declineInvitation(params.getString("invitation"))
+        else -> throw NotDone("Cannot do \"$what\"")
+    }
+
+    private fun now() = Instant.now().toString()
+
+    /** `createPinAtLocation` on the web: the new pin gets the place's name for the map's zoom as its title. */
+    private fun addPin(mapId: String, mapPath: String, lat: Double, lng: Double, zoom: Double): Done {
+        val about = places.at(lat, lng)
+        val row = JSONObject()
+            .put("map_id", mapId)
+            .put("title", about?.let { placeTitle(it, zoom) } ?: JSONObject.NULL)
+            .put("geocode", about?.let { storedPlace(it, lat, lng) } ?: JSONObject.NULL)
+            .put("location_label_detail", defaultPlacePattern(about))
+            .put("lat", lat)
+            .put("lng", lng)
+        val pin = JSONArray(rest.insertReturning("pins", row)).getJSONObject(0)
+        Changes.pinsChanged()
+        return Done("$mapPath/pin/${pin.getString("slug")}/edit")
+    }
+
+    /** `relocatePinAtLocation` on the web. */
+    private fun movePin(pinId: String, lat: Double, lng: Double): Done {
+        val about = places.at(lat, lng)
+        rest.patch(
+            "pins?id=eq.$pinId",
+            JSONObject()
+                .put("geocode", about?.let { storedPlace(it, lat, lng) } ?: JSONObject.NULL)
+                .put("location_label_detail", defaultPlacePattern(about))
+                .put("lat", lat)
+                .put("lng", lng)
+                .put("updated_at", now()),
+        )
+        return Done()
+    }
+
+    /** `addPinLink` on the web: a page that gives nothing about itself still gets its link. */
+    private fun addLink(pinId: String, mapId: String, typed: String, order: Int): Done {
+        val url = normalLink(typed) ?: throw NotDone("Enter a valid http(s) URL.")
+        val page = runCatching { JSONObject(rest.callFunction("link-metadata", JSONObject().put("url", url))) }.getOrNull()
+            ?.takeIf { !it.has("error") && it.word("url") != null }
+        fun about(name: String): Any = page?.word(name) ?: JSONObject.NULL
+        rest.insert(
+            "pin_links",
+            JSONArray().put(
+                JSONObject()
+                    .put("map_id", mapId)
+                    .put("pin_id", pinId)
+                    .put("url", page?.word("finalUrl") ?: url)
+                    .put("title", about("title"))
+                    .put("description", about("description"))
+                    .put("image_url", about("imageUrl"))
+                    .put("favicon_url", about("faviconUrl"))
+                    .put("sort_order", order),
+            ),
+        )
+        return Done()
+    }
+
+    /** `createPinFromLinkMetadata` on the web: a link that names a place becomes a pin there, with the link on it. */
+    private fun sharedLink(mapId: String, mapPath: String, url: String): Done {
+        val page = runCatching { JSONObject(rest.callFunction("link-metadata", JSONObject().put("url", url))) }.getOrNull()
+            ?.takeIf { !it.has("error") } ?: throw NotDone("Could not create pin from link.")
+        val spot = page.optJSONObject("location") ?: throw NotDone("No location found in this link.")
+        val (lat, lng) = spot.getDouble("lat") to spot.getDouble("lng")
+        val about = places.at(lat, lng)
+        val title = page.word("title") ?: about?.let { placeTitle(it, SHARED_LINK_ZOOM) }?.ifBlank { null } ?: spot.word("label")
+        val pin = JSONArray(
+            rest.insertReturning(
+                "pins",
+                JSONObject()
+                    .put("map_id", mapId)
+                    .put("title", title ?: JSONObject.NULL)
+                    .put("description", page.word("description") ?: JSONObject.NULL)
+                    .put("geocode", about?.let { storedPlace(it, lat, lng) } ?: JSONObject.NULL)
+                    .put("location_label_detail", defaultPlacePattern(about))
+                    .put("lat", lat)
+                    .put("lng", lng),
+            ),
+        ).getJSONObject(0)
+        fun about(name: String): Any = page.word(name) ?: JSONObject.NULL
+        rest.insert(
+            "pin_links",
+            JSONArray().put(
+                JSONObject()
+                    .put("map_id", mapId)
+                    .put("pin_id", pin.getString("id"))
+                    .put("url", page.word("finalUrl") ?: page.word("url") ?: url)
+                    .put("title", about("title"))
+                    .put("description", about("description"))
+                    .put("image_url", about("imageUrl"))
+                    .put("favicon_url", about("faviconUrl"))
+                    .put("sort_order", 0),
+            ),
+        )
+        Changes.pinsChanged()
+        return Done("$mapPath/pin/${pin.getString("slug")}/edit")
+    }
+
+    /** `removeMapCover` on the web: a file that stays behind is no reason to keep the cover. */
+    private fun removeMapCover(mapId: String): Done {
+        rest.patch("maps?id=eq.$mapId", JSONObject().put("cover_url", JSONObject.NULL).put("cover_photo_id", JSONObject.NULL).put("updated_at", now()))
+        return Done()
+    }
+
+    /** `saveProfile` and `validateProfileSlugInput` on the web, with their words. */
+    private fun saveProfile(data: JSONObject): Done {
+        val userId = rest.userId() ?: throw NotDone("Signed out")
+        val slug = data.optString("slug").trim()
+        val current = if (data.isNull("currentSlug")) "" else data.optString("currentSlug").trim()
+        if (slug.isNotEmpty() && slug != current) {
+            val plain = words { scalar(rest.rpc("slugify_text", JSONObject().put("p_raw", slug))) }
+                ?: throw NotDone("Enter a profile URL with letters or numbers.")
+            val claimed = words { scalar(rest.rpc("profile_claim_slug", JSONObject().put("p_profile_id", userId).put("p_desired", slug))) }
+            if (claimed != plain) throw NotDone("“$plain” is already taken. Try a different profile URL.")
+        }
+        val fields = JSONObject()
+            .put("display_name", data.optString("displayName").trim().ifEmpty { null } ?: JSONObject.NULL)
+            .put("bio", data.optString("bio").trim().ifEmpty { null } ?: JSONObject.NULL)
+            .put("updated_at", now())
+        if (slug.isNotEmpty()) fields.put("slug", slug)
+        try {
+            rest.patch("profiles?id=eq.$userId", fields)
+        } catch (error: AnsweredException) {
+            throw NotDone(profileProblem(error.code, error.words))
+        }
+        maps.forget()
+        return Done()
+    }
+
+    /** The database's own words when it refuses, as the web shows them. */
+    private fun <T> words(ask: () -> T): T = try {
+        ask()
+    } catch (error: AnsweredException) {
+        throw NotDone(error.words.ifEmpty { "Could not save profile." })
+    }
+
+    /** `useOpenOwnProfile` on the web: the person's public page, or the form while they have none. */
+    private fun openProfile(): Done {
+        val slug = rest.userId()?.let { JSONArray(rest.get("profiles?select=slug&id=eq.$it")).optJSONObject(0)?.word("slug") }
+        return Done(if (slug != null) "/$slug" else "/profile")
+    }
+
+    /** `setPluginEnabled` on the web: keeps what the person had set up. */
+    private fun setPluginEnabled(id: String, enabled: Boolean): Done {
+        val userId = rest.userId() ?: throw NotDone("Signed out")
+        try {
+            val current = JSONArray(rest.get("user_plugins?select=config,status&user_id=eq.$userId&plugin_type_id=eq.$id")).optJSONObject(0)
+            rest.upsert(
+                "user_plugins",
+                "user_id,plugin_type_id",
+                JSONObject()
+                    .put("user_id", userId)
+                    .put("plugin_type_id", id)
+                    .put("enabled", enabled)
+                    .put("config", current?.optJSONObject("config") ?: JSONObject())
+                    .put("status", if (enabled) current?.word("status") ?: "pending" else "disabled"),
+            )
+        } catch (error: java.io.IOException) {
+            throw NotDone("Could not change the plugin. Try again.")
+        }
+        return Done()
+    }
+
+    /** `useProfileFollow` on the web: following again takes it back. */
+    private fun toggleFollow(profile: JSONObject): Done {
+        val id = profile.word("id") ?: throw NotDone("Could not change who you follow. Try again.")
+        try {
+            rest.rpc(if (profile.word("follow") != null) "unfollow_profile" else "follow_profile", JSONObject().put("p_following_id", id))
+        } catch (error: java.io.IOException) {
+            throw NotDone("Could not change who you follow. Try again.")
+        }
+        return Done()
+    }
+
+    /** After a map is deleted another one opens, or the start when it was the last. */
+    private fun mapDeleted(mapId: String): Done {
+        maps.forget()
+        val next = runCatching { maps.memberMaps().firstOrNull { it.id != mapId } }.getOrNull()
+        return Done(next?.let { "${it.path}/map" } ?: "/", replace = true)
+    }
+
+    /** As the web's invitation page: on to the settings of the map the person has joined. */
+    private fun acceptInvitation(token: String): Done {
+        val mapId = words { scalar(rest.rpc("accept_map_invitation", JSONObject().put("p_token", token))) }
+        maps.forget()
+        val joined = mapId?.let { id -> runCatching { maps.memberMaps().firstOrNull { it.id == id } }.getOrNull() }
+        return Done(joined?.let { "${it.path}/settings" } ?: "/", replace = true)
+    }
+
+    private fun declineInvitation(token: String): Done {
+        words { rest.rpc("decline_map_invitation", JSONObject().put("p_token", token)) }
+        return Done("/notifications", replace = true)
+    }
+}
+
+private fun JSONObject.word(name: String): String? = if (isNull(name)) null else optString(name).trim().ifEmpty { null }
+
+/** A database function's answer that is one text, or null. */
+internal fun scalar(answer: String): String? = (runCatching { JSONTokener(answer).nextValue() }.getOrNull() as? String)?.ifEmpty { null }
+
+/** A typed link as it is kept (`normalizeUrlInput` on the web): http or https, with a host that has a dot. */
+fun normalLink(typed: String): String? {
+    val trimmed = typed.trim().ifEmpty { return null }
+    val candidate = if (Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://").containsMatchIn(trimmed)) trimmed else "https://$trimmed"
+    val uri = runCatching { URI(candidate) }.getOrNull() ?: return null
+    if (uri.scheme?.lowercase() !in setOf("http", "https")) return null
+    if (uri.host?.contains('.') != true) return null
+    return if (uri.rawPath.isNullOrEmpty()) "$candidate/" else candidate
+}
+
+/** Why a profile was not saved (`profileSlugSaveErrorMessage` on the web). */
+fun profileProblem(code: String?, words: String): String = when {
+    "profile_slug_redirects" in words && "row-level security" in words -> "That profile URL is already taken. Try a different one."
+    code == "23505" && "profiles_slug" in words -> "That profile URL is already taken. Try a different one."
+    code == "23514" && "profiles_slug_format" in words -> "Use only lowercase letters, numbers, and hyphens in your profile URL."
+    else -> words.ifEmpty { "Could not save profile." }
+}
+
+/** The zoom a shared link's place is named for, as on the web. */
+private const val SHARED_LINK_ZOOM = 14.0

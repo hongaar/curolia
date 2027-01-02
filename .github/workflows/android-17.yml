@@ -27,7 +27,10 @@ jobs:
     env:
       VITE_SUPABASE_URL: https://wtezvgcnjfubjrsvjlmb.supabase.co
       VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_NnujzpSLpVI3rcO8UgzhQg_QTBfza2s
-      # The check's app draws the native screens, which are still switched off for everyone else.
+      # The app whose every screen is Android's own, with its own router (MainActivity), not the
+      # web view with native screens over it that releases still ship.
+      NATIVE_APP: "1"
+      # The web app's flags for those screens, which the web view's app still reads.
       VITE_FEATURE_NATIVE_MAP: "true"
       VITE_FEATURE_NATIVE_PIN: "true"
       VITE_FEATURE_NATIVE_PIN_EDIT: "true"
