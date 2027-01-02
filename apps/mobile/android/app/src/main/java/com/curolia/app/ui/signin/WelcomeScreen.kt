@@ -1,7 +1,7 @@
 package com.curolia.app.ui.signin
 
-import android.app.Activity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -41,7 +40,7 @@ import com.curolia.app.ui.form.FormOutlinedButton
 @Composable
 fun WelcomeScreen(onSignUp: () -> Unit, onLogIn: () -> Unit) {
     // Behind the welcome lie the pages of whoever signed out, or nothing: back leaves the app.
-    val activity = LocalContext.current as? Activity
+    val activity = LocalActivity.current
     BackHandler { activity?.finish() }
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {

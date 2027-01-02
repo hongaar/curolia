@@ -20,11 +20,9 @@ sealed interface RefreshResult {
 }
 
 /**
- * The one Supabase session that web and native screens share, as the JSON supabase-js stores.
+ * The app's Supabase session, as the JSON supabase-js stores on the web.
  *
- * Refresh tokens can be used once, so only this class refreshes. The web view reads its session
- * from here on every request and always gets one that is good for a while, so it never refreshes
- * by itself.
+ * Refresh tokens can be used once, so only this class refreshes.
  */
 class SessionStore(
     private val storage: SessionStorage,

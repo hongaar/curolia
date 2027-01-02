@@ -15,8 +15,7 @@ enum class Appearance(val id: String, val label: String) {
 }
 
 /**
- * The theme the person chose. The web app tells it on every start and change (`useNativeTheme`);
- * the phone keeps it, so a native screen that shows before the web app has loaded is right too.
+ * The theme the person chose in the settings, which the phone keeps for its next start.
  */
 object AppAppearance {
     var choice by mutableStateOf(Appearance.System)

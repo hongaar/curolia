@@ -6,7 +6,6 @@ import {
   useCallback,
   useMemo,
   useRef,
-  useState,
   type ReactNode,
 } from "react";
 
@@ -17,11 +16,6 @@ type CaptchaResult<T> = T | { error: Error };
 export type Captcha = {
   /** Render this once, near the form's button. */
   captcha: ReactNode;
-  /**
-   * True while Cloudflare wants a click on the widget. The Android app's own sign-in screens
-   * then step aside, because the widget is on this page underneath them.
-   */
-  needsClick: boolean;
   /** Runs a sign-in request with a fresh captcha token. Each token works once. */
   withCaptcha: <T>(
     request: (captchaToken: string | undefined) => Promise<T>,
@@ -32,7 +26,6 @@ export type Captcha = {
 export function useCaptcha(): Captcha {
   const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
   const widget = useRef<TurnstileInstance>(null);
-  const [needsClick, setNeedsClick] = useState(false);
 
   const withCaptcha = useCallback<Captcha["withCaptcha"]>(
     async (request) => {
@@ -40,7 +33,6 @@ export function useCaptcha(): Captcha {
       const token = await widget.current
         ?.getResponsePromise()
         .catch(() => undefined);
-      setNeedsClick(false);
       if (!token) {
         widget.current?.reset();
         return {
@@ -62,15 +54,11 @@ export function useCaptcha(): Captcha {
     () =>
       siteKey ? (
         <Suspense fallback={null}>
-          <CaptchaWidget
-            ref={widget}
-            siteKey={siteKey}
-            onNeedsClick={setNeedsClick}
-          />
+          <CaptchaWidget ref={widget} siteKey={siteKey} />
         </Suspense>
       ) : null,
     [siteKey],
   );
 
-  return { captcha, needsClick, withCaptcha };
+  return { captcha, withCaptcha };
 }

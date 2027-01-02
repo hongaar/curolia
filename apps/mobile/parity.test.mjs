@@ -53,21 +53,29 @@ test("every web page is listed", () => checkList("pages", webPages()));
 
 test("every plugin is listed", () => checkList("plugins", webPlugins()));
 
+const answers = ["native", "partial", "browser", "missing"];
+
 test("every entry says how Android shows it", () => {
   for (const kind of ["pages", "plugins"]) {
     for (const [name, entry] of Object.entries(parity[kind])) {
       assert.ok(
-        ["webview", "native"].includes(entry.android),
-        `${kind}.${name}: android must be "webview" or "native"`,
+        answers.includes(entry.android),
+        `${kind}.${name}: android must be one of ${answers.join(", ")}`,
       );
-      if (entry.android !== "native") continue;
+      // `browser` opens in the phone's browser; `missing` is not in the app yet.
+      if (entry.android === "browser" || entry.android === "missing") continue;
       assert.ok(
         entry.test,
-        `${kind}.${name}: a native entry names its Android test in "test"`,
+        `${kind}.${name}: a ${entry.android} entry names its Android test in "test"`,
       );
       assert.ok(
         fs.existsSync(path.join(repoRoot, entry.test)),
         `${kind}.${name}: ${entry.test} does not exist`,
+      );
+      assert.equal(
+        Boolean(entry.missing),
+        entry.android === "partial",
+        `${kind}.${name}: only a partial entry says in "missing" what the app lacks`,
       );
     }
   }

@@ -1,7 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 
 import type { Database } from "./database.types";
-import { sessionAuthOptions } from "./native-session-storage";
 import { resolveSupabaseUrl } from "./resolve-supabase-url";
 
 export type { Database } from "./database.types";
@@ -32,6 +31,6 @@ export const supabase = createClient<Database>(url, key, {
   auth: {
     persistSession: true,
     detectSessionInUrl: true,
-    ...sessionAuthOptions(url),
+    autoRefreshToken: true,
   },
 });

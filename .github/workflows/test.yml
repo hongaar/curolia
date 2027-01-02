@@ -153,18 +153,6 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_SMOKE_SIGN_UP: "1"
-          ANDROID_SMOKE_NATIVE_MAP: "1"
-          ANDROID_SMOKE_NATIVE_PIN: "1"
-          ANDROID_SMOKE_NATIVE_PIN_EDIT: "1"
-          ANDROID_SMOKE_NATIVE_LISTS: "1"
-          ANDROID_SMOKE_NATIVE_SIGN_IN: "1"
-          ANDROID_SMOKE_NATIVE_SETTINGS: "1"
-          ANDROID_SMOKE_NATIVE_PROFILE: "1"
-          ANDROID_SMOKE_NATIVE_MAP_SETTINGS: "1"
-          ANDROID_SMOKE_NATIVE_WHATS_NEW: "1"
-          ANDROID_SMOKE_NATIVE_PLUGINS: "1"
-          ANDROID_SMOKE_NATIVE_PUBLIC_PROFILE: "1"
-          ANDROID_SMOKE_NATIVE_SMALL_PAGES: "1"
         with:
           api-level: 36
           target: google_apis

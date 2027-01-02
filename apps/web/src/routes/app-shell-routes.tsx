@@ -1,17 +1,15 @@
-import { featureFlags } from "@/lib/feature-flags";
 import { ApiKeysPage } from "@/pages/api-keys-page";
+import { AppSettingsPage } from "@/pages/app-settings-page";
 import { InvitationsPage } from "@/pages/invitations-page";
+import { MapSettingsPage } from "@/pages/map-settings-page";
 import { NotificationsPage } from "@/pages/notifications-page";
+import { PinDetailPage } from "@/pages/pin-detail-page";
+import { PinEditPage } from "@/pages/pin-edit-page";
+import { PluginsPage } from "@/pages/plugins-page";
+import { ProfilePage } from "@/pages/profile-page";
 import { PublicProfilePage } from "@/pages/public-profile-page";
+import { WhatsNewPage } from "@/pages/whats-new-page";
 import { MapViewRoute } from "@/routes/map-view-route";
-import { NativeScreenRoute } from "@/routes/native-screen-route";
-import { PinDetailRoute } from "@/routes/pin-detail-route";
-import { PinEditRoute } from "@/routes/pin-edit-route";
-import { MapSettingsRoute } from "@/routes/map-settings-route";
-import { PluginsRoute } from "@/routes/plugins-route";
-import { SettingsRoute } from "@/routes/settings-route";
-import { WhatsNewRoute } from "@/routes/whats-new-route";
-import { ProfileRoute } from "@/routes/profile-route";
 import { PublicMapShortcutRedirect } from "@/routes/public-map-shortcut-redirect";
 import { Navigate, Route } from "react-router-dom";
 
@@ -29,19 +27,19 @@ export const appShellRouteElements = (
     </Route>
     <Route
       path=":profileSlug/:mapSlug/pin/:pinSlug/edit"
-      element={<PinEditRoute />}
+      element={<PinEditPage />}
     />
     <Route
       path=":profileSlug/:mapSlug/pin/:pinSlug"
-      element={<PinDetailRoute />}
+      element={<PinDetailPage />}
     />
     <Route
       path=":profileSlug/:mapSlug/settings"
-      element={<MapSettingsRoute />}
+      element={<MapSettingsPage />}
     />
-    <Route path="profile" element={<ProfileRoute />} />
-    <Route path="settings" element={<SettingsRoute />} />
-    <Route path="plugins" element={<PluginsRoute />} />
+    <Route path="profile" element={<ProfilePage />} />
+    <Route path="settings" element={<AppSettingsPage />} />
+    <Route path="plugins" element={<PluginsPage />} />
     <Route
       path="settings/plugins"
       element={<Navigate to="/plugins" replace />}
@@ -50,27 +48,10 @@ export const appShellRouteElements = (
       path="settings/connectors"
       element={<Navigate to="/plugins" replace />}
     />
-    <Route
-      path="notifications"
-      element={
-        <NativeScreenRoute name="notifications">
-          <NotificationsPage />
-        </NativeScreenRoute>
-      }
-    />
+    <Route path="notifications" element={<NotificationsPage />} />
     <Route path="invitations" element={<InvitationsPage />} />
-    <Route path="whats-new" element={<WhatsNewRoute />} />
-    <Route
-      path="developers/keys"
-      element={
-        <NativeScreenRoute
-          name="apiKeys"
-          enabled={featureFlags.nativeSmallPages}
-        >
-          <ApiKeysPage />
-        </NativeScreenRoute>
-      }
-    />
+    <Route path="whats-new" element={<WhatsNewPage />} />
+    <Route path="developers/keys" element={<ApiKeysPage />} />
     <Route path=":profileSlug" element={<PublicProfilePage />} />
   </>
 );

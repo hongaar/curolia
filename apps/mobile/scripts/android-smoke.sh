@@ -97,7 +97,6 @@ password="Check-$RANDOM-$RANDOM"
 # Signs up on the screen Android draws itself. Signing in first, to an account that does not
 # exist yet, shows that the web app's answer reaches the screen.
 native_sign_up() {
-  # The welcome is native too, over the web's.
   wait_for "native:Log in" && report welcome || return 1
   tap "native:Sign up" && wait_for "native:Create account" || return 1
   tap "native:Sign in" && wait_for "native:Forgot password?" || return 1
@@ -120,20 +119,10 @@ native_sign_up() {
 }
 
 sign_up() {
-  # The title of the map a new account opens on.
-  local signed_in="My map — Curolia"
-  # With the native map the web view stays underneath; look for the map's name drawn natively.
-  [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ] && signed_in="native:My map"
+  # The name of the map a new account opens on.
+  local signed_in="native:My map"
   local email="android-check-$(date +%s)-$RANDOM@example.com"
-  if [ "${ANDROID_SMOKE_NATIVE_SIGN_IN:-}" = "1" ]; then
-    native_sign_up "$email" || return 1
-  else
-    tap "Sign up" && wait_for "Create account" || return 1
-    tap "field:1" && sleep 1 && type_whole "$email" || return 1
-    # The keyboard moves the page, so the next field is reached with Tab instead of a tap.
-    adb shell input keyevent TAB && sleep 1 && adb shell input text "$password" || return 1
-    adb shell input keyevent ENTER
-  fi
+  native_sign_up "$email" || return 1
   wait_for "$signed_in" || return 1
   report signed-in
 
@@ -142,9 +131,7 @@ sign_up() {
     return 1
   fi
 
-  if [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ]; then
-    adb shell run-as "$package" cat shared_prefs/session.xml | python3 "$here/android-seed-pins.py" || return 1
-  fi
+  adb shell run-as "$package" cat shared_prefs/session.xml | python3 "$here/android-seed-pins.py" || return 1
 
   if [ "${ANDROID_SMOKE_ONLY:-}" = "location" ]; then
     map_location
@@ -156,8 +143,7 @@ sign_up() {
   adb shell am force-stop "$package"
   adb shell am start -W -n "$package/.MainActivity" > /dev/null
   wait_for "$signed_in" || return 1
-  local opened="Opened with" launches
-  [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ] && opened="Opened with the native screen map"
+  local opened="Opened with the native screen map" launches
   # One line for each start: the last one is this restart's.
   launches=$(adb logcat -d -s CuroliaLaunch | grep "Opened with" || true)
   echo "$launches"
@@ -168,9 +154,7 @@ sign_up() {
   # Time for the map's tiles and pins, so the last picture shows them.
   sleep 15
   echo "Signed up, and still signed in after a restart."
-  if [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ]; then
-    map_controls || return 1
-  fi
+  map_controls || return 1
 }
 
 # Opens the native map's list of maps, then keeps only the pins with the seeded tag.
@@ -199,50 +183,24 @@ map_controls() {
   map_search || return 1
   map_location || return 1
   map_speed || return 1
-  if [ "${ANDROID_SMOKE_NATIVE_PIN:-}" = "1" ]; then
-    pin_page || return 1
-  fi
-  if [ "${ANDROID_SMOKE_NATIVE_LISTS:-}" = "1" ]; then
-    adb shell input keyevent BACK
-    sleep 3
-    map_lists || return 1
-    if [ "${ANDROID_SMOKE_NATIVE_PIN_EDIT:-}" = "1" ]; then
-      pin_delete || return 1
-      pin_add || return 1
-    fi
-    map_timeline || return 1
-  fi
-  if [ "${ANDROID_SMOKE_NATIVE_SETTINGS:-}" = "1" ]; then
-    settings || return 1
-  fi
-  if [ "${ANDROID_SMOKE_NATIVE_PROFILE:-}" = "1" ]; then
-    profile || return 1
-  fi
-  if [ "${ANDROID_SMOKE_NATIVE_MAP_SETTINGS:-}" = "1" ]; then
-    map_settings || return 1
-  fi
-  if [ "${ANDROID_SMOKE_NATIVE_WHATS_NEW:-}" = "1" ]; then
-    whats_new || return 1
-  fi
-  if [ "${ANDROID_SMOKE_NATIVE_PLUGINS:-}" = "1" ]; then
-    plugins || return 1
-    if [ "${ANDROID_SMOKE_NATIVE_PIN:-}" = "1" ]; then
-      pin_reaction || return 1
-      if [ "${ANDROID_SMOKE_NATIVE_LISTS:-}" = "1" ]; then
-        blog_summary || return 1
-      fi
-      map_plugins || return 1
-    fi
-  fi
-  if [ "${ANDROID_SMOKE_NATIVE_PUBLIC_PROFILE:-}" = "1" ]; then
-    public_profile || return 1
-  fi
-  if [ "${ANDROID_SMOKE_NATIVE_SMALL_PAGES:-}" = "1" ]; then
-    small_pages || return 1
-  fi
-  if [ "${ANDROID_SMOKE_NATIVE_SETTINGS:-}" = "1" ] && [ "${ANDROID_SMOKE_NATIVE_SIGN_IN:-}" = "1" ]; then
-    sign_out || return 1
-  fi
+  pin_page || return 1
+  adb shell input keyevent BACK
+  sleep 3
+  map_lists || return 1
+  pin_delete || return 1
+  pin_add || return 1
+  map_timeline || return 1
+  settings || return 1
+  profile || return 1
+  map_settings || return 1
+  whats_new || return 1
+  plugins || return 1
+  pin_reaction || return 1
+  blog_summary || return 1
+  map_plugins || return 1
+  public_profile || return 1
+  small_pages || return 1
+  sign_out || return 1
 }
 
 # Signs out from the account menu, which ends on the native welcome. Android's back button
@@ -855,9 +813,7 @@ pin_page() {
     echo "The pin's page did not show its photo."
     return 1
   fi
-  if [ "${ANDROID_SMOKE_NATIVE_PIN_EDIT:-}" = "1" ]; then
-    pin_edit || return 1
-  fi
+  pin_edit || return 1
   # The photo over the whole screen; the back button closes it before it leaves the pin.
   tap "native:Photo" && wait_for "native:Close photo" || return 1
   report photo-viewer
@@ -972,17 +928,11 @@ located() {
   return 1
 }
 
-# Opens notifications, which Android draws itself, and goes back to the web view's map.
+# Opens notifications from the account menu and goes back to the map.
 native_screen() {
   local native="native:Nothing here yet."
-  if [ "${ANDROID_SMOKE_NATIVE_MAP:-}" = "1" ]; then
-    tap "native:Account" && wait_for "native:Notifications" || return 1
-    tap "native:Notifications" && wait_for "$native" || return 1
-  else
-    tap "Skip" && wait_for "Notifications" || return 1
-    tap "Notifications" && wait_for "See all" || return 1
-    tap "See all" && wait_for "$native" || return 1
-  fi
+  tap "native:Account" && wait_for "native:Notifications" || return 1
+  tap "native:Notifications" && wait_for "$native" || return 1
   report native-screen
   adb shell input keyevent BACK
   sleep 3

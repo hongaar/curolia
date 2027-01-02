@@ -97,8 +97,6 @@ fun SignInRoute(
     var busy by rememberSaveable { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
     val state = SignInState(tab, email, password, busy, message)
-    // Nothing else hears Android's back button here: the web app's listener is part of the
-    // signed-in app, and the web view does not go back over steps a native screen asked for.
     BackHandler(onBack = onBack)
 
     SignInScreen(
