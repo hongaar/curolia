@@ -53,18 +53,12 @@ Deno.serve(async (req) => {
 
   try {
     const filesLeft = await deleteAccount({
-      files: async () => {
-        const { data, error } = await admin.rpc("account_files", {
-          p_user_id: user.id,
-        });
-        if (error) throw error;
-        return data ?? [];
-      },
       deleteAccount: async () => {
-        const { error } = await admin.rpc("delete_account", {
+        const { data, error } = await admin.rpc("delete_account", {
           p_user_id: user.id,
         });
         if (error) throw error;
+        return data;
       },
       remove: async (bucket, paths) => {
         const { error } = await admin.storage.from(bucket).remove(paths);

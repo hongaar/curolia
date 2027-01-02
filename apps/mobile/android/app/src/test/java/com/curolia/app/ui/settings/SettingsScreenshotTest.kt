@@ -82,6 +82,7 @@ class SettingsScreenshotTest {
                         onRetry = {},
                         onBack = {},
                         password = { PasswordSection(PasswordState(), onState = {}, onSubmit = {}) },
+                        onDeleteAccount = {},
                     )
                 }
             }

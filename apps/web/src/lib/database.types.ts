@@ -1463,13 +1463,6 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: Json;
       };
-      account_files: {
-        Args: { p_user_id: string };
-        Returns: {
-          bucket_id: string;
-          path: string;
-        }[];
-      };
       approve_follow_request: {
         Args: { p_follower_id: string };
         Returns: undefined;
@@ -1496,7 +1489,7 @@ export type Database = {
         Returns: undefined;
       };
       decline_map_invitation: { Args: { p_token: string }; Returns: undefined };
-      delete_account: { Args: { p_user_id: string }; Returns: undefined };
+      delete_account: { Args: { p_user_id: string }; Returns: Json };
       delete_map: { Args: { p_map_id: string }; Returns: undefined };
       enqueue_place_enrichment_job: {
         Args: {

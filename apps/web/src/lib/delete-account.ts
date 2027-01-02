@@ -49,6 +49,23 @@ export function doomedMapLine(map: DoomedMap): string {
   return parts.join(", ");
 }
 
+/** What becomes of the person's work on other people's maps. */
+export function whatStays(summary: DeletionSummary): string {
+  const { joined_maps, pins_elsewhere, comments } = summary;
+  const parts = [
+    `You are a member of ${plural(joined_maps, "map")} of other people.`,
+    pins_elsewhere > 0
+      ? `What you added there (${plural(pins_elsewhere, "pin")}, with photos) stays on those maps without your name. Delete it first if you want it gone.`
+      : "Those maps stay as they are.",
+  ];
+  if (comments > 0) {
+    parts.push(
+      `Your ${plural(comments, "comment")} there ${comments === 1 ? "is" : "are"} deleted.`,
+    );
+  }
+  return parts.join(" ");
+}
+
 /** Whether the typed text is the account's email address, which confirms the deletion. */
 export function confirmsDeletion(
   typed: string,
@@ -67,5 +84,5 @@ export async function deleteAccount(email: string): Promise<string | null> {
   });
   if (!error) return null;
   console.error("delete-account failed", error);
-  return "We couldn't delete your account. Nothing was deleted. Please try again.";
+  return "We couldn't delete your account. Please try again.";
 }

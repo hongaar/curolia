@@ -144,7 +144,7 @@ Google Play tests each uploaded build with a robot that fills in forms. The data
 #### Before a public release
 
 - Finish the store listing, content rating, data safety form, and privacy policy link (`/privacy`).
-- Google requires apps with sign-up to offer [account deletion](https://support.google.com/googleplay/android-developer/answer/13327111) in the app and on a web page. Curolia has neither yet.
+- Google requires apps with sign-up to offer [account deletion](https://support.google.com/googleplay/android-developer/answer/13327111) in the app and on a web page. Both are there (see [Deleting an account](#deleting-an-account)); enter `https://curolia.com/delete-account` under **Data deletion** in the data safety form.
 - Curolia also has no way yet to report or block public content in the app, and sign-up does not ask people to accept the terms.
 - Submit the Advertising ID and Location permission declarations in Play Console, and make the target age match the privacy policy.
 - Personal developer accounts created after 13 November 2023 need a [closed test](https://support.google.com/googleplay/android-developer/answer/14151465) with at least 12 testers for 14 days in a row before they can apply for production.
@@ -255,6 +255,15 @@ where key = 'plugin_sync_functions_base';
 ```
 
 Replace `<project-ref>` with your Supabase project ref and use the same secret as step 1. The deploy workflow does **not** run this automatically.
+
+### Deleting an account
+
+People delete their own account under **Settings → Delete account** on the web and in the Android app; `/delete-account` explains it without signing in. The **`delete-account`** Edge Function checks the session and the typed email address, calls `public.delete_account()` and then deletes the stored files that function answers with.
+
+- **Goes:** the sign-in, the profile, every map the person owns with all its content (also when it is shared), their comments and reactions everywhere, follows, notifications, API keys and linked plugin accounts.
+- **Stays:** pins and photos they added to someone else's map, without their name.
+
+It happens at once and cannot be undone. To delete an account for someone who cannot sign in, check that they own the email address, then run `select public.delete_account('<user id>')` in the SQL editor; the files it lists are left to the storage cleanup below. To try it, use the local stack or a new account on staging, never a real account.
 
 ### Cleaning up unused images
 

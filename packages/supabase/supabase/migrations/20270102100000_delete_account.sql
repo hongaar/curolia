@@ -1,5 +1,5 @@
--- Lets people delete their own account. The delete-account function carries it out: it lists the
--- account's stored files, deletes the account here in one transaction and then deletes the files.
+-- Lets people delete their own account. The delete-account function carries it out: it deletes
+-- the account here in one transaction and then the stored files that went with it.
 --
 -- What goes: the profile, every map the person owns with all its content (also when it is shared),
 -- their comments and reactions anywhere, follows, notifications, API keys, plugin accounts and the
@@ -57,50 +57,30 @@ $$;
 revoke all on function public.account_deletion_summary() from public, anon;
 grant execute on function public.account_deletion_summary() to authenticated;
 
--- The stored files that go with the account: its profile photo, and the covers and pin photos of
--- the maps it owns. Files on someone else's map stay with that map.
-create function public.account_files(p_user_id uuid)
-returns table (bucket_id text, path text)
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select f.bucket_id, f.path
-  from (
-    select 'avatars' as bucket_id, substring(pr.avatar_url from '/avatars/([^?]+)') as path
-    from public.profiles pr
-    where pr.id = p_user_id
-    union
-    select 'map-covers', substring(m.cover_url from '/map-covers/([^?]+)')
-    from public.maps m
-    where m.created_by_user_id = p_user_id
-    union
-    select 'pin-photos', ph.storage_path
-    from public.photos ph
-    join public.maps m on m.id = ph.map_id
-    where m.created_by_user_id = p_user_id
-  ) f
-  where f.path is not null;
-$$;
-
-revoke all on function public.account_files(uuid) from public, anon, authenticated;
-grant execute on function public.account_files(uuid) to service_role;
-
--- Deletes the account and everything that is only the person's. Not undoable.
+-- Deletes the account and everything that is only the person's, and answers which stored files go
+-- with it: `[{"bucket_id": …, "path": …}]`. Not undoable. One JSON value, because the REST API cuts
+-- long lists of rows off. An account with thousands of pins may take longer than the API's usual
+-- few seconds.
 create function public.delete_account(p_user_id uuid)
-returns void
+returns jsonb
 language plpgsql
 security definer
 set search_path = ''
+set statement_timeout = '60s'
 as $$
 declare
   v_email text;
+  v_map_ids text[];
+  v_files jsonb;
 begin
   select u.email into v_email from auth.users u where u.id = p_user_id;
   if not found then
     raise exception 'No such account';
   end if;
+
+  select coalesce(array_agg(m.id::text), '{}') into v_map_ids
+  from public.maps m
+  where m.created_by_user_id = p_user_id;
 
   -- Comments keep the writer's name, so they go; deleting the account alone would only unlink them.
   delete from public.pin_comments where author_user_id = p_user_id;
@@ -117,8 +97,35 @@ begin
   -- The rest (profile, memberships, follows, reactions, keys, plugin accounts, sessions, passkeys)
   -- goes with the sign-in.
   delete from auth.users where id = p_user_id;
+
+  -- Files in the folders of the person and their maps, and anything else they uploaded, as far as
+  -- nothing uses them now. That leaves out their photos on someone else's map, and includes files
+  -- that pins deleted earlier left behind.
+  select coalesce(jsonb_agg(jsonb_build_object('bucket_id', o.bucket_id, 'path', o.name)), '[]'::jsonb)
+  into v_files
+  from storage.objects o
+  where (
+      (o.bucket_id = 'avatars' and split_part(o.name, '/', 1) = p_user_id::text)
+      or (
+        o.bucket_id in ('pin-photos', 'map-covers')
+        and split_part(o.name, '/', 1) = any (v_map_ids)
+      )
+      or (
+        o.bucket_id in ('avatars', 'pin-photos', 'map-covers')
+        and o.owner_id = p_user_id::text
+      )
+    )
+    and not exists (
+      select 1 from private.used_files f
+      where f.bucket_id = o.bucket_id and f.path = o.name
+    );
+
+  return v_files;
 end;
 $$;
 
 revoke all on function public.delete_account(uuid) from public, anon, authenticated;
 grant execute on function public.delete_account(uuid) to service_role;
+
+-- The page that explains it, so that no profile takes its address.
+insert into private.reserved_profile_names (name, kind) values ('delete-account', 'page');

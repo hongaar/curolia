@@ -45,7 +45,9 @@ describe("DeleteAccountForm", () => {
     expect(
       screen.getByText("A shared map is deleted for everyone"),
     ).toBeInTheDocument();
-    expect(screen.getByText(/The 4 pins you added there/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/What you added there \(4 pins, with photos\) stays/),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Your 1 comment there is deleted/),
     ).toBeInTheDocument();
@@ -56,7 +58,7 @@ describe("DeleteAccountForm", () => {
     const button = screen.getByRole("button", {
       name: "Delete my account for good",
     });
-    const field = screen.getByLabelText("Type your email address to confirm");
+    const field = screen.getByLabelText("Your email address");
     expect(button).toBeDisabled();
 
     fireEvent.change(field, { target: { value: "ben@example.com" } });
@@ -70,10 +72,9 @@ describe("DeleteAccountForm", () => {
 
   it("says so when it did not work, and lets the person try again", async () => {
     renderForm(vi.fn(async () => "We couldn't delete your account."));
-    fireEvent.change(
-      screen.getByLabelText("Type your email address to confirm"),
-      { target: { value: "anna@example.com" } },
-    );
+    fireEvent.change(screen.getByLabelText("Your email address"), {
+      target: { value: "anna@example.com" },
+    });
     fireEvent.click(
       screen.getByRole("button", { name: "Delete my account for good" }),
     );

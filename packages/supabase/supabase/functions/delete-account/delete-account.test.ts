@@ -6,14 +6,14 @@ function setUp(options: { failDelete?: boolean; failBucket?: string } = {}) {
   return {
     done,
     deps: {
-      files: async () => [
-        { bucket_id: "avatars", path: "u1/me.jpg" },
-        { bucket_id: "pin-photos", path: "m1/a.jpg" },
-        { bucket_id: "pin-photos", path: "m1/b.jpg" },
-      ],
       deleteAccount: async () => {
         if (options.failDelete) throw new Error("refused");
         done.push("account");
+        return [
+          { bucket_id: "avatars", path: "u1/me.jpg" },
+          { bucket_id: "pin-photos", path: "m1/a.jpg" },
+          { bucket_id: "pin-photos", path: "m1/b.jpg" },
+        ];
       },
       remove: async (bucket: string, paths: string[]) => {
         if (bucket === options.failBucket) throw new Error("storage is down");

@@ -9,6 +9,8 @@ import com.curolia.app.ui.about.TextRoute
 import com.curolia.app.ui.about.androidSoftware
 import com.curolia.app.ui.about.parsePackages
 import com.curolia.app.ui.about.rememberOpenLink
+import com.curolia.app.ui.deleteaccount.DeleteAccountRoute
+import com.curolia.app.ui.deleteaccount.DeleteAccountSource
 import com.curolia.app.ui.developers.ApiKeysRoute
 import com.curolia.app.ui.developers.ApiKeysSource
 import com.curolia.app.ui.developers.DevelopersScreen
@@ -156,7 +158,8 @@ fun nativeScreens(host: ScreenHost): Map<String, Screen> = mapOf(
     },
     "apiKeys" to Screen { ApiKeysRoute(remember { ApiKeysSource(host.rest()) }, onBack = host::back, onLink = rememberOpenLink(host::navigate)) },
     "whatsNew" to Screen { WhatsNewRoute(remember { WhatsNewSource(host.rest()) }, onBack = host::back, onNavigate = host::navigate) },
-    "settings" to Screen { SettingsRoute(remember { SettingsSource(host.rest()) }, onAsk = host::askForAnswer, onBack = host::back) },
+    "settings" to Screen { SettingsRoute(remember { SettingsSource(host.rest()) }, onAsk = host::askForAnswer, onBack = host::back, onNavigate = host::navigate) },
+    "deleteAccount" to Screen { DeleteAccountRoute(remember { DeleteAccountSource(host.rest()) }, onAsk = host::askForAnswer, onBack = host::back) },
     "invitation" to Screen { params ->
         InvitationRoute(
             hasToken = params.getString("token") == "1",

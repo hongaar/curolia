@@ -66,6 +66,7 @@ fun SettingsRoute(
     source: SettingsSource,
     onAsk: AskForAnswer,
     onBack: () -> Unit,
+    onNavigate: (String) -> Unit,
 ) {
     var state by remember { mutableStateOf<PrefsState>(PrefsState.Loading) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -106,6 +107,7 @@ fun SettingsRoute(
         onRetry = { attempt++ },
         onBack = onBack,
         password = { PasswordRoute(onAsk) },
+        onDeleteAccount = { onNavigate("/settings/delete-account") },
     )
 }
 
@@ -120,6 +122,7 @@ fun SettingsScreen(
     onRetry: () -> Unit,
     onBack: () -> Unit,
     password: @Composable () -> Unit,
+    onDeleteAccount: () -> Unit,
 ) {
     Column(
         Modifier
@@ -199,6 +202,13 @@ fun SettingsScreen(
             }
 
             password()
+
+            Section(
+                "Delete account",
+                "Deletes your account with your maps, pins and photos, for good. You see what goes before you confirm.",
+            ) {
+                FormOutlinedButton(onClick = onDeleteAccount) { Text("Delete account…") }
+            }
         }
     }
 }

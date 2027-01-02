@@ -1,9 +1,7 @@
 /** What deleting an account needs from the database and the storage provider. */
 export type DeleteAccountDeps = {
-  /** The stored files that go with the account, read before the account is gone. */
-  files(): Promise<{ bucket_id: string; path: string }[]>;
-  /** Deletes the account and all its rows at once, or throws. */
-  deleteAccount(): Promise<void>;
+  /** Deletes the account and all its rows at once, or throws. Answers the files that went with it. */
+  deleteAccount(): Promise<{ bucket_id: string; path: string }[]>;
   remove(bucket: string, paths: string[]): Promise<void>;
 };
 
@@ -25,8 +23,7 @@ export function confirms(typed: unknown, email: string | undefined): boolean {
  * a row without its file would be a broken photo if deleting the account then failed.
  */
 export async function deleteAccount(deps: DeleteAccountDeps): Promise<number> {
-  const files = await deps.files();
-  await deps.deleteAccount();
+  const files = await deps.deleteAccount();
 
   let left = 0;
   for (const bucket of new Set(files.map((file) => file.bucket_id))) {

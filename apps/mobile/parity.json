@@ -16,6 +16,10 @@
     "confirm-email-page": {
       "android": "browser"
     },
+    "delete-account-page": {
+      "android": "native",
+      "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/deleteaccount/DeleteAccountScreenshotTest.kt"
+    },
     "developers-page": {
       "android": "native",
       "test": "apps/mobile/android/app/src/test/java/com/curolia/app/ui/developers/DevelopersScreenshotTest.kt"

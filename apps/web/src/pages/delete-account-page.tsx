@@ -5,6 +5,7 @@ import {
   doomedMapLine,
   plural,
   useDeletionSummary,
+  whatStays,
   type DeletionSummary,
 } from "@/lib/delete-account";
 import { useAuth } from "@/providers/auth-provider";
@@ -131,15 +132,7 @@ export function DeleteAccountForm({
           <FormSection>
             <PageSectionSubheading>What stays</PageSectionSubheading>
             <Field>
-              <FieldDescription>
-                You are a member of {plural(summary.joined_maps, "map")} of
-                other people. The {plural(summary.pins_elsewhere, "pin")} you
-                added there, with their photos, stay on those maps without your
-                name. Delete them first if you want them gone.
-                {summary.comments > 0
-                  ? ` Your ${plural(summary.comments, "comment")} there ${summary.comments === 1 ? "is" : "are"} deleted.`
-                  : ""}
-              </FieldDescription>
+              <FieldDescription>{whatStays(summary)}</FieldDescription>
             </Field>
           </FormSection>
         ) : null}
@@ -148,11 +141,11 @@ export function DeleteAccountForm({
           <PageSectionSubheading>Confirm</PageSectionSubheading>
           <Field>
             <FieldLabel htmlFor="delete-account-confirm">
-              Type your email address to confirm
+              Your email address
             </FieldLabel>
             <FieldDescription>
               Your account is deleted right away and cannot be brought back.
-              Your address is {email}.
+              Type your email address, {email}, to confirm.
             </FieldDescription>
             <FieldControl>
               <Input
@@ -199,10 +192,12 @@ export function DeleteAccountPage() {
     if (!user?.email) return "You are signed out.";
     const problem = await deleteAccount(user.email);
     if (problem) return problem;
+    // Off the signed-in pages first, which would send a signed-out person to the sign in form.
+    await navigate("/delete-account", { replace: true });
     // The session no longer exists; this forgets it in the browser.
     await signOut().catch(() => {});
+    await navigate("/", { replace: true });
     toast.success("Your account is deleted.");
-    navigate("/", { replace: true });
     return null;
   }
 

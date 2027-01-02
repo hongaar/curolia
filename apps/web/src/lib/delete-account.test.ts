@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { confirmsDeletion, doomedMapLine, plural } from "./delete-account";
+import {
+  confirmsDeletion,
+  doomedMapLine,
+  plural,
+  whatStays,
+} from "./delete-account";
 
 describe("doomedMapLine", () => {
   it("counts pins and photos", () => {
@@ -43,5 +48,20 @@ describe("confirmsDeletion", () => {
     expect(confirmsDeletion("ann@example.com", "anna@example.com")).toBe(false);
     expect(confirmsDeletion("", "anna@example.com")).toBe(false);
     expect(confirmsDeletion("", undefined)).toBe(false);
+  });
+});
+
+describe("whatStays", () => {
+  it("says what stays on other people's maps, and that comments go", () => {
+    expect(
+      whatStays({ maps: [], joined_maps: 1, pins_elsewhere: 4, comments: 1 }),
+    ).toBe(
+      "You are a member of 1 map of other people. What you added there (4 pins, with photos) stays on those maps without your name. Delete it first if you want it gone. Your 1 comment there is deleted.",
+    );
+    expect(
+      whatStays({ maps: [], joined_maps: 2, pins_elsewhere: 0, comments: 0 }),
+    ).toBe(
+      "You are a member of 2 maps of other people. Those maps stay as they are.",
+    );
   });
 });
