@@ -27,7 +27,7 @@ jobs:
         run: npm run format:check
 
       - name: Validate packages
-        run: npx turbo run lint typecheck test build ssr:smoke
+        run: npx turbo run lint typecheck test build ssr:smoke packages:check
 
   e2e:
     name: E2E

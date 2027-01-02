@@ -1,11 +1,18 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "tasks": {
+    "//#packages:check": {
+      "dependsOn": ["@curolia/web#codegen"],
+      "cache": false
+    },
     "@curolia/brand#codegen": {
       "cache": false
     },
     "@curolia/web#codegen": {
-      "dependsOn": ["@curolia/brand#codegen"],
+      "dependsOn": [
+        "@curolia/brand#codegen",
+        "@curolia/supabase#functions:sync"
+      ],
       "cache": false
     },
     "@curolia/web#build": {
