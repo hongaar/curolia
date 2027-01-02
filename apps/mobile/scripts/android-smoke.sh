@@ -130,12 +130,29 @@ native_sign_up() {
   echo "Was refused on the native sign in screen with the web app's message, then signed up there."
 }
 
+# A new account gets the welcome tour over its map: five steps, the second of which names the map.
+tour() {
+  wait_for "native:Take the tour" && report tour || return 1
+  tap "native:Take the tour" && wait_for "native:Everything lives on a map" || return 1
+  tap "native:Next" && wait_for "native:Drop your first pin" || return 1
+  tap "native:Next" && wait_for "native:Make it your own" || return 1
+  tap "native:Next" && wait_for "native:Explore plugins" || return 1
+  report tour-end
+  tap "native:Finish" && wait_for "native:Search" || return 1
+  if python3 "$here/android-screen.py" has "$out/screen.xml" "native:Skip"; then
+    echo "The welcome tour is still up after \"Finish\"."
+    return 1
+  fi
+  echo "Walked through the welcome tour."
+}
+
 sign_up() {
   # The name of the map a new account opens on.
   local signed_in="native:My map"
   local email="android-check-$(date +%s)-$RANDOM@example.com"
   native_sign_up "$email" || return 1
   wait_for "$signed_in" || return 1
+  tour || return 1
   report signed-in
 
   if ! adb shell run-as "$package" cat shared_prefs/session.xml | grep -q refresh_token; then
@@ -155,6 +172,12 @@ sign_up() {
   adb shell am force-stop "$package"
   adb shell am start -W -n "$package/.MainActivity" > /dev/null
   wait_for "$signed_in" || return 1
+  # The tour is for the first time only.
+  sleep 8 && reread_screen || return 1
+  if python3 "$here/android-screen.py" has "$out/screen.xml" "native:Take the tour"; then
+    echo "The welcome tour came back after a restart."
+    return 1
+  fi
   local opened="Opened with the native screen map" launches
   # One line for each start: the last one is this restart's.
   launches=$(adb logcat -d -s CuroliaLaunch | grep "Opened with" || true)

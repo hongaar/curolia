@@ -44,7 +44,13 @@ class BuiltContent(private val read: () -> String) : Content {
 }
 
 /** The signed-in person as the account button shows them. */
-data class Account(val name: String?, val avatar: String?, val unread: Int)
+data class Account(
+    val name: String?,
+    val avatar: String?,
+    val unread: Int,
+    /** Whether the person has seen the welcome tour, on any device. */
+    val toured: Boolean = true,
+)
 
 /**
  * Works out what an address shows and what that screen needs: which map, which pin, whether the
@@ -95,9 +101,11 @@ class Resolver(
     /** The signed-in person's name, picture and unread notifications, for the account button. */
     fun account(): Account? {
         val userId = rows.userId() ?: return null
-        val profile = JSONArray(rows.get("profiles?select=display_name,avatar_url&id=eq.$userId")).optJSONObject(0)
+        val profile = JSONArray(rows.get("profiles?select=display_name,avatar_url,onboarding_completed&id=eq.$userId")).optJSONObject(0)
         val unread = JSONArray(rows.get("notifications?select=id&user_id=eq.$userId&read_at=is.null&limit=100")).length()
-        return Account(profile?.text("display_name"), profile?.text("avatar_url") ?: rows.userEmail()?.let(::gravatarOfEmail), unread)
+        // A profile that could not be read is no reason to show the tour.
+        val toured = profile?.optBoolean("onboarding_completed", true) ?: true
+        return Account(profile?.text("display_name"), profile?.text("avatar_url") ?: rows.userEmail()?.let(::gravatarOfEmail), unread, toured)
     }
 
     /** As the web app: an address that needs an account leads to the sign in, and back after it. */
@@ -143,6 +151,12 @@ class Resolver(
             .putText("avatar", account?.avatar)
             .putText("unread", account?.unread?.takeIf { it > 0 }?.toString())
             .putText("timeline", "1".takeIf { timeline })
+        if (account?.toured == false) {
+            // The welcome tour for a new person, with the plugins its last step names (`featuredPlugins` on the web).
+            val featured = content.plugins().filter { !it.optBoolean("experimental") }.take(3)
+            params.putText("tour", rows.userId())
+                .put("tourPlugins", JSONArray(featured.map { JSONObject().put("name", it.getString("name")).put("description", it.getString("description")) }).toString())
+        }
         return Resolved.Show("map", params)
     }
 

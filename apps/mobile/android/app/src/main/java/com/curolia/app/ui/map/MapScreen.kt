@@ -170,6 +170,8 @@ fun MapRoute(
     avatar: String? = null,
     /** How many notifications the person has not opened. */
     unread: Int = 0,
+    /** Something lies over the whole map, such as the welcome tour, so Android's own location button must go (see [LocateButton]). */
+    covered: Boolean = false,
     /** Leaves work to the web app: making a pin and naming its place, and signing out. */
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit = { _, _, done -> done(false) },
     onNavigate: (path: String) -> Unit,
@@ -426,8 +428,8 @@ fun MapRoute(
                 }
             }
         },
-        locate = { covered ->
-            LocateButton(covered) { spot ->
+        locate = { hidden ->
+            LocateButton(hidden || covered) { spot ->
                 own = spot
                 framing = Framing(listOf(Spot("own", spot.lng, spot.lat)), OWN_POSITION_ZOOM, (framing?.serial ?: 0) + 1)
             }

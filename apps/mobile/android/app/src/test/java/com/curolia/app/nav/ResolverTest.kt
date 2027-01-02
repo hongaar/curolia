@@ -15,7 +15,7 @@ class ResolverTest {
         """{"id":"$id","name":"Map $id","slug":"$slug","created_by_user_id":"$owner","icon_emoji":"🍝","style":"satellite","description":"About $slug","default_map_view":"map","enabled_map_views":{"gallery":false},"visibility":"public"}"""
 
     /** Anna owns Rome, with the pin "tram" that was once "bus"; Ben's Lima is public. */
-    private inner class Rows(private val user: String? = "anna-id") : MapRows {
+    private inner class Rows(private val user: String? = "anna-id", private val toured: Boolean = true) : MapRows {
         override fun userId() = user
 
         override fun userEmail() = user?.let { " Anna@Example.com" }
@@ -27,7 +27,7 @@ class ResolverTest {
             pathAndQuery.startsWith("map_slug_redirects") -> "[]"
             pathAndQuery.startsWith("maps?select=id,name,slug,created_by") -> "[${map("3", "lima", "ben-id")}]"
             pathAndQuery.startsWith("profiles?select=default_map_id") -> "[]"
-            pathAndQuery.startsWith("profiles?select=display_name") -> """[{"display_name":"Anna","avatar_url":null}]"""
+            pathAndQuery.startsWith("profiles?select=display_name") -> """[{"display_name":"Anna","avatar_url":null,"onboarding_completed":$toured}]"""
             pathAndQuery.startsWith("notifications?") -> """[{"id":"n1"},{"id":"n2"}]"""
             pathAndQuery.startsWith("pins?select=id,slug&map_id=eq.1&slug=eq.tram") -> """[{"id":"p1","slug":"tram"}]"""
             pathAndQuery.startsWith("pins?select=id,slug&map_id=eq.1&id=eq.0a1b2c3d-") -> """[{"id":"p1","slug":"tram"}]"""
@@ -106,6 +106,15 @@ class ResolverTest {
         assertEquals(Resolved.Redirect("/anna/rome/pin/tram"), resolver().resolve("/anna/rome/map?pin=tram&bbox=1,2,3,4"))
         assertEquals(Resolved.Redirect("/anna/rome/pin/tram"), resolver().resolve("/anna/rome/map?pin=0a1b2c3d-0000-4000-8000-000000000001"))
         assertEquals("map", shown(resolver().resolve("/anna/rome/map?pin=gone")).first)
+    }
+
+    @Test
+    fun aNewPersonGetsTheTourOnTheirMap() {
+        assertFalse(shown(resolver().resolve("/anna/rome/map")).second.has("tour"))
+        val params = shown(resolver(rows = Rows(toured = false)).resolve("/anna/rome/map")).second
+        assertEquals("anna-id", params.getString("tour"))
+        // Plugins that are still experiments are not named.
+        assertEquals("""[{"name":"Comments","description":"Talk"}]""", params.getString("tourPlugins"))
     }
 
     @Test
