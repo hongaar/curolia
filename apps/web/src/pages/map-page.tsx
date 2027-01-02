@@ -26,6 +26,7 @@ import {
 } from "@/components/map/pin-map-collision-picker";
 import { PinMapQuickAddDialog } from "@/components/pins/pin-map-quick-add-dialog";
 import { TagEntityLabelInput } from "@/components/pins/tag-entity-label-input";
+import { preloadPinDetailParts } from "@/components/pins/use-pin-detail-parts";
 import { useMapPins } from "@/hooks/use-map-pins";
 import { useExplore } from "@/hooks/use-explore";
 import { useExploreMapResults } from "@/hooks/use-explore-results";
@@ -107,6 +108,7 @@ import type { PlaceMapHighlight } from "@/lib/pin-map-place-highlight";
 import { pinRouteColor } from "@/lib/pin-map-route-colors";
 import { hasPinTravelSequence, pinSequenceTagColor } from "@/lib/pin-sequence";
 import { filterPinsByTags } from "@/lib/pin-with-tags";
+import { whenIdle } from "@/lib/preload-app-area";
 import { randomPresetTagColor } from "@/lib/preset-pin-tag-colors";
 import { relocatePinAtLocation } from "@/lib/relocate-pin-at-location";
 import { resolvePinByMapSlug } from "@/lib/resolve-pin-slug";
@@ -547,6 +549,11 @@ export function MapPage() {
   };
 
   const pins = useMemo(() => pinsQuery.data ?? [], [pinsQuery.data]);
+  const hasPins = pins.length > 0;
+  useEffect(
+    () => (hasPins ? whenIdle(preloadPinDetailParts) : undefined),
+    [hasPins],
+  );
 
   const pinIdsWithPhotos = useMemo(
     () => pins.filter((p) => (p.photos?.length ?? 0) > 0).map((p) => p.id),

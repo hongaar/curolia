@@ -5,6 +5,7 @@ import { PinMetadataFooter } from "@/components/pins/pin-metadata-footer";
 import { PinPlaceMetadataList } from "@/components/pins/pin-place-metadata-list";
 import { countPinPluginDetailActions } from "@/components/pins/pin-plugin-detail-action-helpers";
 import { PinPluginDetailActions } from "@/components/pins/pin-plugin-detail-actions";
+import { usePinDetailParts } from "@/components/pins/use-pin-detail-parts";
 import { useMapMemberRole } from "@/hooks/use-map-access";
 import { useMaxSm } from "@/hooks/use-max-sm";
 import { useMinMd } from "@/hooks/use-min-md";
@@ -51,7 +52,7 @@ import { PinPhotoGallery } from "@curolia/ui/pin-photo-gallery";
 import { PinPhotoLightbox } from "@curolia/ui/pin-photo-lightbox";
 import { TagBadge } from "@curolia/ui/tag-badge";
 import { Link2Icon, MapPinIcon } from "lucide-react";
-import { Suspense, use, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 
 export type PinRow = Pin & {
@@ -90,23 +91,13 @@ interface PinDetailBodyProps {
   bottomSheet?: boolean;
 }
 
-let partsPromise: Promise<typeof import("./pin-detail-parts")> | undefined;
-
-/** Loaded once, when the first pin is opened. */
-function loadPinDetailParts() {
-  partsPromise ??= import("./pin-detail-parts");
-  return partsPromise;
-}
-
 export function PinDetailBody(props: PinDetailBodyProps) {
-  return (
-    <Suspense fallback={null}>
-      <PinDetailBodyContent {...props} />
-    </Suspense>
-  );
+  const parts = usePinDetailParts();
+  return parts ? <PinDetailBodyContent {...props} parts={parts} /> : null;
 }
 
 function PinDetailBodyContent({
+  parts,
   pin,
   photos,
   signedUrlByPhotoId,
@@ -117,7 +108,9 @@ function PinDetailBodyContent({
   onNavigateSequencePin,
   sideSheet = false,
   bottomSheet = false,
-}: PinDetailBodyProps) {
+}: PinDetailBodyProps & {
+  parts: NonNullable<ReturnType<typeof usePinDetailParts>>;
+}) {
   const {
     OpenMeteoPinWeatherBadge,
     OpenMeteoPinWeatherBadgePlaceholder,
@@ -128,7 +121,7 @@ function PinDetailBodyContent({
     PinDetailText,
     PinSequenceCompactNavSection,
     PinTripTimelineSection,
-  } = use(loadPinDetailParts());
+  } = parts;
   const { user } = useAuth();
   const { openReport } = useModeration();
   const { plugins: enabledPlugins } = useEnabledPlugins();
