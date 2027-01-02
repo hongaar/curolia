@@ -2,6 +2,9 @@ package com.curolia.app.ui.signin
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -64,6 +67,27 @@ class SignInScreenshotTest {
 
     @Test
     fun welcomeDark() = capture(dark = true) { WelcomeScreen(onSignUp = {}, onLogIn = {}) }
+
+    @Test
+    fun passkeyOfferLight() = offer(dark = false, PasskeyOfferState())
+
+    @Test
+    fun passkeyOfferDark() = offer(dark = true, PasskeyOfferState(busy = true))
+
+    @Test
+    fun passkeyOfferRefused() = offer(dark = false, PasskeyOfferState(message = "We couldn't add a passkey. Please try again."))
+
+    /** The sheet is a window of its own in the app, over whatever screen is up; here it stands alone. */
+    private fun offer(dark: Boolean, state: PasskeyOfferState) {
+        compose.setContent {
+            CuroliaTheme(dark = dark) {
+                Box(Modifier.width(360.dp).background(MaterialTheme.colorScheme.surface)) {
+                    PasskeyOfferContent(state, onAdd = {}, onNotNow = {})
+                }
+            }
+        }
+        compose.onRoot().captureRoboImage()
+    }
 
     private fun signIn(dark: Boolean, state: SignInState) = capture(dark) {
         SignInScreen(state, onTab = {}, onEmail = {}, onPassword = {}, onAgreed = {}, onOpen = {}, onSubmit = {}, onPasskey = {}, onForgot = {}, onBack = {})

@@ -90,6 +90,9 @@ class Passkeys(private val store: SessionStore, private val prompt: PasskeyPromp
 
     private fun refused(code: String?, otherwise: String) = PasskeyResult.Refused(WORDS[code] ?: otherwise)
 
+    /** The id of the person who is signed in. */
+    fun person(): String? = store.fresh()?.let { JSONObject(it).optJSONObject("user")?.optString("id")?.ifEmpty { null } }
+
     private fun token(): String? = store.fresh()?.let { JSONObject(it).optString("access_token").ifEmpty { null } }
 
     private companion object {

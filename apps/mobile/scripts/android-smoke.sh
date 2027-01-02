@@ -146,7 +146,10 @@ tour() {
   tap "native:Next" && wait_for "native:Make it your own" || return 1
   tap "native:Next" && wait_for "native:Explore plugins" || return 1
   report tour-end
-  tap "native:Finish" && wait_for "native:Search" || return 1
+  tap "native:Finish" || return 1
+  # Someone who typed a password is then asked to add a passkey. None can be made here, so: not now.
+  wait_for "native:Sign in faster next time" && report passkey-offer || return 1
+  tap "native:Not now" && wait_for "native:Search" || return 1
   if python3 "$here/android-screen.py" has "$out/screen.xml" "native:Skip"; then
     echo "The welcome tour is still up after \"Finish\"."
     return 1

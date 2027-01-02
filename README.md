@@ -387,6 +387,8 @@ When env vars are already configured in Vercel UI, copy these frontend vars manu
 
 People add a passkey under Settings and can then sign in with it instead of their password. The deploy workflows turn this on in Supabase, for `curolia.com` in production and `next.curolia.com` on staging, so a passkey from one does not work on the other. Changing `webauthn_rp_id` breaks every passkey people have added. Locally, open the app at `http://localhost:5173`, because browsers refuse passkeys on an IP address. The iOS app runs on `localhost` and does not offer passkeys.
 
+After a sign in with a password, Curolia asks once whether to add a passkey, on a device that can make one and for an account that has none. "Not now" puts the question off for 30 days on that device; after a second "Not now" it is not asked there again.
+
 The Android app uses the same passkeys as the website. Two things allow that, and both name the certificate Google Play signs the app with (Play Console → **App integrity** → **App signing key certificate**): `apps/web/public/.well-known/assetlinks.json` on the website, and the `android:apk-key-hash:…` in `webauthn_rp_origins` in both deploy workflows, which is the same fingerprint in another notation. A test in `apps/mobile` checks that they match. An app you build yourself is signed with another key, so passkeys do not work in it.
 
 ### Changing the password

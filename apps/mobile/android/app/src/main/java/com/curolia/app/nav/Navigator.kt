@@ -5,15 +5,22 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.ComposeView
 import com.curolia.app.data.SignedOutException
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.session.Auth
+import com.curolia.app.session.PasskeyOffer
 import com.curolia.app.session.PasskeyResult
 import com.curolia.app.session.Passkeys
+import com.curolia.app.ui.signin.PasskeyOfferSheet
 import com.curolia.app.ui.theme.AppAppearance
+import com.curolia.app.ui.theme.CuroliaTheme
+import com.curolia.app.ui.tour.TourSeen
 import java.io.IOException
 import java.net.URLEncoder
 import java.util.concurrent.Executors
@@ -43,6 +50,8 @@ class Navigator(
     private val work: Work,
     private val auth: Auth,
     private val passkeys: Passkeys,
+    /** Null on a phone that has no passkeys, where nobody is asked to add one. */
+    private val passkeyOffer: PasskeyOffer? = null,
     /** The site people's links start with, such as `https://curolia.com`. */
     private val siteOrigin: String,
     private val captcha: Captcha = Captcha.None,
@@ -61,6 +70,37 @@ class Navigator(
     private val screens = ScreenStack(activity, nativeScreens(this), onShown)
     private val background = Executors.newCachedThreadPool()
     private val main = Handler(Looper.getMainLooper())
+
+    /** The person who is being asked to add a passkey, in a sheet over whatever screen is up. */
+    private val offering = mutableStateOf<String?>(null)
+
+    /** The person to ask once the welcome tour is over. */
+    private var offerAfterTour: String? = null
+
+    init {
+        // The sheet is a window of its own, so this view only holds it and takes no room.
+        val holder = ComposeView(activity).apply {
+            setContent {
+                CuroliaTheme {
+                    val person = offering.value
+                    if (person != null) {
+                        PasskeyOfferSheet(
+                            passkeys,
+                            onAdded = {
+                                offering.value = null
+                                say("Passkey added")
+                            },
+                            onNotNow = {
+                                passkeyOffer?.declined(person)
+                                offering.value = null
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        activity.addContentView(holder, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+    }
 
     /** The screen in front, by its name. */
     private var front: String? = null
@@ -154,7 +194,10 @@ class Navigator(
                 val (email, password) = data.optString("email") to data.optString("password")
                 inBackground({ if (what == "signIn") auth.signIn(email, password, token) else auth.signUp(email, password, token) }) { problem ->
                     done(problem == null, problem)
-                    if (problem == null && auth.signedIn()) signedIn()
+                    if (problem == null && auth.signedIn()) {
+                        signedIn()
+                        offerPasskey()
+                    }
                 }
             }
             "signInWithPasskey" -> captcha.pass { token ->
@@ -188,6 +231,10 @@ class Navigator(
             else -> {
                 val params = front?.let(screens::params) ?: JSONObject()
                 inBackground({ runCatching { work.run(what, data, params) } }) { result ->
+                    if (what == "tourDone" && offerAfterTour != null) {
+                        offering.value = offerAfterTour?.takeIf { it == passkeys.person() }
+                        offerAfterTour = null
+                    }
                     val problem = result.exceptionOrNull()
                     if (problem != null) Log.w("CuroliaWork", "Could not do $what", problem)
                     done(problem == null, (problem as? NotDone)?.message)
@@ -215,6 +262,22 @@ class Navigator(
         forgetPerson()
         onSignedIn()
         start(next ?: "/")
+    }
+
+    /**
+     * Asks the person who just typed their password to add a passkey, while their account has none.
+     * A new person first gets the welcome tour, and the question when they are through it.
+     */
+    private fun offerPasskey() {
+        val offer = passkeyOffer ?: return
+        val person = passkeys.person()?.takeIf(offer::due) ?: return
+        inBackground({
+            val toured = runCatching { resolver.account()?.toured }.getOrNull()
+            toured to passkeys.list()
+        }) { (toured, list) ->
+            if (toured == null || list == null || list.isNotEmpty() || passkeys.person() != person) return@inBackground
+            if (toured || TourSeen.by(person)) offering.value = person else offerAfterTour = person
+        }
     }
 
     private fun forgetPerson() {

@@ -44,6 +44,7 @@ class PasskeysTest {
         assertEquals("c", sent[1].second!!.getString("challenge_id"))
         assertEquals("key", sent[1].second!!.getJSONObject("credential").getString("id"))
         assertEquals("a", JSONObject(store.fresh()!!).getString("access_token"))
+        assertEquals("u", passkeys.person())
     }
 
     @Test

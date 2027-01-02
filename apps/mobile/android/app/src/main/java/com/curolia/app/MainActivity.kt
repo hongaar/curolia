@@ -34,6 +34,8 @@ import com.curolia.app.push.forgetTap
 import com.curolia.app.push.tappedNotification
 import com.curolia.app.report.Crashes
 import com.curolia.app.session.Auth
+import com.curolia.app.session.OfferStorage
+import com.curolia.app.session.PasskeyOffer
 import com.curolia.app.session.Passkeys
 import com.curolia.app.session.PhonePasskeys
 import com.curolia.app.session.SupabaseAuthSend
@@ -103,6 +105,7 @@ class MainActivity : ComponentActivity() {
             work = Work(rest, maps),
             auth = Auth(session, BuildConfig.SITE_ORIGIN, send),
             passkeys = Passkeys(session, PhonePasskeys(this), send),
+            passkeyOffer = if (PhonePasskeys.available) PasskeyOffer(OfferAnswers(this)) else null,
             siteOrigin = BuildConfig.SITE_ORIGIN,
             captcha = if (BuildConfig.TURNSTILE_SITE_KEY.isEmpty()) Captcha.None else TurnstileCaptcha(this, BuildConfig.TURNSTILE_SITE_KEY, BuildConfig.SITE_ORIGIN),
             forget = {
@@ -227,4 +230,13 @@ private class RememberedMap(context: Context) : LastMap {
     override fun read(): String? = preferences.getString("last", null)
 
     override fun write(id: String) = preferences.edit().putString("last", id).apply()
+}
+
+/** What people answered when asked to add a passkey, kept on the phone. */
+private class OfferAnswers(context: Context) : OfferStorage {
+    private val preferences = context.applicationContext.getSharedPreferences("passkey-offer", Context.MODE_PRIVATE)
+
+    override fun read(key: String): String? = preferences.getString(key, null)
+
+    override fun write(key: String, value: String) = preferences.edit().putString(key, value).apply()
 }

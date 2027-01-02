@@ -2,6 +2,7 @@
 import { clearPhotoUrlCache } from "@curolia/storage";
 import { enableNativePushIfEligible } from "@/lib/native-push";
 import { supabase } from "@/lib/supabase";
+import { notePasswordSignIn } from "@/lib/passkey-offer";
 import { passkeyErrorMessage } from "@/lib/passkeys";
 import type { Session, User } from "@supabase/supabase-js";
 import {
@@ -122,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         password,
         options: { captchaToken },
       });
+      if (!error) notePasswordSignIn();
       return { error: error as Error | null };
     },
     [],
@@ -144,7 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: string,
       captchaToken: string | undefined,
     ) => {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -153,6 +155,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           data: { terms_accepted_at: new Date().toISOString() },
         },
       });
+      // Without a session the person still has to confirm their email address.
+      if (data.session) notePasswordSignIn();
       return { error: error as Error | null };
     },
     [],

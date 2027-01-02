@@ -5,15 +5,25 @@ import { FrozenBaseLocationProvider } from "@/hooks/use-frozen-base-location";
 import { useNativeBackButton } from "@/hooks/use-native-back-button";
 import { useStackTransitions } from "@/hooks/use-stack-transitions";
 import { reportAppError } from "@/lib/bugsink";
+import { passwordSignInNoted } from "@/lib/passkey-offer";
+import { passkeysAvailable } from "@/lib/passkeys";
 import { isPublicProfileViewPathname } from "@/lib/profile-route";
-import { isStackRoute } from "@/lib/stack-routes";
+import { isBaseRoute, isStackRoute } from "@/lib/stack-routes";
 import { useAuth } from "@/providers/auth-provider";
 import { ModerationProvider } from "@/providers/moderation-provider";
 import { NavigationShellProvider } from "@/providers/navigation-shell-provider";
 import { AppShellLayout } from "@curolia/ui/app-shell";
 import { ErrorBoundary } from "@curolia/ui/error-boundary";
-import { type ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
+
 import { Outlet, useLocation } from "react-router-dom";
+
+// Shown once in a while after a password sign in, so it stays out of the first load.
+const PasskeyOffer = lazy(() =>
+  import("@/components/auth/passkey-offer").then((m) => ({
+    default: m.PasskeyOffer,
+  })),
+);
 
 export function AppShellFrame({ children }: { children: ReactNode }) {
   const { user } = useAuth();
@@ -44,6 +54,14 @@ export function AppShellFrame({ children }: { children: ReactNode }) {
         {children}
       </ErrorBoundary>
       {user ? <OnboardingTour key={user.id} /> : null}
+      {user &&
+      isBaseRoute(pathname) &&
+      passwordSignInNoted() &&
+      passkeysAvailable() ? (
+        <Suspense fallback={null}>
+          <PasskeyOffer key={user.id} userId={user.id} />
+        </Suspense>
+      ) : null}
     </AppShellLayout>
   );
 }
