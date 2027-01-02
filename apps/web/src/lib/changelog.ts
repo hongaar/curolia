@@ -24,15 +24,19 @@ const MIME_TO_EXT: Record<string, string> = {
   "image/webp": "webp",
 };
 
+/** How many entries What's new shows. Only admins can open the older ones. */
+export const LATEST_CHANGELOG_ENTRIES = 5;
+
+/** The newest entries first; all of them without a limit. */
 export async function fetchChangelogEntries(
-  limit = 5,
+  limit?: number,
 ): Promise<ChangelogEntry[]> {
-  const { data, error } = await supabase
+  const query = supabase
     .from("changelog_entries")
     .select("*")
     .order("published_on", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(limit);
+    .order("created_at", { ascending: false });
+  const { data, error } = await (limit ? query.limit(limit) : query);
   if (error) throw error;
   return data ?? [];
 }
