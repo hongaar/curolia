@@ -95,7 +95,15 @@ export type PinDetailActionProps = PinContextProps & {
  * Props for read-only pin interaction surfaces (comments, reactions, …).
  * Mounted for all viewers when the plugin is active on the map.
  */
-export type PinInteractionSectionProps = PinContextProps;
+export type PinInteractionSectionProps = PinContextProps & {
+  /** Opens the host's dialog to report a comment of someone else. */
+  onReportComment?: (comment: {
+    id: string;
+    /** Null for a visitor without an account. */
+    authorUserId: string | null;
+    authorName: string;
+  }) => void;
+};
 
 /** Props for compact pin metadata rows on blog entries and list cards. */
 export type PinMetaSummaryProps = PinContextProps;

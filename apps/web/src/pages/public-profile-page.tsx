@@ -1,3 +1,4 @@
+import { ModerationMenu } from "@/components/moderation/moderation-menu";
 import { ProfileFollowButton } from "@/components/profile/profile-follow-button";
 import { ProfileFollowStatPopover } from "@/components/profile/profile-follow-stat-popover";
 import { ProfileVisibilityMenu } from "@/components/profile/profile-visibility-controls";
@@ -5,6 +6,8 @@ import { UserAvatar } from "@/components/user-avatar";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { formatPageTitle } from "@/lib/page-title";
 import { usePublicProfileCrawlerBlockMeta } from "@/hooks/use-public-profile-crawler-block-meta";
+import { useBlockProfile } from "@/hooks/use-block-profile";
+import { fetchBlockedProfiles, moderationErrorMessage } from "@/lib/moderation";
 import { publicMapLinkHref } from "@/lib/app-paths";
 import {
   fetchProfileFollowStats,
@@ -49,6 +52,7 @@ import {
 } from "@curolia/ui/profile-overview";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   Link,
   Navigate,
@@ -117,8 +121,60 @@ async function loadUnlistedProfile(slug: string): Promise<ProfileView | null> {
 const PROFILE_STATUS_TITLES: Partial<Record<string, string>> = {
   missing: "Profile not found",
   private: "Private profile",
+  blocked: "Blocked profile",
   restricted_signed_out: "Restricted profile",
 };
+
+function ProfileModerationMenu({ id, name }: { id: string; name: string }) {
+  const person = { id, name };
+  return (
+    <ModerationMenu
+      report={{ type: "profile", id, person }}
+      reportLabel="Report profile"
+      person={person}
+      size="icon"
+    />
+  );
+}
+
+function BlockedProfile({ id, name }: { id: string; name: string }) {
+  const { unblock } = useBlockProfile();
+  const [busy, setBusy] = useState(false);
+
+  async function onUnblock() {
+    setBusy(true);
+    try {
+      await unblock(id);
+    } catch (error) {
+      toast.error(
+        moderationErrorMessage(error, `We couldn't unblock ${name}.`),
+      );
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AppPageLayout width="narrow">
+      <PagePanel>
+        <PageHeader>
+          <PageHeaderTitle>You blocked {name}</PageHeaderTitle>
+          <PageHeaderLead>
+            You don't see each other's profile, maps and comments.
+          </PageHeaderLead>
+        </PageHeader>
+        <PageFitButton>
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => void onUnblock()}
+          >
+            Unblock
+          </Button>
+        </PageFitButton>
+      </PagePanel>
+    </AppPageLayout>
+  );
+}
 
 const RESTRICTED = { visibility: "restricted" } as const;
 
@@ -143,12 +199,23 @@ export function PublicProfilePage() {
       const resolved = await resolveProfileBySlug(profileSlug);
       if (!resolved) return { kind: "missing" as const };
 
-      const { data: row, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", resolved.profileId)
-        .maybeSingle();
+      const [{ data: row, error }, blocked] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", resolved.profileId)
+          .maybeSingle(),
+        user && user.id !== resolved.profileId ? fetchBlockedProfiles() : [],
+      ]);
       if (error) throw error;
+      const blockedProfile = blocked.find((p) => p.id === resolved.profileId);
+      if (blockedProfile) {
+        return {
+          kind: "blocked" as const,
+          id: blockedProfile.id,
+          name: blockedProfile.display_name?.trim() || blockedProfile.slug,
+        };
+      }
       const profile: ProfileView | null =
         (row as Profile | null) ??
         (resolved.visibility === "unlisted"
@@ -296,6 +363,10 @@ export function PublicProfilePage() {
     );
   }
 
+  if (result?.kind === "blocked") {
+    return <BlockedProfile id={result.id} name={result.name} />;
+  }
+
   if (result?.kind === "restricted_signed_out") {
     const next = encodeURIComponent(`${location.pathname}${location.search}`);
     return (
@@ -340,13 +411,19 @@ export function PublicProfilePage() {
                 name={restrictedCard.displayName}
               />
               <PageFitButton>
-                <ProfileFollowButton
-                  followStatus={follow.followStatus}
-                  requiresApproval
-                  busy={follow.busy}
-                  canFollow={follow.canFollow}
-                  onToggle={() => void follow.toggleFollow()}
-                />
+                <PageInlineActions spaced="none">
+                  <ProfileFollowButton
+                    followStatus={follow.followStatus}
+                    requiresApproval
+                    busy={follow.busy}
+                    canFollow={follow.canFollow}
+                    onToggle={() => void follow.toggleFollow()}
+                  />
+                  <ProfileModerationMenu
+                    id={restrictedCard.id}
+                    name={restrictedCard.displayName}
+                  />
+                </PageInlineActions>
               </PageFitButton>
             </PagePanel>
           </ProfileOverviewAside>
@@ -462,13 +539,16 @@ export function PublicProfilePage() {
               </PageFitButton>
             ) : profile.visibility !== "private" ? (
               <PageFitButton>
-                <ProfileFollowButton
-                  followStatus={follow.followStatus}
-                  requiresApproval={profile.visibility === "restricted"}
-                  busy={follow.busy}
-                  canFollow={follow.canFollow}
-                  onToggle={() => void follow.toggleFollow()}
-                />
+                <PageInlineActions spaced="none">
+                  <ProfileFollowButton
+                    followStatus={follow.followStatus}
+                    requiresApproval={profile.visibility === "restricted"}
+                    busy={follow.busy}
+                    canFollow={follow.canFollow}
+                    onToggle={() => void follow.toggleFollow()}
+                  />
+                  <ProfileModerationMenu id={profile.id} name={displayName} />
+                </PageInlineActions>
               </PageFitButton>
             ) : null}
           </PagePanel>

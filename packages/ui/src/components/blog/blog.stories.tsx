@@ -14,6 +14,8 @@ import {
   BlogScroll,
   BlogTitle,
 } from "./blog";
+import { Button } from "../button";
+import { Ellipsis } from "lucide-react";
 
 const meta = {
   title: "Blog",
@@ -90,6 +92,34 @@ export const PinTitleAccent: Story = {
         </BlogPinTitleButton>
       </BlogPinTitle>
     </BlogContent>
+  ),
+};
+
+export const AuthorCardWithActions: Story = {
+  parameters: storyDocs(
+    "`actions` puts buttons at the right end of the author card.",
+  ),
+  render: () => (
+    <BlogAuthorCard
+      avatar={
+        <span
+          aria-hidden
+          style={{
+            display: "inline-flex",
+            width: "2rem",
+            height: "2rem",
+            borderRadius: "9999px",
+            background: "var(--muted)",
+          }}
+        />
+      }
+      name="Ada Lovelace"
+      actions={
+        <Button variant="ghost" size="icon-sm" aria-label="More options">
+          <Ellipsis />
+        </Button>
+      }
+    />
   ),
 };
 
