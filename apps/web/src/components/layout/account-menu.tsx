@@ -1,10 +1,9 @@
+import { useOwnProfile } from "@/hooks/use-own-profile";
 import { UserAvatar } from "@/components/user-avatar";
 import { useUnreadNotificationsCount } from "@/hooks/use-map-access";
 import { profileEditHref, publicProfileHref } from "@/lib/profile-route";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import { useNavigationShell } from "@/providers/navigation-shell-provider";
-import type { Profile } from "@/types/database";
 import {
   DropdownMenu,
   DropdownMenuGroup,
@@ -18,7 +17,6 @@ import {
   AccountMenuSignedInLabel,
   AccountMenuTrigger,
 } from "@curolia/ui/floating-nav-bar";
-import { useQuery } from "@tanstack/react-query";
 import { Bell, Info, Plug, Settings2, User } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
@@ -27,23 +25,16 @@ export function AccountMenu() {
   const { signOut, user } = useAuth();
   const { openAboutDialog } = useNavigationShell();
 
-  const profileQuery = useQuery({
-    queryKey: ["profile", user?.id],
-    queryFn: async () => {
-      if (!user) return null;
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data as Profile | null;
-    },
-    enabled: Boolean(user),
-  });
+  const profileQuery = useOwnProfile();
 
   const unreadQuery = useUnreadNotificationsCount(user?.id);
   const hasUnread = (unreadQuery.data ?? 0) > 0;
+
+  async function openProfile() {
+    // A quick click can come before the profile is there.
+    const profile = profileQuery.data ?? (await profileQuery.refetch()).data;
+    navigate(profile ? publicProfileHref(profile.slug) : profileEditHref());
+  }
 
   return (
     <>
@@ -65,15 +56,7 @@ export function AccountMenu() {
               email={user?.email}
             />
             <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() =>
-                navigate(
-                  profileQuery.data?.slug
-                    ? publicProfileHref(profileQuery.data.slug)
-                    : profileEditHref(),
-                )
-              }
-            >
+            <DropdownMenuItem onClick={() => void openProfile()}>
               <AccountMenuItemIcon>
                 <User />
               </AccountMenuItemIcon>

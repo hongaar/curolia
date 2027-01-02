@@ -1,3 +1,4 @@
+import { useOwnProfile } from "@/hooks/use-own-profile";
 import { PageBackButton } from "@/components/layout/page-back-button";
 import { PasskeysSection } from "@/components/auth/passkeys-section";
 import { PasswordSection } from "@/components/auth/password-section";
@@ -28,7 +29,7 @@ import {
 } from "@curolia/ui/page";
 import { Switch } from "@curolia/ui/switch";
 import type { User } from "@supabase/supabase-js";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTheme } from "next-themes";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -118,20 +119,7 @@ export function AppSettingsPage() {
   const { theme, setTheme, resolvedTheme } = useTheme();
   const { user } = useAuth();
 
-  const profileQuery = useQuery({
-    queryKey: ["profile", user?.id],
-    queryFn: async () => {
-      if (!user) return null;
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data as Profile | null;
-    },
-    enabled: Boolean(user),
-  });
+  const profileQuery = useOwnProfile();
 
   const current = (
     theme === "light" || theme === "dark" ? theme : "system"
