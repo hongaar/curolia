@@ -1,29 +1,14 @@
+import { useOwnProfile } from "@/hooks/use-own-profile";
 import { HomeChangelog } from "@/components/home/home-changelog";
 import { UserAvatar } from "@/components/user-avatar";
 import { profileEditHref, publicProfileHref } from "@/lib/profile-route";
-import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
-import type { Profile } from "@/types/database";
 import { HomeFeedProfileLink } from "@curolia/ui/home-feed";
-import { useQuery } from "@tanstack/react-query";
 
 export function HomeSidebar() {
   const { user } = useAuth();
 
-  const profileQuery = useQuery({
-    queryKey: ["profile", user?.id],
-    queryFn: async () => {
-      if (!user) return null;
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data as Profile | null;
-    },
-    enabled: Boolean(user),
-  });
+  const profileQuery = useOwnProfile();
 
   const profile = profileQuery.data;
   const profileHref = profile?.slug

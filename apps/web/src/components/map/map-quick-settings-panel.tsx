@@ -1,3 +1,4 @@
+import { useOwnProfile } from "@/hooks/use-own-profile";
 import { MapCoverPinPhotoPicker } from "@/components/map/map-cover-pin-photo-picker";
 import { MapVisibilityMenu } from "@/components/map/map-visibility-controls";
 import { PrivateProfilePublicMapWarning } from "@/components/profile/private-profile-public-map-warning";
@@ -20,7 +21,7 @@ import { MAP_STYLE_PREVIEW_SRC } from "@/lib/map-style-previews";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/providers/auth-provider";
 import { useMap } from "@/providers/map-context";
-import type { CuroliaMap, Profile } from "@/types/database";
+import type { CuroliaMap } from "@/types/database";
 import { Button } from "@curolia/ui/button";
 import { Checkbox } from "@curolia/ui/checkbox";
 import { ChoiceCard, ChoiceCards } from "@curolia/ui/choice-cards";
@@ -36,7 +37,7 @@ import { Label } from "@curolia/ui/label";
 import { MapCoverPreview } from "@curolia/ui/map-card";
 import { PageAvatarActions, PageInlineActions } from "@curolia/ui/page";
 import { Textarea } from "@curolia/ui/textarea";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -169,20 +170,7 @@ export function MapQuickSettingsPanel({
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const ownerProfileQuery = useQuery({
-    queryKey: ["profile", user?.id],
-    queryFn: async () => {
-      if (!user) return null;
-      const { data, error: profileError } = await supabase
-        .from("profiles")
-        .select("visibility")
-        .eq("id", user.id)
-        .maybeSingle();
-      if (profileError) throw profileError;
-      return data as Pick<Profile, "visibility"> | null;
-    },
-    enabled: Boolean(user?.id),
-  });
+  const ownerProfileQuery = useOwnProfile();
 
   useEffect(() => {
     mapRef.current = map;

@@ -26,17 +26,17 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,6 +64,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.curolia.app.ui.list.PhotoRows
 import com.curolia.app.ui.map.TagChip
 import com.curolia.app.ui.map.pinDates
 
@@ -218,7 +219,7 @@ internal fun PinDetails(
                 }
             }
             val others = pin.photos.filter { it.id != cover?.id }
-            if (others.isNotEmpty()) OtherPhotos(others, photo) { onPhoto(pin.photos.indexOf(it)) }
+            if (others.isNotEmpty()) PhotoRows(others, photo) { onPhoto(pin.photos.indexOf(others[it])) }
             if (pin.links.isNotEmpty()) LinkList(pin.links, onLink, photo)
             if (pin.linkedPlace != null) LinkedPlaceCards(pin.linkedPlace)
             if (pin.music != null) MusicCard(pin.music, onLink, photo)
@@ -383,38 +384,6 @@ private fun NeighborButton(stop: TripStop?, label: String, icon: ImageVector, on
             tint = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.size(20.dp),
         )
-    }
-}
-
-/** The photos after the cover: two in the first row, then three in each. */
-@Composable
-private fun OtherPhotos(
-    photos: List<PinPhoto>,
-    photo: @Composable (PinPhoto, Modifier, Boolean) -> Unit,
-    onPhoto: (PinPhoto) -> Unit,
-) {
-    val shape = RoundedCornerShape(10.dp)
-    val waiting = MaterialTheme.colorScheme.surfaceVariant
-    val rows = listOf(photos.take(2)) + photos.drop(2).chunked(3)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        for ((index, row) in rows.withIndex()) {
-            val inRow = if (index == 0) 2 else 3
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (item in row) {
-                    photo(
-                        item,
-                        Modifier
-                            .weight(1f)
-                            .aspectRatio(if (index == 0) 4f / 3f else 1f)
-                            .clip(shape)
-                            .background(waiting)
-                            .clickable(onClickLabel = "Open photo") { onPhoto(item) },
-                        false,
-                    )
-                }
-                repeat(inRow - row.size) { Box(Modifier.weight(1f)) }
-            }
-        }
     }
 }
 

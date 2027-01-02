@@ -1,3 +1,4 @@
+import { useOwnProfile } from "@/hooks/use-own-profile";
 import { PrivateProfilePublicMapWarning } from "@/components/profile/private-profile-public-map-warning";
 import { UserAvatar } from "@/components/user-avatar";
 import { mapViewHref, publicMapLinkHref } from "@/lib/app-paths";
@@ -140,20 +141,7 @@ export function MapSharingSection({
     await qc.invalidateQueries({ queryKey: ["maps", user?.id] });
   }
 
-  const ownerProfileQuery = useQuery({
-    queryKey: ["profile", user?.id],
-    queryFn: async () => {
-      if (!user) return null;
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("visibility")
-        .eq("id", user.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data as Pick<Profile, "visibility"> | null;
-    },
-    enabled: Boolean(user?.id && isOwner),
-  });
+  const ownerProfileQuery = useOwnProfile({ enabled: isOwner });
 
   const membersQuery = useQuery({
     queryKey: ["map_members_detail", mapId],

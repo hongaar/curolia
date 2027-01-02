@@ -1,14 +1,17 @@
 package com.curolia.app.ui.list
 
+import com.curolia.app.data.Changes
 import com.curolia.app.data.SupabaseRest
 import com.curolia.app.ui.map.MapView
-import com.curolia.app.data.Changes
 import com.curolia.app.ui.map.PinTag
 import com.curolia.app.ui.map.parseTag
 import com.curolia.app.ui.pin.PinPhoto
+import com.curolia.app.ui.pin.Reaction
 import com.curolia.app.ui.pin.StoredPhoto
+import com.curolia.app.ui.pin.groupReactions
 import com.curolia.app.ui.pin.parsePhotos
 import com.curolia.app.ui.pin.photosToShow
+import com.curolia.app.ui.pin.pinPluginIsOn
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -21,7 +24,41 @@ data class ListMap(
     val path: String,
     /** The views the map has turned on. */
     val views: Set<MapView> = MapView.entries.toSet(),
+    /** Who made the map, or null on the person's own map. */
+    val owner: ListOwner? = null,
 )
+
+/** The person whose map it is, as the web's `BlogAuthorCard` shows them. */
+data class ListOwner(val name: String, val bio: String?, val avatar: String?, /** The address of their profile. */ val path: String)
+
+fun parseOwner(json: String): ListOwner = JSONObject(json).let {
+    ListOwner(it.getString("name"), it.text("bio"), it.text("avatar"), it.getString("path"))
+}
+
+/** What the Reactions and Comments plugins add to a pin in the blog. */
+data class PinSummary(val reactions: List<Reaction> = emptyList(), val comments: Int = 0) {
+    /** "1 comment", "3 comments", or null for none. */
+    val commentCount: String? get() = when (comments) {
+        0 -> null
+        1 -> "1 comment"
+        else -> "$comments comments"
+    }
+}
+
+/** The blog names this many of a pin's reactions, as on the web. */
+private const val REACTIONS_NAMED = 4
+
+private fun rowsByPin(json: String): Map<String, JSONArray> {
+    val rows = JSONArray(json)
+    return (0 until rows.length()).map { rows.getJSONObject(it) }.groupBy { it.getString("pin_id") }.mapValues { JSONArray(it.value) }
+}
+
+/** The rows of `pin_reactions` and `pin_comments` for a whole map, counted by pin. */
+fun pinSummaries(reactions: String, comments: String): Map<String, PinSummary> {
+    val reacted = rowsByPin(reactions).mapValues { groupReactions(it.value.toString(), userId = null).take(REACTIONS_NAMED) }
+    val commented = rowsByPin(comments).mapValues { it.value.length() }
+    return (reacted.keys + commented.keys).associateWith { PinSummary(reacted[it].orEmpty(), commented[it] ?: 0) }
+}
 
 /** A pin as the blog and the gallery show it. */
 data class ListPin(
@@ -154,6 +191,15 @@ class ListSource(private val rest: SupabaseRest) {
     fun pins(mapId: String): List<ListPin> {
         val version = Changes.pins
         return read(mapId).also { ReadLists.keep(mapId, it, version) }
+    }
+
+    /** What people said about the map's pins, from the plugins the map has on, by pin. */
+    fun summaries(mapId: String): Map<String, PinSummary> {
+        fun rows(plugin: String, query: String) = if (rest.pinPluginIsOn(mapId, plugin)) rest.get("$query&map_id=eq.$mapId") else "[]"
+        return pinSummaries(
+            rows("reactions", "pin_reactions?select=id,pin_id,user_id,emoji"),
+            rows("comments", "pin_comments?select=pin_id"),
+        )
     }
 
     private fun read(mapId: String): List<ListPin> {

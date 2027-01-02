@@ -1,3 +1,4 @@
+import { useOwnProfile } from "@/hooks/use-own-profile";
 import { PageBackButton } from "@/components/layout/page-back-button";
 import { ProfileVisibilitySettings } from "@/components/profile/profile-visibility-controls";
 import { UserAvatar } from "@/components/user-avatar";
@@ -38,7 +39,7 @@ import {
 } from "@curolia/ui/page";
 import { Textarea } from "@curolia/ui/textarea";
 import type { User } from "@supabase/supabase-js";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -284,20 +285,7 @@ function ProfileEditor({
 export function ProfilePage() {
   const { user } = useAuth();
 
-  const profileQuery = useQuery({
-    queryKey: ["profile", user?.id],
-    queryFn: async () => {
-      if (!user) return null;
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data as Profile | null;
-    },
-    enabled: Boolean(user),
-  });
+  const profileQuery = useOwnProfile();
 
   return (
     <AppPageLayout toolbar={<PageBackButton />}>

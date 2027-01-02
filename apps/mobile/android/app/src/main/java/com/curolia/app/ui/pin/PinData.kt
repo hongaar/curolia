@@ -363,12 +363,8 @@ class PinSource(
                     "&plugin_type_id=in.(${SECTION_PLUGINS.joinToString(",")})",
             ),
         )
-        return stored.filterKeys { pluginIsOn(mapId, it) }
+        return stored.filterKeys { rest.pinPluginIsOn(mapId, it) }
     }
-
-    /** Whether the map has a plugin for reacting to pins on (`isMapScopedPluginEnabledOnMap`). */
-    private fun pluginIsOn(mapId: String, plugin: String): Boolean =
-        rest.rpc("is_pin_interaction_plugin_enabled", JSONObject().put("p_map_id", mapId).put("p_plugin_type_id", plugin)).trim() == "true"
 
     /** The person's role on the map, or null when they are not a member. */
     private fun role(mapId: String, me: String): String? =
@@ -388,7 +384,7 @@ class PinSource(
      */
     private fun reactions(pin: PinDetail): PinReactions? {
         val mapId = pin.mapId ?: return null
-        if (!pluginIsOn(mapId, "reactions")) return null
+        if (!rest.pinPluginIsOn(mapId, "reactions")) return null
         val me = rest.userId()
         val rows = rest.get("pin_reactions?select=id,user_id,emoji&pin_id=eq.${pin.id}")
         val may = me != null && (role(mapId, me) != null || openToAll(mapId, "reactions", "allowAnonymousReactions"))
@@ -402,7 +398,7 @@ class PinSource(
      */
     private fun comments(pin: PinDetail): PinComments? {
         val mapId = pin.mapId ?: return null
-        if (!pluginIsOn(mapId, "comments")) return null
+        if (!rest.pinPluginIsOn(mapId, "comments")) return null
         val me = rest.userId()
         val rows = rest.get("pin_comments?select=id,author_user_id,author_display_name,body,created_at&pin_id=eq.${pin.id}&order=created_at")
         val role = me?.let { role(mapId, it) }
@@ -519,3 +515,7 @@ internal object ReadPins {
         pins[pin.id] = pin
     }
 }
+
+/** Whether the map has a plugin for reacting to pins on (`isMapScopedPluginEnabledOnMap`). */
+internal fun SupabaseRest.pinPluginIsOn(mapId: String, plugin: String): Boolean =
+    rpc("is_pin_interaction_plugin_enabled", JSONObject().put("p_map_id", mapId).put("p_plugin_type_id", plugin)).trim() == "true"

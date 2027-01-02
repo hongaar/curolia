@@ -114,7 +114,7 @@ private fun unevenness(rows: List<List<Double>>, width: Double, height: Double):
     return fewInLast + tallLast + heights.max() - heights.min()
 }
 
-/** A pin's photos in the blog, as the web's `PinPhotoGallery` lays them out. */
+/** A pin's photos in the blog, and those after the cover in its details, as the web's `PinPhotoGallery` lays them out. */
 @Composable
 internal fun PhotoRows(
     photos: List<PinPhoto>,

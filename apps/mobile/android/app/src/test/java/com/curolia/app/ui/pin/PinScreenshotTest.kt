@@ -19,6 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
@@ -42,10 +43,10 @@ class PinScreenshotTest {
         ),
         photos = listOf(
             PinPhoto("a", "", 4000, 3000),
-            PinPhoto("b", ""),
-            PinPhoto("c", ""),
-            PinPhoto("d", ""),
-            PinPhoto("e", ""),
+            PinPhoto("b", "", 3000, 4000),
+            PinPhoto("c", "", 4000, 3000),
+            PinPhoto("d", "", 4000, 2250),
+            PinPhoto("e", "", 3000, 4000),
         ),
         links = listOf(
             PinLink("l1", "https://example.com/menu", "Da Enzo al 29", "example.com", "A small trattoria with tables on the street.", "https://example.com/menu.jpg"),
@@ -72,8 +73,14 @@ class PinScreenshotTest {
     @Test
     fun dark() = capture(dark = true, PinState.Loaded(pin))
 
+    /** On a whole phone screen, so that the rows of photos are in the picture. */
     @Test
+    @Config(qualifiers = "w390dp-h844dp-xhdpi")
     fun photos() = capture(dark = false, PinState.Loaded(pin.copy(description = null, place = null)))
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp-xhdpi")
+    fun photosDark() = capture(dark = true, PinState.Loaded(pin.copy(description = null, place = null)))
 
     @Test
     fun links() = capture(dark = false, PinState.Loaded(pin.copy(description = null, photos = emptyList(), tags = emptyList())))
