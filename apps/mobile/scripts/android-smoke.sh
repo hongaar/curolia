@@ -662,8 +662,6 @@ pin_edit() {
   report pin-edit
   pin_move || return 1
   pin_place_name || return 1
-  # The links are above the row that moves the pin.
-  drag 3 8
   pin_links || return 1
   # Back to the start of the form, where the title is. With photos it is more than one screen up.
   scroll_to "native:Lisbon" 3 8 || return 1

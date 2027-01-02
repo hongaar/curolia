@@ -86,6 +86,7 @@ import androidx.activity.compose.BackHandler
 import com.curolia.app.data.Changes
 import com.curolia.app.nav.LocalScreenInFront
 import com.curolia.app.ui.map.LngLat
+import com.curolia.app.ui.map.SlidingSheet
 import com.curolia.app.ui.map.mapStyle
 import com.curolia.app.ui.mapsettings.MAX_COVER_SIDE
 import org.json.JSONObject
@@ -388,10 +389,13 @@ fun PinEditScreen(
     onSave: () -> Unit,
 ) {
     var confirming by remember { mutableStateOf(false) }
+    // The photo whose menu is open, by its id.
+    var photoMenu by remember { mutableStateOf<String?>(null) }
     if (state is PinEditState.Editing && state.placing) {
         PlacePicker(state, placeMap, onBack = { onPlacing(false) }, onMove = onMove)
         return
     }
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -440,10 +444,7 @@ fun PinEditScreen(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        DayField("Start date", draft.date, { onDraft(draft.copy(date = it)) }, Modifier.weight(1f))
-                        DayField("End date", draft.endDate, { onDraft(draft.copy(endDate = it)) }, Modifier.weight(1f))
-                    }
+                    // In the order of the web's form, so that a field is in the same place on both.
                     FormField(
                         value = draft.description,
                         onValueChange = { onDraft(draft.copy(description = it)) },
@@ -453,6 +454,14 @@ fun PinEditScreen(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp),
                     )
+                    PlaceNameField(state.place, enabled = !state.busy, onPlaceName)
+                    MoreRow("Move pin", "Choose another place on the map.", enabled = !state.busy) { onPlacing(true) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        DayField("Start date", draft.date, { onDraft(draft.copy(date = it)) }, Modifier.weight(1f))
+                        DayField("End date", draft.endDate, { onDraft(draft.copy(endDate = it)) }, Modifier.weight(1f))
+                    }
+                    PhotosEditor(state, photo, photoActions, scroll, viewport = { viewport }, onMenu = { photoMenu = it })
+                    LinksEditor(state, onLinkDraft, onAddLink, onRemoveLink)
                     if (state.tags.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             FieldName("Tags")
@@ -466,10 +475,6 @@ fun PinEditScreen(
                             }
                         }
                     }
-                    PhotosEditor(state, photo, photoActions, scroll, viewport = { viewport })
-                    LinksEditor(state, onLinkDraft, onAddLink, onRemoveLink)
-                    MoreRow("Move pin", "Choose another place on the map.", enabled = !state.busy) { onPlacing(true) }
-                    PlaceNameField(state.place, enabled = !state.busy, onPlaceName)
                     TextButton(
                         onClick = { confirming = true },
                         enabled = !state.busy,
@@ -478,6 +483,12 @@ fun PinEditScreen(
                 }
             }
         }
+    }
+        // Not while the photos are being changed, which would be a second change at once.
+        val editing = (state as? PinEditState.Editing)?.takeIf { !it.busy }
+        val chosen = editing?.photos?.photos?.firstOrNull { it.photo.id == photoMenu }
+        BackHandler(enabled = chosen != null && LocalScreenInFront.current) { photoMenu = null }
+        SlidingSheet(chosen) { item -> if (editing != null) PhotoMenuSheet(editing, item, photoActions) { photoMenu = null } }
     }
     if (confirming) {
         DeleteQuestion(

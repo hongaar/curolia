@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -27,12 +28,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +67,8 @@ import com.curolia.app.ui.form.FormOutlinedButton
 import com.curolia.app.ui.form.Hint
 import com.curolia.app.ui.map.EllipsisIcon
 import com.curolia.app.ui.map.GripIcon
+import com.curolia.app.ui.map.ListSheet
+import com.curolia.app.ui.map.SheetRow
 import com.curolia.app.ui.map.MapIcon
 import com.curolia.app.ui.pin.PinPhoto
 import kotlin.math.roundToInt
@@ -126,6 +125,8 @@ fun PhotosEditor(
     actions: PhotoActions,
     scroll: ScrollState,
     viewport: () -> Rect?,
+    /** Opens the menu of a photo, by its id. */
+    onMenu: (String) -> Unit,
 ) {
     val photos = state.photos.photos
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -133,7 +134,7 @@ fun PhotosEditor(
         if (photos.size > 1) {
             Hint("Drag the handle to reorder. The first photo is the cover, unless you choose another one from its menu.")
         }
-        if (photos.isNotEmpty()) PhotoGrid(state, photo, actions, scroll, viewport)
+        if (photos.isNotEmpty()) PhotoGrid(state, photo, actions, scroll, viewport, onMenu)
         FormOutlinedButton(onClick = actions.onAdd, enabled = !state.busy) { Text(state.photoWork ?: "Add photos") }
         if (state.photoProblem != null) {
             Text(state.photoProblem, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -148,6 +149,7 @@ private fun PhotoGrid(
     actions: PhotoActions,
     scroll: ScrollState,
     viewport: () -> Rect?,
+    onMenu: (String) -> Unit,
 ) {
     val photos = state.photos.photos
     val ids = photos.map { it.photo.id }
@@ -226,6 +228,7 @@ private fun PhotoGrid(
                         index,
                         photo,
                         actions,
+                        onMenu = { onMenu(id) },
                         modifier = Modifier
                             .zIndex(if (dragged != null) 1f else 0f)
                             .offset { (if (dragged != null) target else slid).round() }
@@ -276,6 +279,7 @@ private fun PhotoTile(
     index: Int,
     photo: @Composable (PinPhoto, Modifier) -> Unit,
     actions: PhotoActions,
+    onMenu: () -> Unit,
     modifier: Modifier,
     hold: Modifier,
     handle: Modifier,
@@ -305,7 +309,15 @@ private fun PhotoTile(
                 contentAlignment = Alignment.Center,
             ) { RoundIcon(GripIcon) }
         }
-        PhotoMenu(state, item, index, cover, mapCover, actions, Modifier.align(Alignment.TopEnd))
+        val menu = "Options for photo ${index + 1}"
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .size(40.dp)
+                .clickable(enabled = !state.busy, onClickLabel = menu, onClick = onMenu)
+                .semantics { contentDescription = menu },
+            contentAlignment = Alignment.Center,
+        ) { RoundIcon(EllipsisIcon) }
         if (cover || mapCover) {
             FlowRow(
                 Modifier.align(Alignment.BottomStart).padding(6.dp),
@@ -319,49 +331,29 @@ private fun PhotoTile(
     }
 }
 
-/** The web's `PhotoGridMenu`, with the same choices in the same cases. */
+/**
+ * What can be done to one photo: the web's `PhotoGridMenu`, with the same choices in the same
+ * cases, in a sheet from the bottom like the app's other menus. Stands in a `SlidingSheet`.
+ */
 @Composable
-private fun PhotoMenu(
-    state: PinEditState.Editing,
-    item: EditPhoto,
-    index: Int,
-    cover: Boolean,
-    mapCover: Boolean,
-    actions: PhotoActions,
-    modifier: Modifier,
-) {
-    var open by remember { mutableStateOf(false) }
-    val label = "Options for photo ${index + 1}"
-    Box(modifier) {
-        Box(
-            Modifier
-                .size(40.dp)
-                .clickable(enabled = !state.busy, onClickLabel = label) { open = true }
-                .semantics { contentDescription = label },
-            contentAlignment = Alignment.Center,
-        ) { RoundIcon(EllipsisIcon) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            @Composable
-            fun Choice(text: String, icon: ImageVector, dangerous: Boolean = false, onClick: () -> Unit) {
-                val color = if (dangerous) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-                DropdownMenuItem(
-                    text = { Text(text) },
-                    leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp)) },
-                    colors = MenuDefaults.itemColors(textColor = color, leadingIconColor = color),
-                    onClick = {
-                        open = false
-                        onClick()
-                    },
-                )
-            }
-            val canReset = cover && item.chosen && index != 0
-            val canBeMapCover = state.ownsMap && item.storagePath != null && !mapCover
-            if (!cover) Choice("Use as pin cover", Icons.Filled.Star) { actions.onCover(item) }
-            if (canReset) Choice("Use first photo as cover", Icons.Filled.Refresh) { actions.onCover(null) }
-            if (canBeMapCover) Choice("Use as map cover", MapIcon) { actions.onMapCover(item) }
-            if (!cover || canReset || canBeMapCover) HorizontalDivider()
-            Choice("Remove photo", Icons.Filled.Delete, dangerous = true) { actions.onRemove(item) }
+fun BoxScope.PhotoMenuSheet(state: PinEditState.Editing, item: EditPhoto, actions: PhotoActions, onClose: () -> Unit) {
+    val index = state.photos.photos.indexOf(item)
+    val cover = item.photo.id == state.photos.coverId
+    val mapCover = item.photo.id == state.photos.mapCoverId
+    val canReset = cover && item.chosen && index != 0
+    val canBeMapCover = state.ownsMap && item.storagePath != null && !mapCover
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    ListSheet("Photo ${index + 1}", onClose) {
+        fun choice(name: String, icon: ImageVector, dangerous: Boolean = false, onClick: () -> Unit) = item {
+            SheetRow(name, onClick = {
+                onClose()
+                onClick()
+            }) { Icon(icon, contentDescription = null, tint = if (dangerous) MaterialTheme.colorScheme.error else tint, modifier = Modifier.size(22.dp)) }
         }
+        if (!cover) choice("Use as pin cover", Icons.Filled.Star) { actions.onCover(item) }
+        if (canReset) choice("Use first photo as cover", Icons.Filled.Refresh) { actions.onCover(null) }
+        if (canBeMapCover) choice("Use as map cover", MapIcon) { actions.onMapCover(item) }
+        choice("Remove photo", Icons.Filled.Delete, dangerous = true) { actions.onRemove(item) }
     }
 }
 
