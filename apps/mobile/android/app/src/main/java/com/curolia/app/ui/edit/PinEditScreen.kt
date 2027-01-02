@@ -39,6 +39,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -53,10 +55,16 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.ImeAction
@@ -69,9 +77,7 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil3.compose.AsyncImage
@@ -80,7 +86,9 @@ import androidx.activity.compose.BackHandler
 import com.curolia.app.data.Changes
 import com.curolia.app.nav.LocalScreenInFront
 import com.curolia.app.ui.map.LngLat
+import com.curolia.app.ui.map.SlidingSheet
 import com.curolia.app.ui.map.mapStyle
+import com.curolia.app.ui.mapsettings.MAX_COVER_SIDE
 import org.json.JSONObject
 import com.curolia.app.ui.map.PinTag
 import kotlinx.coroutines.Dispatchers
@@ -101,6 +109,10 @@ sealed interface PinEditState {
         val draft: PinDraft,
         /** Where the pin is. */
         val at: LngLat = LngLat(0.0, 0.0),
+        /** What that place is called. */
+        val place: PinPlace = PinPlace(),
+        /** Only a map's owner can change the map's cover. */
+        val ownsMap: Boolean = false,
         val saving: Boolean = false,
         val deleting: Boolean = false,
         /** The map to choose a new place on is open, and [moving] while the pin goes there. */
@@ -126,12 +138,11 @@ sealed interface PinEditState {
 @Composable
 fun PinEditRoute(
     id: String,
-    /** The address of the web's form, which also changes the place, photos and links. */
-    fullPath: String,
     /** Where to go once the pin is deleted: its map. */
     mapPath: String,
     /** The look of the pin's map, for the map a new place is chosen on. */
     style: String,
+    ownsMap: Boolean,
     /** Leaves work to the web app, here naming the place a pin moves to. */
     onAsk: (what: String, data: JSONObject, done: (Boolean) -> Unit) -> Unit,
     source: PinEditSource,
@@ -144,21 +155,32 @@ fun PinEditRoute(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
+    /** Asks for the address of a pin whose place is not known, as the web form does. */
+    suspend fun findPlace() {
+        val editing = state as? PinEditState.Editing ?: return
+        if (knowsPlace(editing.place.geocode, editing.at)) return
+        state = editing.copy(place = editing.place.copy(looking = true))
+        val found = withContext(Dispatchers.IO) { runCatching { source.lookUp(editing.at, editing.place) }.getOrDefault(editing.place) }
+        // Not when the pin was moved meanwhile.
+        (state as? PinEditState.Editing)?.takeIf { it.at == editing.at }?.let { state = it.copy(place = found) }
+    }
+
     LaunchedEffect(id, attempt) {
         state = PinEditState.Loading
         state = withContext(Dispatchers.IO) {
             runCatching {
                 source.load(id)?.let {
                     mapId = it.mapId
-                    PinEditState.Editing(it.tags, it.draft, it.at, links = it.links, photos = it.photos)
+                    PinEditState.Editing(it.tags, it.draft, it.at, it.place, ownsMap, links = it.links, photos = it.photos)
                 } ?: PinEditState.Failed
             }.getOrDefault(PinEditState.Failed)
         }
+        findPlace()
     }
 
     /** Reads the photos again after they changed, and says what did not work. */
     suspend fun photosChanged(problem: String?) {
-        val photos = withContext(Dispatchers.IO) { runCatching { source.photos(id) }.getOrNull() }
+        val photos = mapId?.let { map -> withContext(Dispatchers.IO) { runCatching { source.photos(map, id) }.getOrNull() } }
         Changes.pinsChanged()
         (state as? PinEditState.Editing)?.let {
             state = it.copy(photos = photos ?: it.photos, photoWork = null, photoProblem = problem)
@@ -196,6 +218,51 @@ fun PinEditRoute(
         }
     }
 
+    /** Does [work] to the photos, for which the form waits, and reads them again. */
+    fun changePhotos(doing: String, done: String, failed: String, photos: (PinPhotos) -> PinPhotos = { it }, work: suspend () -> Unit) {
+        val before = (state as? PinEditState.Editing)?.takeIf { !it.busy } ?: return
+        state = before.copy(photos = photos(before.photos), photoWork = doing, photoProblem = null)
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) { runCatching { work() } }
+            if (saved.isSuccess) {
+                Log.i("CuroliaEdit", done)
+            } else {
+                Log.w("CuroliaEdit", failed, saved.exceptionOrNull())
+                (state as? PinEditState.Editing)?.let { state = it.copy(photos = before.photos) }
+            }
+            photosChanged(if (saved.isSuccess) null else failed)
+        }
+    }
+
+    val photoActions = PhotoActions(
+        onAdd = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        onRemove = { photo ->
+            mapId?.let { map ->
+                changePhotos("Removing…", "Photo removed", "Could not remove the photo.") {
+                    val wasMapCover = source.removePhoto(map, photo)
+                    // The map's own cover is a copy of the photo, which has to go too.
+                    if (wasMapCover) withContext(Dispatchers.Main) { onAsk("removeMapCover", JSONObject()) {} }
+                }
+            }
+        },
+        onCover = { photo ->
+            changePhotos("Saving…", "Cover chosen", "Could not set the pin cover.") { source.setCover(id, photo?.photo?.id) }
+        },
+        onMapCover = { photo ->
+            mapId?.let { map ->
+                changePhotos("Saving…", "Map cover chosen", "Could not set map cover photo.") {
+                    val picture = fitPicture(context, source.readPhoto(photo), MAX_COVER_SIDE) ?: error("The photo cannot be read")
+                    source.mapCovers.set(map, picture, photo.photo.id)
+                    withContext(Dispatchers.Main) { onAsk("mapChanged", JSONObject()) {} }
+                }
+            }
+        },
+        onOrder = { ids ->
+            val hidden = (state as? PinEditState.Editing)?.photos?.hidden.orEmpty()
+            changePhotos("Saving…", "Photos reordered", "Could not reorder photos.", { it.inOrder(ids) }) { source.setOrder(ids + hidden) }
+        },
+    )
+
     val dark = AppAppearance.dark()
 
     /** Reads the links again after one was added or removed, or says that it did not work. */
@@ -215,34 +282,7 @@ fun PinEditRoute(
     PinEditScreen(
         state = state,
         photo = { photo, modifier -> AsyncImage(model = photo.url, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier) },
-        onAddPhotos = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-        onRemovePhoto = { photo ->
-            val editing = state as? PinEditState.Editing
-            val map = mapId
-            if (editing != null && map != null) {
-                state = editing.copy(photoWork = "Removing…", photoProblem = null)
-                scope.launch {
-                    val wasMapCover = withContext(Dispatchers.IO) { runCatching { source.removePhoto(map, photo) } }
-                    // The map's own cover is a copy of the photo, which the web app knows how to clear.
-                    if (wasMapCover.getOrNull() == true) onAsk("removeMapCover", JSONObject()) {}
-                    if (wasMapCover.isSuccess) Log.i("CuroliaEdit", "Photo removed")
-                    photosChanged(if (wasMapCover.isSuccess) null else "Could not remove the photo.")
-                }
-            }
-        },
-        onCover = { photo ->
-            val editing = state as? PinEditState.Editing
-            if (editing != null && editing.photos.coverId != photo.photo.id) {
-                state = editing.copy(photoWork = "Saving…", photoProblem = null)
-                scope.launch {
-                    val saved = withContext(Dispatchers.IO) {
-                        runCatching { source.setCover(id, editing.photos.coverChoice(photo.photo.id)) }.isSuccess
-                    }
-                    if (saved) Log.i("CuroliaEdit", "Cover chosen")
-                    photosChanged(if (saved) null else "Could not set the pin cover.")
-                }
-            }
-        },
+        photoActions = photoActions,
         onLinkDraft = { text -> (state as? PinEditState.Editing)?.let { state = it.copy(linkDraft = text, linkProblem = null) } },
         onAddLink = {
             val editing = state as? PinEditState.Editing ?: return@PinEditScreen
@@ -272,7 +312,12 @@ fun PinEditRoute(
                 if (moved) {
                     Log.i("CuroliaEdit", "Pin moved")
                     Changes.pinsChanged()
-                    state = now.copy(at = to, placing = false, moving = false)
+                    state = now.copy(at = to, place = PinPlace(looking = true), placing = false, moving = false)
+                    scope.launch {
+                        val place = withContext(Dispatchers.IO) { runCatching { source.place(id) }.getOrNull() } ?: PinPlace()
+                        (state as? PinEditState.Editing)?.takeIf { it.at == to }?.let { state = it.copy(place = place) }
+                        findPlace()
+                    }
                 } else {
                     state = now.copy(moving = false, problem = "Could not move the pin.")
                 }
@@ -281,7 +326,7 @@ fun PinEditRoute(
         onDraft = { draft -> (state as? PinEditState.Editing)?.let { state = it.copy(draft = draft, problem = null) } },
         onBack = onBack,
         onRetry = { attempt++ },
-        onMore = { onNavigate(fullPath) },
+        onPlaceName = { pattern -> (state as? PinEditState.Editing)?.let { state = it.copy(place = it.place.copy(pattern = pattern)) } },
         onDelete = {
             val editing = state as? PinEditState.Editing ?: return@PinEditScreen
             state = editing.copy(deleting = true, problem = null)
@@ -304,7 +349,7 @@ fun PinEditRoute(
             }
             state = editing.copy(saving = true, problem = null)
             scope.launch {
-                val saved = withContext(Dispatchers.IO) { runCatching { source.save(id, editing.draft) }.isSuccess }
+                val saved = withContext(Dispatchers.IO) { runCatching { source.save(id, editing.draft, editing.place) }.isSuccess }
                 if (saved) {
                     Changes.pinsChanged()
                     onBack()
@@ -318,8 +363,8 @@ fun PinEditRoute(
 
 /**
  * Android's version of the pin form in `apps/web/src/components/pins/pin-form-dialog.tsx`, for
- * a pin that exists: its title, days, text, tags, photos and links, moving it and deleting it.
- * How the place is named is still changed on the web's form, which [onMore] opens.
+ * a pin that exists: its title, days, text, tags, photos and links, moving it, how its place is
+ * named, and deleting it.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -327,9 +372,7 @@ fun PinEditScreen(
     state: PinEditState,
     /** Draws a photo cut to fill its place; the screen itself loads nothing. */
     photo: @Composable (PinPhoto, Modifier) -> Unit,
-    onAddPhotos: () -> Unit,
-    onRemovePhoto: (EditPhoto) -> Unit,
-    onCover: (EditPhoto) -> Unit,
+    photoActions: PhotoActions,
     /** Draws the map a new place is chosen on, starting at a spot and telling where its middle is. */
     placeMap: @Composable (start: LngLat, onCenter: (LngLat) -> Unit) -> Unit,
     onPlacing: (open: Boolean) -> Unit,
@@ -340,15 +383,19 @@ fun PinEditScreen(
     onDraft: (PinDraft) -> Unit,
     onBack: () -> Unit,
     onRetry: () -> Unit,
-    onMore: () -> Unit,
+    /** The pattern of the place's name that was chosen. */
+    onPlaceName: (pattern: String) -> Unit,
     onDelete: () -> Unit,
     onSave: () -> Unit,
 ) {
     var confirming by remember { mutableStateOf(false) }
+    // The photo whose menu is open, by its id.
+    var photoMenu by remember { mutableStateOf<String?>(null) }
     if (state is PinEditState.Editing && state.placing) {
         PlacePicker(state, placeMap, onBack = { onPlacing(false) }, onMove = onMove)
         return
     }
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier
             .fillMaxSize()
@@ -379,8 +426,10 @@ fun PinEditScreen(
             }
             is PinEditState.Editing -> {
                 val draft = state.draft
+                val scroll = rememberScrollState()
+                var viewport by remember { mutableStateOf<Rect?>(null) }
                 Column(
-                    Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+                    Modifier.onGloballyPositioned { viewport = it.boundsInWindow() }.verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     if (state.problem != null) {
@@ -395,10 +444,7 @@ fun PinEditScreen(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        DayField("Start date", draft.date, { onDraft(draft.copy(date = it)) }, Modifier.weight(1f))
-                        DayField("End date", draft.endDate, { onDraft(draft.copy(endDate = it)) }, Modifier.weight(1f))
-                    }
+                    // In the order of the web's form, so that a field is in the same place on both.
                     FormField(
                         value = draft.description,
                         onValueChange = { onDraft(draft.copy(description = it)) },
@@ -408,6 +454,14 @@ fun PinEditScreen(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp),
                     )
+                    PlaceNameField(state.place, enabled = !state.busy, onPlaceName)
+                    MoreRow("Move pin", "Choose another place on the map.", enabled = !state.busy) { onPlacing(true) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        DayField("Start date", draft.date, { onDraft(draft.copy(date = it)) }, Modifier.weight(1f))
+                        DayField("End date", draft.endDate, { onDraft(draft.copy(endDate = it)) }, Modifier.weight(1f))
+                    }
+                    PhotosEditor(state, photo, photoActions, scroll, viewport = { viewport }, onMenu = { photoMenu = it })
+                    LinksEditor(state, onLinkDraft, onAddLink, onRemoveLink)
                     if (state.tags.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             FieldName("Tags")
@@ -421,10 +475,6 @@ fun PinEditScreen(
                             }
                         }
                     }
-                    PhotosEditor(state, photo, onAddPhotos, onRemovePhoto, onCover)
-                    LinksEditor(state, onLinkDraft, onAddLink, onRemoveLink)
-                    MoreRow("Move pin", "Choose another place on the map.", enabled = !state.busy) { onPlacing(true) }
-                    MoreRow("Place name", "Opens the full form. Save your changes here first.", enabled = !state.busy, onClick = onMore)
                     TextButton(
                         onClick = { confirming = true },
                         enabled = !state.busy,
@@ -433,6 +483,12 @@ fun PinEditScreen(
                 }
             }
         }
+    }
+        // Not while the photos are being changed, which would be a second change at once.
+        val editing = (state as? PinEditState.Editing)?.takeIf { !it.busy }
+        val chosen = editing?.photos?.photos?.firstOrNull { it.photo.id == photoMenu }
+        BackHandler(enabled = chosen != null && LocalScreenInFront.current) { photoMenu = null }
+        SlidingSheet(chosen) { item -> if (editing != null) PhotoMenuSheet(editing, item, photoActions) { photoMenu = null } }
     }
     if (confirming) {
         DeleteQuestion(
@@ -447,81 +503,6 @@ fun PinEditScreen(
 
 /** How many photos can be chosen in one go. */
 private const val MOST_PHOTOS_AT_ONCE = 10
-
-/**
- * The pin's photos as small squares, each with a cross to remove it and, when there is more
- * than one, a star that makes it the pin's cover. Photos are added and removed at once, as on
- * the web, not when the form is saved.
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun PhotosEditor(
-    state: PinEditState.Editing,
-    photo: @Composable (PinPhoto, Modifier) -> Unit,
-    onAdd: () -> Unit,
-    onRemove: (EditPhoto) -> Unit,
-    onCover: (EditPhoto) -> Unit,
-) {
-    val photos = state.photos.photos
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FieldName("Photos")
-        if (photos.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                photos.forEachIndexed { index, item ->
-                    val cover = item.photo.id == state.photos.coverId
-                    Box(Modifier.size(100.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                        photo(item.photo, Modifier.fillMaxSize())
-                        PhotoButton(
-                            Icons.Filled.Close,
-                            "Remove photo ${index + 1}",
-                            chosen = false,
-                            enabled = !state.busy,
-                            modifier = Modifier.align(Alignment.TopEnd),
-                        ) { onRemove(item) }
-                        if (photos.size > 1) {
-                            PhotoButton(
-                                Icons.Filled.Star,
-                                if (cover) "Photo ${index + 1} is the pin cover" else "Make photo ${index + 1} the pin cover",
-                                chosen = cover,
-                                enabled = !state.busy,
-                                modifier = Modifier.align(Alignment.BottomStart),
-                            ) { onCover(item) }
-                        }
-                    }
-                }
-            }
-            if (photos.size > 1) {
-                Text(
-                    "The photo with the star stands for the pin on the map and in lists.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        FormOutlinedButton(onClick = onAdd, enabled = !state.busy) { Text(state.photoWork ?: "Add photos") }
-        if (state.photoProblem != null) {
-            Text(state.photoProblem, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-        }
-    }
-}
-
-/** A small round button on a corner of a photo. */
-@Composable
-private fun PhotoButton(icon: ImageVector, label: String, chosen: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    // Large enough to tap; the circle that is drawn is smaller.
-    Box(modifier.size(40.dp).clickable(enabled = enabled, onClickLabel = label, onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(
-            icon,
-            contentDescription = label,
-            tint = if (chosen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .size(26.dp)
-                .clip(CircleShape)
-                .background(if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-                .padding(5.dp),
-        )
-    }
-}
 
 /**
  * The pin's links, each with a cross to remove it, and a field to add one. A link is added or
@@ -712,6 +693,50 @@ internal fun DayField(name: String, day: String?, onDay: (String?) -> Unit, modi
             },
             dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } },
         ) { DatePicker(picker) }
+    }
+}
+
+/**
+ * How the pin's place is written out, chosen from the names its address allows ("Location label"
+ * on the web). Like [DayField] it is the form's own field, and a tap opens the choices.
+ */
+@Composable
+private fun PlaceNameField(place: PinPlace, enabled: Boolean, onChoose: (pattern: String) -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
+    val usable = enabled && !place.looking && place.names.isNotEmpty()
+    val canOpen by rememberUpdatedState(usable)
+    val taps = remember { MutableInteractionSource() }
+    LaunchedEffect(taps) {
+        taps.interactions.collect { if (it is PressInteraction.Release && canOpen) choosing = true }
+    }
+    Box {
+        FormField(
+            value = place.name.orEmpty(),
+            onValueChange = {},
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Place name" },
+            label = { Text("Place name") },
+            readOnly = true,
+            enabled = usable,
+            interactionSource = taps,
+            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null) },
+            supportingText = when {
+                place.looking -> { { Text("Looking up address…") } }
+                place.names.isEmpty() -> { { Text("No address was found here.") } }
+                else -> null
+            },
+        )
+        DropdownMenu(expanded = choosing, onDismissRequest = { choosing = false }) {
+            for ((pattern, name) in place.names) {
+                DropdownMenuItem(
+                    text = { Text(name) },
+                    trailingIcon = if (pattern == place.pattern) { { Icon(Icons.Filled.Check, contentDescription = "Chosen") } } else null,
+                    onClick = {
+                        choosing = false
+                        onChoose(pattern)
+                    },
+                )
+            }
+        }
     }
 }
 
