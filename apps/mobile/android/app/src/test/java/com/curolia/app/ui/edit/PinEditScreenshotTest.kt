@@ -95,18 +95,24 @@ class PinEditScreenshotTest {
         show(dark = false, PinEditState.Editing(tags, draft, ownsMap = true, photos = photos), height = 1200)
         compose.onNodeWithContentDescription("Options for photo 3").performClick()
         for (choice in listOf("Use as pin cover", "Use as map cover", "Remove photo")) compose.onNodeWithText(choice).assertIsDisplayed()
-        captureScreenRoboImage()
+        compose.onRoot().captureRoboImage()
     }
 
     /** What the menu offers depends on the photo and on whose map it is. */
     @Test
     @Config(qualifiers = "w360dp-h1200dp-mdpi")
     fun photoMenuOfTheCover() {
-        show(dark = true, PinEditState.Editing(tags, draft, photos = photos), height = 1200)
+        val covers = mutableListOf<String?>()
+        show(dark = true, PinEditState.Editing(tags, draft, photos = photos), height = 1200, PhotoActions(onCover = { covers += it?.photo?.id }))
         compose.onNodeWithContentDescription("Options for photo 2").performClick()
         compose.onNodeWithText("Use first photo as cover").assertIsDisplayed()
         compose.onNodeWithText("Use as pin cover").assertDoesNotExist()
         compose.onNodeWithText("Use as map cover").assertDoesNotExist()
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithText("Use first photo as cover").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf<String?>(null), covers)
+        compose.onNodeWithText("Remove photo").assertDoesNotExist()
     }
 
     @Test
