@@ -20,8 +20,13 @@ import {
   PluginsOverviewPageContent,
   PrivacyPolicyPageContent,
   TermsPageContent,
+  useSignInLink,
 } from "@curolia/site/pages";
 import { Navigate, Route, Routes } from "react-router-dom";
+
+function SignUpRedirect() {
+  return <Navigate to={useSignInLink()("/login?tab=signup")} replace />;
+}
 
 export default function App() {
   return (
@@ -64,10 +69,7 @@ export default function App() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/confirm-email" element={<ConfirmEmailPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
-        <Route
-          path="/signup"
-          element={<Navigate to="/login?tab=signup" replace />}
-        />
+        <Route path="/signup" element={<SignUpRedirect />} />
         <Route path="*" element={<LazyAppArea />} />
       </Routes>
     </>

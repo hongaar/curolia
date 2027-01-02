@@ -64,3 +64,26 @@ export function resolveBottomSheetRelease({
   const next = startIndex + (deltaY < 0 ? 1 : -1);
   return Math.max(0, Math.min(snapHeightsPx.length - 1, next));
 }
+
+/**
+ * Who gets a touch that started on the sheet's content, decided on its first
+ * movement: the sheet (it is dragged down) or the content (it scrolls, or a
+ * sideways swipe goes to whatever listens for it). A downward swipe moves the
+ * sheet only while the content is scrolled to its top, where it has nothing
+ * left to scroll back.
+ */
+export function bottomSheetContentDrag({
+  deltaX,
+  deltaY,
+  atTop,
+}: {
+  deltaX: number;
+  /** Positive is down. */
+  deltaY: number;
+  /** Every scrolling area under the finger is at its top. */
+  atTop: boolean;
+}): "sheet" | "content" | "undecided" {
+  if (deltaX === 0 && deltaY === 0) return "undecided";
+  if (!atTop || deltaY <= 0) return "content";
+  return deltaY > Math.abs(deltaX) ? "sheet" : "content";
+}

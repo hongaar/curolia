@@ -41,7 +41,6 @@ const TRIP: PinTimelineItem[] = [
     periodLabel: "March 2025",
     color: null,
     gapRem: 6,
-    gapShortened: true,
   },
 ];
 

@@ -5,6 +5,7 @@ import {
   landingPlugins,
   LandingPluginsRow,
 } from "../components/landing-plugins-row";
+import { PhotoCredits } from "../components/photo-credits";
 import type {
   LandingClosing as ClosingContent,
   LandingExplorers as ExplorersContent,
@@ -18,6 +19,7 @@ import type {
   LandingLink,
   LandingPrint,
   LandingStory,
+  PhotoCredit,
 } from "../content/landing-types";
 import heroGroundUrl from "../assets/terrain/hero-ground.svg";
 import { heroGroundBox, terrainShapes } from "../content/terrain-shapes.gen";
@@ -25,6 +27,7 @@ import { cn } from "../lib/utils";
 import sourcesHref from "../styles/landing-sources.css?url";
 import stepsHref from "../styles/landing-steps.css?url";
 import styles from "../styles/landing.module.css";
+import { useLandingLink } from "./landing-theme";
 
 type Side = "left" | "right";
 
@@ -38,6 +41,7 @@ function PageLink({
   className?: string;
   children: React.ReactNode;
 }) {
+  const address = useLandingLink(to);
   if (to.startsWith("#")) {
     return (
       <a href={to} className={className}>
@@ -46,7 +50,7 @@ function PageLink({
     );
   }
   return (
-    <Link to={to} className={className}>
+    <Link to={address} className={className}>
       {children}
     </Link>
   );
@@ -247,9 +251,9 @@ export function LandingHeader({
       </Link>
       <nav className={styles.nav} aria-label="Main">
         {links.map((link) => (
-          <Link key={link.to} to={link.to} className={styles.navLink}>
+          <PageLink key={link.to} to={link.to} className={styles.navLink}>
             {link.label}
-          </Link>
+          </PageLink>
         ))}
         <ButtonLink link={action} />
       </nav>
@@ -625,7 +629,7 @@ export function LandingExplorers({
                 aria-hidden="true"
               />
               <p>
-                <Link to={item.to}>{item.title}</Link>
+                <PageLink to={item.to}>{item.title}</PageLink>
                 {item.text}
               </p>
             </li>
@@ -637,13 +641,21 @@ export function LandingExplorers({
 }
 
 /** The links at the foot of a page; it sits on the night map. */
-export function LandingFooter({ footer }: { footer: SiteContent["footer"] }) {
+export function LandingFooter({
+  footer,
+  credits = [],
+}: {
+  footer: SiteContent["footer"];
+  /** Who made the photos on this page that are not our own. */
+  credits?: PhotoCredit[];
+}) {
   return (
     <footer className={styles.footer}>
       <div className={styles.footerBrand}>
         <p className={styles.brand}>Curolia</p>
         <p>{footer.tagline}</p>
         {footer.note ? <p>{footer.note}</p> : null}
+        <PhotoCredits credits={credits} />
       </div>
       <nav className={styles.footerColumns} aria-label="Footer">
         {footer.columns.map((column) => (
@@ -652,7 +664,7 @@ export function LandingFooter({ footer }: { footer: SiteContent["footer"] }) {
             <ul>
               {column.links.map((link) => (
                 <li key={link.to}>
-                  <Link to={link.to}>{link.label}</Link>
+                  <PageLink to={link.to}>{link.label}</PageLink>
                 </li>
               ))}
             </ul>
@@ -666,9 +678,11 @@ export function LandingFooter({ footer }: { footer: SiteContent["footer"] }) {
 export function LandingClosing({
   closing,
   footer,
+  credits,
 }: {
   closing: ClosingContent;
   footer: SiteContent["footer"];
+  credits?: PhotoCredit[];
 }) {
   return (
     <div className={styles.night}>
@@ -701,7 +715,7 @@ export function LandingClosing({
           <ButtonLink link={closing.cta.action} tone="paper" />
         </div>
       </section>
-      <LandingFooter footer={footer} />
+      <LandingFooter footer={footer} credits={credits} />
     </div>
   );
 }

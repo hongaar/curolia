@@ -95,6 +95,27 @@ describe("pages for one kind of visitor", () => {
   );
 });
 
+describe("photo credits", () => {
+  const show = (path: string) =>
+    render(
+      <MemoryRouter>
+        <LandingPage page={landingPages.find((page) => page.path === path)} />
+      </MemoryRouter>,
+    );
+
+  it("link to the photographers of a page with Unsplash photos", () => {
+    show("/for/food");
+    expect(
+      screen.getByRole("link", { name: "Jay Wennington" }).getAttribute("href"),
+    ).toBe("https://unsplash.com/@jaywennington");
+  });
+
+  it("are left out on a page with only our own photos", () => {
+    show("/for/hiking");
+    expect(screen.queryByText(/Unsplash/)).toBeNull();
+  });
+});
+
 describe("pageClosing", () => {
   const shared = siteContent.closing;
 

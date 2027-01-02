@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
  * They are drawn in the color the `Icon` that shows them is given.
  */
 
-private fun lucide(name: String, vararg paths: String): ImageVector =
+internal fun lucide(name: String, vararg paths: String): ImageVector =
     ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
         for (path in paths) {
             addPath(

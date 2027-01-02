@@ -27,7 +27,7 @@ describe("isPublicMapViewPathname", () => {
     expect(isPublicMapViewPathname("/settings/plugins")).toBe(false);
     expect(isPublicMapViewPathname("/map/trip")).toBe(false);
     expect(isPublicMapViewPathname("/pins/trip/cafe")).toBe(false);
-    expect(isPublicMapViewPathname("/for/geocaching")).toBe(false);
+    expect(isPublicMapViewPathname("/for/camping")).toBe(false);
   });
 });
 
@@ -54,7 +54,7 @@ describe("parsePublicMapShortcutPathname", () => {
   });
 
   it("ignores campaign landing pages", () => {
-    expect(parsePublicMapShortcutPathname("/for/geocaching")).toBeNull();
+    expect(parsePublicMapShortcutPathname("/for/camping")).toBeNull();
     expect(parsePublicMapShortcutPathname("/for/travel/")).toBeNull();
   });
 });
@@ -68,7 +68,7 @@ describe("resolvePublicMapShortcutRedirect", () => {
   });
 
   it("does not redirect campaign landing pages", () => {
-    expect(resolvePublicMapShortcutRedirect("/for/geocaching")).toBeNull();
+    expect(resolvePublicMapShortcutRedirect("/for/camping")).toBeNull();
   });
 });
 

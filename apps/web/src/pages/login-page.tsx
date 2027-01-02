@@ -7,7 +7,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { Button } from "@curolia/ui/button";
 import { Input } from "@curolia/ui/input";
 import { Label } from "@curolia/ui/label";
-import { SignInShell } from "@curolia/site/pages";
+import { SignInShell, useSignInLink } from "@curolia/site/pages";
 import {
   LoginActions,
   LoginActionsSecondaryLink,
@@ -39,6 +39,7 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const { captcha, withCaptcha } = useCaptcha();
+  const signInLink = useSignInLink();
 
   useEffect(() => preloadAppAreaWhenIdle(), []);
 
@@ -126,7 +127,7 @@ export function LoginPage() {
                   <KeyRound aria-hidden /> Use a passkey
                 </Button>
               ) : null}
-              <LoginActionsSecondaryLink to="/forgot-password">
+              <LoginActionsSecondaryLink to={signInLink("/forgot-password")}>
                 Forgot password?
               </LoginActionsSecondaryLink>
             </LoginActions>

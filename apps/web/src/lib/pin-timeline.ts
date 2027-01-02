@@ -9,8 +9,6 @@ import type { PinTimelineItem } from "@curolia/ui/pin-timeline";
 
 const DAY_MS = 86_400_000;
 const MAX_GAP_REM = 7;
-/** From here on the line no longer shows how long the gap is. */
-const SHORTENED_GAP_DAYS = 60;
 
 function utcDay(ymd: string): number {
   return Date.parse(`${ymd.trim().slice(0, 10)}T00:00:00Z`) / DAY_MS;
@@ -61,7 +59,6 @@ export function pinTimelineItems(
       dateLabel: formatPinDateRange(date, pin.end_date, locale, "short"),
       periodLabel: periodLabel(date, previousDate, locale),
       gapRem: timelineGapRem(days),
-      gapShortened: days >= SHORTENED_GAP_DAYS,
     };
     previousDate = date;
     previousEnd = Math.max(
