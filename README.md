@@ -95,7 +95,7 @@ Both jobs depend on the main `ci` job. The iOS job runs `**npx turbo run sync --
 
 Two workflows build a signed Android App Bundle with the same steps (`.github/actions/android-bundle`) and keep it as a download on the run:
 
-- **Internal testing:** after each [staging](#staging) deploy, [`staging.yml`](.github/workflows/staging.yml) publishes the same commit to the `internal` track (up to 100 testers). That app uses the staging database, so testers sign in with their next.curolia.com account. It also shows the screens that Android draws itself and that are still switched off in releases. This is off until the repository variable `ENABLE_PLAY_STORE_DEPLOY` is `true`.
+- **Internal testing:** after each [staging](#staging) deploy, [`staging.yml`](.github/workflows/staging.yml) publishes the same commit to the `internal` track (up to 100 testers). That app uses the staging database, so testers sign in with their next.curolia.com account. It also shows the screens that Android draws itself and that are still switched off in releases. A small "Staging" tab on the left edge of every screen tells testers that these are not their real maps (`CUROLIA_ENVIRONMENT=staging`, which a release never sets). This is off until the repository variable `ENABLE_PLAY_STORE_DEPLOY` is `true`.
 - **Releases:** [`deploy.yml`](.github/workflows/deploy.yml) publishes the released commit, with the production database, to the track named in `PLAY_STORE_RELEASE_TRACK`. Without that variable a release publishes nothing to Google Play. Never set it to `internal`: the app on that track would switch between the two databases, and its testers would be signed out each time.
 
 Internal testing builds have higher version codes than releases, so a tester on both tracks keeps getting the internal build. See [Release versioning](#release-versioning).
@@ -159,7 +159,7 @@ Which screens are shown, and their titles, is in `apps/mobile/store/slides.json`
 - Submit the Advertising ID and Location permission declarations in Play Console, and make the target age match the privacy policy.
 - Personal developer accounts created after 13 November 2023 need a [closed test](https://support.google.com/googleplay/android-developer/answer/14151465) with at least 12 testers for 14 days in a row before they can apply for production.
 
-Promote a tested build to production from Play Console, or grant the service account **Release to production** and set `PLAY_STORE_RELEASE_TRACK` to `production`.
+To release to everyone, grant the service account **Release to production** and set `PLAY_STORE_RELEASE_TRACK` to `production`, or set it to `alpha` and promote that closed testing build from Play Console. Never promote a build from the internal testing track: it uses the staging database, so real people would land on next.curolia.com's data.
 
 ## Supabase (local, recommended for now)
 
