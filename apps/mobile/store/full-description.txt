@@ -1,0 +1,33 @@
+Curolia is a journal that lives on a map. Pin the places you visit, add photos and a few lines, and keep the trip for good.
+
+DROP A PIN WHERE IT HAPPENED
+Press and hold the spot on the map and write down what you want to remember. Found a place in another app? Share its link to Curolia to start a new pin.
+
+EVERYTHING ABOUT A PLACE, ON ITS PIN
+Each place becomes a page of its own, not just a dot. Give it dates, notes, photos, links and tags, and see what the weather was like that day.
+
+THREE WAYS TO LOOK BACK
+• Map: your photos on the spot where you took them, with a timeline to follow the trip day by day
+• Blog: the trip as a story, in the order you travelled
+• Gallery: all your places as picture cards
+
+A MAP FOR EVERY TRIP
+Keep a road trip, your weekend hikes and your favourite restaurants on separate maps. Coloured tags sort the viewpoints from the campsites.
+
+PRIVATE UNTIL YOU SHARE IT
+New maps are only for you. Invite people by email to look or to help, share a link, or publish the map for everyone. People you share with can react and leave comments, if you want them to.
+
+BRING IN WHAT YOU ALREADY HAVE
+• Google Maps: import your starred places, saved lists and My Maps
+• Polarsteps: import a trip from its share link
+• Calendar apps: follow a map's dates in your own calendar
+
+NOT ONLY FOR TRIPS
+Food maps, van life, hiking, geocaching, family outings, local history and festivals all fit on a Curolia map.
+
+OPEN AND WITHOUT ADS
+Curolia is built in the open, with its code on GitHub. There are no ads. We don't sell your data and we don't train AI on it.
+
+You need a Curolia account to make maps. Questions or ideas? Write to hello@curolia.com.
+
+Map data © OpenStreetMap contributors. Curolia is not affiliated with the services named above.

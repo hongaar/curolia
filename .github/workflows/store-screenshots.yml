@@ -9,7 +9,8 @@ on:
     paths:
       - .github/workflows/store-screenshots.yml
       - apps/mobile/scripts/android-store-*
-      - apps/mobile/store/photos/**
+      - apps/mobile/scripts/store-listing.mjs
+      - apps/mobile/store/**
 
 permissions:
   contents: read
@@ -120,3 +121,40 @@ jobs:
           name: store-screenshots-${{ matrix.device }}
           path: store-screenshots
           if-no-files-found: ignore
+
+  # What to upload in Play Console: the download "store-listing" has the pictures and the texts.
+  listing:
+    name: Make the listing
+    needs: screenshots
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: store-screenshots-*
+          path: downloads
+
+      - name: Put titles on the screenshots
+        run: |
+          for device in phone tablet-7 tablet-10; do
+            mkdir -p shots && mv "downloads/store-screenshots-$device" "shots/$device"
+          done
+          node apps/mobile/scripts/store-listing.mjs shots store-listing
+          cp apps/mobile/store/*.txt store-listing/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: store-listing
+          path: store-listing
+          if-no-files-found: error

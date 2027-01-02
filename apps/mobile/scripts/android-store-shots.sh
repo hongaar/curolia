@@ -238,6 +238,9 @@ dark() {
 adb install -r "$apk" > /dev/null || exit 1
 if [ -n "${STORE_DENSITY:-}" ]; then adb shell wm density "$STORE_DENSITY"; fi
 echo "Screen: $(adb shell wm size | tr '\n' ' ') $(adb shell wm density | tr '\n' ' ')"
+# For the forms in Play Console, which ask about some of these.
+echo "Permissions the app asks for:"
+adb shell dumpsys package "$package" | tr -d '\r' | sed -n '/requested permissions:/,/install permissions:/p' | grep permission | sort -u
 tidy_status_bar
 adb logcat -c
 adb shell am start -W -n "$package/.MainActivity" > /dev/null

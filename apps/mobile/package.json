@@ -10,7 +10,8 @@
     "sync": "cap sync ios",
     "copy": "cap copy",
     "open:ios": "cap open ios",
-    "dev:ios": "cap run ios --url http://localhost:5173"
+    "dev:ios": "cap run ios --url http://localhost:5173",
+    "store:listing": "node scripts/store-listing.mjs"
   },
   "dependencies": {
     "@capacitor/app": "9.0.3",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "9.2.1",
-    "@capacitor/ios": "9.2.1"
+    "@capacitor/ios": "9.2.1",
+    "playwright": "1.66.1"
   }
 }
