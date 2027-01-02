@@ -2,7 +2,15 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { audiencePaths, homePage, mediaUrl, siteContent } from "./site-content";
+import {
+  audiencePaths,
+  homePage,
+  landingPageAt,
+  mediaUrl,
+  photoCreditsFor,
+  siteContent,
+  storyAt,
+} from "./site-content";
 
 const contentDir = resolve(process.cwd(), "content");
 
@@ -54,6 +62,23 @@ describe("content files", () => {
     expect(mediaUrl("https://example.com/a.jpg")).toBe(
       "https://example.com/a.jpg",
     );
+  });
+});
+
+describe("photo credits", () => {
+  const names = (content: unknown) =>
+    photoCreditsFor(content).map((credit) => credit.name);
+
+  it("names who made the Unsplash photos on a page", () => {
+    expect(names(landingPageAt("/for/city-trips"))).toContain("Léonard Cotte");
+    expect(names(storyAt("the-long-table"))).toEqual([
+      "Chad Montano",
+      "Casey Lee",
+    ]);
+  });
+
+  it("names nobody where all photos are our own", () => {
+    expect(names(landingPageAt("/for/camping"))).toEqual([]);
   });
 });
 

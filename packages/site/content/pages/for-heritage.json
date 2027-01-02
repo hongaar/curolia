@@ -8,17 +8,20 @@
       "label": "Start a heritage map",
       "to": "/signup"
     },
-    "note": "Free to start. Private until you choose to share.",
+    "note": "Free to start. Open source. Private until you publish.",
     "photo": {
-      "src": "/media/audiences/golden-temple.jpg",
-      "alt": "A golden temple tower behind rows of flowers"
+      "src": "/media/audiences/heritage-gate.jpg",
+      "alt": "Two people walking through an old castle gate towards the ruins"
     },
-    "photoLabel": "Chiang Mai, Thailand",
     "print": {
-      "src": "/media/landing/munduk-ricefield.jpg",
-      "alt": "Rice fields between the hills",
-      "caption": "Stop 4, the old terraces",
+      "src": "/media/audiences/heritage-temple-gate.jpg",
+      "alt": "An old stone temple gate with three stairways",
+      "caption": "Three ways in",
       "shape": "landscape"
+    },
+    "secondaryAction": {
+      "label": "See how it works",
+      "to": "#how"
     }
   },
   "sections": [
@@ -29,8 +32,8 @@
       "title": "A walk they can read along the way.",
       "text": "Publish the map and visitors open it from a link, with no account needed. Keep your research on a private map until it is ready.",
       "screenshot": {
-        "src": "/media/landing/screen-blog.jpg",
-        "alt": "A trip as a blog: Hokitika Gorge and Above the glacier, joined by a dotted route",
+        "src": "/media/landing/screen-heritage-walk.jpg",
+        "alt": "A walk as a blog: stop 1, The castle gate, and stop 2, The lane behind the wall, joined by a dotted route",
         "fade": false
       },
       "points": [
@@ -49,10 +52,60 @@
           "title": "Tags for themes",
           "text": "One map can hold the river walk and the merchants' houses."
         }
+      ],
+      "plugins": {
+        "label": "Visitors can answer",
+        "ids": [
+          "comments",
+          "reactions"
+        ]
+      }
+    },
+    {
+      "kind": "steps",
+      "id": "how",
+      "label": "How it works",
+      "title": "From the archive to the street.",
+      "steps": [
+        {
+          "title": "Pin the places",
+          "text": "Put each story where it happened, with its photos and its sources.",
+          "print": {
+            "src": "/media/audiences/heritage-lane.jpg",
+            "alt": "A cobbled lane between old white houses at sunset",
+            "caption": "Number 12, look up",
+            "shape": "portrait"
+          }
+        },
+        {
+          "title": "Line up the walk",
+          "text": "Date your stops in the order you walk them, and a dotted route leads from one to the next.",
+          "print": {
+            "src": "/media/audiences/golden-temple.jpg",
+            "alt": "A golden temple tower behind rows of flowers",
+            "caption": "Stop 7, shoes off",
+            "shape": "portrait"
+          }
+        },
+        {
+          "title": "Open it to visitors",
+          "text": "Publish when it is ready and share the link on a sign, a leaflet or your website.",
+          "print": {
+            "src": "/media/audiences/rice-terraces-dusk.jpg",
+            "alt": "Rice terraces under an orange evening sky",
+            "caption": "The end of the walk",
+            "shape": "landscape"
+          }
+        }
       ]
     }
   ],
   "closing": {
+    "photo": {
+      "src": "/media/audiences/heritage-white-temple.jpg",
+      "alt": "A white temple with many spires, mirrored in a pond"
+    },
+    "photoCaption": "Every spire has a maker",
     "cta": {
       "title": "Which corner has the best story?",
       "text": "Create a free account and pin it. Your map is private until you publish it.",

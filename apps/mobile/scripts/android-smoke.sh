@@ -227,7 +227,7 @@ site_links() {
   adb shell "$view -d 'https://curolia.com/reset-password#token=check'" > /dev/null
   wait_for_browser "The link in an email" || return 1
   # Android before 15 sends such a page to the app, which hands it to the browser.
-  adb shell "$view -d https://curolia.com/for/families -n $package/.MainActivity" > /dev/null
+  adb shell "$view -d https://curolia.com/for/travel -n $package/.MainActivity" > /dev/null
   wait_for_browser "A page without a screen in the app" || return 1
   adb shell "$view -d https://curolia.com/" > /dev/null
   wait_for "native:Account" || return 1
