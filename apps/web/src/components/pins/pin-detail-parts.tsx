@@ -1,7 +1,7 @@
 /**
  * The parts of the pin details that only an open pin shows: the cover, the
- * badges and the trip. `PinDetailBody` loads this file when a pin is opened,
- * so their styles stay out of the map's first load.
+ * badges and the trip. `usePinDetailParts` loads this file once the map is idle
+ * or a pin is opened, so their styles stay out of the map's first load.
  */
 export {
   PinSequenceCompactNavSection,

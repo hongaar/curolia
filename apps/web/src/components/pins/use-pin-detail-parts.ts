@@ -5,7 +5,7 @@ type PinDetailParts = typeof import("./pin-detail-parts");
 let loadedParts: PinDetailParts | null = null;
 let partsPromise: Promise<PinDetailParts> | null = null;
 
-/** Loaded once, when the first pin is opened. A failed load is tried again. */
+/** Loaded once. A failed load is tried again. */
 function loadPinDetailParts(): Promise<PinDetailParts> {
   partsPromise ??= import("./pin-detail-parts").then(
     (parts) => {
@@ -18,6 +18,11 @@ function loadPinDetailParts(): Promise<PinDetailParts> {
     },
   );
   return partsPromise;
+}
+
+/** Have the parts there before a pin is opened. Opening one reports a failure. */
+export function preloadPinDetailParts(): void {
+  loadPinDetailParts().catch(() => undefined);
 }
 
 /**
