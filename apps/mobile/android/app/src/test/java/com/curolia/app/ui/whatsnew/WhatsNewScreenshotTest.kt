@@ -43,6 +43,10 @@ class WhatsNewScreenshotTest {
     @Test
     fun dark() = capture(dark = true, WhatsNewState.Loaded(feed))
 
+    /** An admin can open the older news. */
+    @Test
+    fun admin() = capture(dark = false, WhatsNewState.Loaded(feed.copy(canViewAllNews = true)))
+
     @Test
     fun empty() = capture(dark = false, WhatsNewState.Loaded(Feed(null, emptyList(), emptyList())))
 
@@ -58,6 +62,7 @@ class WhatsNewScreenshotTest {
                         now,
                         onBack = {},
                         onRetry = {},
+                        onViewAllNews = {},
                         onNavigate = {},
                         // A picture is its place in the page here, so the test needs no network.
                         picture = { _, modifier -> Box(modifier.background(MaterialTheme.colorScheme.outlineVariant)) },

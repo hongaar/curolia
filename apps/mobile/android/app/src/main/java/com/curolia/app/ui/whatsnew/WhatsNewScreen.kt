@@ -1,5 +1,6 @@
 package com.curolia.app.ui.whatsnew
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,11 +34,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +51,7 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 sealed interface WhatsNewState {
@@ -61,6 +65,8 @@ sealed interface WhatsNewState {
 fun WhatsNewRoute(source: WhatsNewSource, onBack: () -> Unit, onNavigate: (path: String) -> Unit) {
     var state by remember { mutableStateOf<WhatsNewState>(WhatsNewState.Loading) }
     var attempt by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     LaunchedEffect(attempt) {
         state = WhatsNewState.Loading
@@ -74,6 +80,17 @@ fun WhatsNewRoute(source: WhatsNewSource, onBack: () -> Unit, onNavigate: (path:
         now = Instant.now(),
         onBack = onBack,
         onRetry = { attempt++ },
+        onViewAllNews = {
+            scope.launch {
+                val news = withContext(Dispatchers.IO) { runCatching { source.allNews() }.getOrNull() }
+                val shown = state
+                if (news == null) {
+                    Toast.makeText(context, "Could not load older news.", Toast.LENGTH_SHORT).show()
+                } else if (shown is WhatsNewState.Loaded) {
+                    state = WhatsNewState.Loaded(shown.feed.copy(news = news, canViewAllNews = false))
+                }
+            }
+        },
         onNavigate = onNavigate,
         picture = { url, modifier ->
             AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier)
@@ -93,6 +110,7 @@ fun WhatsNewScreen(
     now: Instant,
     onBack: () -> Unit,
     onRetry: () -> Unit,
+    onViewAllNews: () -> Unit,
     onNavigate: (path: String) -> Unit,
     picture: @Composable (url: String, modifier: Modifier) -> Unit,
 ) {
@@ -124,6 +142,9 @@ fun WhatsNewScreen(
                     item(key = "no-news") { Note("No updates yet.", padded = false) }
                 } else {
                     item(key = "news-list") { News(feed.news, picture) }
+                }
+                if (feed.canViewAllNews) {
+                    item(key = "all-news") { TextButton(onClick = onViewAllNews) { Text("View all") } }
                 }
                 item(key = "maps") { Heading("Recently updated maps") }
                 if (feed.maps.isEmpty()) {

@@ -146,6 +146,11 @@
   white-space: pre-line;
 }
 
+/* Lines up the text of an extra small link button with the entries. */
+.changelogFooter {
+  margin-inline-start: calc(-1 * var(--space-2));
+}
+
 .mapList {
   display: flex;
   flex-direction: column;

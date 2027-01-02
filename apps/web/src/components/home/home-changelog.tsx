@@ -1,6 +1,7 @@
 import {
   CHANGELOG_QUERY_KEY,
   IS_APP_ADMIN_QUERY_KEY,
+  LATEST_CHANGELOG_ENTRIES,
   deleteChangelogEntry,
   fetchChangelogEntries,
   fetchIsAppAdmin,
@@ -35,7 +36,11 @@ import {
 } from "@curolia/ui/home-feed";
 import { Input } from "@curolia/ui/input";
 import { Textarea } from "@curolia/ui/textarea";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -50,10 +55,14 @@ type EditorState = { entry: ChangelogEntry | null } | null;
 
 export function HomeChangelog() {
   const [editor, setEditor] = useState<EditorState>(null);
+  const [viewAll, setViewAll] = useState(false);
 
   const entriesQuery = useQuery({
-    queryKey: CHANGELOG_QUERY_KEY,
-    queryFn: () => fetchChangelogEntries(),
+    queryKey: [...CHANGELOG_QUERY_KEY, viewAll ? "all" : "latest"],
+    // One more than is shown, to know whether there are older entries.
+    queryFn: () =>
+      fetchChangelogEntries(viewAll ? undefined : LATEST_CHANGELOG_ENTRIES + 1),
+    placeholderData: keepPreviousData,
   });
   const { user } = useAuth();
   const adminQuery = useQuery({
@@ -63,7 +72,9 @@ export function HomeChangelog() {
     enabled: Boolean(user),
   });
   const isAdmin = adminQuery.data === true;
-  const entries = entriesQuery.data ?? [];
+  const loaded = entriesQuery.data ?? [];
+  const entries = viewAll ? loaded : loaded.slice(0, LATEST_CHANGELOG_ENTRIES);
+  const hasOlder = loaded.length > LATEST_CHANGELOG_ENTRIES;
 
   return (
     <>
@@ -78,6 +89,13 @@ export function HomeChangelog() {
               onClick={() => setEditor({ entry: null })}
             >
               <Plus aria-hidden />
+            </Button>
+          ) : undefined
+        }
+        footer={
+          isAdmin && !viewAll && hasOlder ? (
+            <Button variant="link" size="xs" onClick={() => setViewAll(true)}>
+              View all
             </Button>
           ) : undefined
         }

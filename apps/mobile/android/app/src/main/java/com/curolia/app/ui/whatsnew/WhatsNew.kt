@@ -27,7 +27,16 @@ data class NewsEntry(val id: String, val date: LocalDate, val text: String, val 
 /** Who is signed in, for the row that opens their profile. */
 data class FeedPerson(val name: String, val path: String)
 
-data class Feed(val person: FeedPerson?, val news: List<NewsEntry>, val maps: List<FeedMap>)
+/** @property canViewAllNews Whether there is older news that this person may open, which only admins may. */
+data class Feed(
+    val person: FeedPerson?,
+    val news: List<NewsEntry>,
+    val maps: List<FeedMap>,
+    val canViewAllNews: Boolean = false,
+)
+
+/** How much news the screen shows, as the web's `LATEST_CHANGELOG_ENTRIES`. */
+const val LATEST_NEWS = 5
 
 private fun JSONObject.textOrNull(name: String): String? =
     if (isNull(name)) null else getString(name).trim().ifEmpty { null }
@@ -98,9 +107,23 @@ class WhatsNewSource(private val rest: SupabaseRest) {
         val limit = JSONObject().put("p_limit", 12)
         val followed = parseFeedMaps(rest.rpc("list_followed_recent_public_maps", limit))
         val discover = parseFeedMaps(rest.rpc("list_discover_recent_public_maps", limit))
-        val news = parseNews(rest.get("changelog_entries?select=*&order=published_on.desc,created_at.desc&limit=5"))
-        return Feed(person(), news, mixFeedMaps(followed, discover))
+        // One more than is shown, to know whether there is older news.
+        val news = news("&limit=${LATEST_NEWS + 1}")
+        return Feed(
+            person = person(),
+            news = news.take(LATEST_NEWS),
+            maps = mixFeedMaps(followed, discover),
+            canViewAllNews = news.size > LATEST_NEWS && isAdmin(),
+        )
     }
+
+    fun allNews(): List<NewsEntry> = news("")
+
+    private fun news(limit: String): List<NewsEntry> =
+        parseNews(rest.get("changelog_entries?select=*&order=published_on.desc,created_at.desc$limit"))
+
+    private fun isAdmin(): Boolean =
+        runCatching { rest.rpc("is_app_admin", JSONObject()).trim() == "true" }.getOrDefault(false)
 
     private fun person(): FeedPerson? {
         val user = rest.userId() ?: return null

@@ -40,15 +40,18 @@ export function HomeFeedProfileLink({
   );
 }
 
-/** Sidebar section listing changelog entries, with an optional header action. */
+/** Sidebar section listing changelog entries, with an optional header action and footer. */
 export function HomeFeedChangelog({
   title,
   action,
+  footer,
   empty,
   children,
 }: {
   title: React.ReactNode;
   action?: React.ReactNode;
+  /** Shown below the entries, such as a link to older ones. */
+  footer?: React.ReactNode;
   empty?: React.ReactNode;
   children?: React.ReactNode;
 }) {
@@ -64,6 +67,7 @@ export function HomeFeedChangelog({
         {action}
       </div>
       {hasItems ? <ul className={styles.changelogItems}>{children}</ul> : empty}
+      {footer ? <div className={styles.changelogFooter}>{footer}</div> : null}
     </section>
   );
 }
