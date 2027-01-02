@@ -21,7 +21,7 @@
   "devDependencies": {
     "@supabase/supabase-js": "2.121.0",
     "supabase": "3.8.0",
-    "tsx": "4.23.16",
+    "tsx": "4.23.18",
     "vitest": "5.1.2"
   }
 }
